@@ -275,5 +275,21 @@
     "privacy": "public",
     "requested_privacy": "public",
     "collection_id": "dunkle_korridore"
+  },
+  {
+    "topic_id": "bleiazid-und-die-explosiven-archiv-geheimnisse",
+    "headline": "Bleiazid: Die vergessene Gefahr in den US-Archiven",
+    "wiki_main": "Bleiazid",
+    "collection": "dunkle_korridore",
+    "date": "2026-11-28T17:51:24+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "video_id": "J0nXem5FNjs",
+    "url": "https://youtu.be/J0nXem5FNjs",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "dunkle_korridore",
+    "short_video_id": "KaNNLl0HXuc",
+    "short_publish_at": "2026-11-29T17:00:00Z"
   }
 ]
