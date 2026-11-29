@@ -98,10 +98,13 @@ class LLM:
                  config_builder: Callable[..., Any] | None = None, sleep: Callable[[float], None] = time.sleep):
         if client is None:
             from google import genai  # tembel import
+            from google.genai import types
 
             if not config.GEMINI_API_KEY:
                 raise LLMError("GEMINI_API_KEY eksik.")
-            client = genai.Client(api_key=config.GEMINI_API_KEY)
+            # Zaman aşımı (ms): yanıt gelmezse 'timed out' hatası -> yeniden deneme / sıradaki model / NIM
+            client = genai.Client(api_key=config.GEMINI_API_KEY,
+                                  http_options=types.HttpOptions(timeout=config.LLM_REQUEST_TIMEOUT_S * 1000))
         self.client = client
         chain = models or [config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS]
         self.models = list(dict.fromkeys(m for m in chain if m))
