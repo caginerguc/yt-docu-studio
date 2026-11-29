@@ -301,5 +301,21 @@
     "language": "de",
     "status": "failed",
     "error": "iptal: Gemini isteği yanıt vermedi, iş süre sınırında durdu (29.11.2026)"
+  },
+  {
+    "topic_id": "der-fall-august-hanning-und-die-bnd-geheimnisse",
+    "headline": "August Hanning: Das Protokoll der BND-Affäre",
+    "wiki_main": "August Hanning",
+    "collection": "dunkle_korridore",
+    "date": "2026-11-29T21:25:53+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "video_id": "bCbbB4XJmFM",
+    "url": "https://youtu.be/bCbbB4XJmFM",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "dunkle_korridore",
+    "short_video_id": "6T9zIvkVZV8",
+    "short_publish_at": "2026-11-30T17:00:00Z"
   }
 ]
