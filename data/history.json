@@ -299,6 +299,7 @@
     "collection": "geheimnis_der_steine",
     "date": "2026-11-29T17:58:51+01:00",
     "language": "de",
-    "status": "selected"
+    "status": "failed",
+    "error": "iptal: Gemini isteği yanıt vermedi, iş süre sınırında durdu (29.11.2026)"
   }
 ]

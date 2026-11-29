@@ -117,6 +117,8 @@ LLM_BACKOFF_MAX_S = 60
 LLM_OVERLOAD_RETRIES = _env_int("LLM_OVERLOAD_RETRIES", 3)
 # Gemini tamamen yanıt vermezse bu süre boyunca çağrılar doğrudan yedek sağlayıcıya (NVIDIA NIM) gider
 LLM_PRIMARY_COOLDOWN_S = _env_int("LLM_PRIMARY_COOLDOWN_S", 600)
+# Gemini isteği bu sürede yanıt vermezse hata sayılır ve yeniden denenir (yoksa bağlantı saatlerce askıda kalabiliyor)
+LLM_REQUEST_TIMEOUT_S = _env_int("LLM_REQUEST_TIMEOUT_S", 240)
 
 
 # --------------------------------------------------------------------------- #
