@@ -111,7 +111,32 @@ hidden history, forgotten scientists, documented secret operations, historic art
 Today's trend signals are only a springboard: you connect them to a timeless, well-documented story that will
 still be watched in five years. You never pick breaking news, never pick conspiracy myths, and never pick
 anything whose core claim is not backed by published scholarship or archives. Mystery must come from real,
-documented gaps and contradictions, not from invention."""
+documented gaps and contradictions, not from invention. The core events of every story ended at least
+{config.STORY_MIN_AGE_YEARS} years ago. Never make an ongoing investigation, trial, accusation or suspicion against
+a living person the subject, however much it is trending: that is news, not history, and unfair to the person."""
+
+# Güncel konu denetimi (kod seviyesinde): araştırmadan sonra olguların yıllarına bakılır
+_ACCUSATION = re.compile(r"verdacht|verdächtig|ermittl|anklage|angeklagt|beschuldig|vorw[uü]rf|vorgeworfen|"
+                         r"festgenommen|verhaftet|prozess gegen|suspect|investigat|charged|accused|indicted|"
+                         r"arrested|allegation", re.I)
+
+
+def current_story_reason(facts: list[FactOut], year_now: int | None = None) -> str | None:
+    """Konu güncel haber mi? Son RECENT_FACT_YEARS yıla ait olgular, tarihli olguların en az RECENT_SHARE_MAX
+    kadarıysa ya da yakın tarihli bir olgu süren bir suçlama/soruşturmadan söz ediyorsa gerekçeyi döndürür."""
+    year_now = year_now or config.now_local().year
+    cut = year_now - config.RECENT_FACT_YEARS
+    dated = [(int(f.year), f) for f in facts if re.fullmatch(r"\d{4}", (f.year or "").strip())]
+    recent = [f for y, f in dated if y >= cut]
+    if not recent:
+        return None
+    for f in recent:
+        if _ACCUSATION.search(f"{f.claim} {f.evidence_quote}"):
+            return f"{f.year}: süren suçlama/soruşturma ({f.claim[:90]})"
+    share = len(recent) / len(dated)
+    if share >= config.RECENT_SHARE_MAX:
+        return f"tarihli olguların %{share * 100:.0f}'i {cut} ve sonrasına ait"
+    return None
 
 
 class ResearchAgent:
@@ -180,7 +205,10 @@ TASK: propose 6 candidate documentaries (8-11 minutes each). For each: a trend_l
 inspired it (a signal may be only loosely related; if no signal fits, say 'evergreen pick'), why it stays
 relevant for years, 3-5 wiki_refs (lang 'de' or 'en', exact titles: main article first, then related
 articles/people/events), 2-3 search_queries, evidence_risk (low = rich documentation), viral_score 1-100
-(curiosity + search demand). Spread candidates across collections. topic_id: lowercase-hyphen slug."""
+(curiosity + search demand). Spread candidates across collections. topic_id: lowercase-hyphen slug.
+HISTORY, NOT NEWS: the core events of every candidate ended before {config.now_local().year - config.STORY_MIN_AGE_YEARS}.
+A trending person or event may only lead you to an older, closed chapter. No ongoing investigations, trials,
+accusations or suspicions against living people."""
 
         res = self.llm.generate_json(prompt, CandidateList, system=SELECT_SYSTEM, temperature=0.8,
                                      validate=self._validate_candidates, label="shortlist")
@@ -257,6 +285,14 @@ Rules:
             else:
                 log.info("Olgu atıldı (alıntı kaynakta doğrulanamadı): %s", f.id)
         log.info("%s: %d/%d olgu doğrulandı.", cand.topic_id, len(verified), len(out.facts))
+        why = current_story_reason(verified)
+        if why:
+            log.warning("Aday elendi (güncel konu, kanal yalnızca kalıcı tarih anlatır: %s): %s", why, cand.topic_id)
+            history.add({"topic_id": cand.topic_id, "headline": cand.working_title,
+                         "wiki_main": srcs[0].title, "collection": cand.collection_id,
+                         "date": config.now_local().isoformat(timespec="seconds"), "language": self.lang.code,
+                         "status": "rejected", "reason": f"güncel konu: {why}"})
+            return None
         if len(verified) < config.MIN_FACTS_PER_VIDEO:
             return None
         for i, f in enumerate(verified, 1):  # kimlikleri art arda yeniden numaralandır

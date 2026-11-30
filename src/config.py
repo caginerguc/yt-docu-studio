@@ -449,6 +449,12 @@ def setup_logging(level: int = logging.INFO) -> logging.Logger:
 
 MAX_SENTENCE_WORDS = 25
 MAX_CANDIDATES_TRIED = 4
+# Kalıcı içerik: ana olaylar en az bu kadar yıl önce bitmiş olmalı (konu seçme talimatı)
+STORY_MIN_AGE_YEARS = 10
+# Kod denetimi: son RECENT_FACT_YEARS yıla ait olgular tarihli olguların en az RECENT_SHARE_MAX'i ise
+# ya da yakın tarihli bir olgu süren suçlama/soruşturmadan söz ediyorsa aday elenir
+RECENT_FACT_YEARS = 5
+RECENT_SHARE_MAX = 0.3
 MIN_FACTS_PER_VIDEO = 12
 LLM_MIN_INTERVAL_S = 4.0
 PAGEVIEW_TOP_N = 100
