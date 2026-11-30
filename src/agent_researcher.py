@@ -201,7 +201,7 @@ Archive/discovery headlines this week:
 ALREADY COVERED (never repeat or paraphrase these):
 {past}
 
-TASK: propose 6 candidate documentaries (8-11 minutes each). For each: a trend_link explaining which signal
+TASK: propose 6 candidate documentaries ({config.TARGET_MINUTES[0]}-{config.TARGET_MINUTES[1]} minutes each). For each: a trend_link explaining which signal
 inspired it (a signal may be only loosely related; if no signal fits, say 'evergreen pick'), why it stays
 relevant for years, 3-5 wiki_refs (lang 'de' or 'en', exact titles: main article first, then related
 articles/people/events), 2-3 search_queries, evidence_risk (low = rich documentation), viral_score 1-100

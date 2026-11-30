@@ -187,9 +187,8 @@ _DUP_STOP = frozenset("""der die das den dem des ein eine einer eines einem eine
 bei mit nach von vom zum zur für über unter durch sich nicht nur noch schon dann wird wurde wurden sind ist war waren
 hat hatte haben diese dieser dieses diesem diesen sein seine seiner ihre ihrer the and of to in on for with from that
 this was were are is has had have bir ve ile bu bunu için olarak gibi daha çok""".split())
-ACT_MIN_SHARE = 0.8        # bölüm taslağı, kelime bütçesinin en az %80'i olmalı; değilse uzatılması istenir
+ACT_MIN_SHARE = 0.7        # bölüm taslağı, kelime bütçesinin en az %70'i olmalı; değilse uzatılması istenir
 ACT_LENGTH_RETRIES = 2     # kısa taslak için en fazla ek deneme (eleştirmen sonrası yeniden yazımda 1)
-TOTAL_MIN_SHARE = 0.85     # senaryonun tamamı hedefin %85'inin altındaysa en kısa bölümler uzatılır
 MAX_EXTEND_ACTS = 2
 DUP_OVERLAP = 0.6          # küçük cümlenin içerik köklerinin en az %60'ı öncekiyle aynıysa tekrar sayılır
 _YEAR = config.now_local().year
@@ -785,13 +784,14 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
 
     # -- 2b. uzunluk ---------------------------------------------------------- #
     def ensure_length(self, acts: list[PlanAct], d: Dossier, arc_by_id: dict, target: int, variant: str) -> None:
-        """Senaryo hedefin çok altındaysa bütçesine göre en kısa kalan bölümleri (en fazla 2) uzatarak yeniden yazar.
-        Doğrulama (fact-check) bundan sonra çalıştığı için eklenen cümleler de denetlenir."""
+        """Senaryo ~7 dakikalık videoya (MIN_VIDEO_WORDS) yetmiyorsa bütçesine göre en kısa kalan bölümleri
+        (en fazla 2) uzatarak yeniden yazar. Doğrulama (fact-check) bundan sonra çalıştığı için eklenen cümleler
+        de denetlenir."""
         total = sum(len(s.text.split()) for a in acts for s in a.sentences)
-        if total >= target * TOTAL_MIN_SHARE:
+        if total >= config.MIN_VIDEO_WORDS:
             return
         log.warning("Senaryo kısa: %d kelime (hedef %d, en az %d); en kısa bölümler uzatılıyor.", total, target,
-                    int(target * TOTAL_MIN_SHARE))
+                    config.MIN_VIDEO_WORDS)
         budgets = {c["id"]: round(target * c["share"]) for c in config.ACTS}
 
         def deficit(a: PlanAct) -> float:
