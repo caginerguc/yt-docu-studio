@@ -152,9 +152,13 @@ TOPIC_BLOCKLIST = (
     "flache erde", "qanon", "holocaust-leugn", "holocaust denial", "great replacement",
 )
 
-TARGET_MINUTES = (8, 11)                                 # hedef video süresi
-WORDS_PER_MINUTE = 135                                   # Almanca belgesel anlatımı + duraklamalar
-TARGET_WORDS = (TARGET_MINUTES[0] * WORDS_PER_MINUTE, TARGET_MINUTES[1] * WORDS_PER_MINUTE)
+TARGET_MINUTES = (7, 10)                                 # bitmiş video süresi (para kazanma açılınca 8+: video ortası reklam)
+WORDS_PER_MINUTE = 135                                   # konuşma hızı (cümle süresi tahmini; duraklamalar ayrı)
+VIDEO_WPM = 120                                          # bitmiş videoda dakikada kelime, duraklamalar dahil (ölçülen 118-125)
+MIN_VIDEO_WORDS = TARGET_MINUTES[0] * VIDEO_WPM          # 840 kelime ~ 7 dk: senaryo bunun altındaysa uzatılır
+# Yazara verilen kelime bütçesi: yazar genelde bütçenin ~%80'ini yazar, doğrulama ve tekrar temizliği de biraz
+# kısaltır; bu yüzden bütçe ~9-10 dk'lık verilir ki bitmiş video 7-10 dk olsun.
+TARGET_WORDS = (1080, TARGET_MINUTES[1] * VIDEO_WPM)     # (1080, 1200)
 
 # 5 perdelik yapı: hedef kelime payı yaklaşık oransaldır.
 ACTS = (
