@@ -25,7 +25,8 @@ import os
 import random
 import re
 import time
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable, Collection
+from typing import Any, TypeVar
 
 import requests
 from pydantic import BaseModel
@@ -173,8 +174,10 @@ class JudgeLLM:
         raise _Transient(f"HTTP {code}: {body}")
 
     def _run(self, system: str, prompt: str, temperature: float, max_tokens: int,
-             parse: Callable[[str], Any], label: str) -> Any:
+             parse: Callable[[str], Any], label: str, avoid: Collection[str] = ()) -> Any:
         models = [m for m in self.models if m not in self.dead]
+        # avoid: metni yazan model(ler); ikinci göz olarak önce başka model ailesi denenir, o da yalnızca son çare
+        models = [m for m in models if m not in avoid] + [m for m in models if m in avoid]
         if not models:
             self.active = False
             raise _Unavailable("kullanılabilir NIM modeli kalmadı")
@@ -225,7 +228,8 @@ class JudgeLLM:
     # ------------------------------------------------------------------ #
     def generate_json(self, prompt: str, schema: type[T], *, system: str | None = None,
                       temperature: float = 0.3, validate: Callable[[T], None] | None = None,
-                      max_output_tokens: int | None = None, label: str = "json", allow_fallback: bool = True) -> T:
+                      max_output_tokens: int | None = None, label: str = "json", allow_fallback: bool = True,
+                      avoid: Collection[str] = ()) -> T:
         if self.active:
             sys_txt = (system + "\n\n" if system else "") + (
                 "OUTPUT FORMAT: reply with ONE JSON object and nothing else (no markdown, no commentary). "
@@ -238,7 +242,7 @@ class JudgeLLM:
                 return obj
 
             try:
-                return self._run(sys_txt, prompt, temperature, max_output_tokens or 16000, parse, label)
+                return self._run(sys_txt, prompt, temperature, max_output_tokens or 16000, parse, label, avoid)
             except _Unavailable as e:
                 if not allow_fallback:
                     raise LLMError(f"[{label}] NIM kullanılamadı: {e}") from e
@@ -251,11 +255,12 @@ class JudgeLLM:
                                            use_secondary=False)
 
     def generate_text(self, prompt: str, *, system: str | None = None, temperature: float = 0.3,
-                      max_output_tokens: int | None = None, label: str = "text", allow_fallback: bool = True) -> str:
+                      max_output_tokens: int | None = None, label: str = "text", allow_fallback: bool = True,
+                      avoid: Collection[str] = ()) -> str:
         if self.active:
             try:
                 return self._run(system or "", prompt, temperature, max_output_tokens or 16000,
-                                 lambda t: _THINK.sub("", t).strip(), label)
+                                 lambda t: _THINK.sub("", t).strip(), label, avoid)
             except _Unavailable as e:
                 if not allow_fallback:
                     raise LLMError(f"[{label}] NIM kullanılamadı: {e}") from e

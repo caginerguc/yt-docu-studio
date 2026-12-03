@@ -1,7 +1,9 @@
 ﻿"""Ajan 2-5 — Yazar ekibi.
 
   Mimar        : 5 perdelik anlatı planı (video başına değişen anlatı yapısı, şablon izlenimini kırar)
-  Başyazar     : perde perde yazar; her cümle kanıt etiketi (belegt/behauptet/spekulativ/ueberleitung) taşır
+  Başyazar     : perde perde yazar; her cümle kanıt etiketi (belegt/behauptet/spekulativ/ueberleitung) taşır.
+                 Mimar ve başyazar yazar zincirindedir (src/llm_writer.py: önce Nemotron 3 Ultra); eleştirmen,
+                 doğrulayıcı ve lektor metni yazan modeli sona alır (ikinci göz başka model ailesinden)
   Eleştirmen   : acımasız puanlama, zayıf perdeleri geri gönderir (en fazla MAX_REVISIONS tur); BAĞIMSIZ HAKEM
                  modeliyle (NVIDIA NIM) çalışır, en yüksek puanlı sürümü saklar (rewrite kötüleştirirse geri döner)
   Doğrulayıcı  : kod (sayı/yıl kaynakta var mı) + LLM (yine bağımsız hakem); desteklenmeyen cümle düzeltilir veya silinir
@@ -422,8 +424,13 @@ class EditorialCrew:
         if getattr(self.llm, "secondary", True) is None:     # Gemini kesintisinde yazım NIM'e düşer
             self.llm.secondary = self.judge
         self.lang = config.get_lang(lang_code)
+        self.critic_model = ""
         self.system = (f"You are the writing room of {config.CHANNEL_NAME}, a documentary channel in the tradition of Arte, "
                        f"Lemmino and Fern. Output language: {self.lang.name}. Accuracy beats drama.")
+
+    def writer_models(self) -> set[str]:
+        """Bu senaryoyu yazan modeller (yazar zinciri kullanılıyorsa); ikinci göz bunları sona alır."""
+        return set(getattr(self.llm, "used", {}) or ())
 
     # -- 1. mimari ----------------------------------------------------------- #
     def plan_arc(self, d: Dossier, variant: str, target: int) -> ArcPlan:
@@ -610,8 +617,10 @@ other words) makes viewers leave. Any such repetition caps overall at 6; report 
 names the earlier sentence id.
 List concrete issues (sentence_id, problem, fix); sentence_id must be copied exactly from the script.
 acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst first); empty list if the script is good."""
+        fb0 = self.judge.fallback_calls
         c = self.judge.generate_json(prompt, Critique, system=self.system, temperature=0.3,
-                                     validate=None, label="critique")
+                                     validate=None, label="critique", avoid=self.writer_models())
+        self.critic_model = "gemini (yedek)" if self.judge.fallback_calls > fb0 else self.judge.last_model
         # Reddetmek yerine temizle: farklı model ailesi geçersiz perde/cümle numarası döndürürse ek istek harcanmaz.
         for name in ("hook_score", "pacing_score", "clarity_score", "originality_score", "overall"):
             setattr(c, name, max(1, min(10, int(getattr(c, name)))))
@@ -653,7 +662,7 @@ Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
             res = self.judge.generate_json(prompt, FactCheckResult, system=self.system, temperature=0.1,
-                                           validate=validate, label="factcheck")
+                                           validate=validate, label="factcheck", avoid=self.writer_models())
         except LLMError as e:   # hakem de Gemini de çalışmadı: yalnızca kod tabanlı sayı kontrolü uygulanır
             log.warning("LLM olgu denetimi çalışmadı, yalnızca sayı/yıl kontrolü uygulanıyor: %s", e)
             res, llm_check = FactCheckResult(flags=[]), "skipped"
@@ -700,8 +709,8 @@ and the full corrected sentence. Return an empty list if nothing needs fixing.
 SCRIPT:
 {script_view(acts)}"""
         try:
-            res = self.llm.generate_json(prompt, ProofreadResult, system=self.system, temperature=0.0,
-                                         label="proofread")
+            res = self.judge.generate_json(prompt, ProofreadResult, system=self.system, temperature=0.0,
+                                           label="proofread", avoid=self.writer_models())
         except LLMError as e:
             log.warning("Lektorat çalışmadı, metin olduğu gibi kullanılıyor: %s", e)
             return 0
@@ -774,8 +783,8 @@ SUGGESTED HOOK: {seo.shorts_hook}
 SCRIPT (id (~seconds, evidence): text):
 {lines}"""
         try:
-            o = self.llm.generate_json(prompt, ShortOut, system=self.system, temperature=0.4, validate=validate,
-                                       label="short")
+            o = self.judge.generate_json(prompt, ShortOut, system=self.system, temperature=0.4, validate=validate,
+                                         label="short")
             return ShortPlan(sentence_ids=o.sentence_ids, hook_text=o.hook_text.strip(), title=o.title.strip())
         except LLMError as e:
             log.warning("Short seçimi yapılamadı, 1. perdeden varsayılan seçim kullanılacak: %s", e)
@@ -1089,7 +1098,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             except LLMError as e:
                 log.warning("Eleştirmen çalışmadı, eldeki en iyi taslakla devam ediliyor: %s", e)
                 break
-            cur = crit.model_dump(exclude={"issues"})
+            cur = {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model}
             targets = [i for i in crit.acts_to_rewrite if i in valid_acts]
             log.info("Eleştirmen turu %d: genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d), yeniden yazılacak=%s",
                      rnd + 1, crit.overall, crit.hook_score, crit.pacing_score, crit.clarity_score,
@@ -1145,10 +1154,16 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                         discussion_question=seo.discussion_question),
             short=short,
             critique={**scores, "factcheck": stats, "repeats_removed": len(repeats), "proofread_fixed": fixed,
-                      "source_mix": mix, "graphics": graphics},
+                      "source_mix": mix, "graphics": graphics,
+                      "writer": {m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}},
         )
         plan.recompute()
-        log.info("Model çağrıları: Gemini %d | NIM %d (son model: %s) | NIM->Gemini düşüş %d | Gemini->NIM düşüş %d",
+        writer = getattr(self.llm, "used", None)
+        if writer is not None:
+            log.info("Senaryoyu yazan: %s | eleştirmen: %s | puan: %s",
+                     ", ".join(f"{m} ({', '.join(v)})" for m, v in writer.items()) or "-",
+                     scores.get("critic_model") or "-", scores.get("overall", "-"))
+        log.info("Model çağrıları: yazar %d | NIM %d (son model: %s) | NIM->Gemini düşüş %d | Gemini->NIM düşüş %d",
                  getattr(self.llm, "calls", 0), self.judge.calls, self.judge.last_model or "-", self.judge.fallback_calls,
                  getattr(self.llm, "secondary_calls", 0))
         log.info("Plan hazır: %d kelime, ~%.1f dk, %d kesit, %d cümle", plan.word_count, plan.est_minutes,
@@ -1193,9 +1208,11 @@ if __name__ == "__main__":
     a = ap.parse_args()
     config.ensure_dirs()
     config.setup_logging()
+    from src.llm_writer import WriterChain
+
     llm = LLM()
     dossier = Dossier.load(Path(a.dossier)) if a.dossier else ResearchAgent(llm, a.lang).run()
-    result = EditorialCrew(llm, a.lang).produce(dossier)
+    result = EditorialCrew(WriterChain(), a.lang, judge=JudgeLLM(llm)).produce(dossier)
     out = result.save()
     print(json.dumps({"plan": str(out), "words": result.word_count, "minutes": result.est_minutes,
                       "shots": result.shot_count(), "title": result.seo.title}, ensure_ascii=False, indent=2))

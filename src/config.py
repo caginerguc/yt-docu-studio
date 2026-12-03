@@ -119,6 +119,13 @@ LLM_OVERLOAD_RETRIES = _env_int("LLM_OVERLOAD_RETRIES", 3)
 LLM_PRIMARY_COOLDOWN_S = _env_int("LLM_PRIMARY_COOLDOWN_S", 600)
 # Gemini isteği bu sürede yanıt vermezse hata sayılır ve yeniden denenir (yoksa bağlantı saatlerce askıda kalabiliyor)
 LLM_REQUEST_TIMEOUT_S = _env_int("LLM_REQUEST_TIMEOUT_S", 240)
+# Senaryo yazarı (anlatı planı + bölümler) öncelik sırası; ayrıntı src/llm_writer.py. Gemini dışındakiler NVIDIA NIM.
+WRITER_MODELS = _env_list("WRITER_MODELS", [
+    "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.5-flash", "mistralai/mistral-large-4-1t-a52b",
+    "gemini-3.1-flash-lite",
+])
+WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 300)          # NIM yazar isteği başına (Nemotron ~2-3 dk sürüyor)
+WRITER_NIM_BUDGET_S = _env_int("WRITER_NIM_BUDGET_S", 2400)   # NIM yazar modeli başına toplam süre (iş 145 dk ile sınırlı)
 
 
 # --------------------------------------------------------------------------- #
