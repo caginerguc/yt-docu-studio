@@ -97,7 +97,7 @@ class Critique(BaseModel):
 
 class FactFlag(BaseModel):
     sentence_id: str
-    verdict: Literal["unsupported", "overstated", "contradicted"]
+    verdict: Literal["unsupported", "overstated", "contradicted", "repeated"]
     reason: str
     replacement_text: str
     replacement_evidence: Evidence
@@ -210,6 +210,8 @@ ACT_MIN_SHARE = 0.7        # bölüm taslağı, kelime bütçesinin en az %70'i 
 ACT_LENGTH_RETRIES = 2     # kısa taslak için en fazla ek deneme (eleştirmen sonrası yeniden yazımda 1)
 MAX_EXTEND_ACTS = 2
 DUP_OVERLAP = 0.6          # küçük cümlenin içerik köklerinin en az %60'ı öncekiyle aynıysa tekrar sayılır
+FACT_DUP_OVERLAP = 0.35    # olguları önceki bölümlerde anlatılmış cümlede daha düşük örtüşme yeter (başka sözcüklerle tekrar)
+MAX_REPEAT_CUTS = 8        # doğrulayıcının "tekrar" diye kestiği cümle sınırı (fazlası süreyi eritir)
 _YEAR = config.now_local().year
 # Kalıcı içerik: başlık/kapak/açıklamada güncel yıl ve "şimdi"ye bağlı ifadeler yasak
 _DATED = re.compile(rf"\b({_YEAR}|{_YEAR + 1}|aktuell\w*|derzeit|kürzlich|jetzt|dieses jahr|letztes jahr|"
@@ -236,26 +238,42 @@ def _content_stems(text: str) -> set[str]:
     return out
 
 
+def _overlap(a: set[str], b: set[str]) -> float:
+    return len(a & b) / min(len(a), len(b)) if a and b else 0.0
+
+
 def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
-    """Filmde ikinci kez anlatılan cümleleri siler (ilk geçen kalır). Perde başına en az 3 cümle korunur."""
+    """Filmde ikinci kez anlatılan cümleleri siler (ilk geçen kalır). Perde başına en az 3 cümle korunur.
+
+    İki kural: (1) sözcükleri büyük ölçüde aynı cümle, (2) yalnızca önceki bölümlerde anlatılmış olgulara dayanıp
+    o olguyu anlatan cümleyle belirgin örtüşen cümle: aynı bilginin başka sözcüklerle yeniden anlatılması.
+    Aynı bölüm içinde bir olguya birkaç cümle ayrılması doğaldır; kural (2) yalnızca bölümler arası uygulanır."""
     seen: list[set[str]] = []
+    told: dict[str, list[set[str]]] = {}         # olgu -> önceki bölümlerde o olguyu anlatan cümlelerin kökleri
     removed: list[str] = []
     for a in acts:
+        here: dict[str, list[set[str]]] = {}
         for s in list(a.sentences):
             st = _content_stems(s.text)
-            dup = len(st) >= 4 and any(len(st & p) / min(len(st), len(p)) >= DUP_OVERLAP
-                                       for p in seen if len(p) >= 4)
+            dup = len(st) >= 4 and any(_overlap(st, p) >= DUP_OVERLAP for p in seen if len(p) >= 4)
+            if not dup and s.fact_ids and s.evidence != "ueberleitung" and len(st) >= 3 \
+                    and all(f in told for f in s.fact_ids):
+                dup = any(_overlap(st, p) >= FACT_DUP_OVERLAP for f in s.fact_ids for p in told[f] if len(p) >= 3)
             if dup and len(a.sentences) > 3:
                 a.sentences.remove(s)
                 removed.append(s.id)
             else:
                 seen.append(st)
+                for f in s.fact_ids:
+                    here.setdefault(f, []).append(st)
+        for f, v in here.items():
+            told.setdefault(f, []).extend(v)
     renumber(acts)
     return removed
 
 
-GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5, "map": 5.5}
-MAP_MIN_GAP_DEG = 0.25     # bundan yakın iki yer haritada üst üste düşer: ikincisi atılır   # giriş animasyonu + okuma süresi
+GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5, "map": 5.5}   # giriş + okuma süresi
+MAP_MIN_GAP_DEG = 0.25     # bundan yakın iki yer haritada üst üste düşer: ikincisi atılır
 
 
 def _short(text: str, limit: int) -> str:
@@ -441,9 +459,23 @@ working_title: a precise, intriguing working title."""
                                       validate=None, label="arc")
 
     # -- 2. yazım ------------------------------------------------------------- #
+    @staticmethod
+    def act_context(acts: list[PlanAct], act_id: int, arc_by_id: dict[int, ArcAct]) -> dict:
+        """Bir bölümü yazan modelin bağlamı. Tekrarın asıl kaynağı bölümlerin birbirinden habersiz yazılmasıydı
+        (model yalnızca önceki bölümün son 3 cümlesini görüyordu): artık önceki bölümlerin tamamını, başka
+        bölümlerde anlatılmış olguları ve sonraki bölümlere ayrılmış olguları da görür."""
+        earlier = [a for a in acts if a.act_id < act_id]
+        story = "\n".join(f"[Act {a.act_id}] " + " ".join(s.text for s in a.sentences) for a in earlier)
+        tail = " ".join(s.text for s in earlier[-1].sentences[-3:]) if earlier else ""
+        told = {f for a in acts if a.act_id != act_id for s in a.sentences for f in s.fact_ids}
+        planned = {f for i, x in arc_by_id.items() if i > act_id for f in x.fact_ids}
+        return {"tail": tail, "used": told, "story": story, "planned": planned}
+
     def write_act(self, act_cfg: dict, arc_act: ArcAct, d: Dossier, budget: int, tail: str,
                   used: set[str], variant: str, feedback: str = "",
-                  previous: list[PlanSentence] | None = None) -> list[PlanSentence]:
+                  previous: list[PlanSentence] | None = None, story: str = "",
+                  planned: set[str] | frozenset = frozenset()) -> list[PlanSentence]:
+        """used: başka bölümlerde anlatılmış olgular; planned: sonraki bölümlere ayrılmış olgular."""
         status = {f.id: f.status for f in d.facts}
 
         def validate(draft: ActDraft) -> None:
@@ -480,8 +512,12 @@ working_title: a precise, intriguing working title."""
             if errs:
                 raise ValueError("; ".join(errs[:6]))
 
-        use = [f for f in d.facts if f.id in set(arc_act.fact_ids)]
-        reserve = [f for f in d.facts if f.id not in set(arc_act.fact_ids)]
+        mine = set(arc_act.fact_ids)
+        use = [f for f in d.facts if f.id in mine and f.id not in used]
+        again = [f for f in d.facts if f.id in mine and f.id in used]       # planda bu bölümde ama zaten anlatılmış
+        # yedek olgular: hiçbir bölümde anlatılmamış ve sonraki bölümlere ayrılmamış olanlar (eskiden hepsi verilirdi;
+        # uzatma istenince model anlatılmış olguları yeniden anlatıyordu)
+        reserve = [f for f in d.facts if f.id not in mine and f.id not in used and f.id not in planned]
         extra = ""
         if act_cfg["id"] == 1:
             extra = ("Open mid-scene or with the single most startling documented fact; pose the central question "
@@ -504,11 +540,16 @@ BEATS TO COVER:
 END THE ACT BY OPENING THIS QUESTION: {arc_act.closing_question}
 
 FACTS FOR THIS ACT (id | status | year | claim):
-{facts_block(Dossier(d.candidate, d.sources, use))}
-RESERVE FACTS (use sparingly, only if needed):
+{facts_block(Dossier(d.candidate, d.sources, use)) or '-'}
+ALREADY TOLD IN OTHER ACTS (refer back in a few words at most, never explain them again):
+{facts_block(Dossier(d.candidate, d.sources, again)) or '-'}
+RESERVE FACTS (not told anywhere yet; use them for more detail):
 {facts_block(Dossier(d.candidate, d.sources, reserve)) or '-'}
-ALREADY USED IN EARLIER ACTS (avoid repeating): {', '.join(sorted(used)) or '-'}
-LAST SENTENCES OF THE PREVIOUS ACT (continue smoothly, do not recap): {tail or '(this is the opening act)'}
+DO NOT USE (told in other acts or saved for later acts): {', '.join(sorted((used | planned) - mine)) or '-'}
+
+STORY SO FAR (the viewer has already heard all of this; never retell any of it, not even in other words):
+{story or '(this is the opening act)'}
+LAST SENTENCES OF THE PREVIOUS ACT (continue smoothly from here, do not recap): {tail or '(this is the opening act)'}
 {('REVIEWER FEEDBACK TO FIX:' + chr(10) + feedback) if feedback else ''}{prior}
 
 Return the sentences of this act only."""
@@ -536,7 +577,8 @@ Return the sentences of this act only."""
             ask = (f"{prompt}\n\nYOUR PREVIOUS ANSWER WAS TOO SHORT: {words} words, but this act needs at least "
                    f"{int(budget * 0.9)} words (about {round(budget * 0.9 / 15)} sentences). Write the WHOLE act again: "
                    "keep its strongest sentences and add documented detail from FACTS and RESERVE FACTS (names, places, "
-                   "dates, figures, consequences, the human side). No filler, no repetition, no recap.\n"
+                   "dates, figures, consequences, the human side). Nothing from STORY SO FAR may be told again. "
+                   "No filler, no repetition, no recap.\n"
                    "PREVIOUS TOO-SHORT ANSWER:\n" + "\n".join(x.text for x in got.sentences))
         if best_words < min_words:
             log.warning("[act%d] taslak hedefin altında kaldı: %d kelime (hedef %d).", act_cfg["id"], best_words, budget)
@@ -562,6 +604,9 @@ viewer must have answered?), pacing_score (rhythm, variety, no sag in the middle
 by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), overall.
 Also penalize: statements that go beyond the facts above, strong facts that were never used, repetitive sentence
 openings, stock phrases, rhetorical-question spam, a flat middle section, and a weak or moralizing ending.
+The worst flaw is REPETITION: a sentence that tells the viewer something an earlier sentence already told (even in
+other words) makes viewers leave. Any such repetition caps overall at 6; report each one as an issue whose problem
+names the earlier sentence id.
 List concrete issues (sentence_id, problem, fix); sentence_id must be copied exactly from the script.
 acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst first); empty list if the script is good."""
         c = self.judge.generate_json(prompt, Critique, system=self.system, temperature=0.3,
@@ -598,9 +643,11 @@ AUTOMATIC FINDINGS (must be addressed; the numbers/years below appear in NO sour
 {det_txt}
 
 Flag a sentence only if it (a) states something the facts do not support, (b) sounds more certain than the fact's
-status allows, (c) contradicts a fact, or (d) contains a number/year not in the sources.
+status allows, (c) contradicts a fact, (d) contains a number/year not in the sources, or (e) retells information an
+EARLIER sentence already gave (verdict 'repeated'; name the earlier id in reason; flag the later one only).
 For each flag give replacement_text: same language, same narrative function, at most 25 words, fixed by hedging,
-attributing or removing the unsupported detail; replacement_evidence: the correct label.
+attributing or removing the unsupported detail; replacement_evidence: the correct label. For 'repeated' leave
+replacement_text empty: the sentence is cut.
 Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
@@ -610,10 +657,16 @@ Return an empty flags list if everything is supported."""
             log.warning("LLM olgu denetimi çalışmadı, yalnızca sayı/yıl kontrolü uygulanıyor: %s", e)
             res, llm_check = FactCheckResult(flags=[]), "skipped"
         stats: dict[str, object] = {"flagged": len(set(det) | {f.sentence_id for f in res.flags}),
-                                    "replaced": 0, "deleted": 0, "llm_check": llm_check}
+                                    "replaced": 0, "deleted": 0, "repeated": 0, "llm_check": llm_check}
         unfixed: set[str] = set()
+        order = list(by_id)
+        repeats = [f for f in res.flags if f.verdict == "repeated" and f.sentence_id in by_id
+                   and f.sentence_id not in det and order.index(f.sentence_id) > 0]
+        for f in repeats[:MAX_REPEAT_CUTS]:
+            unfixed.add(f.sentence_id)
+            stats["repeated"] += 1
         for f in res.flags:
-            if f.sentence_id not in by_id:
+            if f.sentence_id not in by_id or f.verdict == "repeated":
                 continue
             s = by_id[f.sentence_id]
             new = clean_sentence(f.replacement_text) if f.replacement_text.strip() else ""
@@ -974,14 +1027,13 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 continue
             words = sum(len(s.text.split()) for s in act.sentences)
             cfg = next(c for c in config.ACTS if c["id"] == act.act_id)
-            idx = acts.index(act)
-            prior_used = {f for a in acts if a.act_id < act.act_id for s in a.sentences for f in s.fact_ids}
-            tail_prev = " ".join(s.text for s in acts[idx - 1].sentences[-3:]) if idx else ""
             fb = (f"- This act has only {words} words but needs about {budgets[act.act_id]}. Extend it with documented "
-                  "detail (facts and reserve facts) while keeping its strongest sentences and its ending question.")
+                  "detail from FACTS and RESERVE FACTS (never with anything from STORY SO FAR) while keeping its "
+                  "strongest sentences and its ending question.")
             try:
-                new = self.write_act(cfg, arc_by_id[act.act_id], d, budgets[act.act_id], tail_prev, prior_used,
-                                     variant, feedback=fb, previous=act.sentences)
+                new = self.write_act(cfg, arc_by_id[act.act_id], d, budgets[act.act_id], variant=variant,
+                                     feedback=fb, previous=act.sentences,
+                                     **self.act_context(acts, act.act_id, arc_by_id))
             except LLMError as e:
                 log.warning("Bölüm %d uzatılamadı, eski hali kalıyor: %s", act.act_id, e)
                 continue
@@ -990,6 +1042,16 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 renumber(acts)
         log.info("Uzunluk düzeltmesi sonrası: %d kelime (hedef %d).",
                  sum(len(s.text.split()) for a in acts for s in a.sentences), target)
+
+    def write_draft(self, d: Dossier, arc_by_id: dict[int, ArcAct], variant: str, target: int) -> list[PlanAct]:
+        """İlk taslak: bölümler sırayla, her biri öncekilerin tamamını görerek yazılır."""
+        acts: list[PlanAct] = []
+        for cfg in config.ACTS:
+            sents = self.write_act(cfg, arc_by_id[cfg["id"]], d, round(target * cfg["share"]), variant=variant,
+                                   **self.act_context(acts, cfg["id"], arc_by_id))
+            acts.append(PlanAct(act_id=cfg["id"], name=cfg["name"], sentences=sents))
+            renumber(acts)
+        return acts
 
     # -- ana akış -------------------------------------------------------------- #
     def produce(self, d: Dossier) -> ProductionPlan:
@@ -1000,15 +1062,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
 
         arc = self.plan_arc(d, variant, target)
         arc_by_id = {a.act_id: a for a in arc.acts}
-        acts: list[PlanAct] = []
-        used: set[str] = set()
-        tail = ""
-        for cfg in config.ACTS:
-            sents = self.write_act(cfg, arc_by_id[cfg["id"]], d, round(target * cfg["share"]), tail, used, variant)
-            acts.append(PlanAct(act_id=cfg["id"], name=cfg["name"], sentences=sents))
-            renumber(acts)
-            used |= {f for s in sents for f in s.fact_ids}
-            tail = " ".join(s.text for s in sents[-3:])
+        acts = self.write_draft(d, arc_by_id, variant, target)
 
         log.info("NIM ekibi: %s", self.judge.describe())
         scores: dict = {}
@@ -1036,12 +1090,10 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 fb = "\n".join(f"- {i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
                                if i.sentence_id.startswith(f"A{act_id}-"))
                 cfg = next(c for c in config.ACTS if c["id"] == act_id)
-                prior_used = {f for a in acts if a.act_id < act_id for s in a.sentences for f in s.fact_ids}
-                idx = acts.index(act)
-                tail_prev = " ".join(s.text for s in acts[idx - 1].sentences[-3:]) if idx else ""
-                act.sentences = self.write_act(cfg, arc_by_id[act_id], d, round(target * cfg["share"]), tail_prev,
-                                               prior_used, variant, feedback=fb or (crit.issues[0].fix if crit.issues else ""),
-                                               previous=act.sentences)
+                act.sentences = self.write_act(cfg, arc_by_id[act_id], d, round(target * cfg["share"]),
+                                               variant=variant, previous=act.sentences,
+                                               feedback=fb or (crit.issues[0].fix if crit.issues else ""),
+                                               **self.act_context(acts, act_id, arc_by_id))
                 renumber(acts)
 
         if best is not None:   # en yüksek puanlı sürüm kalır; yeniden yazım kötüleştirdiyse eskisine dönülür

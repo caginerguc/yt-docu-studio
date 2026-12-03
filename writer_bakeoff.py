@@ -24,7 +24,6 @@ import os
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 from src import config
 from src.agent_researcher import Candidate, Dossier, ResearchAgent, WikiRef
@@ -113,14 +112,11 @@ def write_script(model: str, d: Dossier) -> dict:
         arc = crew.plan_arc(d, variant, target)
         res["working_title"] = arc.working_title
         arc_by_id = {a.act_id: a for a in arc.acts}
-        used: set[str] = set()
-        tail = ""
-        for cfg in config.ACTS:
-            sents = crew.write_act(cfg, arc_by_id[cfg["id"]], d, round(target * cfg["share"]), tail, used, variant)
+        for cfg in config.ACTS:    # produce() -> write_draft() ile aynı; yarıda kalırsa yazılan bölümler raporlanır
+            sents = crew.write_act(cfg, arc_by_id[cfg["id"]], d, round(target * cfg["share"]), variant=variant,
+                                   **crew.act_context(acts, cfg["id"], arc_by_id))
             acts.append(PlanAct(act_id=cfg["id"], name=cfg["name"], sentences=sents))
             renumber(acts)
-            used |= {f for s in sents for f in s.fact_ids}
-            tail = " ".join(s.text for s in sents[-3:])
         res["ok"] = True
     except Exception as e:
         res["error"] = f"{type(e).__name__}: {str(e)[:400]}"

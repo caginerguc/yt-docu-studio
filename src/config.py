@@ -469,7 +469,7 @@ MIN_FACTS_PER_VIDEO = 12
 LLM_MIN_INTERVAL_S = 4.0
 PAGEVIEW_TOP_N = 100
 MAX_SOURCE_CHARS = 15000
-MAX_REVISIONS = 2
+MAX_REVISIONS = _env_int("MAX_REVISIONS", 1)   # eleştirmenin yazara geri gönderme turu (1: yazar yorulmaz)
 
 WORD_COUNT_TOLERANCE = 0.4
 
