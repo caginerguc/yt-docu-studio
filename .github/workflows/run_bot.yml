@@ -2,8 +2,10 @@ name: Vor der Realität – Belgesel Stüdyosu
 
 on:
   schedule:
-    # Haftada 2 video: Çarşamba ve Pazar 08:17 UTC (Berlin 09:17 kış / 10:17 yaz)
-    - cron: '17 8 * * 3,0'
+    # Haftada 2 video: Çarşamba ve Pazar. GitHub zamanlanmış işleri saatlerce geciktirebiliyor, bazen hiç
+    # başlatmıyor; bu yüzden aynı gün 3 saat: 08:17, 12:17, 16:17 UTC (Berlin kışın 09:17, 13:17, 17:17).
+    # İlk başlayan videoyu üretir; diğerleri --skip-if-done ile ~1 dakikada kapanır (son 30 saatte yükleme var).
+    - cron: '17 8,12,16 * * 3,0'
   workflow_dispatch:
     inputs:
       language:
@@ -39,6 +41,12 @@ jobs:
     steps:
       - name: Depoyu çek
         uses: actions/checkout@v4
+
+      - name: Güncel konu hafızası
+        # Sırada bekleyen bir çalışma, kendinden önce bitenin yüklediği videoyu görsün (çift video olmasın):
+        # zamanlanmış iş tetiklendiği andaki sürümü çeker, hafıza dosyası ise sonradan güncellenmiş olabilir.
+        run: |
+          git fetch --depth=1 origin main && git checkout FETCH_HEAD -- data/history.json || echo "::warning::Güncel hafıza çekilemedi; depodaki sürüm kullanılıyor."
 
       - name: FFmpeg ve fontlar
         run: |
@@ -95,12 +103,22 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/history.json || true
-          if ! git diff --staged --quiet; then
-            git commit -m "chore(memory): konu hafızası güncellendi [skip ci]"
-            git pull --rebase -X theirs origin main
-            git push origin HEAD:main
-          fi
+          [ -f data/history.json ] || exit 0
+          cp data/history.json "$RUNNER_TEMP/history.json"
+          # Yalnızca hafıza dosyası main'in EN SON haline eklenir. (Eski yöntem, yani eski sürüm üzerinden
+          # 'pull --rebase -X theirs', çalışma sürerken main'e birleştirilen kodu geri alabiliyordu.)
+          # Ara sürede main değişip gönderim reddedilirse 3 kez yeniden denenir.
+          for i in 1 2 3; do
+            git fetch -q --depth=1 origin main
+            git checkout -q -f -B memory-save FETCH_HEAD
+            cp "$RUNNER_TEMP/history.json" data/history.json
+            git add data/history.json
+            if git diff --staged --quiet; then echo "Hafızada değişiklik yok."; exit 0; fi
+            git commit -q -m "chore(memory): konu hafızası güncellendi [skip ci]"
+            if git push -q origin HEAD:main; then echo "Hafıza kaydedildi."; exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::warning::Konu hafızası kaydedilemedi (main üç kez değişti)."
 
       - name: Kayıtlar ve plan (7 gün)
         if: always()

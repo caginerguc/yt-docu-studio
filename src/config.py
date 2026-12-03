@@ -453,6 +453,9 @@ def setup_logging(level: int = logging.INFO) -> logging.Logger:
 
 MAX_SENTENCE_WORDS = 25
 MAX_CANDIDATES_TRIED = 4
+# Zamanlanmış çalışma (--skip-if-done): son bu kadar saatte video yüklendiyse yenisi üretilmez. Aynı günün
+# yedek saatleri GitHub gecikmesiyle gece yarısını geçse de çift video olmaz (Çarşamba-Pazar arası 3-4 gün).
+SKIP_WINDOW_H = 30
 # Kalıcı içerik: ana olaylar en az bu kadar yıl önce bitmiş olmalı (konu seçme talimatı)
 STORY_MIN_AGE_YEARS = 10
 # Kod denetimi: son RECENT_FACT_YEARS yıla ait olgular tarihli olguların en az RECENT_SHARE_MAX'i ise

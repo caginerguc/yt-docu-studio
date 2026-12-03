@@ -86,6 +86,21 @@ def set_status(topic_id: str, status: str, **extra: Any) -> None:
     save(items)
 
 
+def is_done_recently(hours: float, lang: str | None = None) -> bool:
+    """Son `hours` saatte bu dilde video yüklendi mi? Zamanlanmış çalışmalar GitHub'da saatlerce gecikip gece
+    yarısını geçebildiği için, aynı yayın gününün yedek saatleri ertesi gün ikinci bir video üretmesin."""
+    cutoff = config.now_local().replace(tzinfo=None) - timedelta(hours=hours)
+    for it in load():
+        if it.get("status", "uploaded") not in SKIP_STATUSES:
+            continue
+        if lang and it.get("language") and it["language"].lower() != lang.lower():
+            continue
+        d = _date_of(it)
+        if d is not None and d >= cutoff:
+            return True
+    return False
+
+
 def is_done_today(lang: str | None = None) -> bool:
     today = config.today_local_str()
     for it in load():
