@@ -20,13 +20,14 @@ class PlanShot(BaseModel):
 
 
 class GraphicItem(BaseModel):
-    key: str            # timeline: yıl | number: sayı (yalnız rakam) | dossier: olgu kimliği | versus: sütun başlığı
+    key: str            # timeline: yıl | number: sayı | dossier: olgu kimliği | versus: sütun başlığı | map: yer adı
     text: str = ""      # timeline: olay | number: "birim|açıklama" | dossier: olgu metni | versus: sütun metni
+                        # | map: "enlem,boylam" (Wikipedia koordinatı)
 
 
 class PlanGraphic(BaseModel):
     """Kanalın grafik bölümü (src/graphics.py çizer). Bu cümlenin (ve span=2 ise sonrakinin) görüntüsünün yerine geçer."""
-    kind: Literal["timeline", "number", "dossier", "versus"]
+    kind: Literal["timeline", "number", "dossier", "versus", "map"]
     title: str = ""
     items: list[GraphicItem] = Field(default_factory=list)
     fact_ids: list[str] = Field(default_factory=list)
@@ -34,6 +35,7 @@ class PlanGraphic(BaseModel):
     source: str = ""               # alt satırdaki kaynak
     index: int = 1                 # "AKTE 01" numarası
     span: int = 1                  # 2 = sonraki cümlenin süresini de kaplar
+    connect: bool = False          # map: yerler sırayla kesikli çizgiyle bağlanır (rota)
 
 
 class PlanSentence(BaseModel):

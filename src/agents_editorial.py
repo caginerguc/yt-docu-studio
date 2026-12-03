@@ -146,10 +146,11 @@ class GraphicItemOut(BaseModel):
 
 class GraphicOut(BaseModel):
     sentence_id: str
-    kind: Literal["timeline", "number", "dossier", "versus"]
+    kind: Literal["timeline", "number", "dossier", "versus", "map"]
     title: str
     items: list[GraphicItemOut]
     fact_ids: list[str]
+    connect: bool = False
 
 
 class GraphicsPlan(BaseModel):
@@ -253,7 +254,8 @@ def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
     return removed
 
 
-GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5}   # giriş animasyonu + okuma süresi
+GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5, "map": 5.5}
+MAP_MIN_GAP_DEG = 0.25     # bundan yakın iki yer haritada üst üste düşer: ikincisi atılır   # giriş animasyonu + okuma süresi
 
 
 def _short(text: str, limit: int) -> str:
@@ -263,10 +265,15 @@ def _short(text: str, limit: int) -> str:
     return t[:limit].rsplit(" ", 1)[0].rstrip(",;:-") + " …"
 
 
-def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: int) -> int:
+def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: int, geocode=None) -> int:
     """Model önerisini doğrular ve plana işler. Kurallara uymayan grafik atılır (yeniden istenmez):
-    yıllar/sayılar olgu listesinde geçmek zorunda, akte notunun metni olgunun kendisidir."""
+    yıllar/sayılar olgu listesinde geçmek zorunda, akte notunun metni olgunun kendisidir, harita koordinatları
+    modelden değil Wikipedia'dan gelir ve yer adı olgularda ya da senaryoda geçmek zorundadır."""
+    if geocode is None:
+        from src.sources import wiki_coordinates as geocode
+    from src.geo import distance_deg
     facts = {f.id: f for f in d.facts}
+    told = " ".join([*(f.claim for f in d.facts), *(s.text for a in acts for s in a.sentences)]).lower()
     src_title = {s.id: s.title for s in d.sources}
     order = [s for a in acts for s in a.sentences]
     pos = {s.id: i for i, s in enumerate(order)}
@@ -316,6 +323,24 @@ def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: 
                 extra = numbers_missing(" ".join(x.text for x in items), numbers_in(cited, 1))
                 if extra:
                     why = f"karşılaştırmada olgularda olmayan sayı var: {extra}"
+        elif g.kind == "map":
+            coords: list[tuple[float, float]] = []
+            for x in g.items[:4]:
+                label = _short(x.text or x.key, 26)
+                words = [w for w in re.findall(r"[^\W\d_]{4,}", f"{x.key} {label}".lower())]
+                if not words or not any(w in told for w in words):
+                    log.info("Harita yeri atıldı (anlatıda geçmiyor): %s", x.key)
+                    continue
+                c = geocode(x.key.strip())
+                if c is None:
+                    log.info("Harita yeri atıldı (Wikipedia koordinatı yok): %s", x.key)
+                    continue
+                if any(distance_deg(c, o) < MAP_MIN_GAP_DEG for o in coords):
+                    continue
+                coords.append(c)
+                items.append(GraphicItem(key=label, text=f"{c[0]:.4f},{c[1]:.4f}"))
+            if not items:
+                why = "haritada gösterilecek doğrulanmış yer kalmadı"
         if why:
             log.info("Grafik atıldı (%s, %s): %s", g.kind, g.sentence_id, why)
             continue
@@ -323,7 +348,8 @@ def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: 
             status = min((facts[f].status for f in fids), key=lambda st: _RANK.get(st, 0))
         srcs = list(dict.fromkeys(src_title[facts[f].source_id] for f in fids if facts[f].source_id in src_title))
         pg = PlanGraphic(kind=g.kind, title=_short(g.title, 36), items=items, fact_ids=fids, status=status,
-                         source=" · ".join(f"Wikipedia – {t}" for t in srcs[:2]))
+                         source=" · ".join(f"Wikipedia – {t}" for t in srcs[:2]),
+                         connect=g.kind == "map" and g.connect and len(items) > 1)
         # Cümle grafiği okutacak kadar uzun değilse sonraki cümlenin süresini de kaplar (aynı perdede)
         est = s.words * 60 / config.WORDS_PER_MINUTE
         nxt = order[pos[s.id] + 1] if pos[s.id] + 1 < len(order) else None
@@ -810,6 +836,10 @@ KINDS (all text in {self.lang.name}, short, factual, no clickbait):
 - versus: a documented contradiction between two versions (best in the twist act). items: exactly 2 entries,
   key = column heading (max 3 words, e.g. 'Offizielle Version', 'Dokumentiert'), text = that version in at most
   18 words. Both sides must be supported by fact_ids.
+- map: places matter here (where something happened, a route, two rival capitals). items: 1-4 places, key = the
+  exact title of the place's {self.lang.name} Wikipedia article (a city, district, building or region, e.g. 'Berlin',
+  'Rudow'), text = the label to show (max 3 words). connect = true only for a real route or movement between
+  them, in order. Only places the narration or FACTS mention. Coordinates are looked up automatically.
 title: max 4 words. fact_ids: the facts the graphic shows (at least one). sentence_id: the sentence during which the
 graphic is on screen; it must illustrate exactly what that sentence says. Fewer graphics are better than a weak one.
 

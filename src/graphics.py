@@ -11,8 +11,10 @@ Kare kare Pillow ile çizilir ve ham görüntü olarak FFmpeg'e aktarılır (çe
 """
 from __future__ import annotations
 
+import math
 import subprocess
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -288,7 +290,185 @@ def draw_versus(img: Image.Image, g: PlanGraphic, t: float) -> None:
             ty += 60
 
 
-DRAWERS = {"timeline": draw_timeline, "number": draw_number, "dossier": draw_dossier, "versus": draw_versus}
+# ----------------------------- harita --------------------------------------- #
+MAP_ZOOM_FROM = 1.8        # harita bu kadar uzaktan başlar ve hedef görünüme yaklaşır
+LAND = (44, 41, 37)
+LAND_HI = (78, 38, 35)     # anlatılan yerlerin bulunduğu ülke(ler)
+BORDER = (104, 98, 86)
+GRID = (36, 35, 34)
+
+
+def _places(g: PlanGraphic) -> list[tuple[str, float, float]]:
+    out = []
+    for it in g.items:
+        try:
+            lat, lon = (float(v) for v in it.text.split(","))
+        except ValueError:
+            continue
+        out.append((it.key, lat, lon))
+    return out
+
+
+def map_view(g: PlanGraphic):
+    from src.geo import fit_view
+    return fit_view([(lat, lon) for _, lat, lon in _places(g)])
+
+
+@lru_cache(maxsize=4)
+def _map_base(view, highlight: tuple[str, ...]) -> Image.Image:
+    """Başlangıç (uzak) görünümünün tamamını kapsayan, son görünümde tam çözünürlük veren harita zemini."""
+    from src.geo import countries
+    big = view.scaled(MAP_ZOOM_FROM)
+    bw, bh = int(W * MAP_ZOOM_FROM), int(H * MAP_ZOOM_FROM)
+    img = background().resize((bw, bh), Image.BICUBIC)
+    draw = ImageDraw.Draw(img)
+    cos = max(0.2, math.cos(math.radians(view.lat)))
+    half_lon = big.span / cos / 2 + 2
+    half_lat = big.span * bh / bw / 2 + 2
+    lo0, lo1, la0, la1 = view.lon - half_lon, view.lon + half_lon, view.lat - half_lat, view.lat + half_lat
+    step = next((s for s in (0.5, 1, 2, 5, 10, 15, 30) if s >= big.span / 9), 30)
+    k = math.floor(lo0 / step) * step
+    while k <= lo1:
+        x, _ = big.project(k, view.lat, bw, bh)
+        draw.line((x, 0, x, bh), fill=GRID, width=2)
+        k += step
+    k = math.floor(la0 / step) * step
+    while k <= la1:
+        _, y = big.project(view.lon, k, bw, bh)
+        draw.line((0, y, bw, y), fill=GRID, width=2)
+        k += step
+    width = 3 if big.span < 40 else 2
+    for c in countries():
+        x0, y0, x1, y1 = c.bbox
+        if y1 < la0 or y0 > la1:
+            continue
+        for shift in (0, 360, -360):        # görünüm 180. boylama yakınsa ülkenin kaydırılmış kopyası da çizilir
+            if x1 + shift < lo0 or x0 + shift > lo1:
+                continue
+            fill = LAND_HI if c.name in highlight else LAND
+            rings = [[big.project(lon + shift, lat, bw, bh) for lon, lat in ring] for ring in c.rings]
+            for pts in rings:
+                if len(pts) > 2:
+                    draw.polygon(pts, fill=fill)
+            for pts in rings:
+                if len(pts) > 2:
+                    draw.line(pts + [pts[0]], fill=BORDER, width=width, joint="curve")
+    return img
+
+
+@lru_cache(maxsize=1)
+def _legibility() -> Image.Image:
+    """Başlık ve kaynak satırı harita üzerinde okunsun diye üstte ve altta koyu geçiş."""
+    a = np.zeros((H, 1), dtype=np.float32)
+    y = np.arange(H, dtype=np.float32)[:, None]
+    a = np.maximum(np.clip(1 - y / 300, 0, 1) * 0.85, np.clip((y - (H - 170)) / 170, 0, 1) * 0.8)
+    alpha = (a * 255).astype(np.uint8).repeat(W, axis=1)
+    over = Image.new("RGBA", (W, H), BG + (0,))
+    over.putalpha(Image.fromarray(alpha))
+    return over
+
+
+def _coord_label(lat: float, lon: float) -> str:
+    return f"{abs(lat):.2f}° {'N' if lat >= 0 else 'S'}  ·  {abs(lon):.2f}° {'O' if lon >= 0 else 'W'}"
+
+
+def _label_boxes(draw, places, pts, lf, cf, connect: bool = False) -> list[tuple[float, float, float, float]]:
+    """Etiket kutuları: noktanın sağı/solu/üstü/altı denenir; ekrandan taşmayan, başka bir kutuyla veya noktayla
+    çakışmayan ilk konum seçilir (hiçbiri uymazsa en az çakışan)."""
+    placed: list[tuple[float, float, float, float]] = []
+    safe = (90, 200, W - 90, H - 120)        # başlık ve kaynak satırının altında kalan alan
+
+    def overlap(a, b) -> float:
+        return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+
+    route = []                                  # rota çizgisi de kapatılmasın: üzerinden örnek noktalar
+    if connect:
+        for (x0, y0), (x1, y1) in pairwise(pts):
+            n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 30))
+            route += [(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n + 1)]
+    for (label, lat, lon), (x, y) in zip(places, pts):
+        tw = max(draw.textlength(label, font=lf), draw.textlength(_coord_label(lat, lon), font=cf)) + 40
+        th = 96
+        cands = [(x + 30, y - th / 2), (x - 30 - tw, y - th / 2), (x - tw / 2, y - 40 - th), (x - tw / 2, y + 40),
+                 (x + 30, y - th - 30), (x + 30, y + 30), (x - 30 - tw, y - th - 30), (x - 30 - tw, y + 30)]
+        best, best_cost = None, None
+        for bx, by in cands:
+            box = (bx, by, bx + tw, by + th)
+            cost = sum(overlap(box, b) for b in placed)
+            cost += sum(overlap(box, (px - 16, py - 16, px + 16, py + 16)) * 50 for px, py in pts)
+            cost += sum(overlap(box, (px - 6, py - 6, px + 6, py + 6)) * 20 for px, py in route)
+            out = max(0, safe[0] - box[0]) + max(0, box[2] - safe[2]) + max(0, safe[1] - box[1]) + max(0, box[3] - safe[3])
+            cost += out * 400
+            if best_cost is None or cost < best_cost:
+                best, best_cost = box, cost
+            if cost == 0:
+                break
+        placed.append(best)
+    return placed
+
+
+def draw_map(img: Image.Image, g: PlanGraphic, t: float) -> None:
+    from src.geo import country_at
+    places = _places(g)
+    view = map_view(g)
+    hi = tuple(sorted({c for _, lat, lon in places if (c := country_at(lon, lat))}))
+    base = _map_base(view, hi)
+    zin = ease(t / 2.6)
+    z = MAP_ZOOM_FROM - (MAP_ZOOM_FROM - 1) * zin
+    bw, bh = base.size
+    cw, ch = bw * z / MAP_ZOOM_FROM, bh * z / MAP_ZOOM_FROM
+    frame_img = base.resize((W, H), Image.BICUBIC, box=((bw - cw) / 2, (bh - ch) / 2, (bw + cw) / 2, (bh + ch) / 2))
+    img.paste(frame_img.convert("RGBA"))
+    img.alpha_composite(_legibility())
+    draw = ImageDraw.Draw(img, "RGBA")
+    cur = view.scaled(z)
+    pts = [cur.project(lon, lat, W, H) for _, lat, lon in places]
+    n = len(places)
+    # bağlantı çizgisi (rota): noktalar belirdikten sonra sırayla, kesikli
+    if g.connect and n > 1:
+        t0 = 1.6 + n * 0.45
+        for i in range(n - 1):
+            p = phase(t, t0 + i * 0.9, 0.9)
+            if p <= 0:
+                break
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            length = math.hypot(x1 - x0, y1 - y0) * p
+            if length < 1:
+                continue
+            ux, uy = (x1 - x0) / math.hypot(x1 - x0, y1 - y0), (y1 - y0) / math.hypot(x1 - x0, y1 - y0)
+            d = 0.0
+            while d < length:
+                e = min(d + 22, length)
+                draw.line((x0 + ux * d, y0 + uy * d, x0 + ux * e, y0 + uy * e), fill=RED_BRIGHT + (235,), width=6)
+                d += 36
+    lf, cf = font("bold", 40), font("mono", 24)
+    boxes = _label_boxes(draw, places, pts, lf, cf, g.connect and n > 1)
+    for i, ((label, lat, lon), (x, y)) in enumerate(zip(places, pts)):
+        p = phase(t, 1.4 + i * 0.45, 0.45)
+        if p <= 0:
+            continue
+        a = int(255 * p)
+        pulse = ((t - 1.4 - i * 0.45) % 1.8) / 1.8
+        if t < 7:
+            r = 12 + 34 * pulse
+            draw.ellipse((x - r, y - r, x + r, y + r), outline=RED_BRIGHT + (int(160 * (1 - pulse) * p),), width=4)
+        r = 12 * p
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=RED_BRIGHT + (a,), outline=PAPER + (a,), width=3)
+        bx, by, bx1, by1 = boxes[i]
+        cx_, cy_ = min(max(x, bx), bx1), min(max(y, by), by1)       # kutudan noktaya ince bağlantı çizgisi
+        draw.line((x, y, cx_, cy_), fill=PAPER_DIM + (int(140 * p),), width=2)
+        draw.rounded_rectangle((bx, by, bx1, by1), radius=8, fill=BG + (int(215 * p),),
+                               outline=PAPER_DIM + (int(120 * p),), width=2)
+        draw.text((bx + 20, by + 12), label, font=lf, fill=PAPER + (a,))
+        draw.text((bx + 20, by + 62), _coord_label(lat, lon), font=cf, fill=PAPER_DIM + (a,))
+    chrome(draw, g, phase(t, 0, 0.5))
+    note = "Heutige Grenzen  ·  Kartendaten: Natural Earth"
+    nf = font("body", 22)
+    draw.text((W - 120 - draw.textlength(note, font=nf), H - 90), note, font=nf, fill=GREY + (200,))
+
+
+DRAWERS = {"timeline": draw_timeline, "number": draw_number, "dossier": draw_dossier, "versus": draw_versus,
+           "map": draw_map}
 INTRO_S = 3.0      # giriş animasyonunun uzunluğu (sonrası yavaş yakınlaşmayla bekler)
 
 
