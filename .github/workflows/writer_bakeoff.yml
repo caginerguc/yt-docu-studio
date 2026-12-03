@@ -1,0 +1,54 @@
+name: Yazar Karşılaştırması
+
+# Aynı araştırma dosyasından her aday modele senaryoyu yazdırır; video üretmez, hiçbir şey yüklemez.
+on:
+  push:   # GEÇİCİ: birleştirmeden önce bir kez çalıştırmak için (PR'dan önce kaldırılacak)
+    branches: [claude/friendly-albattani-x5nbm2]
+    paths: [writer_bakeoff.py, .github/workflows/writer_bakeoff.yml]
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Virgülle ayrılmış modeller (boş: varsayılan liste)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bakeoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@v4
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+
+      - name: Senaryoları yaz
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
+          BAKEOFF_MODELS: ${{ inputs.models }}
+          PYTHONUNBUFFERED: '1'
+        run: python writer_bakeoff.py
+
+      - name: Sonuçlar (7 gün)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yazar-karsilastirmasi-${{ github.run_number }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            output/bakeoff/
+            output/logs/
