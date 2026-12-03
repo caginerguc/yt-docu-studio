@@ -26,7 +26,8 @@ from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
 from src.llm_judge import JudgeLLM
-from src.plan import PlanAct, PlanSentence, PlanShot, ProductionPlan, SeoPlan, ShortPlan, SourceRef
+from src.plan import (GraphicItem, PlanAct, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan, ShortPlan,
+                      SourceRef)
 
 log = logging.getLogger("makrokontext.editorial")
 
@@ -138,6 +139,23 @@ class ActShots(BaseModel):
     sentences: list[SentenceShots]
 
 
+class GraphicItemOut(BaseModel):
+    key: str
+    text: str
+
+
+class GraphicOut(BaseModel):
+    sentence_id: str
+    kind: Literal["timeline", "number", "dossier", "versus"]
+    title: str
+    items: list[GraphicItemOut]
+    fact_ids: list[str]
+
+
+class GraphicsPlan(BaseModel):
+    graphics: list[GraphicOut]
+
+
 class SeoOut(BaseModel):
     title: str
     description_intro: str
@@ -233,6 +251,95 @@ def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
                 seen.append(st)
     renumber(acts)
     return removed
+
+
+GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5}   # giriş animasyonu + okuma süresi
+
+
+def _short(text: str, limit: int) -> str:
+    t = " ".join(text.split()).strip()
+    if len(t) <= limit:
+        return t
+    return t[:limit].rsplit(" ", 1)[0].rstrip(",;:-") + " …"
+
+
+def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: int) -> int:
+    """Model önerisini doğrular ve plana işler. Kurallara uymayan grafik atılır (yeniden istenmez):
+    yıllar/sayılar olgu listesinde geçmek zorunda, akte notunun metni olgunun kendisidir."""
+    facts = {f.id: f for f in d.facts}
+    src_title = {s.id: s.title for s in d.sources}
+    order = [s for a in acts for s in a.sentences]
+    pos = {s.id: i for i, s in enumerate(order)}
+    used_acts: set[int] = set()
+    taken: set[str] = set()
+    placed: list[tuple[int, PlanSentence, PlanGraphic]] = []
+    for g in res.graphics:
+        why = ""
+        s = order[pos[g.sentence_id]] if g.sentence_id in pos else None
+        fids = [f for f in dict.fromkeys(g.fact_ids) if f in facts]
+        cited = " ".join(f"{facts[f].claim} {facts[f].year}" for f in fids)
+        items: list[GraphicItem] = []
+        status = "belegt"
+        if s is None:
+            why = "bilinmeyen cümle"
+        elif s.act_id in used_acts or s.id in taken:
+            why = "bu perdede zaten grafik var"
+        elif s.act_id == 1 and s.id in {x.id for x in acts[0].sentences[:2]}:
+            why = "açılış görüntüyle başlamalı"
+        elif not fids:
+            why = "olgu kimliği yok"
+        elif g.kind == "timeline":
+            years = {f.year for f in d.facts if f.year} | numbers_in(" ".join(f.claim for f in d.facts), 4)
+            ok = [x for x in g.items if re.fullmatch(r"\d{4}", x.key.strip()) and x.key.strip() in years]
+            ok = sorted({x.key.strip(): x for x in ok}.values(), key=lambda x: int(x.key))
+            if len(ok) < 3:
+                why = "zaman çizelgesi için olgularda geçen en az 3 yıl gerekir"
+            items = [GraphicItem(key=x.key.strip(), text=_short(x.text, 46)) for x in ok[:5]]
+        elif g.kind == "number":
+            digits = re.sub(r"\D", "", g.items[0].key) if g.items else ""
+            if not digits or digits not in numbers_in(cited, 1):
+                why = f"sayı ({digits or '-'}) gösterilen olgularda yok"
+            unit, _, cap = (g.items[0].text if g.items else "").partition("|")
+            items = [GraphicItem(key=digits, text=f"{_short(unit, 24)}|{_short(cap, 70)}")]
+        elif g.kind == "dossier":
+            fid = g.items[0].key.strip() if g.items else ""
+            fid = fid if fid in facts else fids[0]
+            f = facts[fid]
+            if len(f.claim) > 260:
+                why = "olgu metni karta sığmayacak kadar uzun"
+            items, status, fids = [GraphicItem(key=fid, text=f.claim)], f.status, [fid, *[x for x in fids if x != fid]]
+        elif g.kind == "versus":
+            if len(g.items) != 2:
+                why = "karşılaştırma tam 2 sütun ister"
+            else:
+                items = [GraphicItem(key=_short(x.key, 26), text=_short(x.text, 140)) for x in g.items]
+                extra = numbers_missing(" ".join(x.text for x in items), numbers_in(cited, 1))
+                if extra:
+                    why = f"karşılaştırmada olgularda olmayan sayı var: {extra}"
+        if why:
+            log.info("Grafik atıldı (%s, %s): %s", g.kind, g.sentence_id, why)
+            continue
+        if g.kind != "dossier":     # grafik, gösterdiği en zayıf olgudan daha kesin görünmemeli
+            status = min((facts[f].status for f in fids), key=lambda st: _RANK.get(st, 0))
+        srcs = list(dict.fromkeys(src_title[facts[f].source_id] for f in fids if facts[f].source_id in src_title))
+        pg = PlanGraphic(kind=g.kind, title=_short(g.title, 36), items=items, fact_ids=fids, status=status,
+                         source=" · ".join(f"Wikipedia – {t}" for t in srcs[:2]))
+        # Cümle grafiği okutacak kadar uzun değilse sonraki cümlenin süresini de kaplar (aynı perdede)
+        est = s.words * 60 / config.WORDS_PER_MINUTE
+        nxt = order[pos[s.id] + 1] if pos[s.id] + 1 < len(order) else None
+        if est < GRAPHIC_MIN_S[g.kind] and nxt is not None and nxt.act_id == s.act_id and nxt.id not in taken:
+            pg.span = 2
+            taken.add(nxt.id)
+        placed.append((pos[s.id], s, pg))
+        used_acts.add(s.act_id)
+        taken.add(s.id)
+        if len(placed) >= limit:
+            break
+    for i, (_, s, pg) in enumerate(sorted(placed, key=lambda x: x[0]), 1):
+        pg.index = i
+        s.graphic = pg
+        log.info("Grafik %d: %s @ %s (%s)%s", i, pg.kind, s.id, pg.title, " +1 cümle" if pg.span == 2 else "")
+    return len(placed)
 
 
 def shots_for(sentence: PlanSentence) -> int:
@@ -684,6 +791,41 @@ pan for reveals). Alternate source types so no more than 2 consecutive shots sha
         total = max(1, sum(counts.values()))
         return {k: round(v / total, 2) for k, v in counts.items()}
 
+    # -- 5b. grafik bölümleri -------------------------------------------------- #
+    def plan_graphics(self, acts: list[PlanAct], d: Dossier) -> int:
+        """Anlatının bir grafikle daha iyi anlaşılacağı 1-3 anı seçer (kanalın 'Akte' şablonu). Başarısız olursa
+        video grafiksiz devam eder."""
+        limit = config.GRAPHICS_MAX
+        prompt = f"""You are the graphics editor of {config.CHANNEL_NAME}. The channel has its own branded explainer
+graphics in a 'case file' style. Choose at most {limit} moments in this script where a graphic explains better than
+footage. Spread them over the film (at most one per act; never in the first two sentences of Act 1).
+
+KINDS (all text in {self.lang.name}, short, factual, no clickbait):
+- timeline: several dated events matter here. items: 3-5 entries, key = a 4-digit year that appears in FACTS,
+  text = the event in at most 6 words. Chronological.
+- number: one figure is central here. items: exactly 1 entry, key = the number in digits only exactly as in FACTS
+  (e.g. 450, 50000), text = 'UNIT|short caption' (e.g. 'Meter|Länge des Tunnels unter der Sektorengrenze').
+- dossier: the sentence states a key documented fact or a central claim. items: exactly 1 entry, key = that
+  fact's id (e.g. F7), text = '' (the card shows the fact itself, with its evidence status as a stamp).
+- versus: a documented contradiction between two versions (best in the twist act). items: exactly 2 entries,
+  key = column heading (max 3 words, e.g. 'Offizielle Version', 'Dokumentiert'), text = that version in at most
+  18 words. Both sides must be supported by fact_ids.
+title: max 4 words. fact_ids: the facts the graphic shows (at least one). sentence_id: the sentence during which the
+graphic is on screen; it must illustrate exactly what that sentence says. Fewer graphics are better than a weak one.
+
+FACTS (id | status | year | claim):
+{facts_block(d)}
+
+SCRIPT:
+{script_view(acts)}"""
+        try:
+            res = self.judge.generate_json(prompt, GraphicsPlan, system=self.system, temperature=0.4,
+                                           max_output_tokens=8000, label="graphics")
+        except LLMError as e:
+            log.warning("Grafik planı alınamadı, video grafiksiz devam ediyor: %s", e)
+            return 0
+        return apply_graphics(res, acts, d, limit)
+
     # -- 6. SEO --------------------------------------------------------------- #
     def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str) -> SeoOut:
         def validate(o: SeoOut) -> None:
@@ -887,6 +1029,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             self.direct_act(a, d)
         mix = self.finalize_shots(acts)
         log.info("Kesit karışımı: %s (hedef %s)", mix, config.SOURCE_MIX)
+        graphics = self.plan_graphics(acts, d) if config.GRAPHICS_ENABLED else 0
         seo = self.build_seo(acts, d, arc, variant)
         for a, title in zip(acts, seo.chapter_titles):
             a.chapter_title = title
@@ -906,7 +1049,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                         music_mood=seo.music_mood, shorts_hook=seo.shorts_hook),
             short=short,
             critique={**scores, "factcheck": stats, "repeats_removed": len(repeats), "proofread_fixed": fixed,
-                      "source_mix": mix},
+                      "source_mix": mix, "graphics": graphics},
         )
         plan.recompute()
         log.info("Model çağrıları: Gemini %d | NIM %d (son model: %s) | NIM->Gemini düşüş %d | Gemini->NIM düşüş %d",

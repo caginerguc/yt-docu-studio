@@ -33,7 +33,7 @@ from pathlib import Path
 from PIL import Image, ImageFilter
 
 from src import config
-from src.plan import PlanSentence, ProductionPlan
+from src.plan import PlanGraphic, PlanSentence, ProductionPlan
 
 log = logging.getLogger("makrokontext.renderer")
 
@@ -70,6 +70,7 @@ class ShotJob:
     fade_in: float
     fade_out: float
     out: Path
+    graphic: PlanGraphic | None = None     # kanal grafiği: kesit görüntüsünün yerine çizilir (hata olursa görüntü)
 
 
 @dataclass
@@ -247,15 +248,32 @@ class VideoRenderer:
         act_last = {}
         for k, tm in enumerate(self.timings):
             act_last[tm.sentence.act_id] = k
+        skip: set[int] = set()
         for k, tm in enumerate(self.timings):
+            if k in skip:
+                continue
             s = tm.sentence
-            end = self.duration if k == n_t - 1 else tm.end       # son cümle outro'yu kapsar
+            g = s.graphic
+            span_last = k
+            if g is not None and g.span == 2 and k + 1 < n_t and self.timings[k + 1].sentence.act_id == s.act_id:
+                span_last = k + 1               # grafik sonraki cümlenin süresini de kaplar
+                skip.add(k + 1)
+            end = self.duration if span_last == n_t - 1 else self.timings[span_last].end   # son cümle outro'yu kapsar
             f0, f1 = round(tm.start * FPS), round(end * FPS)
+            first_of_act = k == 0 or self.timings[k - 1].sentence.act_id != s.act_id
+            last_of_act = act_last[s.act_id] == span_last
+            if g is not None:
+                src, is_vid = self._shot_source(s.id, 1)             # grafik çizilemezse kullanılacak görüntü
+                frames = max(1, f1 - f0)
+                fi = (1.2 if k == 0 else FADE_S) if first_of_act else 0.0
+                fo = (2.5 if span_last == n_t - 1 else FADE_S) if last_of_act else 0.0
+                h = hashlib.sha1(f"{g.model_dump_json()}|{frames}|{fi}|{fo}|g1".encode()).hexdigest()[:10]
+                jobs.append(ShotJob(f"{s.id}_g", src, is_vid, frames, "zoom_in", fi, fo,
+                                    self.clips_dir / f"{s.id}_graphic_{h}.mp4", graphic=g))
+                continue
             shots = s.shots or []
             n = max(1, len(shots))
             bounds = [f0 + round((f1 - f0) * j / n) for j in range(n + 1)]
-            first_of_act = k == 0 or self.timings[k - 1].sentence.act_id != s.act_id
-            last_of_act = act_last[s.act_id] == k
             for j in range(n):
                 cam = shots[j].camera if j < len(shots) else "zoom_in"
                 src, is_vid = self._shot_source(s.id, j + 1)
@@ -320,6 +338,15 @@ class VideoRenderer:
     def _render_job(self, job: ShotJob) -> Path:
         if job.out.exists() and job.out.stat().st_size > 1000:
             return job.out
+        if job.graphic is not None:
+            try:
+                from src.graphics import render as render_graphic
+                return render_graphic(job.graphic, job.frames, job.out, job.fade_in, job.fade_out)
+            except Exception as e:      # grafik hiçbir zaman videoyu durdurmaz: cümlenin kendi görüntüsü kullanılır
+                log.warning("Grafik çizilemedi (%s), yerine görüntü kullanılıyor: %s", job.key, e)
+                job.out = job.out.with_name(job.out.name.replace("_graphic_", "_gfxfallback_"))
+                if job.out.exists() and job.out.stat().st_size > 1000:
+                    return job.out
         tmp = job.out.with_suffix(".part.mp4")
         dur = job.frames / FPS
         if job.is_video:
@@ -479,9 +506,10 @@ class VideoRenderer:
         self.write_srt()
         self.write_chapters()
         real = probe_duration(self.final_video)
-        stills = sum(1 for j in jobs if not j.is_video)
-        meta = {"duration_s": round(real, 2), "shots": len(jobs), "video_shots": len(jobs) - stills,
-                "still_shots": stills, "music": self.music_used,
+        stills = sum(1 for j in jobs if not j.is_video and j.graphic is None)
+        graphics = sum(1 for j in jobs if j.graphic is not None)
+        meta = {"duration_s": round(real, 2), "shots": len(jobs), "video_shots": len(jobs) - stills - graphics,
+                "still_shots": stills, "graphics": graphics, "music": self.music_used,
                 "render_minutes": round((time.monotonic() - t0) / 60, 1)}
         (config.OUTPUT_DIR / "render.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
                                                        encoding="utf-8")
