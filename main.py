@@ -122,6 +122,8 @@ def main() -> int:
 
     config.ensure_dirs()
     config.setup_logging()
+    from src import watchdog
+    watchdog.start(config.HANG_DUMP_S)
     upload = config.UPLOAD_ENABLED and not args.dry_run
 
     errors, warnings = config.validate(upload=upload)
@@ -145,6 +147,7 @@ def main() -> int:
 
     t0 = time.monotonic()
     plan = None
+    uploaded = False
     try:
         from src.agents_editorial import build_description
         from src.plan import ProductionPlan
@@ -229,16 +232,19 @@ def main() -> int:
             up = YouTubeUploader()
             vid = up.upload_video(video, VideoMeta(plan.seo.title, description, plan.seo.tags,
                                                    plan.language, privacy))
+            actual_privacy = getattr(up, "last_privacy", privacy)
+            # Yükleme hemen hafızaya yazılır: sonraki adımlardan biri takılır ya da hata verirse işin yeniden
+            # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
+            history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
+                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id)
+            uploaded = True
             up.set_thumbnail(vid, thumb)
             up.add_captions(vid, renderer.srt_path, plan.language)
             up.add_to_collection_playlist(vid, plan.collection_id)
-            actual_privacy = getattr(up, "last_privacy", privacy)
-            comment_id = None
             if config.POST_DISCUSSION_COMMENT and plan.seo.discussion_question and actual_privacy == "public":
                 comment_id = up.post_comment(vid, plan.seo.discussion_question)
-            history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
-                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
-                               comment_id=comment_id)
+                if comment_id:
+                    history.set_status(plan.topic_id, "uploaded", comment_id=comment_id)
             meta["video_id"] = vid
             meta["privacy"] = actual_privacy
             config.METADATA_FILE.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -249,7 +255,9 @@ def main() -> int:
 
     except Exception as e:
         log.exception("Üretim başarısız: %s", e)
-        if plan is not None:
+        if plan is not None and uploaded:     # video yayında: "failed" yazılırsa yeniden deneme ikinci kez yükler
+            history.set_status(plan.topic_id, "uploaded", post_upload_error=str(e)[:300])
+        elif plan is not None:
             history.set_status(plan.topic_id, "failed", error=str(e)[:300])
         return 1
 

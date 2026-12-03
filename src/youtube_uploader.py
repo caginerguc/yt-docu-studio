@@ -26,6 +26,17 @@ class UploadError(RuntimeError):
     pass
 
 
+def build_youtube(creds):
+    """YouTube Data API istemcisi, zaman aşımlı bağlantıyla. (build(credentials=...) httplib2'yi zaman aşımısız
+    kurar: yanıt gelmeyen bir istek işi sonsuza kadar bekletebilir.)"""
+    import google_auth_httplib2
+    import httplib2
+    from googleapiclient.discovery import build
+
+    http = google_auth_httplib2.AuthorizedHttp(creds, http=httplib2.Http(timeout=config.YT_HTTP_TIMEOUT_S))
+    return build("youtube", "v3", http=http, cache_discovery=False)
+
+
 @dataclass
 class VideoMeta:
     title: str
@@ -69,7 +80,6 @@ class YouTubeUploader:
             raise UploadError("YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN eksik.")
         from google.auth.transport.requests import Request
         from google.oauth2.credentials import Credentials
-        from googleapiclient.discovery import build
 
         # scopes verilmez: token hangi kapsamlarla alındıysa onlarla yenilenir (invalid_scope riski yok).
         creds = Credentials(token=None, refresh_token=self.refresh_token, token_uri=TOKEN_URI,
@@ -78,7 +88,7 @@ class YouTubeUploader:
             creds.refresh(Request())
         except Exception as e:
             raise UploadError(f"YouTube token yenilenemedi (refresh token iptal/süresi dolmuş olabilir): {e}") from e
-        self._yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+        self._yt = build_youtube(creds)
         return self._yt
 
     # ------------------------------------------------------------------ #

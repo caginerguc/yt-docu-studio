@@ -38,7 +38,8 @@ concurrency:
 jobs:
   produce:
     runs-on: ubuntu-latest
-    timeout-minutes: 145
+    # GitHub'ın üst sınırı 360 dk; kayıt/hafıza adımlarına pay bırakıldı. Depo public: Actions dakikası ücretsiz.
+    timeout-minutes: 330
 
     steps:
       - name: Depoyu çek
@@ -88,14 +89,17 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="$ARGS --skip-if-done"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           # Geçici servis kesintilerine (Gemini 503 vb.) karşı: başarısız olursa 10 dk bekleyip bir kez daha dene.
-          # İkinci denemede --skip-if-done: video o gün zaten yüklendiyse tekrar yüklenmez.
+          # İkinci denemede --skip-if-done: video o gün zaten yüklendiyse tekrar yüklenmez (yükleme anında hafızaya
+          # yazılır). Takılan bir deneme iş süresini tek başına bitirmesin: ilk deneme en fazla 200 dk, ikincisi
+          # 105 dk sürer (timeout çıkış kodu 124 -> yeniden deneme).
           set +e
-          python main.py $ARGS
+          timeout -k 2m 200m python main.py $ARGS
           code=$?
           if [ $code -ne 0 ] && [ $code -ne 2 ]; then
+            [ $code -eq 124 ] && echo "::warning::İlk deneme 200 dakikada bitmedi ve durduruldu."
             echo "::warning::İlk deneme başarısız (çıkış kodu $code). 10 dakika sonra yeniden denenecek."
             sleep 600
-            python main.py $ARGS --skip-if-done
+            timeout -k 2m 105m python main.py $ARGS --skip-if-done
             code=$?
           fi
           exit $code
