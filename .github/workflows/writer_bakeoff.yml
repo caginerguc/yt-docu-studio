@@ -2,6 +2,9 @@ name: Yazar Karşılaştırması
 
 # Aynı araştırma dosyasından her aday modele senaryoyu yazdırır; video üretmez, hiçbir şey yüklemez.
 on:
+  push:   # GEÇİCİ: yeni yazım akışıyla ikinci çalıştırma için (PR'dan önce kaldırılacak)
+    branches: [claude/friendly-albattani-x5nbm2]
+    paths: [writer_bakeoff.py, .github/workflows/writer_bakeoff.yml]
   workflow_dispatch:
     inputs:
       models:

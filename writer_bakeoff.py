@@ -37,13 +37,19 @@ log = logging.getLogger("makrokontext.bakeoff")
 
 DEFAULT_MODELS = [
     "nvidia/nemotron-3-ultra-550b-a55b",
+    "gemini-3.5-flash",
     "mistralai/mistral-large-4-1t-a52b",
     "moonshotai/kimi-k3.1-pro",
-    "stepfun-ai/step-5-preview",
-    "gemini-3.5-flash",
     "gemini-3.1-flash-lite",
 ]
-CRITIC_MODEL = os.environ.get("BAKEOFF_CRITIC", "z-ai/glm-5.3-flash")
+# Eleştirmen zinciri: NIM modelleri sırayla, hepsi başarısızsa Gemini (ilk çalıştırmada GLM tek başına kaldı ve
+# bozuk JSON + boş yanıt verdi; o yüzden hiçbir senaryo puanlanamadı)
+CRITIC_MODELS = [m.strip() for m in os.environ.get(
+    "BAKEOFF_CRITIC", "z-ai/glm-5.3-flash,mistralai/mistral-large-4-1t-a52b").split(",") if m.strip()]
+CRITIC_MODEL = CRITIC_MODELS[0]
+# Yazarlar varsayılan olarak SIRAYLA çalışır: üretimde de tek yazar çalışır; ilk çalıştırmada altı yazar aynı anda
+# istek atınca büyük NIM modelleri ilk çağrıda 300 sn sınırına takıldı. BAKEOFF_PARALLEL=1 eski davranış.
+PARALLEL = os.environ.get("BAKEOFF_PARALLEL", "0") == "1"
 OUT = config.OUTPUT_DIR / "bakeoff"
 
 TOPIC = Candidate(
@@ -102,7 +108,8 @@ def build_dossier() -> Dossier:
 
 def write_script(model: str, d: Dossier) -> dict:
     w = Writer(model)
-    crew = EditorialCrew(llm=w, lang_code="de", judge=JudgeLLM(None, models=[CRITIC_MODEL]))  # type: ignore[arg-type]
+    judge = JudgeLLM(LLM(models=["gemini-3.5-flash", "gemini-3.1-flash-lite"]), models=CRITIC_MODELS)
+    crew = EditorialCrew(llm=w, lang_code="de", judge=judge)  # type: ignore[arg-type]
     variant = pick_variant(d.candidate.topic_id)
     target = max(config.TARGET_WORDS[0], min(config.TARGET_WORDS[1], len(d.facts) * 55))
     res: dict = {"model": model, "variant": variant, "target": target, "ok": False}
@@ -142,7 +149,9 @@ def critique(res: dict, d: Dossier) -> None:
         return
     try:
         c = res["_crew"].critique(res["_acts"], d)
-        res["critic"] = {"overall": c.overall, "hook": c.hook_score, "pacing": c.pacing_score,
+        judge = res["_crew"].judge
+        res["critic"] = {"by": judge.last_model if judge.fallback_calls == 0 else "gemini (yedek)",
+                         "overall": c.overall, "hook": c.hook_score, "pacing": c.pacing_score,
                          "clarity": c.clarity_score, "originality": c.originality_score,
                          "issues": [i.model_dump() for i in c.issues[:12]]}
     except Exception as e:
@@ -154,12 +163,13 @@ def write_reports(results: list[dict], d: Dossier) -> None:
             "|---|---|---|---|---|---|---|---|"]
     for r in results:
         crit = r.get("critic", {})
-        score = crit.get("overall", "-") if "error" not in crit else "hata"
+        score = f"{crit['overall']} ({crit.get('by') or '-'})" if "overall" in crit else ("hata" if crit else "-")
         rows.append(f"| {r['model']} | {'tamam' if r['ok'] else 'YARIDA'} | {r['words']} | {r['seconds'] // 60} dk "
                     f"{r['seconds'] % 60} sn | {len(r['calls'])} ({sum(not c['ok'] for c in r['calls'])}) | "
                     f"{len(r['unsourced_numbers'])} | {len(r['repeats'])} | {score} |")
     summary = [f"# Yazar karşılaştırması: {d.candidate.working_title}",
-               f"{len(d.facts)} doğrulanmış olgu, {len(d.sources)} kaynak. Eleştirmen: {CRITIC_MODEL}.", "",
+               (f"{len(d.facts)} doğrulanmış olgu, {len(d.sources)} kaynak. Eleştirmen zinciri: "
+                f"{', '.join(CRITIC_MODELS)} → Gemini. Yazarlar {'aynı anda' if PARALLEL else 'sırayla'} çalıştı."), "",
                *rows, ""]
     for r in results:
         if r.get("error"):
@@ -190,8 +200,11 @@ def main() -> int:
     models = [m.strip() for m in os.environ.get("BAKEOFF_MODELS", "").split(",") if m.strip()] or DEFAULT_MODELS
     d = build_dossier()
     log.info("Araştırma dosyası: %d olgu, %d kaynak. Yazarlar: %s", len(d.facts), len(d.sources), ", ".join(models))
-    with ThreadPoolExecutor(max_workers=len(models)) as ex:
-        results = list(ex.map(lambda m: write_script(m, d), models))
+    if PARALLEL:
+        with ThreadPoolExecutor(max_workers=len(models)) as ex:
+            results = list(ex.map(lambda m: write_script(m, d), models))
+    else:
+        results = [write_script(m, d) for m in models]
     for r in results:      # eleştirmen sırayla: tek modele aynı anda yüklenmesin
         critique(r, d)
     write_reports(results, d)
