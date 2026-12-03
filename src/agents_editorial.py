@@ -168,6 +168,7 @@ class SeoOut(BaseModel):
     thumbnail_prompt_en: str
     music_mood: Literal["cinematic_tension", "serious_news", "ambient_tech"]
     shorts_hook: str
+    discussion_question: str = ""
 
 
 # ----------------------------- Yardımcılar --------------------------------- #
@@ -961,6 +962,10 @@ TASK
   detail against a dark background; the left 40% is darker and calm for text. It must read clearly at phone size.
   No real person's face (use a silhouette, hands, an object, a door, a document). No text in the image.
 - music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
+- discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
+  180 characters, that asks viewers for THEIR judgement on the video's central unresolved point, so that people who
+  disagree answer each other (e.g. 'Verrat oder Pflicht: Wie hätten Sie an seiner Stelle entschieden?'). Address
+  viewers formally ('Sie'). No new facts, no figures, no emoji, no link, no 'abonnieren'.
 EVERGREEN: the video must still make sense in ten years. Title, description and tags must NOT refer to current
 events, today's news, AI hype or the trend that inspired the topic; package the timeless story itself."""
         # SEO de NIM'de (Gemini kotası senaryoya kalır). Önce kurallarla iste; olmazsa serbest iste ve kodda düzelt.
@@ -1005,6 +1010,14 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             o.thumbnail_tag = ""
         if "no text" not in o.thumbnail_prompt_en.lower():
             o.thumbnail_prompt_en += ", no text, no watermark"
+        q = " ".join(o.discussion_question.split()).strip(' "„“”«»')
+        # sabit yorum kanalın sesi: soru değilse, uzunsa, bağlantı/sayı/yasaklı terim içeriyorsa hiç yazılmaz
+        if (not q.endswith("?") or len(q) > 220 or re.search(r"https?://|www\.|@", q) or numbers_missing(q, nums)
+                or any(b in q.lower() for b in config.TOPIC_BLOCKLIST)):
+            if q:
+                log.warning("SEO: tartışma sorusu kullanılmadı: %s", q[:120])
+            q = ""
+        o.discussion_question = q
         return o
 
     # -- 2b. uzunluk ---------------------------------------------------------- #
@@ -1128,7 +1141,8 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             seo=SeoPlan(title=seo.title, description_intro=seo.description_intro, tags=seo.tags[:15],
                         hashtags=seo.hashtags[:3], thumbnail_text=seo.thumbnail_text,
                         thumbnail_tag=seo.thumbnail_tag, thumbnail_prompt_en=seo.thumbnail_prompt_en,
-                        music_mood=seo.music_mood, shorts_hook=seo.shorts_hook),
+                        music_mood=seo.music_mood, shorts_hook=seo.shorts_hook,
+                        discussion_question=seo.discussion_question),
             short=short,
             critique={**scores, "factcheck": stats, "repeats_removed": len(repeats), "proofread_fixed": fixed,
                       "source_mix": mix, "graphics": graphics},

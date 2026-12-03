@@ -204,8 +204,12 @@ def main() -> int:
             up.add_captions(vid, renderer.srt_path, plan.language)
             up.add_to_collection_playlist(vid, plan.collection_id)
             actual_privacy = getattr(up, "last_privacy", privacy)
+            comment_id = None
+            if config.POST_DISCUSSION_COMMENT and plan.seo.discussion_question and actual_privacy == "public":
+                comment_id = up.post_comment(vid, plan.seo.discussion_question)
             history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
-                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id)
+                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
+                               comment_id=comment_id)
             meta["video_id"] = vid
             meta["privacy"] = actual_privacy
             config.METADATA_FILE.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")

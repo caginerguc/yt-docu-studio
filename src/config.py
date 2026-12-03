@@ -237,6 +237,8 @@ SHORTS_MAX_SECONDS = 58
 # Short = belgeselin dikey fragmanı (seçilen cümlelerin ses+görüntüsü). Belgeselle aynı çalıştırmada yüklenir,
 # SHORTS_DELAY_DAYS gün sonra PUBLISH_LOCAL_TIME'da (PUBLISH_TZ) kendiliğinden yayına girer.
 SHORTS_ENABLED = _env_bool("SHORTS_ENABLED", True)
+# Yüklemeden sonra kanal adına tartışma sorusu yorumu (sabitleme elle: API izin vermiyor)
+POST_DISCUSSION_COMMENT = _env_bool("POST_DISCUSSION_COMMENT", True)
 # Kanalın grafik bölümleri ("Akte" şablonu: zaman çizelgesi, kilit sayı, akte notu, karşılaştırma)
 GRAPHICS_ENABLED = _env_bool("GRAPHICS_ENABLED", True)
 GRAPHICS_MAX = _env_int("GRAPHICS_MAX", 3)               # video başına en fazla grafik (perde başına en fazla 1)

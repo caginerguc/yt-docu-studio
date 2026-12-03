@@ -218,6 +218,24 @@ class YouTubeUploader:
             log.warning("Kapak yüklenemedi (kanal telefon doğrulaması gerekir): %s", str(e)[:200])
             return False
 
+    def post_comment(self, video_id: str, text: str) -> str | None:
+        """Kanal adına üst düzey yorum yazar (youtube.force-ssl kapsamı gerekir). API yorum sabitlemeye izin
+        vermez: sabitleme Studio'da ya da uygulamada elle yapılır (yorumun ⋮ menüsü > Sabitle)."""
+        if not text.strip():
+            return None
+        try:
+            r = self._service().commentThreads().insert(
+                part="snippet",
+                body={"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text}}}},
+            ).execute()
+            log.info("Tartışma sorusu yorum olarak yazıldı. Sabitlemek için: YouTube uygulaması > video > "
+                     "yorumlar > kanalın yorumu > ⋮ > Sabitle. Yorum: %s", text)
+            return r.get("id")
+        except Exception as e:
+            log.warning("Yorum yazılamadı (token'a youtube.force-ssl kapsamı gerekir, yorumlar kapalı olabilir): %s",
+                        str(e)[:200])
+            return None
+
     def add_captions(self, video_id: str, srt: Path | None, language: str) -> bool:
         if not srt or not srt.exists() or srt.stat().st_size == 0:
             return False

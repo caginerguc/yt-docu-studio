@@ -77,6 +77,7 @@ class SeoPlan(BaseModel):
     thumbnail_prompt_en: str
     music_mood: str
     shorts_hook: str
+    discussion_question: str = ""        # kanalın ilk yorumu (elle sabitlenir; API sabitlemeye izin vermez)
 
 
 class ShortPlan(BaseModel):
