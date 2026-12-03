@@ -20,6 +20,7 @@ import json
 import logging
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from src import config, history
@@ -91,6 +92,23 @@ def quality_gate(plan, media_report: dict) -> list[str]:
     return reasons
 
 
+def hold_reasons(plan) -> list[str]:
+    """Senaryo zayıf mı? (boşsa yayına uygun) Zamanlanmış çalışmada, günün son saati değilse video üretilmez."""
+    reasons = []
+    overall = plan.critique.get("overall")
+    if isinstance(overall, (int, float)) and overall < config.HOLD_MIN_SCORE:
+        reasons.append(f"eleştirmen puanı {overall} < {config.HOLD_MIN_SCORE}")
+    weak = [m for m in (plan.critique.get("writer") or {}) if m in config.WEAK_WRITERS]
+    if weak:
+        reasons.append(f"senaryonun bir kısmını son çare yazar yazdı ({', '.join(weak)})")
+    return reasons
+
+
+def is_last_slot(now: datetime | None = None) -> bool:
+    """Günün son zamanlanmış saati mi? (GitHub gecikmesiyle son saatten sonra başlayan her çalışma da sayılır)"""
+    return (now or datetime.now(timezone.utc)).hour >= config.LAST_SLOT_UTC_HOUR
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Vor der Realität otonom belgesel stüdyosu")
     ap.add_argument("--lang", default=config.DEFAULT_LANG, type=str.lower, choices=sorted(config.LANGS))
@@ -152,6 +170,15 @@ def main() -> int:
             plan.save()
             log.info("Plan: '%s' — %d kelime, ~%.1f dk, %d kesit", plan.seo.title, plan.word_count,
                      plan.est_minutes, plan.shot_count())
+            # Kalite bekletmesi: yalnızca zamanlanmış çalışmada (elle başlatılan çalışma her zaman yayınlar)
+            weak = hold_reasons(plan) if (upload and args.skip_if_done and config.HOLD_ENABLED) else []
+            if weak and not is_last_slot():
+                history.set_status(plan.topic_id, "held", hold_reason="; ".join(weak))
+                log.warning("Senaryo zayıf, video üretilmedi; günün sonraki saatinde yeniden denenecek: %s",
+                            "; ".join(weak))
+                return 0
+            if weak:
+                log.warning("Senaryo zayıf ama günün son saati: yine de yayınlanıyor (%s).", "; ".join(weak))
 
         # 3) Medya
         from src.media_generator import MediaGenerator

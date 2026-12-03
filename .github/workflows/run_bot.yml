@@ -5,6 +5,8 @@ on:
     # Haftada 2 video: Çarşamba ve Pazar. GitHub zamanlanmış işleri saatlerce geciktirebiliyor, bazen hiç
     # başlatmıyor; bu yüzden aynı gün 3 saat: 08:17, 12:17, 16:17 UTC (Berlin kışın 09:17, 13:17, 17:17).
     # İlk başlayan videoyu üretir; diğerleri --skip-if-done ile ~1 dakikada kapanır (son 30 saatte yükleme var).
+    # Kalite bekletmesi: senaryo zayıfsa 08:17 ve 12:17 çalışmaları videoyu üretmez, sonraki saat yeniden dener;
+    # son saat (16 UTC = config.LAST_SLOT_UTC_HOUR) zayıf senaryoyu da yayınlar. Saatleri değiştirirsen onu da değiştir.
     - cron: '17 8,12,16 * * 3,0'
   workflow_dispatch:
     inputs:

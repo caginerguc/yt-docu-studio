@@ -387,6 +387,13 @@ UPLOAD_PRIVACY = _env("UPLOAD_PRIVACY", "public").lower()   # varsayılan: doğr
 # video bu eşikleri geçemediğinde private yüklenir (elle inceleme için).
 QUALITY_GATE = _env_bool("QUALITY_GATE", False)
 PUBLIC_MIN_SCORE = int(_env("PUBLIC_MIN_SCORE", "5"))            # eleştirmen genel puanı (0-10)
+# Kalite bekletmesi: zamanlanmış çalışmada senaryo zayıfsa (eleştirmen puanı HOLD_MIN_SCORE altında ya da bir kısmını
+# son çare yazar yazdıysa) video üretilmez, günün sonraki saatinde yeniden denenir. Günün son saatinde
+# (LAST_SLOT_UTC_HOUR, run_bot.yml'deki son cron saati) zayıf senaryo da yayınlanır: o gün videosuz geçmez.
+HOLD_ENABLED = _env_bool("HOLD_ENABLED", True)
+HOLD_MIN_SCORE = _env_int("HOLD_MIN_SCORE", 6)
+WEAK_WRITERS = _env_list("WEAK_WRITERS", ["gemini-3.1-flash-lite"])
+LAST_SLOT_UTC_HOUR = _env_int("LAST_SLOT_UTC_HOUR", 16)
 PUBLIC_MAX_WEAK_VISUALS = float(_env("PUBLIC_MAX_WEAK_VISUALS", "0.25"))  # tekrar/boş kesit payı üst sınırı
 YT_CATEGORY_ID = _env("YT_CATEGORY_ID", "27")            # 27 = Education
 YT_MADE_FOR_KIDS = False
