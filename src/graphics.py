@@ -11,7 +11,6 @@ Kare kare Pillow ile çizilir ve ham görüntü olarak FFmpeg'e aktarılır (çe
 """
 from __future__ import annotations
 
-import math
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -273,7 +272,6 @@ def draw_versus(img: Image.Image, g: PlanGraphic, t: float) -> None:
     chrome(draw, g, phase(t, 0, 0.5))
     left, right = g.items[0], g.items[1]
     mid = W // 2
-    lp = phase(t, 0.6, 0.5)
     draw.line((mid, 300, mid, 300 + 560 * phase(t, 0.2, 0.8)), fill=PAPER_DIM + (160,), width=3)
     for col, it, p, color in ((0, left, phase(t, 0.4, 0.6), PAPER_DIM), (1, right, phase(t, 1.6, 0.6), RED_BRIGHT)):
         if p <= 0:
@@ -288,7 +286,6 @@ def draw_versus(img: Image.Image, g: PlanGraphic, t: float) -> None:
         for ln in wrap(draw, it.text, bf, mid - 300, 6):
             draw.text((x, ty + (1 - p) * 16), ln, font=bf, fill=PAPER + (a,))
             ty += 60
-    _ = lp
 
 
 DRAWERS = {"timeline": draw_timeline, "number": draw_number, "dossier": draw_dossier, "versus": draw_versus}
@@ -349,5 +346,3 @@ def preview(g: PlanGraphic, path: Path, t: float = 6.0) -> Path:
     frame(g, t, max(t, 8.0)).save(path, quality=90)
     return path
 
-
-_ = math
