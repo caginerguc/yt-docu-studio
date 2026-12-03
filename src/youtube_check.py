@@ -178,9 +178,9 @@ def diagnose(recent: int = 5) -> Report:
     if creds is None:
         return rep
     _scopes(creds, rep)
-    from googleapiclient.discovery import build
+    from src.youtube_uploader import build_youtube
 
-    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    yt = build_youtube(creds)
     ch = _channel(yt, rep)
     if ch is not None:
         _recent_uploads(yt, ch, rep, recent)
@@ -195,9 +195,9 @@ def preflight() -> str | None:
         rep = Report()
         creds = _refresh(rep)
         if creds is not None:
-            from googleapiclient.discovery import build
+            from src.youtube_uploader import build_youtube
 
-            _channel(build("youtube", "v3", credentials=creds, cache_discovery=False), rep)
+            _channel(build_youtube(creds), rep)
     except Exception as e:     # teşhis aracı üretimi kendi hatasıyla durdurmamalı
         log.warning("YouTube ön kontrolü yapılamadı: %s", e)
         return None

@@ -14,6 +14,7 @@ import json
 import logging
 import random
 import re
+import threading
 import time
 from typing import Any, Callable, TypeVar
 
@@ -31,6 +32,31 @@ class LLMError(RuntimeError):
 
 class _EmptyResponse(Exception):
     pass
+
+
+class _Hung(Exception):
+    pass
+
+
+def call_with_deadline(fn: Callable[[], Any], seconds: float, name: str = "llm-call") -> Any:
+    """fn'i en fazla `seconds` bekler. Kütüphanenin kendi zaman aşımı işlemediğinde de akış sürer: takılan
+    iş parçacığı arka planda (daemon) kalır, çağıran _Hung alır ve sıradaki modele geçer."""
+    box: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            box["value"] = fn()
+        except BaseException as e:  # noqa: BLE001 - çağırana aynen iletilir
+            box["error"] = e
+
+    t = threading.Thread(target=run, name=name, daemon=True)
+    t.start()
+    t.join(seconds)
+    if t.is_alive():
+        raise _Hung(f"{seconds:.0f} sn içinde yanıt gelmedi (istek takıldı)")
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
 
 
 _DEAD_PAT = re.compile(
@@ -140,12 +166,18 @@ class LLM:
                 self._throttle()
                 try:
                     self.calls += 1
-                    resp = self.client.models.generate_content(
-                        model=model, contents=prompt + feedback, config=self._build(**cfg_kw)
-                    )
+                    contents, gen_cfg = prompt + feedback, self._build(**cfg_kw)
+                    resp = call_with_deadline(
+                        lambda m=model, c=contents, g=gen_cfg: self.client.models.generate_content(
+                            model=m, contents=c, config=g),
+                        config.LLM_HARD_TIMEOUT_S, name=f"gemini-{label}")
                     text = (getattr(resp, "text", None) or "").strip()
                     if not text:
                         raise _EmptyResponse("boş yanıt")
+                except _Hung as e:
+                    last_err = e
+                    log.warning("[%s] %s: %s; sıradaki modele geçiliyor.", label, model, e)
+                    break
                 except _EmptyResponse as e:
                     last_err = e
                     log.warning("[%s] %s boş yanıt (deneme %d)", label, model, attempt)

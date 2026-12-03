@@ -20,6 +20,7 @@ import json
 import logging
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from src import config, history
@@ -91,6 +92,23 @@ def quality_gate(plan, media_report: dict) -> list[str]:
     return reasons
 
 
+def hold_reasons(plan) -> list[str]:
+    """Senaryo zayıf mı? (boşsa yayına uygun) Zamanlanmış çalışmada, günün son saati değilse video üretilmez."""
+    reasons = []
+    overall = plan.critique.get("overall")
+    if isinstance(overall, (int, float)) and overall < config.HOLD_MIN_SCORE:
+        reasons.append(f"eleştirmen puanı {overall} < {config.HOLD_MIN_SCORE}")
+    weak = [m for m in (plan.critique.get("writer") or {}) if m in config.WEAK_WRITERS]
+    if weak:
+        reasons.append(f"senaryonun bir kısmını son çare yazar yazdı ({', '.join(weak)})")
+    return reasons
+
+
+def is_last_slot(now: datetime | None = None) -> bool:
+    """Günün son zamanlanmış saati mi? (GitHub gecikmesiyle son saatten sonra başlayan her çalışma da sayılır)"""
+    return (now or datetime.now(timezone.utc)).hour >= config.LAST_SLOT_UTC_HOUR
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Vor der Realität otonom belgesel stüdyosu")
     ap.add_argument("--lang", default=config.DEFAULT_LANG, type=str.lower, choices=sorted(config.LANGS))
@@ -104,6 +122,8 @@ def main() -> int:
 
     config.ensure_dirs()
     config.setup_logging()
+    from src import watchdog
+    watchdog.start(config.HANG_DUMP_S)
     upload = config.UPLOAD_ENABLED and not args.dry_run
 
     errors, warnings = config.validate(upload=upload)
@@ -127,6 +147,7 @@ def main() -> int:
 
     t0 = time.monotonic()
     plan = None
+    uploaded = False
     try:
         from src.agents_editorial import build_description
         from src.plan import ProductionPlan
@@ -140,16 +161,27 @@ def main() -> int:
             from src.agents_editorial import EditorialCrew
             from src.llm import LLM
             from src.llm_judge import JudgeLLM
+            from src.llm_writer import WriterChain
 
             log.info("=== Vor der Realität başladı (dil: %s, gizlilik: %s) ===", args.lang, args.privacy)
             llm = LLM()
             judge = JudgeLLM(llm)
             llm.secondary = judge        # Gemini kesintisinde (503/kota) tüm metin işleri NVIDIA NIM'e düşer
             dossier = ResearchAgent(llm, args.lang).run()
-            plan = EditorialCrew(llm, args.lang, judge=judge).produce(dossier)
+            # Senaryo yazar zincirinde (önce Nemotron 3 Ultra); araştırma ve yardımcı işler eskisi gibi
+            plan = EditorialCrew(WriterChain(), args.lang, judge=judge).produce(dossier)
             plan.save()
             log.info("Plan: '%s' — %d kelime, ~%.1f dk, %d kesit", plan.seo.title, plan.word_count,
                      plan.est_minutes, plan.shot_count())
+            # Kalite bekletmesi: yalnızca zamanlanmış çalışmada (elle başlatılan çalışma her zaman yayınlar)
+            weak = hold_reasons(plan) if (upload and args.skip_if_done and config.HOLD_ENABLED) else []
+            if weak and not is_last_slot():
+                history.set_status(plan.topic_id, "held", hold_reason="; ".join(weak))
+                log.warning("Senaryo zayıf, video üretilmedi; günün sonraki saatinde yeniden denenecek: %s",
+                            "; ".join(weak))
+                return 0
+            if weak:
+                log.warning("Senaryo zayıf ama günün son saati: yine de yayınlanıyor (%s).", "; ".join(weak))
 
         # 3) Medya
         from src.media_generator import MediaGenerator
@@ -200,12 +232,19 @@ def main() -> int:
             up = YouTubeUploader()
             vid = up.upload_video(video, VideoMeta(plan.seo.title, description, plan.seo.tags,
                                                    plan.language, privacy))
+            actual_privacy = getattr(up, "last_privacy", privacy)
+            # Yükleme hemen hafızaya yazılır: sonraki adımlardan biri takılır ya da hata verirse işin yeniden
+            # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
+            history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
+                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id)
+            uploaded = True
             up.set_thumbnail(vid, thumb)
             up.add_captions(vid, renderer.srt_path, plan.language)
             up.add_to_collection_playlist(vid, plan.collection_id)
-            actual_privacy = getattr(up, "last_privacy", privacy)
-            history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
-                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id)
+            if config.POST_DISCUSSION_COMMENT and plan.seo.discussion_question and actual_privacy == "public":
+                comment_id = up.post_comment(vid, plan.seo.discussion_question)
+                if comment_id:
+                    history.set_status(plan.topic_id, "uploaded", comment_id=comment_id)
             meta["video_id"] = vid
             meta["privacy"] = actual_privacy
             config.METADATA_FILE.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -216,7 +255,9 @@ def main() -> int:
 
     except Exception as e:
         log.exception("Üretim başarısız: %s", e)
-        if plan is not None:
+        if plan is not None and uploaded:     # video yayında: "failed" yazılırsa yeniden deneme ikinci kez yükler
+            history.set_status(plan.topic_id, "uploaded", post_upload_error=str(e)[:300])
+        elif plan is not None:
             history.set_status(plan.topic_id, "failed", error=str(e)[:300])
         return 1
 

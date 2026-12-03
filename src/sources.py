@@ -166,3 +166,17 @@ def resolve_source(lang: str, title: str, queries: list[str] | None = None) -> S
             if src:
                 return src
     return None
+
+
+def wiki_coordinates(title: str, langs: tuple[str, ...] = ("de", "en")) -> tuple[float, float] | None:
+    """Wikipedia maddesinin ana koordinatı (enlem, boylam). Madde yoksa veya koordinatı yoksa None.
+    Önce verilen başlık, olmazsa aramadaki ilk sonuç denenir (harita şablonu için)."""
+    for lang in langs:
+        for cand in [title, *wiki_search(lang, title, limit=1)]:
+            data = get_json(_api(lang), {"action": "query", "prop": "coordinates", "titles": cand,
+                                         "redirects": 1, "format": "json", "formatversion": 2})
+            for page in ((data or {}).get("query") or {}).get("pages") or []:
+                coords = page.get("coordinates") or []
+                if coords and not page.get("missing"):
+                    return float(coords[0]["lat"]), float(coords[0]["lon"])
+    return None

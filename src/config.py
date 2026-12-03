@@ -119,6 +119,18 @@ LLM_OVERLOAD_RETRIES = _env_int("LLM_OVERLOAD_RETRIES", 3)
 LLM_PRIMARY_COOLDOWN_S = _env_int("LLM_PRIMARY_COOLDOWN_S", 600)
 # Gemini isteği bu sürede yanıt vermezse hata sayılır ve yeniden denenir (yoksa bağlantı saatlerce askıda kalabiliyor)
 LLM_REQUEST_TIMEOUT_S = _env_int("LLM_REQUEST_TIMEOUT_S", 240)
+# Kütüphanenin kendi zaman aşımı işlemezse de Gemini çağrısı bu sürede kesilir (29.11: bir istek 2 sa 20 dk takıldı)
+LLM_HARD_TIMEOUT_S = _env_int("LLM_HARD_TIMEOUT_S", 300)
+# YouTube API bağlantısı (httplib2 varsayılanı sonsuz bekleme; 27.11'de oynatma listesi isteği iş süresini bitirdi)
+YT_HTTP_TIMEOUT_S = _env_int("YT_HTTP_TIMEOUT_S", 300)
+# Bu kadar süre hiç log yazılmazsa tüm iş parçacıklarının yığını loga basılır (nerede takıldığı görünsün)
+HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
+# Senaryo yazarı (anlatı planı + bölümler) öncelik sırası; ayrıntı src/llm_writer.py. Gemini dışındakiler NVIDIA NIM.
+WRITER_MODELS = _env_list("WRITER_MODELS", [
+    "gemini-3.5-flash", "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.1-flash-lite",
+])
+WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 420)          # NIM yazar isteği başına (Nemotron ~2-3 dk sürüyor)
+WRITER_NIM_BUDGET_S = _env_int("WRITER_NIM_BUDGET_S", 3600)   # NIM yazar modeli başına toplam süre; aşılırsa sıradaki
 
 
 # --------------------------------------------------------------------------- #
@@ -237,6 +249,11 @@ SHORTS_MAX_SECONDS = 58
 # Short = belgeselin dikey fragmanı (seçilen cümlelerin ses+görüntüsü). Belgeselle aynı çalıştırmada yüklenir,
 # SHORTS_DELAY_DAYS gün sonra PUBLISH_LOCAL_TIME'da (PUBLISH_TZ) kendiliğinden yayına girer.
 SHORTS_ENABLED = _env_bool("SHORTS_ENABLED", True)
+# Yüklemeden sonra kanal adına tartışma sorusu yorumu (sabitleme elle: API izin vermiyor)
+POST_DISCUSSION_COMMENT = _env_bool("POST_DISCUSSION_COMMENT", True)
+# Kanalın grafik bölümleri ("Akte" şablonu: zaman çizelgesi, kilit sayı, akte notu, karşılaştırma)
+GRAPHICS_ENABLED = _env_bool("GRAPHICS_ENABLED", True)
+GRAPHICS_MAX = _env_int("GRAPHICS_MAX", 3)               # video başına en fazla grafik (perde başına en fazla 1)
 SHORTS_DELAY_DAYS = _env_int("SHORTS_DELAY_DAYS", 1)
 SHORTS_TARGET_S = (28, 50)                               # anlatım süresi; + ~2.6 sn kapanış kartı
 
@@ -375,6 +392,13 @@ UPLOAD_PRIVACY = _env("UPLOAD_PRIVACY", "public").lower()   # varsayılan: doğr
 # video bu eşikleri geçemediğinde private yüklenir (elle inceleme için).
 QUALITY_GATE = _env_bool("QUALITY_GATE", False)
 PUBLIC_MIN_SCORE = int(_env("PUBLIC_MIN_SCORE", "5"))            # eleştirmen genel puanı (0-10)
+# Kalite bekletmesi: zamanlanmış çalışmada senaryo zayıfsa (eleştirmen puanı HOLD_MIN_SCORE altında ya da bir kısmını
+# son çare yazar yazdıysa) video üretilmez, günün sonraki saatinde yeniden denenir. Günün son saatinde
+# (LAST_SLOT_UTC_HOUR, run_bot.yml'deki son cron saati) zayıf senaryo da yayınlanır: o gün videosuz geçmez.
+HOLD_ENABLED = _env_bool("HOLD_ENABLED", True)
+HOLD_MIN_SCORE = _env_int("HOLD_MIN_SCORE", 6)
+WEAK_WRITERS = _env_list("WEAK_WRITERS", ["gemini-3.1-flash-lite"])
+LAST_SLOT_UTC_HOUR = _env_int("LAST_SLOT_UTC_HOUR", 16)
 PUBLIC_MAX_WEAK_VISUALS = float(_env("PUBLIC_MAX_WEAK_VISUALS", "0.25"))  # tekrar/boş kesit payı üst sınırı
 YT_CATEGORY_ID = _env("YT_CATEGORY_ID", "27")            # 27 = Education
 YT_MADE_FOR_KIDS = False
@@ -466,7 +490,7 @@ MIN_FACTS_PER_VIDEO = 12
 LLM_MIN_INTERVAL_S = 4.0
 PAGEVIEW_TOP_N = 100
 MAX_SOURCE_CHARS = 15000
-MAX_REVISIONS = 2
+MAX_REVISIONS = _env_int("MAX_REVISIONS", 1)   # eleştirmenin yazara geri gönderme turu (1: yazar yorulmaz)
 
 WORD_COUNT_TOLERANCE = 0.4
 

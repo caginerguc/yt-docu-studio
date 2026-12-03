@@ -1,7 +1,9 @@
 ﻿"""Ajan 2-5 — Yazar ekibi.
 
   Mimar        : 5 perdelik anlatı planı (video başına değişen anlatı yapısı, şablon izlenimini kırar)
-  Başyazar     : perde perde yazar; her cümle kanıt etiketi (belegt/behauptet/spekulativ/ueberleitung) taşır
+  Başyazar     : perde perde yazar; her cümle kanıt etiketi (belegt/behauptet/spekulativ/ueberleitung) taşır.
+                 Mimar ve başyazar yazar zincirindedir (src/llm_writer.py: önce Gemini 3.5 Flash); eleştirmen,
+                 doğrulayıcı ve lektor metni yazandan farklı model ailesiyle çalışır (ikinci göz: review_json)
   Eleştirmen   : acımasız puanlama, zayıf perdeleri geri gönderir (en fazla MAX_REVISIONS tur); BAĞIMSIZ HAKEM
                  modeliyle (NVIDIA NIM) çalışır, en yüksek puanlı sürümü saklar (rewrite kötüleştirirse geri döner)
   Doğrulayıcı  : kod (sayı/yıl kaynakta var mı) + LLM (yine bağımsız hakem); desteklenmeyen cümle düzeltilir veya silinir
@@ -26,7 +28,8 @@ from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
 from src.llm_judge import JudgeLLM
-from src.plan import PlanAct, PlanSentence, PlanShot, ProductionPlan, SeoPlan, ShortPlan, SourceRef
+from src.plan import (GraphicItem, PlanAct, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan, ShortPlan,
+                      SourceRef)
 
 log = logging.getLogger("makrokontext.editorial")
 
@@ -96,7 +99,7 @@ class Critique(BaseModel):
 
 class FactFlag(BaseModel):
     sentence_id: str
-    verdict: Literal["unsupported", "overstated", "contradicted"]
+    verdict: Literal["unsupported", "overstated", "contradicted", "repeated"]
     reason: str
     replacement_text: str
     replacement_evidence: Evidence
@@ -138,6 +141,24 @@ class ActShots(BaseModel):
     sentences: list[SentenceShots]
 
 
+class GraphicItemOut(BaseModel):
+    key: str
+    text: str
+
+
+class GraphicOut(BaseModel):
+    sentence_id: str
+    kind: Literal["timeline", "number", "dossier", "versus", "map"]
+    title: str
+    items: list[GraphicItemOut]
+    fact_ids: list[str]
+    connect: bool = False
+
+
+class GraphicsPlan(BaseModel):
+    graphics: list[GraphicOut]
+
+
 class SeoOut(BaseModel):
     title: str
     description_intro: str
@@ -149,6 +170,7 @@ class SeoOut(BaseModel):
     thumbnail_prompt_en: str
     music_mood: Literal["cinematic_tension", "serious_news", "ambient_tech"]
     shorts_hook: str
+    discussion_question: str = ""
 
 
 # ----------------------------- Yardımcılar --------------------------------- #
@@ -191,6 +213,8 @@ ACT_MIN_SHARE = 0.7        # bölüm taslağı, kelime bütçesinin en az %70'i 
 ACT_LENGTH_RETRIES = 2     # kısa taslak için en fazla ek deneme (eleştirmen sonrası yeniden yazımda 1)
 MAX_EXTEND_ACTS = 2
 DUP_OVERLAP = 0.6          # küçük cümlenin içerik köklerinin en az %60'ı öncekiyle aynıysa tekrar sayılır
+FACT_DUP_OVERLAP = 0.35    # olguları önceki bölümlerde anlatılmış cümlede daha düşük örtüşme yeter (başka sözcüklerle tekrar)
+MAX_REPEAT_CUTS = 8        # doğrulayıcının "tekrar" diye kestiği cümle sınırı (fazlası süreyi eritir)
 _YEAR = config.now_local().year
 # Kalıcı içerik: başlık/kapak/açıklamada güncel yıl ve "şimdi"ye bağlı ifadeler yasak
 _DATED = re.compile(rf"\b({_YEAR}|{_YEAR + 1}|aktuell\w*|derzeit|kürzlich|jetzt|dieses jahr|letztes jahr|"
@@ -217,22 +241,152 @@ def _content_stems(text: str) -> set[str]:
     return out
 
 
+def _overlap(a: set[str], b: set[str]) -> float:
+    return len(a & b) / min(len(a), len(b)) if a and b else 0.0
+
+
 def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
-    """Filmde ikinci kez anlatılan cümleleri siler (ilk geçen kalır). Perde başına en az 3 cümle korunur."""
+    """Filmde ikinci kez anlatılan cümleleri siler (ilk geçen kalır). Perde başına en az 3 cümle korunur.
+
+    İki kural: (1) sözcükleri büyük ölçüde aynı cümle, (2) yalnızca önceki bölümlerde anlatılmış olgulara dayanıp
+    o olguyu anlatan cümleyle belirgin örtüşen cümle: aynı bilginin başka sözcüklerle yeniden anlatılması.
+    Aynı bölüm içinde bir olguya birkaç cümle ayrılması doğaldır; kural (2) yalnızca bölümler arası uygulanır."""
     seen: list[set[str]] = []
+    told: dict[str, list[set[str]]] = {}         # olgu -> önceki bölümlerde o olguyu anlatan cümlelerin kökleri
     removed: list[str] = []
     for a in acts:
+        here: dict[str, list[set[str]]] = {}
         for s in list(a.sentences):
             st = _content_stems(s.text)
-            dup = len(st) >= 4 and any(len(st & p) / min(len(st), len(p)) >= DUP_OVERLAP
-                                       for p in seen if len(p) >= 4)
+            dup = len(st) >= 4 and any(_overlap(st, p) >= DUP_OVERLAP for p in seen if len(p) >= 4)
+            if not dup and s.fact_ids and s.evidence != "ueberleitung" and len(st) >= 3 \
+                    and all(f in told for f in s.fact_ids):
+                dup = any(_overlap(st, p) >= FACT_DUP_OVERLAP for f in s.fact_ids for p in told[f] if len(p) >= 3)
             if dup and len(a.sentences) > 3:
                 a.sentences.remove(s)
                 removed.append(s.id)
             else:
                 seen.append(st)
+                for f in s.fact_ids:
+                    here.setdefault(f, []).append(st)
+        for f, v in here.items():
+            told.setdefault(f, []).extend(v)
     renumber(acts)
     return removed
+
+
+GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5, "map": 5.5}   # giriş + okuma süresi
+MAP_MIN_GAP_DEG = 0.25     # bundan yakın iki yer haritada üst üste düşer: ikincisi atılır
+
+
+def _short(text: str, limit: int) -> str:
+    t = " ".join(text.split()).strip()
+    if len(t) <= limit:
+        return t
+    return t[:limit].rsplit(" ", 1)[0].rstrip(",;:-") + " …"
+
+
+def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: int, geocode=None) -> int:
+    """Model önerisini doğrular ve plana işler. Kurallara uymayan grafik atılır (yeniden istenmez):
+    yıllar/sayılar olgu listesinde geçmek zorunda, akte notunun metni olgunun kendisidir, harita koordinatları
+    modelden değil Wikipedia'dan gelir ve yer adı olgularda ya da senaryoda geçmek zorundadır."""
+    if geocode is None:
+        from src.sources import wiki_coordinates as geocode
+    from src.geo import distance_deg
+    facts = {f.id: f for f in d.facts}
+    told = " ".join([*(f.claim for f in d.facts), *(s.text for a in acts for s in a.sentences)]).lower()
+    src_title = {s.id: s.title for s in d.sources}
+    order = [s for a in acts for s in a.sentences]
+    pos = {s.id: i for i, s in enumerate(order)}
+    used_acts: set[int] = set()
+    taken: set[str] = set()
+    placed: list[tuple[int, PlanSentence, PlanGraphic]] = []
+    for g in res.graphics:
+        why = ""
+        s = order[pos[g.sentence_id]] if g.sentence_id in pos else None
+        fids = [f for f in dict.fromkeys(g.fact_ids) if f in facts]
+        cited = " ".join(f"{facts[f].claim} {facts[f].year}" for f in fids)
+        items: list[GraphicItem] = []
+        status = "belegt"
+        if s is None:
+            why = "bilinmeyen cümle"
+        elif s.act_id in used_acts or s.id in taken:
+            why = "bu perdede zaten grafik var"
+        elif s.act_id == 1 and s.id in {x.id for x in acts[0].sentences[:2]}:
+            why = "açılış görüntüyle başlamalı"
+        elif not fids:
+            why = "olgu kimliği yok"
+        elif g.kind == "timeline":
+            years = {f.year for f in d.facts if f.year} | numbers_in(" ".join(f.claim for f in d.facts), 4)
+            ok = [x for x in g.items if re.fullmatch(r"\d{4}", x.key.strip()) and x.key.strip() in years]
+            ok = sorted({x.key.strip(): x for x in ok}.values(), key=lambda x: int(x.key))
+            if len(ok) < 3:
+                why = "zaman çizelgesi için olgularda geçen en az 3 yıl gerekir"
+            items = [GraphicItem(key=x.key.strip(), text=_short(x.text, 46)) for x in ok[:5]]
+        elif g.kind == "number":
+            digits = re.sub(r"\D", "", g.items[0].key) if g.items else ""
+            if not digits or digits not in numbers_in(cited, 1):
+                why = f"sayı ({digits or '-'}) gösterilen olgularda yok"
+            unit, _, cap = (g.items[0].text if g.items else "").partition("|")
+            items = [GraphicItem(key=digits, text=f"{_short(unit, 24)}|{_short(cap, 70)}")]
+        elif g.kind == "dossier":
+            fid = g.items[0].key.strip() if g.items else ""
+            fid = fid if fid in facts else fids[0]
+            f = facts[fid]
+            if len(f.claim) > 260:
+                why = "olgu metni karta sığmayacak kadar uzun"
+            items, status, fids = [GraphicItem(key=fid, text=f.claim)], f.status, [fid, *[x for x in fids if x != fid]]
+        elif g.kind == "versus":
+            if len(g.items) != 2:
+                why = "karşılaştırma tam 2 sütun ister"
+            else:
+                items = [GraphicItem(key=_short(x.key, 26), text=_short(x.text, 140)) for x in g.items]
+                extra = numbers_missing(" ".join(x.text for x in items), numbers_in(cited, 1))
+                if extra:
+                    why = f"karşılaştırmada olgularda olmayan sayı var: {extra}"
+        elif g.kind == "map":
+            coords: list[tuple[float, float]] = []
+            for x in g.items[:4]:
+                label = _short(x.text or x.key, 26)
+                words = [w for w in re.findall(r"[^\W\d_]{4,}", f"{x.key} {label}".lower())]
+                if not words or not any(w in told for w in words):
+                    log.info("Harita yeri atıldı (anlatıda geçmiyor): %s", x.key)
+                    continue
+                c = geocode(x.key.strip())
+                if c is None:
+                    log.info("Harita yeri atıldı (Wikipedia koordinatı yok): %s", x.key)
+                    continue
+                if any(distance_deg(c, o) < MAP_MIN_GAP_DEG for o in coords):
+                    continue
+                coords.append(c)
+                items.append(GraphicItem(key=label, text=f"{c[0]:.4f},{c[1]:.4f}"))
+            if not items:
+                why = "haritada gösterilecek doğrulanmış yer kalmadı"
+        if why:
+            log.info("Grafik atıldı (%s, %s): %s", g.kind, g.sentence_id, why)
+            continue
+        if g.kind != "dossier":     # grafik, gösterdiği en zayıf olgudan daha kesin görünmemeli
+            status = min((facts[f].status for f in fids), key=lambda st: _RANK.get(st, 0))
+        srcs = list(dict.fromkeys(src_title[facts[f].source_id] for f in fids if facts[f].source_id in src_title))
+        pg = PlanGraphic(kind=g.kind, title=_short(g.title, 36), items=items, fact_ids=fids, status=status,
+                         source=" · ".join(f"Wikipedia – {t}" for t in srcs[:2]),
+                         connect=g.kind == "map" and g.connect and len(items) > 1)
+        # Cümle grafiği okutacak kadar uzun değilse sonraki cümlenin süresini de kaplar (aynı perdede)
+        est = s.words * 60 / config.WORDS_PER_MINUTE
+        nxt = order[pos[s.id] + 1] if pos[s.id] + 1 < len(order) else None
+        if est < GRAPHIC_MIN_S[g.kind] and nxt is not None and nxt.act_id == s.act_id and nxt.id not in taken:
+            pg.span = 2
+            taken.add(nxt.id)
+        placed.append((pos[s.id], s, pg))
+        used_acts.add(s.act_id)
+        taken.add(s.id)
+        if len(placed) >= limit:
+            break
+    for i, (_, s, pg) in enumerate(sorted(placed, key=lambda x: x[0]), 1):
+        pg.index = i
+        s.graphic = pg
+        log.info("Grafik %d: %s @ %s (%s)%s", i, pg.kind, s.id, pg.title, " +1 cümle" if pg.span == 2 else "")
+    return len(placed)
 
 
 def shots_for(sentence: PlanSentence) -> int:
@@ -270,8 +424,35 @@ class EditorialCrew:
         if getattr(self.llm, "secondary", True) is None:     # Gemini kesintisinde yazım NIM'e düşer
             self.llm.secondary = self.judge
         self.lang = config.get_lang(lang_code)
+        self.critic_model = ""
+        self.review_model = ""
+        self.reviewer: LLM | None = None      # yazar bir NIM modeliyse ikinci göz (Gemini), ilk gerektiğinde kurulur
         self.system = (f"You are the writing room of {config.CHANNEL_NAME}, a documentary channel in the tradition of Arte, "
                        f"Lemmino and Fern. Output language: {self.lang.name}. Accuracy beats drama.")
+
+    def writer_models(self) -> set[str]:
+        """Bu senaryoyu yazan modeller (yazar zinciri kullanılıyorsa)."""
+        return set(getattr(self.llm, "used", {}) or ())
+
+    def review_json(self, prompt: str, schema: type, **kw):
+        """İkinci göz (eleştirmen, doğrulayıcı, lektor) metni yazandan farklı model ailesiyle çalışır.
+        Yazar Gemini ise hakem zinciri (önce Nemotron; üretimde sorunsuz). Yazar bir NIM modeliyse (Gemini o an
+        kullanılamamıştı) önce Gemini 3.5 Flash denenir, olmazsa hakem zinciri. GLM ve Mistral büyük isteklerde
+        (tüm senaryo) karşılaştırmada hep zaman aşımına düştüğü için buraya ayrıca alınmadı."""
+        if any(not m.startswith("gemini") for m in self.writer_models()):
+            try:
+                if self.reviewer is None:
+                    self.reviewer = LLM(models=[config.TEXT_MODEL])
+                out = self.reviewer.generate_json(prompt, schema, system=self.system, use_secondary=False, **kw)
+                self.review_model = config.TEXT_MODEL
+                return out
+            except LLMError as e:
+                log.warning("[%s] ikinci göz Gemini kullanılamadı, hakem zinciriyle devam: %s",
+                            kw.get("label", "review"), str(e)[:200])
+        fb0 = self.judge.fallback_calls
+        out = self.judge.generate_json(prompt, schema, system=self.system, **kw)
+        self.review_model = "gemini (yedek)" if self.judge.fallback_calls > fb0 else self.judge.last_model
+        return out
 
     # -- 1. mimari ----------------------------------------------------------- #
     def plan_arc(self, d: Dossier, variant: str, target: int) -> ArcPlan:
@@ -308,9 +489,23 @@ working_title: a precise, intriguing working title."""
                                       validate=None, label="arc")
 
     # -- 2. yazım ------------------------------------------------------------- #
+    @staticmethod
+    def act_context(acts: list[PlanAct], act_id: int, arc_by_id: dict[int, ArcAct]) -> dict:
+        """Bir bölümü yazan modelin bağlamı. Tekrarın asıl kaynağı bölümlerin birbirinden habersiz yazılmasıydı
+        (model yalnızca önceki bölümün son 3 cümlesini görüyordu): artık önceki bölümlerin tamamını, başka
+        bölümlerde anlatılmış olguları ve sonraki bölümlere ayrılmış olguları da görür."""
+        earlier = [a for a in acts if a.act_id < act_id]
+        story = "\n".join(f"[Act {a.act_id}] " + " ".join(s.text for s in a.sentences) for a in earlier)
+        tail = " ".join(s.text for s in earlier[-1].sentences[-3:]) if earlier else ""
+        told = {f for a in acts if a.act_id != act_id for s in a.sentences for f in s.fact_ids}
+        planned = {f for i, x in arc_by_id.items() if i > act_id for f in x.fact_ids}
+        return {"tail": tail, "used": told, "story": story, "planned": planned}
+
     def write_act(self, act_cfg: dict, arc_act: ArcAct, d: Dossier, budget: int, tail: str,
                   used: set[str], variant: str, feedback: str = "",
-                  previous: list[PlanSentence] | None = None) -> list[PlanSentence]:
+                  previous: list[PlanSentence] | None = None, story: str = "",
+                  planned: set[str] | frozenset = frozenset()) -> list[PlanSentence]:
+        """used: başka bölümlerde anlatılmış olgular; planned: sonraki bölümlere ayrılmış olgular."""
         status = {f.id: f.status for f in d.facts}
 
         def validate(draft: ActDraft) -> None:
@@ -347,8 +542,12 @@ working_title: a precise, intriguing working title."""
             if errs:
                 raise ValueError("; ".join(errs[:6]))
 
-        use = [f for f in d.facts if f.id in set(arc_act.fact_ids)]
-        reserve = [f for f in d.facts if f.id not in set(arc_act.fact_ids)]
+        mine = set(arc_act.fact_ids)
+        use = [f for f in d.facts if f.id in mine and f.id not in used]
+        again = [f for f in d.facts if f.id in mine and f.id in used]       # planda bu bölümde ama zaten anlatılmış
+        # yedek olgular: hiçbir bölümde anlatılmamış ve sonraki bölümlere ayrılmamış olanlar (eskiden hepsi verilirdi;
+        # uzatma istenince model anlatılmış olguları yeniden anlatıyordu)
+        reserve = [f for f in d.facts if f.id not in mine and f.id not in used and f.id not in planned]
         extra = ""
         if act_cfg["id"] == 1:
             extra = ("Open mid-scene or with the single most startling documented fact; pose the central question "
@@ -371,11 +570,16 @@ BEATS TO COVER:
 END THE ACT BY OPENING THIS QUESTION: {arc_act.closing_question}
 
 FACTS FOR THIS ACT (id | status | year | claim):
-{facts_block(Dossier(d.candidate, d.sources, use))}
-RESERVE FACTS (use sparingly, only if needed):
+{facts_block(Dossier(d.candidate, d.sources, use)) or '-'}
+ALREADY TOLD IN OTHER ACTS (refer back in a few words at most, never explain them again):
+{facts_block(Dossier(d.candidate, d.sources, again)) or '-'}
+RESERVE FACTS (not told anywhere yet; use them for more detail):
 {facts_block(Dossier(d.candidate, d.sources, reserve)) or '-'}
-ALREADY USED IN EARLIER ACTS (avoid repeating): {', '.join(sorted(used)) or '-'}
-LAST SENTENCES OF THE PREVIOUS ACT (continue smoothly, do not recap): {tail or '(this is the opening act)'}
+DO NOT USE (told in other acts or saved for later acts): {', '.join(sorted((used | planned) - mine)) or '-'}
+
+STORY SO FAR (the viewer has already heard all of this; never retell any of it, not even in other words):
+{story or '(this is the opening act)'}
+LAST SENTENCES OF THE PREVIOUS ACT (continue smoothly from here, do not recap): {tail or '(this is the opening act)'}
 {('REVIEWER FEEDBACK TO FIX:' + chr(10) + feedback) if feedback else ''}{prior}
 
 Return the sentences of this act only."""
@@ -403,7 +607,8 @@ Return the sentences of this act only."""
             ask = (f"{prompt}\n\nYOUR PREVIOUS ANSWER WAS TOO SHORT: {words} words, but this act needs at least "
                    f"{int(budget * 0.9)} words (about {round(budget * 0.9 / 15)} sentences). Write the WHOLE act again: "
                    "keep its strongest sentences and add documented detail from FACTS and RESERVE FACTS (names, places, "
-                   "dates, figures, consequences, the human side). No filler, no repetition, no recap.\n"
+                   "dates, figures, consequences, the human side). Nothing from STORY SO FAR may be told again. "
+                   "No filler, no repetition, no recap.\n"
                    "PREVIOUS TOO-SHORT ANSWER:\n" + "\n".join(x.text for x in got.sentences))
         if best_words < min_words:
             log.warning("[act%d] taslak hedefin altında kaldı: %d kelime (hedef %d).", act_cfg["id"], best_words, budget)
@@ -429,10 +634,13 @@ viewer must have answered?), pacing_score (rhythm, variety, no sag in the middle
 by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), overall.
 Also penalize: statements that go beyond the facts above, strong facts that were never used, repetitive sentence
 openings, stock phrases, rhetorical-question spam, a flat middle section, and a weak or moralizing ending.
+The worst flaw is REPETITION: a sentence that tells the viewer something an earlier sentence already told (even in
+other words) makes viewers leave. Any such repetition caps overall at 6; report each one as an issue whose problem
+names the earlier sentence id.
 List concrete issues (sentence_id, problem, fix); sentence_id must be copied exactly from the script.
 acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst first); empty list if the script is good."""
-        c = self.judge.generate_json(prompt, Critique, system=self.system, temperature=0.3,
-                                     validate=None, label="critique")
+        c = self.review_json(prompt, Critique, temperature=0.3, validate=None, label="critique")
+        self.critic_model = self.review_model
         # Reddetmek yerine temizle: farklı model ailesi geçersiz perde/cümle numarası döndürürse ek istek harcanmaz.
         for name in ("hook_score", "pacing_score", "clarity_score", "originality_score", "overall"):
             setattr(c, name, max(1, min(10, int(getattr(c, name)))))
@@ -465,22 +673,29 @@ AUTOMATIC FINDINGS (must be addressed; the numbers/years below appear in NO sour
 {det_txt}
 
 Flag a sentence only if it (a) states something the facts do not support, (b) sounds more certain than the fact's
-status allows, (c) contradicts a fact, or (d) contains a number/year not in the sources.
+status allows, (c) contradicts a fact, (d) contains a number/year not in the sources, or (e) retells information an
+EARLIER sentence already gave (verdict 'repeated'; name the earlier id in reason; flag the later one only).
 For each flag give replacement_text: same language, same narrative function, at most 25 words, fixed by hedging,
-attributing or removing the unsupported detail; replacement_evidence: the correct label.
+attributing or removing the unsupported detail; replacement_evidence: the correct label. For 'repeated' leave
+replacement_text empty: the sentence is cut.
 Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
-            res = self.judge.generate_json(prompt, FactCheckResult, system=self.system, temperature=0.1,
-                                           validate=validate, label="factcheck")
+            res = self.review_json(prompt, FactCheckResult, temperature=0.1, validate=validate, label="factcheck")
         except LLMError as e:   # hakem de Gemini de çalışmadı: yalnızca kod tabanlı sayı kontrolü uygulanır
             log.warning("LLM olgu denetimi çalışmadı, yalnızca sayı/yıl kontrolü uygulanıyor: %s", e)
             res, llm_check = FactCheckResult(flags=[]), "skipped"
         stats: dict[str, object] = {"flagged": len(set(det) | {f.sentence_id for f in res.flags}),
-                                    "replaced": 0, "deleted": 0, "llm_check": llm_check}
+                                    "replaced": 0, "deleted": 0, "repeated": 0, "llm_check": llm_check}
         unfixed: set[str] = set()
+        order = list(by_id)
+        repeats = [f for f in res.flags if f.verdict == "repeated" and f.sentence_id in by_id
+                   and f.sentence_id not in det and order.index(f.sentence_id) > 0]
+        for f in repeats[:MAX_REPEAT_CUTS]:
+            unfixed.add(f.sentence_id)
+            stats["repeated"] += 1
         for f in res.flags:
-            if f.sentence_id not in by_id:
+            if f.sentence_id not in by_id or f.verdict == "repeated":
                 continue
             s = by_id[f.sentence_id]
             new = clean_sentence(f.replacement_text) if f.replacement_text.strip() else ""
@@ -513,8 +728,7 @@ and the full corrected sentence. Return an empty list if nothing needs fixing.
 SCRIPT:
 {script_view(acts)}"""
         try:
-            res = self.llm.generate_json(prompt, ProofreadResult, system=self.system, temperature=0.0,
-                                         label="proofread")
+            res = self.review_json(prompt, ProofreadResult, temperature=0.0, label="proofread")
         except LLMError as e:
             log.warning("Lektorat çalışmadı, metin olduğu gibi kullanılıyor: %s", e)
             return 0
@@ -587,8 +801,8 @@ SUGGESTED HOOK: {seo.shorts_hook}
 SCRIPT (id (~seconds, evidence): text):
 {lines}"""
         try:
-            o = self.llm.generate_json(prompt, ShortOut, system=self.system, temperature=0.4, validate=validate,
-                                       label="short")
+            o = self.judge.generate_json(prompt, ShortOut, system=self.system, temperature=0.4, validate=validate,
+                                         label="short")
             return ShortPlan(sentence_ids=o.sentence_ids, hook_text=o.hook_text.strip(), title=o.title.strip())
         except LLMError as e:
             log.warning("Short seçimi yapılamadı, 1. perdeden varsayılan seçim kullanılacak: %s", e)
@@ -684,6 +898,45 @@ pan for reveals). Alternate source types so no more than 2 consecutive shots sha
         total = max(1, sum(counts.values()))
         return {k: round(v / total, 2) for k, v in counts.items()}
 
+    # -- 5b. grafik bölümleri -------------------------------------------------- #
+    def plan_graphics(self, acts: list[PlanAct], d: Dossier) -> int:
+        """Anlatının bir grafikle daha iyi anlaşılacağı 1-3 anı seçer (kanalın 'Akte' şablonu). Başarısız olursa
+        video grafiksiz devam eder."""
+        limit = config.GRAPHICS_MAX
+        prompt = f"""You are the graphics editor of {config.CHANNEL_NAME}. The channel has its own branded explainer
+graphics in a 'case file' style. Choose at most {limit} moments in this script where a graphic explains better than
+footage. Spread them over the film (at most one per act; never in the first two sentences of Act 1).
+
+KINDS (all text in {self.lang.name}, short, factual, no clickbait):
+- timeline: several dated events matter here. items: 3-5 entries, key = a 4-digit year that appears in FACTS,
+  text = the event in at most 6 words. Chronological.
+- number: one figure is central here. items: exactly 1 entry, key = the number in digits only exactly as in FACTS
+  (e.g. 450, 50000), text = 'UNIT|short caption' (e.g. 'Meter|Länge des Tunnels unter der Sektorengrenze').
+- dossier: the sentence states a key documented fact or a central claim. items: exactly 1 entry, key = that
+  fact's id (e.g. F7), text = '' (the card shows the fact itself, with its evidence status as a stamp).
+- versus: a documented contradiction between two versions (best in the twist act). items: exactly 2 entries,
+  key = column heading (max 3 words, e.g. 'Offizielle Version', 'Dokumentiert'), text = that version in at most
+  18 words. Both sides must be supported by fact_ids.
+- map: places matter here (where something happened, a route, two rival capitals). items: 1-4 places, key = the
+  exact title of the place's {self.lang.name} Wikipedia article (a city, district, building or region, e.g. 'Berlin',
+  'Rudow'), text = the label to show (max 3 words). connect = true only for a real route or movement between
+  them, in order. Only places the narration or FACTS mention. Coordinates are looked up automatically.
+title: max 4 words. fact_ids: the facts the graphic shows (at least one). sentence_id: the sentence during which the
+graphic is on screen; it must illustrate exactly what that sentence says. Fewer graphics are better than a weak one.
+
+FACTS (id | status | year | claim):
+{facts_block(d)}
+
+SCRIPT:
+{script_view(acts)}"""
+        try:
+            res = self.judge.generate_json(prompt, GraphicsPlan, system=self.system, temperature=0.4,
+                                           max_output_tokens=8000, label="graphics")
+        except LLMError as e:
+            log.warning("Grafik planı alınamadı, video grafiksiz devam ediyor: %s", e)
+            return 0
+        return apply_graphics(res, acts, d, limit)
+
     # -- 6. SEO --------------------------------------------------------------- #
     def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str) -> SeoOut:
         def validate(o: SeoOut) -> None:
@@ -736,6 +989,10 @@ TASK
   detail against a dark background; the left 40% is darker and calm for text. It must read clearly at phone size.
   No real person's face (use a silhouette, hands, an object, a door, a document). No text in the image.
 - music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
+- discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
+  180 characters, that asks viewers for THEIR judgement on the video's central unresolved point, so that people who
+  disagree answer each other (e.g. 'Verrat oder Pflicht: Wie hätten Sie an seiner Stelle entschieden?'). Address
+  viewers formally ('Sie'). No new facts, no figures, no emoji, no link, no 'abonnieren'.
 EVERGREEN: the video must still make sense in ten years. Title, description and tags must NOT refer to current
 events, today's news, AI hype or the trend that inspired the topic; package the timeless story itself."""
         # SEO de NIM'de (Gemini kotası senaryoya kalır). Önce kurallarla iste; olmazsa serbest iste ve kodda düzelt.
@@ -780,6 +1037,14 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             o.thumbnail_tag = ""
         if "no text" not in o.thumbnail_prompt_en.lower():
             o.thumbnail_prompt_en += ", no text, no watermark"
+        q = " ".join(o.discussion_question.split()).strip(' "„“”«»')
+        # sabit yorum kanalın sesi: soru değilse, uzunsa, bağlantı/sayı/yasaklı terim içeriyorsa hiç yazılmaz
+        if (not q.endswith("?") or len(q) > 220 or re.search(r"https?://|www\.|@", q) or numbers_missing(q, nums)
+                or any(b in q.lower() for b in config.TOPIC_BLOCKLIST)):
+            if q:
+                log.warning("SEO: tartışma sorusu kullanılmadı: %s", q[:120])
+            q = ""
+        o.discussion_question = q
         return o
 
     # -- 2b. uzunluk ---------------------------------------------------------- #
@@ -802,14 +1067,13 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 continue
             words = sum(len(s.text.split()) for s in act.sentences)
             cfg = next(c for c in config.ACTS if c["id"] == act.act_id)
-            idx = acts.index(act)
-            prior_used = {f for a in acts if a.act_id < act.act_id for s in a.sentences for f in s.fact_ids}
-            tail_prev = " ".join(s.text for s in acts[idx - 1].sentences[-3:]) if idx else ""
             fb = (f"- This act has only {words} words but needs about {budgets[act.act_id]}. Extend it with documented "
-                  "detail (facts and reserve facts) while keeping its strongest sentences and its ending question.")
+                  "detail from FACTS and RESERVE FACTS (never with anything from STORY SO FAR) while keeping its "
+                  "strongest sentences and its ending question.")
             try:
-                new = self.write_act(cfg, arc_by_id[act.act_id], d, budgets[act.act_id], tail_prev, prior_used,
-                                     variant, feedback=fb, previous=act.sentences)
+                new = self.write_act(cfg, arc_by_id[act.act_id], d, budgets[act.act_id], variant=variant,
+                                     feedback=fb, previous=act.sentences,
+                                     **self.act_context(acts, act.act_id, arc_by_id))
             except LLMError as e:
                 log.warning("Bölüm %d uzatılamadı, eski hali kalıyor: %s", act.act_id, e)
                 continue
@@ -818,6 +1082,16 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 renumber(acts)
         log.info("Uzunluk düzeltmesi sonrası: %d kelime (hedef %d).",
                  sum(len(s.text.split()) for a in acts for s in a.sentences), target)
+
+    def write_draft(self, d: Dossier, arc_by_id: dict[int, ArcAct], variant: str, target: int) -> list[PlanAct]:
+        """İlk taslak: bölümler sırayla, her biri öncekilerin tamamını görerek yazılır."""
+        acts: list[PlanAct] = []
+        for cfg in config.ACTS:
+            sents = self.write_act(cfg, arc_by_id[cfg["id"]], d, round(target * cfg["share"]), variant=variant,
+                                   **self.act_context(acts, cfg["id"], arc_by_id))
+            acts.append(PlanAct(act_id=cfg["id"], name=cfg["name"], sentences=sents))
+            renumber(acts)
+        return acts
 
     # -- ana akış -------------------------------------------------------------- #
     def produce(self, d: Dossier) -> ProductionPlan:
@@ -828,15 +1102,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
 
         arc = self.plan_arc(d, variant, target)
         arc_by_id = {a.act_id: a for a in arc.acts}
-        acts: list[PlanAct] = []
-        used: set[str] = set()
-        tail = ""
-        for cfg in config.ACTS:
-            sents = self.write_act(cfg, arc_by_id[cfg["id"]], d, round(target * cfg["share"]), tail, used, variant)
-            acts.append(PlanAct(act_id=cfg["id"], name=cfg["name"], sentences=sents))
-            renumber(acts)
-            used |= {f for s in sents for f in s.fact_ids}
-            tail = " ".join(s.text for s in sents[-3:])
+        acts = self.write_draft(d, arc_by_id, variant, target)
 
         log.info("NIM ekibi: %s", self.judge.describe())
         scores: dict = {}
@@ -850,7 +1116,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             except LLMError as e:
                 log.warning("Eleştirmen çalışmadı, eldeki en iyi taslakla devam ediliyor: %s", e)
                 break
-            cur = crit.model_dump(exclude={"issues"})
+            cur = {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model}
             targets = [i for i in crit.acts_to_rewrite if i in valid_acts]
             log.info("Eleştirmen turu %d: genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d), yeniden yazılacak=%s",
                      rnd + 1, crit.overall, crit.hook_score, crit.pacing_score, crit.clarity_score,
@@ -864,12 +1130,10 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 fb = "\n".join(f"- {i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
                                if i.sentence_id.startswith(f"A{act_id}-"))
                 cfg = next(c for c in config.ACTS if c["id"] == act_id)
-                prior_used = {f for a in acts if a.act_id < act_id for s in a.sentences for f in s.fact_ids}
-                idx = acts.index(act)
-                tail_prev = " ".join(s.text for s in acts[idx - 1].sentences[-3:]) if idx else ""
-                act.sentences = self.write_act(cfg, arc_by_id[act_id], d, round(target * cfg["share"]), tail_prev,
-                                               prior_used, variant, feedback=fb or (crit.issues[0].fix if crit.issues else ""),
-                                               previous=act.sentences)
+                act.sentences = self.write_act(cfg, arc_by_id[act_id], d, round(target * cfg["share"]),
+                                               variant=variant, previous=act.sentences,
+                                               feedback=fb or (crit.issues[0].fix if crit.issues else ""),
+                                               **self.act_context(acts, act_id, arc_by_id))
                 renumber(acts)
 
         if best is not None:   # en yüksek puanlı sürüm kalır; yeniden yazım kötüleştirdiyse eskisine dönülür
@@ -887,6 +1151,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             self.direct_act(a, d)
         mix = self.finalize_shots(acts)
         log.info("Kesit karışımı: %s (hedef %s)", mix, config.SOURCE_MIX)
+        graphics = self.plan_graphics(acts, d) if config.GRAPHICS_ENABLED else 0
         seo = self.build_seo(acts, d, arc, variant)
         for a, title in zip(acts, seo.chapter_titles):
             a.chapter_title = title
@@ -903,13 +1168,20 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             seo=SeoPlan(title=seo.title, description_intro=seo.description_intro, tags=seo.tags[:15],
                         hashtags=seo.hashtags[:3], thumbnail_text=seo.thumbnail_text,
                         thumbnail_tag=seo.thumbnail_tag, thumbnail_prompt_en=seo.thumbnail_prompt_en,
-                        music_mood=seo.music_mood, shorts_hook=seo.shorts_hook),
+                        music_mood=seo.music_mood, shorts_hook=seo.shorts_hook,
+                        discussion_question=seo.discussion_question),
             short=short,
             critique={**scores, "factcheck": stats, "repeats_removed": len(repeats), "proofread_fixed": fixed,
-                      "source_mix": mix},
+                      "source_mix": mix, "graphics": graphics,
+                      "writer": {m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}},
         )
         plan.recompute()
-        log.info("Model çağrıları: Gemini %d | NIM %d (son model: %s) | NIM->Gemini düşüş %d | Gemini->NIM düşüş %d",
+        writer = getattr(self.llm, "used", None)
+        if writer is not None:
+            log.info("Senaryoyu yazan: %s | eleştirmen: %s | puan: %s",
+                     ", ".join(f"{m} ({', '.join(v)})" for m, v in writer.items()) or "-",
+                     scores.get("critic_model") or "-", scores.get("overall", "-"))
+        log.info("Model çağrıları: yazar %d | NIM %d (son model: %s) | NIM->Gemini düşüş %d | Gemini->NIM düşüş %d",
                  getattr(self.llm, "calls", 0), self.judge.calls, self.judge.last_model or "-", self.judge.fallback_calls,
                  getattr(self.llm, "secondary_calls", 0))
         log.info("Plan hazır: %d kelime, ~%.1f dk, %d kesit, %d cümle", plan.word_count, plan.est_minutes,
@@ -954,9 +1226,11 @@ if __name__ == "__main__":
     a = ap.parse_args()
     config.ensure_dirs()
     config.setup_logging()
+    from src.llm_writer import WriterChain
+
     llm = LLM()
     dossier = Dossier.load(Path(a.dossier)) if a.dossier else ResearchAgent(llm, a.lang).run()
-    result = EditorialCrew(llm, a.lang).produce(dossier)
+    result = EditorialCrew(WriterChain(), a.lang, judge=JudgeLLM(llm)).produce(dossier)
     out = result.save()
     print(json.dumps({"plan": str(out), "words": result.word_count, "minutes": result.est_minutes,
                       "shots": result.shot_count(), "title": result.seo.title}, ensure_ascii=False, indent=2))

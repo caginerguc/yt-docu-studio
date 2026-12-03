@@ -1,6 +1,7 @@
 """Konu hafızası (data/history.json). Eski liste biçimiyle uyumludur.
 
 Durumlar: selected -> produced (video üretildi, yüklenmedi) | uploaded | failed
+          | held (senaryo zayıftı, günün sonraki saatinde yeniden denenecek; konu yeniden seçilebilir)
 """
 from __future__ import annotations
 
@@ -60,7 +61,7 @@ def recent(days: int | None = None, lang: str | None = None) -> list[dict[str, A
     cutoff = datetime.now() - timedelta(days=days)
     out = []
     for it in load():
-        if it.get("status") == "failed":
+        if it.get("status") in ("failed", "held"):
             continue
         if lang and it.get("language") and it["language"].lower() != lang.lower():
             continue

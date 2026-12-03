@@ -19,6 +19,25 @@ class PlanShot(BaseModel):
     transition: Literal["cut", "crossfade"] = "cut"
 
 
+class GraphicItem(BaseModel):
+    key: str            # timeline: yıl | number: sayı | dossier: olgu kimliği | versus: sütun başlığı | map: yer adı
+    text: str = ""      # timeline: olay | number: "birim|açıklama" | dossier: olgu metni | versus: sütun metni
+                        # | map: "enlem,boylam" (Wikipedia koordinatı)
+
+
+class PlanGraphic(BaseModel):
+    """Kanalın grafik bölümü (src/graphics.py çizer). Bu cümlenin (ve span=2 ise sonrakinin) görüntüsünün yerine geçer."""
+    kind: Literal["timeline", "number", "dossier", "versus", "map"]
+    title: str = ""
+    items: list[GraphicItem] = Field(default_factory=list)
+    fact_ids: list[str] = Field(default_factory=list)
+    status: str = "belegt"         # dossier damgası: belegt | behauptet | spekulativ
+    source: str = ""               # alt satırdaki kaynak
+    index: int = 1                 # "AKTE 01" numarası
+    span: int = 1                  # 2 = sonraki cümlenin süresini de kaplar
+    connect: bool = False          # map: yerler sırayla kesikli çizgiyle bağlanır (rota)
+
+
 class PlanSentence(BaseModel):
     id: str
     act_id: int
@@ -27,6 +46,7 @@ class PlanSentence(BaseModel):
     fact_ids: list[str] = Field(default_factory=list)
     pause_before: str = "none"          # none | short | long
     shots: list[PlanShot] = Field(default_factory=list)
+    graphic: PlanGraphic | None = None
 
     @property
     def words(self) -> int:
@@ -57,6 +77,7 @@ class SeoPlan(BaseModel):
     thumbnail_prompt_en: str
     music_mood: str
     shorts_hook: str
+    discussion_question: str = ""        # kanalın ilk yorumu (elle sabitlenir; API sabitlemeye izin vermez)
 
 
 class ShortPlan(BaseModel):
