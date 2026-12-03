@@ -97,7 +97,8 @@ def main() -> int:
     ap.add_argument("--privacy", default=config.UPLOAD_PRIVACY, type=str.lower,
                     choices=["private", "unlisted", "public"])
     ap.add_argument("--dry-run", action="store_true", help="YouTube'a yükleme yapma")
-    ap.add_argument("--skip-if-done", action="store_true", help="bugün bu dilde video yüklendiyse çık")
+    ap.add_argument("--skip-if-done", action="store_true",
+                    help=f"bugün veya son {config.SKIP_WINDOW_H} saatte bu dilde video yüklendiyse çık")
     ap.add_argument("--plan", default=None, help="var olan plan.json ile devam et (1-2. aşamayı atla)")
     args = ap.parse_args()
 
@@ -112,8 +113,9 @@ def main() -> int:
         for e in errors:
             log.error("Kritik: %s", e)
         return 2
-    if args.skip_if_done and history.is_done_today(args.lang):
-        log.info("Bugün %s dilinde zaten video üretildi; çıkılıyor.", args.lang)
+    if args.skip_if_done and (history.is_done_today(args.lang)
+                              or history.is_done_recently(config.SKIP_WINDOW_H, args.lang)):
+        log.info("Bugün / son %d saatte %s dilinde zaten video yüklendi; çıkılıyor.", config.SKIP_WINDOW_H, args.lang)
         return 0
     if upload:   # token/kanal sorunu 30 dk üretimden sonra değil, en başta yakalansın
         from src.youtube_check import preflight
