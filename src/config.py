@@ -127,8 +127,7 @@ YT_HTTP_TIMEOUT_S = _env_int("YT_HTTP_TIMEOUT_S", 300)
 HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
 # Senaryo yazarı (anlatı planı + bölümler) öncelik sırası; ayrıntı src/llm_writer.py. Gemini dışındakiler NVIDIA NIM.
 WRITER_MODELS = _env_list("WRITER_MODELS", [
-    "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.5-flash", "mistralai/mistral-large-4-1t-a52b",
-    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash", "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.1-flash-lite",
 ])
 WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 420)          # NIM yazar isteği başına (Nemotron ~2-3 dk sürüyor)
 WRITER_NIM_BUDGET_S = _env_int("WRITER_NIM_BUDGET_S", 3600)   # NIM yazar modeli başına toplam süre; aşılırsa sıradaki

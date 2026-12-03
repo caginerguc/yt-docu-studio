@@ -2,8 +2,8 @@
 
   Mimar        : 5 perdelik anlatı planı (video başına değişen anlatı yapısı, şablon izlenimini kırar)
   Başyazar     : perde perde yazar; her cümle kanıt etiketi (belegt/behauptet/spekulativ/ueberleitung) taşır.
-                 Mimar ve başyazar yazar zincirindedir (src/llm_writer.py: önce Nemotron 3 Ultra); eleştirmen,
-                 doğrulayıcı ve lektor metni yazan modeli sona alır (ikinci göz başka model ailesinden)
+                 Mimar ve başyazar yazar zincirindedir (src/llm_writer.py: önce Gemini 3.5 Flash); eleştirmen,
+                 doğrulayıcı ve lektor metni yazandan farklı model ailesiyle çalışır (ikinci göz: review_json)
   Eleştirmen   : acımasız puanlama, zayıf perdeleri geri gönderir (en fazla MAX_REVISIONS tur); BAĞIMSIZ HAKEM
                  modeliyle (NVIDIA NIM) çalışır, en yüksek puanlı sürümü saklar (rewrite kötüleştirirse geri döner)
   Doğrulayıcı  : kod (sayı/yıl kaynakta var mı) + LLM (yine bağımsız hakem); desteklenmeyen cümle düzeltilir veya silinir
@@ -425,12 +425,34 @@ class EditorialCrew:
             self.llm.secondary = self.judge
         self.lang = config.get_lang(lang_code)
         self.critic_model = ""
+        self.review_model = ""
+        self.reviewer: LLM | None = None      # yazar bir NIM modeliyse ikinci göz (Gemini), ilk gerektiğinde kurulur
         self.system = (f"You are the writing room of {config.CHANNEL_NAME}, a documentary channel in the tradition of Arte, "
                        f"Lemmino and Fern. Output language: {self.lang.name}. Accuracy beats drama.")
 
     def writer_models(self) -> set[str]:
-        """Bu senaryoyu yazan modeller (yazar zinciri kullanılıyorsa); ikinci göz bunları sona alır."""
+        """Bu senaryoyu yazan modeller (yazar zinciri kullanılıyorsa)."""
         return set(getattr(self.llm, "used", {}) or ())
+
+    def review_json(self, prompt: str, schema: type, **kw):
+        """İkinci göz (eleştirmen, doğrulayıcı, lektor) metni yazandan farklı model ailesiyle çalışır.
+        Yazar Gemini ise hakem zinciri (önce Nemotron; üretimde sorunsuz). Yazar bir NIM modeliyse (Gemini o an
+        kullanılamamıştı) önce Gemini 3.5 Flash denenir, olmazsa hakem zinciri. GLM ve Mistral büyük isteklerde
+        (tüm senaryo) karşılaştırmada hep zaman aşımına düştüğü için buraya ayrıca alınmadı."""
+        if any(not m.startswith("gemini") for m in self.writer_models()):
+            try:
+                if self.reviewer is None:
+                    self.reviewer = LLM(models=[config.TEXT_MODEL])
+                out = self.reviewer.generate_json(prompt, schema, system=self.system, use_secondary=False, **kw)
+                self.review_model = config.TEXT_MODEL
+                return out
+            except LLMError as e:
+                log.warning("[%s] ikinci göz Gemini kullanılamadı, hakem zinciriyle devam: %s",
+                            kw.get("label", "review"), str(e)[:200])
+        fb0 = self.judge.fallback_calls
+        out = self.judge.generate_json(prompt, schema, system=self.system, **kw)
+        self.review_model = "gemini (yedek)" if self.judge.fallback_calls > fb0 else self.judge.last_model
+        return out
 
     # -- 1. mimari ----------------------------------------------------------- #
     def plan_arc(self, d: Dossier, variant: str, target: int) -> ArcPlan:
@@ -617,10 +639,8 @@ other words) makes viewers leave. Any such repetition caps overall at 6; report 
 names the earlier sentence id.
 List concrete issues (sentence_id, problem, fix); sentence_id must be copied exactly from the script.
 acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst first); empty list if the script is good."""
-        fb0 = self.judge.fallback_calls
-        c = self.judge.generate_json(prompt, Critique, system=self.system, temperature=0.3,
-                                     validate=None, label="critique", avoid=self.writer_models())
-        self.critic_model = "gemini (yedek)" if self.judge.fallback_calls > fb0 else self.judge.last_model
+        c = self.review_json(prompt, Critique, temperature=0.3, validate=None, label="critique")
+        self.critic_model = self.review_model
         # Reddetmek yerine temizle: farklı model ailesi geçersiz perde/cümle numarası döndürürse ek istek harcanmaz.
         for name in ("hook_score", "pacing_score", "clarity_score", "originality_score", "overall"):
             setattr(c, name, max(1, min(10, int(getattr(c, name)))))
@@ -661,8 +681,7 @@ replacement_text empty: the sentence is cut.
 Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
-            res = self.judge.generate_json(prompt, FactCheckResult, system=self.system, temperature=0.1,
-                                           validate=validate, label="factcheck", avoid=self.writer_models())
+            res = self.review_json(prompt, FactCheckResult, temperature=0.1, validate=validate, label="factcheck")
         except LLMError as e:   # hakem de Gemini de çalışmadı: yalnızca kod tabanlı sayı kontrolü uygulanır
             log.warning("LLM olgu denetimi çalışmadı, yalnızca sayı/yıl kontrolü uygulanıyor: %s", e)
             res, llm_check = FactCheckResult(flags=[]), "skipped"
@@ -709,8 +728,7 @@ and the full corrected sentence. Return an empty list if nothing needs fixing.
 SCRIPT:
 {script_view(acts)}"""
         try:
-            res = self.judge.generate_json(prompt, ProofreadResult, system=self.system, temperature=0.0,
-                                           label="proofread", avoid=self.writer_models())
+            res = self.review_json(prompt, ProofreadResult, temperature=0.0, label="proofread")
         except LLMError as e:
             log.warning("Lektorat çalışmadı, metin olduğu gibi kullanılıyor: %s", e)
             return 0

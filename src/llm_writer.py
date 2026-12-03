@@ -1,11 +1,16 @@
 """Yazar zinciri: senaryoyu (anlatı planı + bölümler) yazan modeller, öncelik sırasıyla.
 
-Eskiden yazar Gemini'ydi: Gemini 3.5 Flash 503/kota verdiğinde zincirin sonundaki zayıf modele (Flash-Lite)
-düşülüyor, NVIDIA NIM ancak bütün Gemini modelleri tükenince devreye giriyordu; zayıf senaryo yine de yayına
-çıkıyordu. Yazar karşılaştırmasında (Operation Gold, aynı araştırma dosyası) yalnızca Nemotron 3 Ultra bütün
-çağrılarını hatasız tamamladı. Varsayılan sıra (WRITER_MODELS):
+Eskiden Gemini 3.5 Flash 503/kota verdiğinde Gemini zincirinin içindeki zayıf modele (Flash-Lite) düşülüyor,
+NVIDIA NIM ancak bütün Gemini modelleri tükenince devreye giriyordu; zayıf senaryo yine de yayına çıkıyordu.
 
-    Nemotron 3 Ultra -> Gemini 3.5 Flash -> Mistral Large 4 -> Gemini Flash-Lite (son çare)
+Yazar karşılaştırması (03.12.2026, Operation Gold, aynı araştırma dosyası, yazarlar sırayla):
+  * Gemini 3.5 Flash: en iyi metin (somut açılış, olgular bir kez anlatılıyor, akış net), 3,5 dk; ama 503/kota riski.
+  * Nemotron 3 Ultra: iki çalışmada da bütün çağrılar hatasız (10-16 dk); metin olgu sıralıyor, aynı dolgu
+    cümlelerini bölümler arasında tekrarlıyor, kaynakta olmayan ayrıntı ekliyor. Güvenilir yedek.
+  * Mistral Large 4 ve Kimi K3.1 Pro: iki çalışmada da ilk çağrıda 300 sn sınırına takıldı (kullanılmıyor).
+Varsayılan sıra (WRITER_MODELS):
+
+    Gemini 3.5 Flash -> Nemotron 3 Ultra -> Gemini Flash-Lite (son çare; kalite bekletmesini tetikler)
 
 Bir model başarısız olursa LLM_PRIMARY_COOLDOWN_S boyunca atlanır, sonra yeniden denenir. Her çağrıyı hangi
 modelin yazdığı kaydedilir (plan.critique["writer"]); eleştirmen ve doğrulayıcı bu modelleri sona alır.
