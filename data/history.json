@@ -317,5 +317,21 @@
     "collection_id": "dunkle_korridore",
     "short_video_id": "6T9zIvkVZV8",
     "short_publish_at": "2026-11-30T17:00:00Z"
+  },
+  {
+    "topic_id": "operation-gold-berliner-spionagetunnel",
+    "headline": "Operation Gold: Der geheime Spionagetunnel unter Ost-Berlin",
+    "wiki_main": "Operation Gold",
+    "collection": "dunkle_korridore",
+    "date": "2026-12-03T07:14:39+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "video_id": "TgUP65LDXQw",
+    "url": "https://youtu.be/TgUP65LDXQw",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "dunkle_korridore",
+    "short_video_id": "uFaxJFxQn2Y",
+    "short_publish_at": "2026-12-04T17:00:00Z"
   }
 ]
