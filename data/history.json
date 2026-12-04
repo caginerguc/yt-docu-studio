@@ -341,7 +341,15 @@
     "collection": "geheimnis_der_steine",
     "date": "2026-12-04T09:15:22+01:00",
     "language": "de",
-    "status": "failed",
-    "error": "Redirected but the response is missing a Location: header."
+    "status": "uploaded",
+    "error": "Redirected but the response is missing a Location: header.",
+    "video_id": "IlqbP2Ej21o",
+    "url": "https://youtu.be/IlqbP2Ej21o",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "geheimnis_der_steine",
+    "comment_id": "UgyBxYZCZEdsi6ehqr14AaABAg",
+    "short_video_id": "xtlSP-Vf6LA",
+    "short_publish_at": "2026-12-05T17:00:00Z"
   }
 ]
