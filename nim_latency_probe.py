@@ -5,6 +5,7 @@ AYNISINI kurar, her birini seçilen NIM modeline AKIŞ (stream) modunda ve uzun 
   * ilk veri, ilk "düşünme" parçası ve ilk cevap parçasına kadar geçen süre
   * parçalar arası en uzun sessizlik (zaman aşımı bu sessizliğe göre ayarlanmalı)
   * toplam süre, çıktı uzunluğu, bitiş nedeni, cevabın şemaya uyup uymadığı
+Sonunda üretimde kullanılan JudgeLLM istemcisi de aynı istemlerden biriyle gerçek NIM'e karşı denenir (PROBE_CLIENT=0 kapatır).
 Hiçbir şey üretmez ve yüklemez; Gemini kullanmaz.
 
   python nim_latency_probe.py output/plan.json
@@ -208,7 +209,24 @@ def main() -> int:
         print(f"  {r['label']:<14} {r['model'].split('/')[-1]:<28} {r.get('first_event')} | {r.get('first_reasoning')} | "
               f"{r.get('first_content')} | {r.get('max_gap')} | {r.get('total')} | {r.get('schema_ok')} "
               f"{r.get('error', '')}")
+    if os.environ.get("PROBE_CLIENT", "1") == "1":
+        client_check(prompts)
     return 0
+
+
+def client_check(prompts: list[tuple[str, str, str, type]]) -> None:
+    """Üretimde kullanılan JudgeLLM istemcisini (akış okuması, süre sınırları) gerçek NIM'e karşı dener."""
+    from src.llm_judge import JudgeLLM
+    label, system, prompt, schema = next(p for p in prompts if p[0].startswith("shots"))
+    j = JudgeLLM(None, models=[MODELS[0]])      # type: ignore[arg-type]
+    t0 = time.monotonic()
+    try:
+        out = j.generate_json(prompt, schema, system=system, label="istemci-denemesi", allow_fallback=False,
+                              max_output_tokens=16000)
+        print(f"ÜRETİM İSTEMCİSİ: tamam | {time.monotonic() - t0:.0f} sn | model {j.last_model} | "
+              f"cümle {len(out.sentences)} | istatistik {j.last_stats}", flush=True)
+    except Exception as e:  # noqa: BLE001 - yalnızca ölçüm
+        print(f"ÜRETİM İSTEMCİSİ: HATA | {time.monotonic() - t0:.0f} sn | {type(e).__name__}: {str(e)[:300]}", flush=True)
 
 
 if __name__ == "__main__":
