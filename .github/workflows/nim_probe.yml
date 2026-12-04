@@ -1,0 +1,65 @@
+name: NIM gecikme ölçümü
+
+# Önceki çalışmanın planından üretimdeki eleştirmen / doğrulayıcı / lektör / sinematograf istemlerini kurar ve NIM
+# modeline AKIŞ modunda, uzun bir tavanla gönderir; modelin gerçekte ne kadar düşündüğünü ve sessiz kalma süresini
+# ölçer. Video üretmez, hiçbir şey yüklemez, Gemini kullanmaz.
+on:
+  workflow_dispatch:
+    inputs:
+      plan_run:
+        description: 'Plan alınacak Belgesel Botu çalışma numarası (örn. 59)'
+        required: false
+        default: '59'
+        type: string
+      models:
+        description: 'Virgülle ayrılmış NIM modelleri (boş: Nemotron 3 Ultra)'
+        required: false
+        default: ''
+        type: string
+  push:
+    branches: ['claude/friendly-albattani-x5nbm2']
+    paths: ['nim_latency_probe.py', '.github/workflows/nim_probe.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@v4
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+
+      - name: Planı indir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_RUN: ${{ inputs.plan_run || '59' }}
+        run: |
+          PLAN_RUN="${PLAN_RUN//[[:space:]#]/}"
+          if ! [[ "$PLAN_RUN" =~ ^[0-9]+$ ]]; then echo "::error::plan_run bir çalışma numarası olmalı."; exit 1; fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/run_bot.yml/runs?per_page=100" \
+                 --jq ".workflow_runs[] | select(.run_number == $PLAN_RUN) | .id")
+          if [ -z "$id" ]; then echo "::error::#$PLAN_RUN numaralı çalışma bulunamadı."; exit 1; fi
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n "kayitlar-$PLAN_RUN" -D "$RUNNER_TEMP/prev_run"
+          f=$(find "$RUNNER_TEMP/prev_run" -name plan.json | head -n1)
+          if [ -z "$f" ]; then echo "::error::plan.json yok (#$PLAN_RUN)"; exit 1; fi
+          echo "PROBE_PLAN=$f" >> "$GITHUB_ENV"
+
+      - name: Ölç
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          PROBE_MODELS: ${{ inputs.models }}
+          PROBE_CAP_S: '1500'
+          PYTHONUNBUFFERED: '1'
+        run: python nim_latency_probe.py "$PROBE_PLAN"

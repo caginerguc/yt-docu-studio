@@ -7,6 +7,10 @@ on:
     # İlk başlayan videoyu üretir; diğerleri --skip-if-done ile ~1 dakikada kapanır (son 30 saatte yükleme var).
     # Kalite bekletmesi: senaryo zayıfsa 08:17 ve 12:17 çalışmaları videoyu üretmez, sonraki saat yeniden dener;
     # son saat (16 UTC = config.LAST_SLOT_UTC_HOUR) zayıf senaryoyu da yayınlar. Saatleri değiştirirsen onu da değiştir.
+    # Ölçüm (04.12.2026): eski tek slot (08:17) hiç 08:17'de başlamadı; GitHub 12 çalışmayı 4-10 saat geciktirdi
+    # (başlangıçlar 12:20-18:38 UTC), 2 Aralık'ta hiç başlatmadı. Gemini 503 oranı UTC 08-10 arası en düşük (%13-28),
+    # 13, 18 ve 20'de en yüksek (%55-72); gece 00-05 UTC hiç ölçülmedi. Elle tetiklemek için en iyi pencere UTC 08-10
+    # (Berlin 09-11, Gemini günlük kotası 09:00 Berlin'de yenilenir). 3 slotlu düzenin ilk verisi 6 Aralık Pazar'dan sonra.
     - cron: '17 8,12,16 * * 3,0'
   workflow_dispatch:
     inputs:

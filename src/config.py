@@ -127,7 +127,8 @@ HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
 WRITER_MODELS = _env_list("WRITER_MODELS", [
     "gemini-3.5-flash", "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.1-flash-lite",
 ])
-WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 420)          # NIM yazar isteği başına (Nemotron ~2-3 dk sürüyor)
+WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 900)          # NIM yazar isteği toplam tavanı (Nemotron ~2-3 dk sürüyor);
+#                                                               takılma ayrıca JUDGE_STALL_S (120 sn veri yok) ile yakalanır
 WRITER_NIM_BUDGET_S = _env_int("WRITER_NIM_BUDGET_S", 3600)   # NIM yazar modeli başına toplam süre; aşılırsa sıradaki
 
 

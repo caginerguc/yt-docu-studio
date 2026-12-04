@@ -13,9 +13,20 @@ Ortam değişkenleri (hepsi isteğe bağlı):
   NVIDIA_API_KEY   NIM anahtarı (nvapi-...)
   JUDGE_MODELS     virgülle ayrılmış model listesi, ilk model tercih edilir
   JUDGE_ENABLED    "0" ise hakem kapalı
-  JUDGE_TIMEOUT_S  tek isteğin okuma zaman aşımı (varsayılan 300)
-  JUDGE_BUDGET_S   tüm çalışma boyunca NIM'de harcanabilecek toplam süre (varsayılan 3600); dolunca Gemini'ye geçilir
+  JUDGE_STALL_S    modelden bu kadar saniye HİÇ veri gelmezse çağrı takılmış sayılır (varsayılan 120)
+  JUDGE_TIMEOUT_S  ilk modelin toplam süre tavanı (varsayılan 900); model hâlâ yazıyorsa bu süreye kadar beklenir
+  JUDGE_FALLBACK_TIMEOUT_S sıradaki (ilk olmayan) modellerin toplam süre tavanı (varsayılan 600)
+  JUDGE_CALL_BUDGET_S      tek çağrının tüm NIM modellerinde harcayabileceği süre (varsayılan 1500); dolunca Gemini'ye düşülür
+  JUDGE_BUDGET_S   tüm çalışma boyunca NIM'de harcanabilecek toplam süre (varsayılan 7200); dolunca Gemini'ye geçilir
+  JUDGE_COOLDOWN_S         takılan modelin bekletilme süresi (varsayılan 900); o sürede çağrılar o modeli atlar,
+                           hepsi bekletmedeyse doğrudan Gemini'ye gider
   NIM_BASE_URL     varsayılan https://integrate.api.nvidia.com/v1
+
+Süre sınırı neden "sessizlik"e bağlı (04.12.2026 ölçümü, nim_latency_probe.py): Nemotron AKIŞ modunda ilk saniyeden
+itibaren düşünme parçaları yayınlıyor ve parçalar arası en uzun sessizlik 1-2 sn. Üretimdeki 4 gerçek istem 113-195 sn'de
+bitti (belirteç hızı ~58/sn; yanıtın büyük kısmı düşünme belirteci). Eskiden akışsız istekte 300 sn'lik okuma sınırı
+vardı: model hâlâ çalışırken ama yük altında yavaşken kesiliyordu (günlüklerde 9 olay, hepsinde üç NIM modeli de aynı
+çağrıda sınıra takıldı). Artık yalnızca gerçekten sessizleşen (takılan) çağrı kesilir.
 """
 from __future__ import annotations
 
@@ -54,6 +65,10 @@ class _Transient(Exception):
 
 class _Slow(Exception):
     """Zaman aşımı / boş yanıt: aynı modeli tekrar deneme, sıradaki modele geç."""
+
+
+class _Timeout(_Slow):
+    """Gerçek zaman aşımı/bağlantı kopması (boş yanıt değil): model bekletmeye alınır."""
 
 
 class _DeadModel(Exception):
@@ -110,8 +125,16 @@ class JudgeLLM:
         raw = models if models is not None else [m.strip() for m in os.environ.get("JUDGE_MODELS", "").split(",")]
         self.models = list(dict.fromkeys(m for m in raw if m)) or list(DEFAULT_JUDGE_MODELS)
         self.url = os.environ.get("NIM_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/") + "/chat/completions"
-        self.timeout = float(os.environ.get("JUDGE_TIMEOUT_S", "300"))
-        self.budget_s = float(os.environ.get("JUDGE_BUDGET_S", "3600"))
+        self.stall_s = float(os.environ.get("JUDGE_STALL_S", "120"))
+        self.timeout = float(os.environ.get("JUDGE_TIMEOUT_S", "900"))
+        self.budget_s = float(os.environ.get("JUDGE_BUDGET_S", "7200"))
+        # 04.12.2026 (çalışma #59): NIM üç modeli art arda 300'er sn zaman aşımına uğrayıp bir çağrıda 15 dk yaktı.
+        # Artık bir çağrı en çok call_budget_s harcar, ilk olmayan modeller kısa süre bekler, yanıt vermeyen model
+        # cooldown_s boyunca atlanır (tek modelli yazar sağlayıcısında cooldown yok: onu WriterChain yönetir).
+        self.call_budget_s = float(os.environ.get("JUDGE_CALL_BUDGET_S", "1500"))
+        self.fallback_timeout_s = float(os.environ.get("JUDGE_FALLBACK_TIMEOUT_S", "600"))
+        self.cooldown_s = float(os.environ.get("JUDGE_COOLDOWN_S", "900"))
+        self.cool: dict[str, float] = {}
         self.spent_s = 0.0
         self.session = session or requests.Session()
         self._sleep = sleep
@@ -122,6 +145,7 @@ class JudgeLLM:
         self.calls = 0
         self.fallback_calls = 0
         self.last_model = ""
+        self.last_stats: dict[str, Any] = {}
         self._last_call = 0.0
 
     # ------------------------------------------------------------------ #
@@ -140,60 +164,135 @@ class JudgeLLM:
     def _backoff(attempt: int) -> float:
         return min(5 * 2 ** (attempt - 1), 40) + random.uniform(0, 2)
 
-    def _chat(self, model: str, system: str, user: str, temperature: float, max_tokens: int) -> str:
+    def _chat(self, model: str, system: str, user: str, temperature: float, max_tokens: int,
+              timeout: float | None = None) -> str:
+        """AKIŞ modunda çağırır. `timeout`: toplam süre tavanı (model hâlâ yazıyorsa o süreye kadar beklenir);
+        `self.stall_s`: bu kadar süre hiç veri gelmezse çağrı takılmış sayılır."""
         messages = []
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": user})
+        cap = timeout or self.timeout
+        t0 = time.monotonic()
         try:
             r = self.session.post(
                 self.url,
-                headers={"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"},
+                headers={"Authorization": f"Bearer {self.api_key}", "Accept": "text/event-stream"},
                 json={"model": model, "messages": messages, "temperature": temperature,
-                      "max_tokens": max_tokens, "stream": False},
-                timeout=(15, self.timeout),
+                      "max_tokens": max_tokens, "stream": True, "stream_options": {"include_usage": True}},
+                timeout=(15, self.stall_s), stream=True,
             )
         except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
-            raise _Slow(f"zaman aşımı/bağlantı: {str(e)[:100]}") from e
+            raise _Timeout(f"zaman aşımı/bağlantı: {str(e)[:100]}") from e
         except requests.exceptions.RequestException as e:
             raise _Transient(f"ağ hatası: {str(e)[:120]}") from e
-        code = r.status_code
-        if code == 200:
-            try:
-                text = r.json()["choices"][0]["message"].get("content") or ""
-            except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
-                raise _Transient(f"beklenmeyen yanıt biçimi: {e}") from e
-            if not text.strip():
-                raise _Slow("boş yanıt (düşünme belirteçleri bütçeyi yemiş olabilir)")
-            return text
-        body = (getattr(r, "text", "") or "")[:200]
+        try:
+            code = r.status_code
+            if code == 200:
+                return self._read_answer(r, model, t0, cap)
+            body = (getattr(r, "text", "") or "")[:200]
+        finally:
+            close = getattr(r, "close", None)
+            if close:
+                close()
         if code == 401:
             raise _Auth(body)
         if code in (400, 403, 404, 410, 422):
             raise _DeadModel(f"HTTP {code}: {body}")
         raise _Transient(f"HTTP {code}: {body}")
 
+    def _read_answer(self, r: Any, model: str, t0: float, cap: float) -> str:
+        ctype = str((getattr(r, "headers", None) or {}).get("Content-Type", "")).lower()
+        if "event-stream" not in ctype and "json" in ctype:
+            return self._from_json(r.json(), t0)          # sunucu akışı yok saydıysa (eski biçim)
+        parts: list[str] = []
+        usage: dict[str, Any] = {}
+        reasoning = 0
+        buf = b""
+        try:
+            for chunk in r.iter_content(chunk_size=None):
+                if time.monotonic() - t0 > cap:
+                    raise _Timeout(f"toplam süre tavanı ({cap:.0f}s) aşıldı; model hâlâ yazıyordu "
+                                   f"(~{sum(map(len, parts))} karakter cevap, {reasoning} karakter düşünme)")
+                buf += chunk
+                while b"\n" in buf:
+                    line, buf = buf.split(b"\n", 1)
+                    text = line.decode("utf-8", "replace").strip()
+                    if not text.startswith("data:"):
+                        continue
+                    data = text[5:].strip()
+                    if data == "[DONE]":
+                        buf = b""
+                        break
+                    try:
+                        obj = json.loads(data)
+                    except ValueError:
+                        continue
+                    if obj.get("error"):
+                        raise _Transient(f"akış hatası: {str(obj['error'])[:120]}")
+                    usage = obj.get("usage") or usage
+                    for ch in obj.get("choices") or []:
+                        delta = ch.get("delta") or {}
+                        reasoning += len(delta.get("reasoning_content") or delta.get("reasoning") or "")
+                        if delta.get("content"):
+                            parts.append(delta["content"])
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            raise _Timeout(f"takıldı: {self.stall_s:.0f}s veri gelmedi ({str(e)[:80]})") from e
+        except requests.exceptions.RequestException as e:      # akış ortasında kopma
+            raise _Transient(f"akış koptu: {str(e)[:120]}") from e
+        out = "".join(parts)
+        self.last_stats = {"seconds": time.monotonic() - t0, "completion": usage.get("completion_tokens"),
+                           "reasoning": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")}
+        if not out.strip():
+            raise _Slow("boş yanıt (düşünme belirteçleri bütçeyi yemiş olabilir)")
+        return out
+
+    def _from_json(self, body: Any, t0: float) -> str:
+        try:
+            text = body["choices"][0]["message"].get("content") or ""
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
+            raise _Transient(f"beklenmeyen yanıt biçimi: {e}") from e
+        if not text.strip():
+            raise _Slow("boş yanıt (düşünme belirteçleri bütçeyi yemiş olabilir)")
+        self.last_stats = {"seconds": time.monotonic() - t0}
+        return text
+
     def _run(self, system: str, prompt: str, temperature: float, max_tokens: int,
              parse: Callable[[str], Any], label: str) -> Any:
-        models = [m for m in self.models if m not in self.dead]
-        if not models:
+        alive = [m for m in self.models if m not in self.dead]
+        if not alive:
             self.active = False
             raise _Unavailable("kullanılabilir NIM modeli kalmadı")
+        multi = len(self.models) > 1
+        now = time.monotonic()
+        models = [m for m in alive if not multi or self.cool.get(m, 0.0) <= now]
+        if not models:
+            raise _Unavailable("tüm NIM modelleri yanıt vermedi, bekletmede (doğrudan Gemini)")
         last: BaseException | None = None
+        t_call = time.monotonic()
         for model in models:
             feedback = ""
             for attempt in range(1, self.max_attempts + 1):
                 if self.spent_s >= self.budget_s:
                     self.active = False
                     raise _Unavailable(f"NIM zaman bütçesi doldu ({self.spent_s:.0f}s)")
+                used = time.monotonic() - t_call
+                if used >= self.call_budget_s:
+                    raise _Unavailable(f"bu çağrı NIM'de {used:.0f}s harcadı, Gemini'ye düşülüyor. Son hata: {last}")
+                # yapılandırmadaki ilk model (Nemotron: yavaş ama güvenilir) tam tavanı alır, diğerleri daha kısasını
+                tmo = self.timeout if model == self.models[0] else max(
+                    60.0, min(self.fallback_timeout_s, self.call_budget_s - used))
                 self._throttle()
                 t0 = time.monotonic()
                 try:
                     self.calls += 1
-                    text = self._chat(model, system, prompt + feedback, temperature, max_tokens)
+                    text = self._chat(model, system, prompt + feedback, temperature, max_tokens, timeout=tmo)
                 except _Slow as e:
                     last = e
-                    log.warning("[%s] %s yanıt vermedi, sıradaki modele geçiliyor: %s", label, model, e)
+                    if multi and isinstance(e, _Timeout):
+                        self.cool[model] = time.monotonic() + self.cooldown_s
+                    log.warning("[%s] %s yanıt vermedi (%.0fs), sıradaki modele geçiliyor: %s", label, model,
+                                time.monotonic() - t0, e)
                     break
                 except _Auth as e:
                     self.active = False
@@ -215,6 +314,9 @@ class JudgeLLM:
                 try:
                     out = parse(text)
                     self.last_model = model
+                    st = self.last_stats
+                    log.info("[%s] %s: %.0f sn, %s belirteç (düşünme %s)", label, model, st.get("seconds", 0.0),
+                             st.get("completion", "?"), st.get("reasoning", "?"))
                     return out
                 except (ValueError, TypeError) as e:
                     last = e
