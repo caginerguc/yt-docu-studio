@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       plan_run:
-        description: 'Gösterilecek Belgesel Botu çalışma numarası (örn. 60)'
+        description: 'Gösterilecek Belgesel Botu çalışma numarası (örn. 59)'
         required: false
-        default: '60'
+        default: '59'
         type: string
   push:
     branches: ['claude/friendly-albattani-x5nbm2']
@@ -26,7 +26,7 @@ jobs:
       - name: Planı indir ve yazdır
         env:
           GH_TOKEN: ${{ github.token }}
-          PLAN_RUN: ${{ inputs.plan_run || '60' }}
+          PLAN_RUN: ${{ inputs.plan_run || '59' }}
         run: |
           PLAN_RUN="${PLAN_RUN//[[:space:]#]/}"
           if ! [[ "$PLAN_RUN" =~ ^[0-9]+$ ]]; then echo "::error::plan_run bir çalışma numarası olmalı."; exit 1; fi
