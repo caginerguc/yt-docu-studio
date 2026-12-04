@@ -275,6 +275,25 @@ def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
     return removed
 
 
+PADDING_MAX_SHARE = 0.45   # bölümde olgusuz (geçiş + kaynaksız tahmin) cümle payı hedefi; fazlası eleştirmene bildirilir
+
+
+def padding_shares(acts: list[PlanAct]) -> dict[int, float]:
+    """Bölüm başına olgu kimliği taşımayan (ueberleitung veya kaynaksız tahmin) cümle payı."""
+    out: dict[int, float] = {}
+    for a in acts:
+        n = len(a.sentences)
+        out[a.act_id] = (sum(1 for s in a.sentences if s.evidence == "ueberleitung" or not s.fact_ids) / n) if n else 0.0
+    return out
+
+
+def padding_report(acts: list[PlanAct]) -> str:
+    sh = padding_shares(acts)
+    allsents = [s for a in acts for s in a.sentences]
+    total = (sum(1 for s in allsents if s.evidence == "ueberleitung" or not s.fact_ids) / len(allsents)) if allsents else 0
+    return "; ".join(f"Act {k}: {round(v * 100)}%" for k, v in sh.items()) + f"; whole script: {round(total * 100)}%"
+
+
 GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5, "map": 5.5}   # giriş + okuma süresi
 MAP_MIN_GAP_DEG = 0.25     # bundan yakın iki yer haritada üst üste düşer: ikincisi atılır
 
@@ -405,6 +424,18 @@ NARRATION_RULES = f"""NARRATION RULES
 - Every fact is told ONCE in the whole film. Never restate a fact that an earlier act already told; if needed,
   refer back to it in a few words and move on.
 - Every factual statement must come from the FACTS list. Never invent documents, quotes, dates, names or numbers.
+  Never invent scene details either (time of day, weather, feelings or thoughts of people).
+- Substance over padding: at least 60% of the sentences must carry a documented fact (belegt or behauptet, with
+  fact_ids). ueberleitung and unsourced speculation together at most 35%. Never write a sentence whose only job is
+  to announce that something will follow ('the puzzle deepened', 'the search continued'). A rhetorical question is
+  allowed only as the closing question of an act. When the story runs short, add concrete detail from the FACTS
+  (who, where, how many, what exactly), never filler.
+- Match the strength of every word to the evidence. Words like eindeutig, schlagartig, beweist, endgültig, bricht
+  zusammen, revolutioniert, 'proves', 'shatters' are allowed only if a belegt fact says exactly that; an inference
+  must sound like one ('deutet darauf hin', 'spricht dafür'). Never build a straw man: contrast two positions
+  only if two FACTS state them, and never present an 'official version' that no fact attributes to anyone.
+- Never draw a conclusion the facts do not draw. A trait, tool or habit that was common in the whole period
+  (for example a genetic or dietary trait) says nothing about where a person came from unless a fact says so.
 - Label every sentence with evidence: belegt (documented fact), behauptet (a claim; attribute it explicitly to a
   person or source inside the sentence), spekulativ (open question or hypothesis; say clearly it is unresolved),
   ueberleitung (bridge or atmosphere with NO factual claim). A sentence can never be labelled stronger than its
@@ -551,7 +582,8 @@ working_title: a precise, intriguing working title."""
         extra = ""
         if act_cfg["id"] == 1:
             extra = ("Open mid-scene or with the single most startling documented fact; pose the central question "
-                     "within the first two sentences.")
+                     "within the first two sentences. Within this act tell the viewer WHEN (year or period) and WHERE "
+                     "the story happens and how large it was (documented numbers), as far as FACTS contain them.")
         if act_cfg["id"] == 5:
             extra = "End on an unresolved, thought-provoking final sentence. No moralizing summary."
         prior = ""
@@ -620,6 +652,7 @@ Return the sentences of this act only."""
         ids = {s.id for s in (x for a in acts for x in a.sentences)}
         act_ids = {a.act_id for a in acts}
 
+        padding = padding_report(acts)
         prompt = f"""You are the merciless chief editor. Judge this documentary script (voice-over, {self.lang.name}).
 You did NOT write it. Do not be polite; an average script gets a 5.
 
@@ -628,6 +661,12 @@ VERIFIED FACTS THE WRITERS WERE GIVEN (id | status | year | claim):
 
 SCRIPT (sentence id [evidence|fact ids|pause] text):
 {script_view(acts)}
+
+CODE MEASUREMENT (share of sentences WITHOUT a documented fact, i.e. bridges and unsourced speculation; the target
+is at most {round(PADDING_MAX_SHARE * 100)}% per act): {padding}
+An act above the target has too much padding: list it in acts_to_rewrite and name its padding sentences as issues
+(fix: replace by a concrete documented detail from the FACTS, or cut). Also report overclaiming words, invented
+scene details and straw-man 'official versions' as issues.
 
 SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (do the first 30 seconds create a question the
 viewer must have answered?), pacing_score (rhythm, variety, no sag in the middle), clarity_score (easy to follow
@@ -673,8 +712,12 @@ AUTOMATIC FINDINGS (must be addressed; the numbers/years below appear in NO sour
 {det_txt}
 
 Flag a sentence only if it (a) states something the facts do not support, (b) sounds more certain than the fact's
-status allows, (c) contradicts a fact, (d) contains a number/year not in the sources, or (e) retells information an
-EARLIER sentence already gave (verdict 'repeated'; name the earlier id in reason; flag the later one only).
+status allows, (c) contradicts a fact, (d) contains a number/year not in the sources, (e) retells information an
+EARLIER sentence already gave (verdict 'repeated'; name the earlier id in reason; flag the later one only),
+(f) invents a scene detail (time of day, weather, feelings) or draws an inference no fact draws (e.g. treats a trait
+that was common in the whole period as evidence of origin, or pits two findings against each other that no fact
+presents as a contradiction), or (g) uses an absolute word (eindeutig, schlagartig, beweist, endgültig, bricht
+zusammen, 'proves') where the fact only suggests, attributes or says 'probably' (verdict 'overstated' for f and g).
 For each flag give replacement_text: same language, same narrative function, at most 25 words, fixed by hedging,
 attributing or removing the unsupported detail; replacement_evidence: the correct label. For 'repeated' leave
 replacement_text empty: the sentence is cut.
@@ -1147,6 +1190,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             log.info("Tekrar eden %d cümle çıkarıldı: %s", len(repeats), repeats)
         fixed = self.proofread(acts, d)
         log.info("Lektorat: %d cümle düzeltildi.", fixed)
+        log.info("Dolgu payı (olgusuz cümle): %s", padding_report(acts))
         for a in acts:
             self.direct_act(a, d)
         mix = self.finalize_shots(acts)
@@ -1172,6 +1216,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                         discussion_question=seo.discussion_question),
             short=short,
             critique={**scores, "factcheck": stats, "repeats_removed": len(repeats), "proofread_fixed": fixed,
+                      "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()},
                       "source_mix": mix, "graphics": graphics,
                       "writer": {m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}},
         )

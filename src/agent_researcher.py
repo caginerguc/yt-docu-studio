@@ -55,6 +55,10 @@ class FactOut(BaseModel):
     evidence_quote: str
     status: Literal["belegt", "behauptet", "spekulativ"]
     year: str
+    # False: olgu konunun kendisini değil genel arka planı anlatıyor (örn. dönem maddesinden "terimi kim icat etti",
+    # başka yerdeki bir keşif). Kod bu olguları senaryoya vermez; Tollense videosunda Thomsen 1836 ve Santorini
+    # zeytin dalı böyle sızıp 4. perdeyi konudan saptırdı (04.12.2026, çalışma #59).
+    on_topic: bool = True
 
 
 class DossierOut(BaseModel):
@@ -257,8 +261,12 @@ OUTPUT LANGUAGE for claim/hook/questions: {self.lang.name} (evidence_quote stays
 
 {blocks}
 
-TASK: extract 14-30 distinct, narratively useful facts about the topic, strictly from the sources above.
+TASK: extract 20-32 distinct, narratively useful facts about the topic, strictly from the sources above.
 Rules:
+- on_topic: true ONLY if the fact is about THIS story itself (its events, people, places, finds, evidence, scientific
+  debate). false if it is general background from a broad overview article (history of an epoch or term, who named
+  something, a discovery elsewhere) that the source does not tie directly to this story. Prefer facts from the
+  articles that are specifically about the topic; take background from overview articles only if it explains the story.
 - id: F1, F2, ... ; source_id: the SOURCE id the fact comes from.
 - evidence_quote: an EXACT verbatim excerpt (8-30 words) copied from that source that supports the claim.
   Never paraphrase the quote; it will be machine-checked against the source text.
@@ -285,6 +293,11 @@ Rules:
             else:
                 log.info("Olgu atıldı (alıntı kaynakta doğrulanamadı): %s", f.id)
         log.info("%s: %d/%d olgu doğrulandı.", cand.topic_id, len(verified), len(out.facts))
+        off = [f for f in verified if not f.on_topic]
+        if off and len(verified) - len(off) >= config.MIN_FACTS_PER_VIDEO:
+            verified = [f for f in verified if f.on_topic]
+            log.info("%d konu dışı genel arka plan olgusu ayıklandı: %s", len(off),
+                     "; ".join(f.claim[:60] for f in off))
         why = current_story_reason(verified)
         if why:
             log.warning("Aday elendi (güncel konu, kanal yalnızca kalıcı tarih anlatır: %s): %s", why, cand.topic_id)

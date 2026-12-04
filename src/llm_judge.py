@@ -15,6 +15,10 @@ Ortam değişkenleri (hepsi isteğe bağlı):
   JUDGE_ENABLED    "0" ise hakem kapalı
   JUDGE_TIMEOUT_S  tek isteğin okuma zaman aşımı (varsayılan 300)
   JUDGE_BUDGET_S   tüm çalışma boyunca NIM'de harcanabilecek toplam süre (varsayılan 3600); dolunca Gemini'ye geçilir
+  JUDGE_CALL_BUDGET_S      tek çağrının tüm NIM modellerinde harcayabileceği süre (varsayılan 450); dolunca Gemini'ye düşülür
+  JUDGE_FALLBACK_TIMEOUT_S sıradaki (ilk olmayan) modellerin okuma zaman aşımı (varsayılan 150)
+  JUDGE_COOLDOWN_S         yanıt vermeyen modelin bekletilme süresi (varsayılan 900); o sürede çağrılar o modeli atlar,
+                           hepsi bekletmedeyse doğrudan Gemini'ye gider
   NIM_BASE_URL     varsayılan https://integrate.api.nvidia.com/v1
 """
 from __future__ import annotations
@@ -54,6 +58,10 @@ class _Transient(Exception):
 
 class _Slow(Exception):
     """Zaman aşımı / boş yanıt: aynı modeli tekrar deneme, sıradaki modele geç."""
+
+
+class _Timeout(_Slow):
+    """Gerçek zaman aşımı/bağlantı kopması (boş yanıt değil): model bekletmeye alınır."""
 
 
 class _DeadModel(Exception):
@@ -112,6 +120,13 @@ class JudgeLLM:
         self.url = os.environ.get("NIM_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/") + "/chat/completions"
         self.timeout = float(os.environ.get("JUDGE_TIMEOUT_S", "300"))
         self.budget_s = float(os.environ.get("JUDGE_BUDGET_S", "3600"))
+        # 04.12.2026 (çalışma #59): NIM üç modeli art arda 300'er sn zaman aşımına uğrayıp bir çağrıda 15 dk yaktı.
+        # Artık bir çağrı en çok call_budget_s harcar, ilk olmayan modeller kısa süre bekler, yanıt vermeyen model
+        # cooldown_s boyunca atlanır (tek modelli yazar sağlayıcısında cooldown yok: onu WriterChain yönetir).
+        self.call_budget_s = float(os.environ.get("JUDGE_CALL_BUDGET_S", "450"))
+        self.fallback_timeout_s = float(os.environ.get("JUDGE_FALLBACK_TIMEOUT_S", "150"))
+        self.cooldown_s = float(os.environ.get("JUDGE_COOLDOWN_S", "900"))
+        self.cool: dict[str, float] = {}
         self.spent_s = 0.0
         self.session = session or requests.Session()
         self._sleep = sleep
@@ -140,7 +155,8 @@ class JudgeLLM:
     def _backoff(attempt: int) -> float:
         return min(5 * 2 ** (attempt - 1), 40) + random.uniform(0, 2)
 
-    def _chat(self, model: str, system: str, user: str, temperature: float, max_tokens: int) -> str:
+    def _chat(self, model: str, system: str, user: str, temperature: float, max_tokens: int,
+              timeout: float | None = None) -> str:
         messages = []
         if system:
             messages.append({"role": "system", "content": system})
@@ -151,10 +167,10 @@ class JudgeLLM:
                 headers={"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"},
                 json={"model": model, "messages": messages, "temperature": temperature,
                       "max_tokens": max_tokens, "stream": False},
-                timeout=(15, self.timeout),
+                timeout=(15, timeout or self.timeout),
             )
         except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
-            raise _Slow(f"zaman aşımı/bağlantı: {str(e)[:100]}") from e
+            raise _Timeout(f"zaman aşımı/bağlantı: {str(e)[:100]}") from e
         except requests.exceptions.RequestException as e:
             raise _Transient(f"ağ hatası: {str(e)[:120]}") from e
         code = r.status_code
@@ -175,25 +191,41 @@ class JudgeLLM:
 
     def _run(self, system: str, prompt: str, temperature: float, max_tokens: int,
              parse: Callable[[str], Any], label: str) -> Any:
-        models = [m for m in self.models if m not in self.dead]
-        if not models:
+        alive = [m for m in self.models if m not in self.dead]
+        if not alive:
             self.active = False
             raise _Unavailable("kullanılabilir NIM modeli kalmadı")
+        multi = len(self.models) > 1
+        now = time.monotonic()
+        models = [m for m in alive if not multi or self.cool.get(m, 0.0) <= now]
+        if not models:
+            raise _Unavailable("tüm NIM modelleri yanıt vermedi, bekletmede (doğrudan Gemini)")
         last: BaseException | None = None
+        t_call = time.monotonic()
         for model in models:
             feedback = ""
             for attempt in range(1, self.max_attempts + 1):
                 if self.spent_s >= self.budget_s:
                     self.active = False
                     raise _Unavailable(f"NIM zaman bütçesi doldu ({self.spent_s:.0f}s)")
+                used = time.monotonic() - t_call
+                if used >= self.call_budget_s:
+                    raise _Unavailable(f"bu çağrı NIM'de {used:.0f}s harcadı, Gemini'ye düşülüyor. Son hata: {last}")
+                # yapılandırmadaki ilk model tam süre bekler (Nemotron yavaş ama güvenilir); diğerleri hep kısa:
+                # yedek için uzun beklemek zaman yakar
+                tmo = self.timeout if model == self.models[0] else max(
+                    20.0, min(self.fallback_timeout_s, self.call_budget_s - used))
                 self._throttle()
                 t0 = time.monotonic()
                 try:
                     self.calls += 1
-                    text = self._chat(model, system, prompt + feedback, temperature, max_tokens)
+                    text = self._chat(model, system, prompt + feedback, temperature, max_tokens, timeout=tmo)
                 except _Slow as e:
                     last = e
-                    log.warning("[%s] %s yanıt vermedi, sıradaki modele geçiliyor: %s", label, model, e)
+                    if multi and isinstance(e, _Timeout):
+                        self.cool[model] = time.monotonic() + self.cooldown_s
+                    log.warning("[%s] %s yanıt vermedi (%.0fs), sıradaki modele geçiliyor: %s", label, model,
+                                time.monotonic() - t0, e)
                     break
                 except _Auth as e:
                     self.active = False
