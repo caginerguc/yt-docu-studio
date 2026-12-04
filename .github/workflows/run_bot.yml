@@ -27,9 +27,15 @@ on:
         required: false
         default: false
         type: boolean
+      plan_run:
+        description: 'Senaryoyu yeniden yazmadan, bu çalışmanın planıyla görüntü+ses+render+yükleme (örn. 59). Yapay zekâ kotası kullanmaz. Boş: baştan üret.'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
+  actions: read     # plan_run: önceki çalışmanın kayıtlarını (plan.json) indirmek için
 
 concurrency:
   group: makrokontext-production
@@ -69,6 +75,24 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Önceki çalışmanın planını indir
+        if: ${{ inputs.plan_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_RUN: ${{ inputs.plan_run }}
+        run: |
+          PLAN_RUN="${PLAN_RUN//[[:space:]#]/}"
+          if ! [[ "$PLAN_RUN" =~ ^[0-9]+$ ]]; then echo "::error::plan_run bir çalışma numarası olmalı (örn. 59)."; exit 1; fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/run_bot.yml/runs?per_page=100" \
+                 --jq ".workflow_runs[] | select(.run_number == $PLAN_RUN) | .id")
+          if [ -z "$id" ]; then echo "::error::#$PLAN_RUN numaralı çalışma bulunamadı."; exit 1; fi
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n "kayitlar-$PLAN_RUN" -D "$RUNNER_TEMP/prev_run"
+          if [ ! -f "$RUNNER_TEMP/prev_run/plan.json" ]; then
+            echo "::error::#$PLAN_RUN kayıtlarında plan.json yok (kayıtlar 7 gün saklanır)."; exit 1
+          fi
+          echo "PLAN_FILE=$RUNNER_TEMP/prev_run/plan.json" >> "$GITHUB_ENV"
+          echo "#$PLAN_RUN çalışmasının planı kullanılacak."
+
       - name: Belgeseli üret ve yükle
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -88,6 +112,8 @@ jobs:
           # Zamanlanmış çalıştırmada aynı gün ikinci video üretilmez; elle tetiklemede her zaman üretir.
           if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="$ARGS --skip-if-done"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          # plan_run: araştırma ve senaryo atlanır (yapay zekâ çağrısı yok), yalnızca medya + render + yükleme
+          if [ -n "$PLAN_FILE" ]; then ARGS="$ARGS --plan $PLAN_FILE"; fi
           # Geçici servis kesintilerine (Gemini 503 vb.) karşı: başarısız olursa 10 dk bekleyip bir kez daha dene.
           # İkinci denemede --skip-if-done: video o gün zaten yüklendiyse tekrar yüklenmez (yükleme anında hafızaya
           # yazılır). Takılan bir deneme iş süresini tek başına bitirmesin: ilk deneme en fazla 200 dk, ikincisi
