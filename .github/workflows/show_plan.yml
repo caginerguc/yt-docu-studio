@@ -1,0 +1,58 @@
+name: Planı göster
+
+# Önceki bir çalışmanın senaryosunu (plan.json) iş günlüğüne yazar. Video üretmez, hiçbir şey yüklemez,
+# gizli anahtar kullanmaz. Amaç: yayınlanmış videonun metnini bilgisayarsız okuyup denetlemek.
+on:
+  workflow_dispatch:
+    inputs:
+      plan_run:
+        description: 'Gösterilecek Belgesel Botu çalışma numarası (örn. 60)'
+        required: false
+        default: '60'
+        type: string
+  push:
+    branches: ['claude/friendly-albattani-x5nbm2']
+    paths: ['.github/workflows/show_plan.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Planı indir ve yazdır
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_RUN: ${{ inputs.plan_run || '60' }}
+        run: |
+          PLAN_RUN="${PLAN_RUN//[[:space:]#]/}"
+          if ! [[ "$PLAN_RUN" =~ ^[0-9]+$ ]]; then echo "::error::plan_run bir çalışma numarası olmalı."; exit 1; fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/run_bot.yml/runs?per_page=100" \
+                 --jq ".workflow_runs[] | select(.run_number == $PLAN_RUN) | .id")
+          if [ -z "$id" ]; then echo "::error::#$PLAN_RUN numaralı çalışma bulunamadı."; exit 1; fi
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n "kayitlar-$PLAN_RUN" -D "$RUNNER_TEMP/prev_run"
+          cat > "$RUNNER_TEMP/show.jq" <<'JQ'
+          "TITEL: \(.working_title)",
+          "SEO-TITEL: \(.seo.title)",
+          "BESCHREIBUNG: \(.seo.description_intro)",
+          "DISKUSSION: \(.seo.discussion_question)",
+          "KRITIK: \(.critique | tostring)",
+          "",
+          (.acts[] |
+            "=== AKT \(.act_id): \(.name) | \(.chapter_title) ===",
+            (.sentences[] |
+              "[\(.id)] \(.text)",
+              "      Beleg: \(.evidence) | Fakten: \(.fact_ids | join(","))",
+              (if .graphic then
+                 "      GRAFIK \(.graphic.kind) \"\(.graphic.title)\": \(.graphic.items | map("\(.key)=\(.text)") | join("; "))"
+               else empty end))),
+          "",
+          "QUELLEN:",
+          (.sources[] | "  \(.id) | \(.title) | \(.url)")
+          JQ
+          echo "::group::Plan #$PLAN_RUN"
+          jq -r -f "$RUNNER_TEMP/show.jq" "$RUNNER_TEMP/prev_run/plan.json"
+          echo "::endgroup::"
