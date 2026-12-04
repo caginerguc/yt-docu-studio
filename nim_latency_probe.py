@@ -31,7 +31,8 @@ from src.plan import ProductionPlan
 log = logging.getLogger("makrokontext.probe")
 
 URL = os.environ.get("NIM_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/") + "/chat/completions"
-MODELS = [m.strip() for m in os.environ.get("PROBE_MODELS", "nvidia/nemotron-3-ultra-550b-a55b").split(",") if m.strip()]
+# push tetiklemesinde inputs.models boş metin gelir: "tanımsız" ile "boş" aynı sayılmalı
+MODELS = [m.strip() for m in (os.environ.get("PROBE_MODELS") or "nvidia/nemotron-3-ultra-550b-a55b").split(",") if m.strip()]
 CAP_S = float(os.environ.get("PROBE_CAP_S", "1500"))      # tek çağrıda en çok bu kadar beklenir
 IDLE_S = float(os.environ.get("PROBE_IDLE_S", "900"))     # bu kadar hiç veri gelmezse çağrı bırakılır
 
@@ -187,6 +188,9 @@ def main() -> int:
     logging.basicConfig(level=logging.WARNING)
     if not os.environ.get("NVIDIA_API_KEY"):
         print("NVIDIA_API_KEY yok.")
+        return 1
+    if not MODELS:
+        print("Ölçülecek model yok.")
         return 1
     plan = ProductionPlan.model_validate_json(Path(sys.argv[1]).read_text(encoding="utf-8"))
     d = dossier_from_plan(plan)
