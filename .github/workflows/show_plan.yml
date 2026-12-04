@@ -54,5 +54,7 @@ jobs:
           (.sources[] | "  \(.id) | \(.title) | \(.url)")
           JQ
           echo "::group::Plan #$PLAN_RUN"
-          jq -r -f "$RUNNER_TEMP/show.jq" "$RUNNER_TEMP/prev_run/plan.json"
+          f=$(find "$RUNNER_TEMP/prev_run" -name plan.json | head -n1)
+          if [ -z "$f" ]; then echo "::error::plan.json yok:"; find "$RUNNER_TEMP/prev_run" | head -30; exit 1; fi
+          jq -r -f "$RUNNER_TEMP/show.jq" "$f"
           echo "::endgroup::"
