@@ -333,5 +333,15 @@
     "collection_id": "dunkle_korridore",
     "short_video_id": "uFaxJFxQn2Y",
     "short_publish_at": "2026-12-04T17:00:00Z"
+  },
+  {
+    "topic_id": "schlacht-im-tollensetal-bronzezeit",
+    "headline": "Das Rätsel im Tollensetal: Europäische Bronzezeit-Schlacht",
+    "wiki_main": "Schlachtfeld im Tollensetal",
+    "collection": "geheimnis_der_steine",
+    "date": "2026-12-04T09:15:22+01:00",
+    "language": "de",
+    "status": "failed",
+    "error": "Redirected but the response is missing a Location: header."
   }
 ]
