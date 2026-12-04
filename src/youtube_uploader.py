@@ -27,14 +27,13 @@ class UploadError(RuntimeError):
 
 
 def build_youtube(creds):
-    """YouTube Data API istemcisi, zaman aşımlı bağlantıyla. (build(credentials=...) httplib2'yi zaman aşımısız
-    kurar: yanıt gelmeyen bir istek işi sonsuza kadar bekletebilir.)"""
-    import google_auth_httplib2
-    import httplib2
+    """YouTube Data API istemcisi. Bağlantıyı kütüphane kurar (googleapiclient.http.build_http): 60 sn zaman
+    aşımı ve 308'in yönlendirme sayılmaması onda. 308 parça parça (resumable) yüklemede "devam et" yanıtıdır;
+    bağlantı elle kurulup bu ayar atlanınca yükleme ilk parçada "Redirected but the response is missing a
+    Location: header" hatasıyla düşer (04.12.2026, çalışma #59)."""
     from googleapiclient.discovery import build
 
-    http = google_auth_httplib2.AuthorizedHttp(creds, http=httplib2.Http(timeout=config.YT_HTTP_TIMEOUT_S))
-    return build("youtube", "v3", http=http, cache_discovery=False)
+    return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
 @dataclass

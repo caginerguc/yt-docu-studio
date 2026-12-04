@@ -121,8 +121,6 @@ LLM_PRIMARY_COOLDOWN_S = _env_int("LLM_PRIMARY_COOLDOWN_S", 600)
 LLM_REQUEST_TIMEOUT_S = _env_int("LLM_REQUEST_TIMEOUT_S", 240)
 # Kütüphanenin kendi zaman aşımı işlemezse de Gemini çağrısı bu sürede kesilir (29.11: bir istek 2 sa 20 dk takıldı)
 LLM_HARD_TIMEOUT_S = _env_int("LLM_HARD_TIMEOUT_S", 300)
-# YouTube API bağlantısı (httplib2 varsayılanı sonsuz bekleme; 27.11'de oynatma listesi isteği iş süresini bitirdi)
-YT_HTTP_TIMEOUT_S = _env_int("YT_HTTP_TIMEOUT_S", 300)
 # Bu kadar süre hiç log yazılmazsa tüm iş parçacıklarının yığını loga basılır (nerede takıldığı görünsün)
 HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
 # Senaryo yazarı (anlatı planı + bölümler) öncelik sırası; ayrıntı src/llm_writer.py. Gemini dışındakiler NVIDIA NIM.
@@ -396,7 +394,7 @@ PUBLIC_MIN_SCORE = int(_env("PUBLIC_MIN_SCORE", "5"))            # eleştirmen g
 # son çare yazar yazdıysa) video üretilmez, günün sonraki saatinde yeniden denenir. Günün son saatinde
 # (LAST_SLOT_UTC_HOUR, run_bot.yml'deki son cron saati) zayıf senaryo da yayınlanır: o gün videosuz geçmez.
 HOLD_ENABLED = _env_bool("HOLD_ENABLED", True)
-HOLD_MIN_SCORE = _env_int("HOLD_MIN_SCORE", 6)
+HOLD_MIN_SCORE = _env_int("HOLD_MIN_SCORE", 5)   # eleştirmen sert: "ortalama 5"; geçmiş puanlar 4-6
 WEAK_WRITERS = _env_list("WEAK_WRITERS", ["gemini-3.1-flash-lite"])
 LAST_SLOT_UTC_HOUR = _env_int("LAST_SLOT_UTC_HOUR", 16)
 PUBLIC_MAX_WEAK_VISUALS = float(_env("PUBLIC_MAX_WEAK_VISUALS", "0.25"))  # tekrar/boş kesit payı üst sınırı
