@@ -48,10 +48,23 @@ DEFAULT_MODELS = [
     "gemini-3.5-flash",
     "nvidia/nemotron-3-ultra-550b-a55b",
     "mistralai/mistral-large-4-1t-a52b",
+    # 1. turda yalnızca 300 sn sınırına takıldı; süre artık önemli değil (her çağrıya 15 dk), yeniden denenir
+    "moonshotai/kimi-k3.1-pro",
+    "minimaxai/minimax-m3.1-flash",
     "thinkingmachines/inkling-2-small",
     "stepfun-ai/step-5-preview",
     "nvidia/nemotron-3.5-super-vl-120b-a12b",
 ]
+# Süre: üretimde hız önemli değil, yalnızca GitHub'ın iş sınırı (330 dk) aşılmamalı. Her model bir konu için en çok
+# MODEL_BUDGET dakika yazar (aşan yarıda kalır, yazdığı kadarı raporlanır); DEADLINE'a yetmeyecek model başlatılmaz.
+# Rapor her modelden sonra yeniden yazılır: iş bir sebeple kesilse de o ana kadarki sonuçlar kayıtta kalır.
+T_START = time.monotonic()
+DEADLINE_S = float(os.environ.get("BAKEOFF_DEADLINE_MIN", "300")) * 60
+MODEL_BUDGET_S = float(os.environ.get("BAKEOFF_MODEL_BUDGET_MIN", "30")) * 60
+
+
+def remaining_s() -> float:
+    return DEADLINE_S - (time.monotonic() - T_START)
 # Eleştirmen zinciri = üretimdeki eleştirmen (Nemotron Ultra), yedek Mistral Large 4, en son Gemini. 1. turda GLM
 # eleştirmenliği bozuk JSON verdi. Not: Nemotron Ultra aynı zamanda yazar adayı; kendi metnini puanlaması raporda yazar.
 CRITIC_MODELS = [m.strip() for m in os.environ.get(
@@ -100,8 +113,11 @@ class Writer:
     def __init__(self, model: str):
         self.model = model
         self.is_gemini = model.startswith("gemini")
-        self.inner = LLM(models=[model]) if self.is_gemini else JudgeLLM(None, models=[model])  # type: ignore[arg-type]
+        # NIM: çağrı başına 15 dk (JUDGE_TIMEOUT_S), en çok 2 deneme: yavaş ama iyi model hızından elenmesin
+        self.inner = LLM(models=[model]) if self.is_gemini else \
+            JudgeLLM(None, models=[model], max_attempts=2)  # type: ignore[arg-type]
         self.calls: list[dict] = []
+        self.t0: float | None = None
 
     def generate_json(self, prompt, schema, **kw):
         kw.pop("use_secondary", None)
@@ -111,6 +127,12 @@ class Writer:
         else:
             kw["allow_fallback"] = False
         t0 = time.monotonic()
+        self.t0 = self.t0 or t0
+        # bir NIM çağrısı en kötü 2 x 15 dk sürebilir: bitişi DEADLINE'ı aşacaksa hiç başlatılmaz
+        if t0 - self.t0 > MODEL_BUDGET_S or remaining_s() < (600 if self.is_gemini else 1800):
+            self.calls.append({"label": kw.get("label"), "s": 0, "ok": False, "error": "süre bütçesi doldu"})
+            raise TimeoutError(f"model bütçesi doldu ({(t0 - self.t0) / 60:.0f} dk yazdı, sınır "
+                               f"{MODEL_BUDGET_S / 60:.0f} dk)")
         try:
             out = self.inner.generate_json(prompt, schema, **kw)
             self.calls.append({"label": kw.get("label"), "s": round(time.monotonic() - t0, 1), "ok": True})
@@ -143,6 +165,20 @@ def ping(model: str) -> str:
     except Exception as e:
         log.warning("[%s] yoklamada yanıt yok (%.0f sn): %s", model, time.monotonic() - t0, str(e)[:200])
         return f"{type(e).__name__}: {str(e)[:200]}"
+
+
+def list_gemini_models() -> list[str]:
+    """API anahtarının erişebildiği Gemini metin modelleri (hangi 'Pro' sürümü var, adı ne: üretim için bilgi)."""
+    try:
+        from google import genai
+        client = genai.Client(api_key=config.GEMINI_API_KEY)
+        names = sorted(m.name.removeprefix("models/") for m in client.models.list()
+                       if "gemini" in m.name and "generateContent" in (getattr(m, "supported_actions", None) or []))
+        log.info("Erişilebilen Gemini modelleri: %s", ", ".join(names) or "-")
+        return names
+    except Exception as e:
+        log.warning("Gemini model listesi alınamadı: %s", str(e)[:200])
+        return []
 
 
 def build_dossier(key: str) -> Dossier:
@@ -222,7 +258,8 @@ def table(results: list[dict]) -> list[str]:
             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in results:
         if r.get("dead"):
-            rows.append(f"| {r['model']} | YANITSIZ | - | - | - | - | - | - | - | - | - | - | - | - | - |")
+            label = "SÜRE YETMEDİ" if r.get("skipped") else "YANITSIZ"
+            rows.append(f"| {r['model']} | {label} | - | - | - | - | - | - | - | - | - | - | - | - | - |")
             continue
         crit = r.get("critic", {})
         score = f"{crit['overall']} ({crit.get('by') or '-'})" if "overall" in crit else ("hata" if crit else "-")
@@ -279,11 +316,19 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     models = [m.strip() for m in os.environ.get("BAKEOFF_MODELS", "").split(",") if m.strip()] or DEFAULT_MODELS
     keys = [k.strip() for k in os.environ.get("BAKEOFF_TOPICS", "").split(",") if k.strip() in TOPICS] or list(TOPICS)
+    gem = list_gemini_models()
     dead = {m: err for m in models if (err := ping(m))}
     alive = [m for m in models if m not in dead]
     log.info("Yazarlar: %s | yanıtsız: %s", ", ".join(alive) or "-", ", ".join(dead) or "-")
     overall = ["# Yazar karşılaştırması, 2. tur", "",
+               f"Erişilebilen Gemini modelleri: {', '.join(gem) or '-'}", "",
+               f"Süre: model başına konu başına en çok {MODEL_BUDGET_S / 60:.0f} dk; NIM çağrısı başına 15 dk.", "",
                *(f"- {m}: yoklamada yanıt yok ({e})" for m, e in dead.items()), ""]
+    done_sections: list[str] = []
+
+    def flush(section: list[str]) -> None:
+        (OUT / "OZET.md").write_text("\n".join(overall + done_sections + section) + "\n", encoding="utf-8")
+
     for key in keys:
         out = OUT / key
         out.mkdir(parents=True, exist_ok=True)
@@ -295,16 +340,28 @@ def main() -> int:
             continue
         log.info("[%s] araştırma dosyası: %d olgu, %d kaynak, efsane yapısı: %s", key, len(d.facts), len(d.sources),
                  "evet" if legend_supported(d) else "hayır")
+        dead_rows = [{"model": m, "dead": True, "ok": False, "calls": [], "acts": [], "words": 0} for m in dead]
+        results: list[dict] = []
         if PARALLEL:
             with ThreadPoolExecutor(max_workers=max(1, len(alive))) as ex:
                 results = list(ex.map(lambda m: write_script(m, d), alive))
+            for r in results:      # eleştirmen sırayla: tek modele aynı anda yüklenmesin
+                critique(r, d)
         else:
-            results = [write_script(m, d) for m in alive]
-        for r in results:      # eleştirmen sırayla: tek modele aynı anda yüklenmesin
-            critique(r, d)
-        results += [{"model": m, "dead": True, "ok": False, "calls": [], "acts": [], "words": 0} for m in dead]
-        overall += write_reports(results, d, out)
-    (OUT / "OZET.md").write_text("\n".join(overall) + "\n", encoding="utf-8")
+            for m in alive:
+                if remaining_s() < MODEL_BUDGET_S * 0.5 + 900:
+                    log.warning("[%s] süre yetmez (kalan %.0f dk), başlatılmadı.", m, remaining_s() / 60)
+                    results.append({"model": m, "dead": True, "skipped": True, "ok": False, "calls": [], "acts": [],
+                                    "words": 0})
+                    continue
+                r = write_script(m, d)
+                if remaining_s() > 1600:          # eleştirmen çağrısı en çok JUDGE_CALL_BUDGET_S (1500 sn)
+                    critique(r, d)
+                results.append(r)
+                flush(write_reports(results + dead_rows, d, out))     # ara rapor
+        done_sections += write_reports(results + dead_rows, d, out)
+        flush([])
+    flush([])
     # Senaryolar kayda da yazılır (artifact indirilemeyen ortamlarda okunabilsin)
     print(f"\n===== OZET.md =====\n{(OUT / 'OZET.md').read_text(encoding='utf-8')}")
     for f in sorted(OUT.glob("*/*.md")):
