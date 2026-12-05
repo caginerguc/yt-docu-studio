@@ -42,6 +42,9 @@ class Candidate(BaseModel):
     search_queries: list[str]
     evidence_risk: Literal["low", "medium", "high"]
     viral_score: int
+    # Yaygın efsane / herkesin bildiği ama kayıtların çürüttüğü veya karmaşıklaştırdığı versiyon ("Legende vs. Akte").
+    # Doluysa senaryo bu yapıyla yazılır (agents_editorial: yapı 'legende'); boşsa normal yapılar.
+    legend: str = ""
 
 
 class CandidateList(BaseModel):
@@ -210,6 +213,11 @@ inspired it (a signal may be only loosely related; if no signal fits, say 'everg
 relevant for years, 3-5 wiki_refs (lang 'de' or 'en', exact titles: main article first, then related
 articles/people/events), 2-3 search_queries, evidence_risk (low = rich documentation), viral_score 1-100
 (curiosity + search demand). Spread candidates across collections. topic_id: lowercase-hyphen slug.
+legend: if the topic has a widely believed popular version (a legend, myth or common misconception) that the
+documented record contradicts or complicates, state it in one sentence (e.g. 'Einstein fiel in Mathematik durch.');
+otherwise an empty string. Never invent a legend: it must be one that sources describe as widespread. Prefer topics
+with a real gap between legend and record (the channel's 'Legende vs. Akte' format); at least 2 of the 6 candidates
+should have one if the signals allow.
 HISTORY, NOT NEWS: the core events of every candidate ended before {config.now_local().year - config.STORY_MIN_AGE_YEARS}.
 A trending person or event may only lead you to an older, closed chapter. No ongoing investigations, trials,
 accusations or suspicions against living people."""
@@ -256,7 +264,10 @@ accusations or suspicions against living people."""
 
     def _extract_facts(self, cand: Candidate, srcs: list[src_mod.Source]) -> DossierOut:
         blocks = "\n\n".join(f"=== SOURCE {s.id} | {s.title} ({s.lang}.wikipedia) ===\n{s.text}" for s in srcs)
-        prompt = f"""TOPIC: {cand.working_title}
+        legend = (f"\nPOPULAR LEGEND ABOUT THIS TOPIC: {cand.legend}\nIf the sources describe this legend, extract the facts "
+                  "that state it (as behauptet: who believes or spread it) and the facts that test it (what the record "
+                  "shows).") if cand.legend.strip() else ""
+        prompt = f"""TOPIC: {cand.working_title}{legend}
 OUTPUT LANGUAGE for claim/hook/questions: {self.lang.name} (evidence_quote stays in the source language).
 
 {blocks}

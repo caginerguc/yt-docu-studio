@@ -40,7 +40,7 @@ from urllib.parse import quote
 import requests
 from PIL import Image
 
-from src import config
+from src import config, stilbuch
 from src.plan import PlanShot, ProductionPlan
 
 log = logging.getLogger("makrokontext.media")
@@ -54,6 +54,18 @@ STOCK_MIN_SECONDS = 4
 TTS_CONCURRENCY = 4
 GOOGLE_TTS_URL = "https://texttospeech.googleapis.com/v1/text:synthesize"
 GOOGLE_LOCALES = {"de": "de-DE", "en": "en-US", "tr": "tr-TR"}
+SHOTS_JSON = config.OUTPUT_DIR / "shots.json"
+
+
+def photo_year(meta: dict) -> str:
+    """Wikimedia extmetadata'dan çekim yılı (DateTimeOriginal, yoksa DateTime değil: o yükleme tarihidir).
+    Belirsizse ('circa', aralık, gelecek) boş döner: ekranda yanlış tarih göstermektense hiç göstermemek."""
+    raw = str((meta.get("DateTimeOriginal") or {}).get("value", ""))
+    txt = re.sub(r"<[^>]+>", " ", raw)
+    years = {y for y in re.findall(r"\b(1[6-9]\d{2}|20\d{2})\b", txt) if int(y) <= config.now_local().year}
+    if len(years) != 1 or re.search(r"\b(circa|ca\.|um|before|after|vor|nach|between|zwischen)\b", txt, re.I):
+        return ""
+    return years.pop()
 
 
 class GoogleTTSError(RuntimeError):
@@ -210,6 +222,13 @@ class MediaGenerator:
         self._wiki_lock = threading.Lock()
         self._wiki_last = 0.0
         self.pixabay_ok = bool(PIXABAY_API_KEY)
+        # Kesit dosyası -> kaynak türü (archive | stock | ai | blank), başlık, yıl. Renderer ekrandaki etiketleri
+        # (BEWEISSTÜCK kartı, KI-ILLUSTRATION, SYMBOLBILD) buradan çizer: output/shots.json
+        self.origins: dict[str, dict] = {}
+        try:
+            self.origins = json.loads(SHOTS_JSON.read_text(encoding="utf-8")) if SHOTS_JSON.exists() else {}
+        except (OSError, ValueError):
+            self.origins = {}
 
     # ================================================================== #
     # Yardımcılar
@@ -229,6 +248,15 @@ class MediaGenerator:
     def _credit(self, c: Credit) -> None:
         with self._lock:
             self.credits.append(c)
+
+    def _origin(self, path: Path, kind: str, title: str = "", year: str = "", url: str = "") -> None:
+        with self._lock:
+            self.origins[path.name] = {"kind": kind, "title": title[:160], "year": year, "url": url}
+
+    def write_origins(self) -> Path:
+        with self._lock:
+            SHOTS_JSON.write_text(json.dumps(self.origins, ensure_ascii=False, indent=1), encoding="utf-8")
+        return SHOTS_JSON
 
     def _fail(self, provider: str, code: str, detail: str = "") -> None:
         key = f"{provider} {code}"
@@ -362,11 +390,12 @@ class MediaGenerator:
                     continue
                 if int(info.get("width", 0)) < MIN_IMAGE_WIDTH:
                     continue
-                ok, lic = self._license_ok(info.get("extmetadata", {}))
+                meta = info.get("extmetadata", {})
+                ok, lic = self._license_ok(meta)
                 url = info.get("thumburl") or info.get("url")
                 if ok and url:
                     out.append({"url": url, "title": p.get("title", ""), "page": info.get("descriptionurl", url),
-                                "license": lic})
+                                "license": lic, "year": photo_year(meta)})
         with self._lock:
             self._cache[key] = out
         return out
@@ -403,6 +432,7 @@ class MediaGenerator:
             img = self._wiki_download(c["url"])
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
                 self._credit(Credit("wikimedia", c["title"], c["page"], c["license"]))
+                self._origin(path, "archive", c["title"], c.get("year", ""), c["page"])
                 self._count("archive_photo")
                 return True
         return False
@@ -459,6 +489,7 @@ class MediaGenerator:
                 path.write_bytes(data.content)
                 self._credit(Credit("pexels_video", (v.get("user") or {}).get("name", "Pexels"),
                                     v.get("url", ""), "Pexels License"))
+                self._origin(path, "stock", "Pexels", url=v.get("url", ""))
                 self._count("stock_video")
                 return True
         return False
@@ -477,6 +508,7 @@ class MediaGenerator:
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
                 self._credit(Credit("pexels_photo", ph.get("photographer", "Pexels"), ph.get("url", ""),
                                     "Pexels License"))
+                self._origin(path, "stock", "Pexels", url=ph.get("url", ""))
                 self._count("stock_photo")
                 return True
         return False
@@ -533,6 +565,7 @@ class MediaGenerator:
                 path.write_bytes(data.content)
                 self._credit(Credit("pixabay_video", v.get("user", "Pixabay"), v.get("pageURL", ""),
                                     "Pixabay Content License"))
+                self._origin(path, "stock", "Pixabay", url=v.get("pageURL", ""))
                 self._count("stock_video")
                 return True
         return False
@@ -550,6 +583,7 @@ class MediaGenerator:
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
                 self._credit(Credit("pixabay_photo", ph.get("user", "Pixabay"), ph.get("pageURL", ""),
                                     "Pixabay Content License"))
+                self._origin(path, "stock", "Pixabay", url=ph.get("pageURL", ""))
                 self._count("stock_photo")
                 return True
         return False
@@ -596,6 +630,7 @@ class MediaGenerator:
                             log.info("Pollinations: %s API kullanılıyor (%s, model %s).",
                                      "Classic" if classic else "yeni", base, model)
                         self._credit(Credit("pollinations", prompt[:80], "https://pollinations.ai", "AI generated"))
+                        self._origin(path, "ai", prompt[:80])
                         self._count("ai_image")
                         return True
                     if code and code != 200:
@@ -647,6 +682,7 @@ class MediaGenerator:
     def _canvas(self, path: Path, index: int) -> None:
         c = (14 + index * 7 % 20, 16 + index * 5 % 20, 22 + index * 11 % 24)
         Image.new("RGB", (config.VIDEO_W, config.VIDEO_H), c).save(path, "JPEG", quality=90)
+        self._origin(path, "blank")
         self._count("fallback_canvas")
 
     # ================================================================== #
@@ -715,7 +751,11 @@ class MediaGenerator:
             if pick is None and good:
                 pick = min(good, key=lambda g: reuse[g[1]])[1]
             if pick is not None:
-                shutil.copyfile(pick, vid if pick.suffix == ".mp4" else img)
+                dst = vid if pick.suffix == ".mp4" else img
+                shutil.copyfile(pick, dst)
+                with self._lock:            # kopya, kaynağının etiketini taşır (aynı BEWEISSTÜCK numarası)
+                    if pick.name in self.origins:
+                        self.origins[dst.name] = {**self.origins[pick.name], "reused": True}
                 reuse[pick] += 1
                 self._count("reused")
             else:
@@ -791,7 +831,7 @@ class MediaGenerator:
 
     async def _tts_all(self) -> None:
         sem = asyncio.Semaphore(TTS_CONCURRENCY)
-        await asyncio.gather(*(self._tts_one(sem, s.id, s.text) for s in self.plan.sentences()))
+        await asyncio.gather(*(self._tts_one(sem, s.id, self._spoken(s.text)) for s in self.plan.sentences()))
 
     # ---- Google Cloud Text-to-Speech (Chirp 3 HD) ------------------------- #
     def google_voice(self) -> str:
@@ -841,15 +881,19 @@ class MediaGenerator:
         sents = self.plan.sentences()
         self._pitch = config.GOOGLE_TTS_PITCH
         try:                                                # ilk cümle: anahtar/ses/hız/ton ayarını sına
-            self._google_tts_one(sents[0].id, sents[0].text, audio_cfg)
+            self._google_tts_one(sents[0].id, self._spoken(sents[0].text), audio_cfg)
         except GoogleTTSError as e:
             if not self._pitch or "ton" not in str(e):
                 raise
             log.warning("Ses tonu ayarlanamadı (FFmpeg); anlatım tonu değiştirilmeden üretilecek.")
             self._pitch = 0.0                               # tüm cümleler aynı (değiştirilmemiş) tonda olsun
-            self._google_tts_one(sents[0].id, sents[0].text, audio_cfg)
+            self._google_tts_one(sents[0].id, self._spoken(sents[0].text), audio_cfg)
         with ThreadPoolExecutor(max_workers=TTS_CONCURRENCY) as ex:
-            list(ex.map(lambda s: self._google_tts_one(s.id, s.text, audio_cfg), sents[1:]))
+            list(ex.map(lambda s: self._google_tts_one(s.id, self._spoken(s.text), audio_cfg), sents[1:]))
+
+    def _spoken(self, text: str) -> str:
+        """Sese giden metin: data/aussprache.json okunuş sözlüğü (yabancı adlar); altyazı yazılışı korur."""
+        return stilbuch.tts_text(text, self.lang.code)
 
     def _clear_audio(self) -> None:
         for s in self.plan.sentences():
@@ -912,6 +956,7 @@ class MediaGenerator:
         self.generate_narration()
         self.prepare_all_visuals()
         self.write_credits()
+        self.write_origins()
         rep = self.report()
         (config.OUTPUT_DIR / "media_report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2),
                                                              encoding="utf-8")

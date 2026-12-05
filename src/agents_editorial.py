@@ -23,7 +23,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src import config
+from src import config, stilbuch
 from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
@@ -35,10 +35,10 @@ log = logging.getLogger("makrokontext.editorial")
 
 CRITIC_PASS = int(os.environ.get("CRITIC_PASS", "8"))   # bu genel puan ve üstü: yayın kalitesi, rewrite yok
 
-Evidence = Literal["belegt", "behauptet", "spekulativ", "ueberleitung"]
+Evidence = Literal["belegt", "behauptet", "spekulativ", "widerlegt", "ueberleitung"]
 Pause = Literal["none", "short", "long"]
 Camera = Literal["zoom_in", "zoom_out", "pan_left_to_right", "pan_right_to_left"]
-_RANK = {"belegt": 2, "behauptet": 1, "spekulativ": 0}
+_RANK = {"belegt": 2, "widerlegt": 2, "behauptet": 1, "spekulativ": 0}
 
 STRUCTURE_VARIANTS = {
     "ermittlung": "INVESTIGATION: the narrator follows the evidence trail like a detective; every act answers one "
@@ -48,12 +48,39 @@ STRUCTURE_VARIANTS = {
     "gegenspieler": "RIVAL VIEWPOINTS: tell the central conflict through two opposing figures; the twist reveals what "
                     "each of them did not know.",
     "rueckwaerts": "REVERSE REVEAL: start with the consequence, then step backwards through the causes to the origin.",
+    # Kanalın imza formatı (pilot): araştırmacı yaygın bir efsane bulduysa ve olgular onu anlatıyorsa seçilir
+    "legende": "LEGEND VS. RECORD: Act 1 opens the file (place, year) and states the legend everybody knows. Act 2 "
+               "tells the legend fairly, as a claim (who believes or spread it), never as fact. Act 3 opens the record "
+               "and tests the legend against it: ONE central question. Act 4 lays out at most three pieces of "
+               "evidence, each introduced by what it is, its date and where it is documented. Act 5 is 'Was wir "
+               "nicht wissen'. The mystery comes from the gap between story and evidence, never from invention.",
 }
+LEGEND_VARIANT = "legende"
 
 
 def pick_variant(topic_id: str) -> str:
-    keys = sorted(STRUCTURE_VARIANTS)
+    keys = sorted(k for k in STRUCTURE_VARIANTS if k != LEGEND_VARIANT)
     return keys[zlib.crc32(topic_id.encode()) % len(keys)]
+
+
+def legend_supported(d: Dossier) -> bool:
+    """'Legende vs. Akte' yalnızca olgular efsaneyi de anlatıyorsa: efsane kaynaklarda yoksa anlatılamaz."""
+    legend = (getattr(d.candidate, "legend", "") or "").strip()
+    if not legend:
+        return False
+    st = _content_stems(legend)
+    return len(st) >= 2 and any(_overlap(st, _content_stems(f.claim)) >= 0.5 for f in d.facts)
+
+
+def case_header(arc: "ArcPlan", d: Dossier) -> tuple[str, str]:
+    """Açılış kartının yeri ve yılı: yalnızca olgularda geçiyorsa (uydurma yer/yıl kartta görünmesin)."""
+    claims = " ".join(f"{f.claim} {f.year}" for f in d.facts)
+    year = arc.opening_year.strip()
+    year = year if re.fullmatch(r"\d{3,4}", year) and year in claims else ""
+    place = " ".join(arc.opening_place.split())[:40]
+    words = re.findall(r"[^\W\d_]{3,}", place.lower())
+    place = place if words and all(w in claims.lower() for w in words) else ""
+    return place, year
 
 
 # ----------------------------- LLM şemaları -------------------------------- #
@@ -68,6 +95,8 @@ class ArcPlan(BaseModel):
     working_title: str
     twist_fact_id: str
     acts: list[ArcAct]
+    opening_place: str = ""      # açılış kartı: "AKTE 062 · <yer> · <yıl>" (kod olgularda geçtiğini denetler)
+    opening_year: str = ""
 
 
 class SentenceOut(BaseModel):
@@ -287,11 +316,54 @@ def padding_shares(acts: list[PlanAct]) -> dict[int, float]:
     return out
 
 
+_YEAR_CUE = re.compile(
+    r"(?:\b(?:im|seit|bis|ab|um|von|vor|nach|anfang|ende|mitte|jahr|jahre|frühjahr|frühling|sommer|herbst|winter|"
+    r"januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|"
+    r"in|since|until|by|year|spring|summer|autumn|fall|january|february|march|june|july|october|december|"
+    r"yılında|yılı)\s+|^|\.\s+)(1\d{3}|20\d{2})\b(?!\s*(?:vor\s+christus|v\.\s*chr|bc|bce|m\.?ö\.?))", re.I)
+_BC = re.compile(r"vor\s+christus|v\.\s*chr|\bbce?\b|m\.\s*ö\.", re.I)
+
+
+def _plain_year(raw: str) -> str:
+    """'1962-02-10' / 'um 1962' -> '1962'; Christus öncesi, gelecek veya belirsiz -> ''."""
+    if not raw or _BC.search(raw) or raw.strip().startswith("-"):
+        return ""
+    m = re.search(r"\b(1\d{3}|20\d{2})\b", raw)
+    return m.group(1) if m and int(m.group(1)) <= _YEAR else ""
+
+
+def assign_years(acts: list[PlanAct], d: Dossier) -> int:
+    """Ekrandaki zaman şeridi için her cümleye anlattığı yılı yazar: önce metindeki yıl (yalnızca 'im 1962',
+    'Februar 1962' gibi yıl olduğu açık kalıplar; '1500 Soldaten' sayılmaz), yoksa cümlenin ilk olgusunun yılı.
+    Filmde Christus öncesi bir tarih geçiyorsa şerit hiç kullanılmaz (iki yönlü eksen yanıltıcı olur)."""
+    sents = [s for a in acts for s in a.sentences]
+    if any(_BC.search(s.text) for s in sents) or any(_BC.search(f.year or "") for f in d.facts):
+        for s in sents:
+            s.year = ""
+        return 0
+    fyear = {f.id: _plain_year(f.year or "") for f in d.facts}
+    n = 0
+    for s in sents:
+        s.year = ""
+        m = _YEAR_CUE.search(s.text)
+        if m and int(m.group(1)) <= _YEAR:
+            s.year = m.group(1)
+        elif s.evidence != "ueberleitung":
+            s.year = next((fyear[f] for f in s.fact_ids if fyear.get(f)), "")
+        n += bool(s.year)
+    return n
+
+
 def padding_report(acts: list[PlanAct]) -> str:
     sh = padding_shares(acts)
     allsents = [s for a in acts for s in a.sentences]
     total = (sum(1 for s in allsents if s.evidence == "ueberleitung" or not s.fact_ids) / len(allsents)) if allsents else 0
     return "; ".join(f"Act {k}: {round(v * 100)}%" for k, v in sh.items()) + f"; whole script: {round(total * 100)}%"
+
+
+def _fits(text: str) -> bool:
+    """Her asıl cümle sert sınırın (config.MAX_SENTENCE_WORDS) altında mı? Düzeltme iki cümle olabilir."""
+    return max(stilbuch.word_counts(text) or [0]) <= config.MAX_SENTENCE_WORDS
 
 
 GRAPHIC_MIN_S = {"timeline": 5.0, "number": 4.0, "dossier": 6.0, "versus": 6.5, "map": 5.5}   # giriş + okuma süresi
@@ -414,8 +486,8 @@ def shots_for(sentence: PlanSentence) -> int:
 
 
 NARRATION_RULES = f"""NARRATION RULES
-- Spoken documentary voice: calm, precise, quietly gripping. Short, strong sentences (8-25 words, never more than
-  {config.MAX_SENTENCE_WORDS}). Occasionally one very short sentence after a long one.
+- Spoken documentary voice in the HOUSE STYLE below: one piece of information per sentence,
+  {stilbuch.SENTENCE_TARGET[0]}-{stilbuch.SENTENCE_TARGET[1]} words, never more than {stilbuch.SENTENCE_MAX}.
 - Written for text-to-speech: no abbreviations, no parentheses, no markdown, no stage directions,
   no emojis, no lists. Write years, dates and amounts with digits (1981, 25 Millionen), never spelled out in words.
 - Timeless wording: the film must still be accurate in ten years. Never anchor a statement to the present
@@ -438,12 +510,21 @@ NARRATION_RULES = f"""NARRATION RULES
   (for example a genetic or dietary trait) says nothing about where a person came from unless a fact says so.
 - Label every sentence with evidence: belegt (documented fact), behauptet (a claim; attribute it explicitly to a
   person or source inside the sentence), spekulativ (open question or hypothesis; say clearly it is unresolved),
-  ueberleitung (bridge or atmosphere with NO factual claim). A sentence can never be labelled stronger than its
-  weakest fact (a fact marked 'behauptet' can only appear in a 'behauptet' or 'spekulativ' sentence).
+  widerlegt (a popular claim or legend that the FACTS refute: say it as a claim, e.g. 'Lange galt …', and give the
+  fact_ids of the refuting facts), ueberleitung (bridge with NO factual claim). belegt, behauptet and widerlegt
+  sentences always carry fact_ids. A sentence can never be labelled stronger than its weakest fact (a fact marked
+  'behauptet' can only appear in a 'behauptet' or 'spekulativ' sentence). The label is shown on screen as a stamp.
 - Mystery comes from real gaps, contradictions and unanswered questions in the record. Never insinuate a
   conspiracy without evidence. Never demonize groups of people.
 - No filler ('in this video', 'let's dive in'), no calls to like/subscribe, no clichés.
 - pause_before: 'long' only for 1-2 genuine turning points per act, 'short' for dramatic beats, else 'none'."""
+
+
+def narration_rules(lang: str) -> str:
+    return NARRATION_RULES + "\n\n" + stilbuch.rules(lang)
+
+
+_LAST_CHAPTER = {"de": "Was wir nicht wissen", "en": "What we don't know", "tr": "Bilmediklerimiz"}
 
 
 # ----------------------------- Ekip ----------------------------------------- #
@@ -501,8 +582,10 @@ class EditorialCrew:
                 if bad or not (3 <= len(a.beats) <= 6) or not a.fact_ids:
                     raise ValueError(f"act {a.act_id}: need 3-6 beats and valid fact_ids (bad: {bad})")
 
+        legend = (f"\nTHE LEGEND (tell it as a claim, test it against the record): {d.candidate.legend}"
+                  if variant == LEGEND_VARIANT else "")
         prompt = f"""TOPIC: {d.candidate.working_title}
-NARRATIVE DEVICE FOR THIS VIDEO: {STRUCTURE_VARIANTS[variant]}
+NARRATIVE DEVICE FOR THIS VIDEO: {STRUCTURE_VARIANTS[variant]}{legend}
 HOOK CANDIDATE: {d.hook}
 OPEN QUESTIONS IN THE RECORD: {'; '.join(d.open_questions) or '-'}
 
@@ -513,9 +596,13 @@ FIVE-ACT STRUCTURE:
 {acts_txt}
 
 TASK: design the arc. For every act give 3-6 beats (one line each, in {self.lang.name}), the fact_ids it will use
-(spread the facts over the acts; every strong fact should be used once), and a closing_question that opens the
-next act. twist_fact_id = the single fact that changes how the viewer understands everything (Act 3).
-working_title: a precise, intriguing working title."""
+(spread the facts over the acts; every strong fact should be used once), and a closing_question. The closing
+question of acts 1-4 is a REAL question that the FIRST beat of the next act answers with FACTS (no fake
+cliffhanger: never promise what the film does not deliver). Act 5's closing_question names the main open point of
+the record ('Was wir nicht wissen'). twist_fact_id = the single fact that changes how the viewer understands
+everything (Act 3). working_title: a precise working title, no clickbait words.
+opening_place and opening_year: where and when the opening scene happens, exactly as named in FACTS (a city,
+building or region; a 4-digit year). They are shown on the opening card 'AKTE · place · year'."""
         return self.llm.generate_json(prompt, ArcPlan, system=self.system, temperature=0.6,
                                       validate=None, label="arc")
 
@@ -530,13 +617,16 @@ working_title: a precise, intriguing working title."""
         tail = " ".join(s.text for s in earlier[-1].sentences[-3:]) if earlier else ""
         told = {f for a in acts if a.act_id != act_id for s in a.sentences for f in s.fact_ids}
         planned = {f for i, x in arc_by_id.items() if i > act_id for f in x.fact_ids}
-        return {"tail": tail, "used": told, "story": story, "planned": planned}
+        prev = arc_by_id.get(act_id - 1)
+        question = prev.closing_question.strip() if prev is not None and act_id > 1 else ""
+        return {"tail": tail, "used": told, "story": story, "planned": planned, "question": question}
 
     def write_act(self, act_cfg: dict, arc_act: ArcAct, d: Dossier, budget: int, tail: str,
                   used: set[str], variant: str, feedback: str = "",
                   previous: list[PlanSentence] | None = None, story: str = "",
-                  planned: set[str] | frozenset = frozenset()) -> list[PlanSentence]:
-        """used: başka bölümlerde anlatılmış olgular; planned: sonraki bölümlere ayrılmış olgular."""
+                  planned: set[str] | frozenset = frozenset(), question: str = "") -> list[PlanSentence]:
+        """used: başka bölümlerde anlatılmış olgular; planned: sonraki bölümlere ayrılmış olgular;
+        question: önceki bölümün kapanış sorusu (bu bölüm ilk cümlelerinde cevaplar: sahte merak kancası yok)."""
         status = {f.id: f.status for f in d.facts}
 
         def validate(draft: ActDraft) -> None:
@@ -581,25 +671,43 @@ working_title: a precise, intriguing working title."""
         reserve = [f for f in d.facts if f.id not in mine and f.id not in used and f.id not in planned]
         extra = ""
         if act_cfg["id"] == 1:
-            extra = ("Open mid-scene or with the single most startling documented fact; pose the central question "
-                     "within the first two sentences. Within this act tell the viewer WHEN (year or period) and WHERE "
-                     "the story happens and how large it was (documented numbers), as far as FACTS contain them.")
+            extra = ("Open the file like a case record: the first sentences name place and date as a scene in the "
+                     "historical present ('Glienicker Brücke, 10. Februar 1962.'), then the single most startling "
+                     "documented fact; pose the central question within the first three sentences. Within this act "
+                     "tell the viewer WHEN and WHERE the story happens and how large it was (documented numbers), as "
+                     "far as FACTS contain them.")
         if act_cfg["id"] == 5:
-            extra = "End on an unresolved, thought-provoking final sentence. No moralizing summary."
+            extra = ("This is 'Was wir nicht wissen': state soberly what the record leaves open (each open point once, "
+                     "labelled spekulativ, in certainty language: 'Unklar bleibt …', 'Ob …, ist nicht belegt.'), and "
+                     "what is settled. The last sentence is calm and concrete. No rhetorical flourish, no moralizing.")
+        if variant == LEGEND_VARIANT and act_cfg["id"] == 2:
+            extra += (" Tell the legend as the version people know, fairly and attributed ('Lange galt …', 'Es heißt "
+                      "…'). Label a legend sentence 'widerlegt' when FACTS refute it, else 'behauptet'.")
+        if variant == LEGEND_VARIANT and act_cfg["id"] in (3, 4):
+            extra += (" Weigh the legend against the record. Introduce each piece of evidence by what it is, its date "
+                      "and where it is documented.")
+        if act_cfg["id"] < 5:
+            ending = (f"END THE ACT WITH THIS REAL QUESTION (the next act answers it at once): "
+                      f"{arc_act.closing_question}")
+        else:
+            ending = (f"END THE FILM with what we do not know (main open point: {arc_act.closing_question}). "
+                      "No question as the last sentence.")
+        opener = (f"THE PREVIOUS ACT ENDED WITH THIS QUESTION: {question}\nAnswer it from the FACTS within the first "
+                  "three sentences of this act (no fake cliffhanger).\n") if question else ""
         prior = ""
         if previous:
             prior = "\nPREVIOUS DRAFT OF THIS ACT (improve it, do not repeat its weaknesses):\n" + \
                     "\n".join(f"{s.id}: {s.text}" for s in previous)
         prompt = f"""NARRATIVE DEVICE: {STRUCTURE_VARIANTS[variant]}
-{NARRATION_RULES}
+{narration_rules(self.lang.code)}
 
-WRITE ACT {act_cfg['id']}: '{act_cfg['name']}' — {act_cfg['goal']} {extra}
+{opener}WRITE ACT {act_cfg['id']}: '{act_cfg['name']}' — {act_cfg['goal']} {extra}
 WORD BUDGET: {budget} words (acceptable {int(budget * 0.85)}-{int(budget * 1.35)}). That is about
 {round(budget / 15)} sentences: write AT LEAST {round(budget * 0.85 / 15)} sentences. Drafts that are too short are rejected,
 because the video must reach its target length; add documented detail, not filler.
 BEATS TO COVER:
 {chr(10).join('- ' + b for b in arc_act.beats)}
-END THE ACT BY OPENING THIS QUESTION: {arc_act.closing_question}
+{ending}
 
 FACTS FOR THIS ACT (id | status | year | claim):
 {facts_block(Dossier(d.candidate, d.sources, use)) or '-'}
@@ -644,8 +752,9 @@ Return the sentences of this act only."""
                    "PREVIOUS TOO-SHORT ANSWER:\n" + "\n".join(x.text for x in got.sentences))
         if best_words < min_words:
             log.warning("[act%d] taslak hedefin altında kaldı: %d kelime (hedef %d).", act_cfg["id"], best_words, budget)
-        return [PlanSentence(id="", act_id=act_cfg["id"], text=clean_sentence(x.text), evidence=x.evidence,
-                             fact_ids=x.fact_ids, pause_before=x.pause_before) for x in draft.sentences]
+        return [PlanSentence(id="", act_id=act_cfg["id"], text=clean_sentence(stilbuch.normalize(x.text, self.lang.code)),
+                             evidence=x.evidence, fact_ids=[f for f in x.fact_ids if f in status],
+                             pause_before=x.pause_before) for x in draft.sentences]
 
     # -- 3. eleştirmen -------------------------------------------------------- #
     def critique(self, acts: list[PlanAct], d: Dossier) -> Critique:
@@ -653,6 +762,9 @@ Return the sentences of this act only."""
         act_ids = {a.act_id for a in acts}
 
         padding = padding_report(acts)
+        style = stilbuch.check(acts, self.lang.code, d.corpus())
+        style_lines = "\n".join(f"{sid}: {'; '.join(msgs)}" for sid, msgs in list(style.findings().items())[:20]) \
+            or "(none)"
         prompt = f"""You are the merciless chief editor. Judge this documentary script (voice-over, {self.lang.name}).
 You did NOT write it. Do not be polite; an average script gets a 5.
 
@@ -667,6 +779,14 @@ is at most {round(PADDING_MAX_SHARE * 100)}% per act): {padding}
 An act above the target has too much padding: list it in acts_to_rewrite and name its padding sentences as issues
 (fix: replace by a concrete documented detail from the FACTS, or cut). Also report overclaiming words, invented
 scene details and straw-man 'official versions' as issues.
+
+CODE STYLE CHECK against the channel's house style (archivist narrator: calm, precise, dry; one fact per sentence,
+{stilbuch.SENTENCE_TARGET[0]}-{stilbuch.SENTENCE_TARGET[1]} words; certainty language; no 'du'; no invented archive framing): {style.summary()}
+Sentences with findings (report the serious ones as issues):
+{style_lines}
+Also check: does the first part of every act answer the question the previous act ended with? A closing question
+that is never answered is a fake cliffhanger (issue on the closing sentence). Does any act drift away from the
+topic into a side story? Report it.
 
 SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (do the first 30 seconds create a question the
 viewer must have answered?), pacing_score (rhythm, variety, no sag in the middle), clarity_score (easy to follow
@@ -699,7 +819,14 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
             if bad:
                 raise ValueError(f"unknown sentence ids: {bad[:5]}")
 
-        det_txt = "\n".join(f"{k}: numbers not found in any source: {v}" for k, v in det.items()) or "(none)"
+        det_txt = "\n".join(f"{k}: numbers not found in any source: {v}" for k, v in det.items())
+        style = stilbuch.check(acts, self.lang.code, d.corpus())
+        honesty = [f"{sid}: labelled '{by_id[sid].evidence}' but cites no fact" for sid in style.no_facts] + \
+                  [f"{sid}: claims that released/declassified files or protocols show something; no FACT says so"
+                   for sid in style.archive] + \
+                  [f"{sid}: '{by_id[sid].evidence}' sentence stated as plain fact (no attribution or hedge)"
+                   for sid in style.no_marker]
+        det_txt = "\n".join(x for x in (det_txt, *honesty) if x) or "(none)"
         prompt = f"""You are the fact-checker. Check the voice-over script against the verified facts.
 
 FACTS (id | status | year | claim [source: exact quote]):
@@ -708,7 +835,7 @@ FACTS (id | status | year | claim [source: exact quote]):
 SCRIPT:
 {script_view(acts)}
 
-AUTOMATIC FINDINGS (must be addressed; the numbers/years below appear in NO source):
+AUTOMATIC FINDINGS (must be addressed; numbers/years listed appear in NO source):
 {det_txt}
 
 Flag a sentence only if it (a) states something the facts do not support, (b) sounds more certain than the fact's
@@ -717,10 +844,14 @@ EARLIER sentence already gave (verdict 'repeated'; name the earlier id in reason
 (f) invents a scene detail (time of day, weather, feelings) or draws an inference no fact draws (e.g. treats a trait
 that was common in the whole period as evidence of origin, or pits two findings against each other that no fact
 presents as a contradiction), or (g) uses an absolute word (eindeutig, schlagartig, beweist, endgültig, bricht
-zusammen, 'proves') where the fact only suggests, attributes or says 'probably' (verdict 'overstated' for f and g).
-For each flag give replacement_text: same language, same narrative function, at most 25 words, fixed by hedging,
-attributing or removing the unsupported detail; replacement_evidence: the correct label. For 'repeated' leave
-replacement_text empty: the sentence is cut.
+zusammen, 'proves') where the fact only suggests, attributes or says 'probably' (verdict 'overstated' for f and g),
+(h) presents knowledge as coming from released, declassified or newly found files, documents or protocols when no
+FACT says so (verdict 'overstated'; the replacement states the fact plainly or names the real source), or
+(i) carries the label belegt/behauptet/widerlegt without a supporting fact (verdict 'unsupported').
+For each flag give replacement_text: same language, same narrative function, one or two sentences of at most
+{stilbuch.SENTENCE_MAX} words each, fixed by hedging, attributing or removing the unsupported detail; a behauptet or
+spekulativ replacement must say so in words ('laut …', 'soll', 'Unklar bleibt …'); replacement_evidence: the correct
+label. For 'repeated' leave replacement_text empty: the sentence is cut.
 Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
@@ -741,8 +872,9 @@ Return an empty flags list if everything is supported."""
             if f.sentence_id not in by_id or f.verdict == "repeated":
                 continue
             s = by_id[f.sentence_id]
-            new = clean_sentence(f.replacement_text) if f.replacement_text.strip() else ""
-            if new and len(new.split()) <= config.MAX_SENTENCE_WORDS and not numbers_missing(new, corpus_nums):
+            new = clean_sentence(stilbuch.normalize(f.replacement_text, self.lang.code)) \
+                if f.replacement_text.strip() else ""
+            if new and _fits(new) and not numbers_missing(new, corpus_nums):
                 s.text, s.evidence = new, f.replacement_evidence
                 stats["replaced"] += 1
             else:
@@ -785,14 +917,92 @@ SCRIPT:
                 continue
             ratio = difflib.SequenceMatcher(None, s.text, new).ratio()
             lost_nums = set(_NUM_TOKEN.findall(s.text)) - set(_NUM_TOKEN.findall(new))
-            if (ratio < 0.8 or lost_nums or numbers_missing(new, corpus_nums)
-                    or len(new.split()) > config.MAX_SENTENCE_WORDS):
+            if ratio < 0.8 or lost_nums or numbers_missing(new, corpus_nums) or not _fits(new):
                 log.info("Lektorat önerisi reddedildi (%s, benzerlik %.2f): %s", s.id, ratio, new)
                 continue
             log.info("Lektorat %s: %s -> %s", s.id, s.text, new)
             s.text = new
             fixed += 1
         return fixed
+
+    # -- 4c. üslup onarımı (Stilbuch) -------------------------------------------- #
+    def style_repair(self, acts: list[PlanAct], d: Dossier) -> int:
+        """Kod denetiminin bulduğu cümleleri (uzun cümle, 'du', kesinlik ifadesi eksik, uydurma arşiv çerçevesi,
+        abartılı sıfat) tek istekte düzelttirir. Olgu ve sayı kaybettiren ya da yeni sayı ekleyen öneri reddedilir;
+        düzeltme denetimden daha kötü çıkarsa eski cümle kalır."""
+        lang = self.lang.code
+        corpus = d.corpus()
+        find = stilbuch.check(acts, lang, corpus).findings()
+        targets = [s for a in acts for s in a.sentences if s.id in find][:30]
+        if not targets:
+            return 0
+        corpus_nums = numbers_in(corpus, min_digits=1)
+        lines = "\n".join(f"{s.id} [{s.evidence}|{','.join(s.fact_ids) or '-'}] {s.text}\n    PROBLEMS: "
+                          f"{'; '.join(find[s.id])}" for s in targets)
+        prompt = f"""You are the line editor of a documentary voice-over in {self.lang.name}. Fix ONLY the listed
+problems in these sentences, following the house style below. Keep every fact, name and number; add nothing that
+is not in the sentence or in the FACTS. A long sentence may become two short sentences (one fact each). Keep the
+evidence label true: a behauptet or spekulativ sentence must say so in words. Return only the sentences you
+changed (id + full new text); return an empty list if nothing can be fixed.
+
+{stilbuch.rules(lang)}
+
+FACTS (id | status | year | claim):
+{facts_block(d)}
+
+SENTENCES TO FIX:
+{lines}"""
+        try:
+            res = self.review_json(prompt, ProofreadResult, temperature=0.2, label="style")
+        except LLMError as e:
+            log.warning("Üslup onarımı çalışmadı, metin olduğu gibi kullanılıyor: %s", e)
+            return 0
+        by_id = {s.id: s for s in targets}
+        fixed = 0
+        for c in res.corrections:
+            s = by_id.get(c.sentence_id)
+            if s is None or not c.corrected_text.strip():
+                continue
+            new = clean_sentence(stilbuch.normalize(c.corrected_text, lang))
+            lost = set(_NUM_TOKEN.findall(s.text)) - set(_NUM_TOKEN.findall(new))
+            ratio = difflib.SequenceMatcher(None, s.text, new).ratio()
+            trial = PlanSentence(id=s.id, act_id=s.act_id, text=new, evidence=s.evidence, fact_ids=s.fact_ids)
+            before = len(find.get(s.id, []))
+            after = len(stilbuch.check([PlanAct(act_id=s.act_id, name="", sentences=[trial])], lang, corpus)
+                        .findings().get(s.id, []))
+            if lost or numbers_missing(new, corpus_nums) or not _fits(new) or ratio < 0.35 or after >= before:
+                log.info("Üslup önerisi reddedildi (%s, benzerlik %.2f, sorun %d->%d): %s", s.id, ratio, before,
+                         after, new)
+                continue
+            log.info("Üslup %s: %s -> %s", s.id, s.text, new)
+            s.text = new
+            fixed += 1
+        return fixed
+
+    def finalize_style(self, acts: list[PlanAct], d: Dossier) -> stilbuch.StyleReport:
+        """Son temizlik (kod, token yok): kısaltmalar açılır; olgusu olmayan 'belegt/behauptet/widerlegt' etiketi
+        geçişe indirilir (ekranda damga basılmasın); olgusuz ve hâlâ uydurma arşiv çerçevesi ya da 'du' hitabı
+        taşıyan cümleler silinir (perde başına en az 3 cümle kalır)."""
+        lang = self.lang.code
+        for a in acts:
+            for s in a.sentences:
+                s.text = clean_sentence(stilbuch.normalize(s.text, lang))
+        rep = stilbuch.check(acts, lang, d.corpus())
+        bad = set(rep.archive) | set(rep.address)
+        dropped = []
+        for a in acts:
+            for s in list(a.sentences):
+                if s.id in bad and not s.fact_ids and len(a.sentences) > 3:
+                    a.sentences.remove(s)
+                    dropped.append(s.id)
+                elif s.evidence in ("belegt", "behauptet", "widerlegt") and not s.fact_ids:
+                    log.info("Etiket düzeltildi (%s: '%s' ama olgu yok -> ueberleitung): %s", s.id, s.evidence, s.text)
+                    s.evidence = "ueberleitung"
+        if dropped:
+            log.info("Üslup: olgusuz %d cümle silindi (uydurma arşiv çerçevesi / 'du' hitabı): %s", len(dropped),
+                     dropped)
+        renumber(acts)
+        return stilbuch.check(acts, lang, d.corpus())
 
     # -- 6b. fragman editörü (YouTube Short) ------------------------------------ #
     def pick_short(self, acts: list[PlanAct], seo: SeoOut | SeoPlan) -> ShortPlan:
@@ -816,6 +1026,14 @@ SCRIPT:
                 errs.append("hook_text must be 8-70 characters")
             if not 15 <= len(o.title) <= 80:
                 errs.append("title must be 15-80 characters")
+            if not bad and o.sentence_ids:
+                last = by_id[o.sentence_ids[-1]]
+                if last.text.rstrip().endswith("?") or last.evidence in ("spekulativ", "ueberleitung"):
+                    errs.append("the last sentence must close the finding (a documented statement), not a question "
+                                "or a bridge")
+            banned = stilbuch.title_banned(f"{o.title} {o.hook_text}", self.lang.code)
+            if banned:
+                errs.append(f"clickbait word '{banned}' is not allowed")
             dated = _DATED.search(f"{o.title} {o.hook_text}")
             if dated:
                 errs.append(f"time-bound wording '{dated.group(0)}'")
@@ -824,18 +1042,19 @@ SCRIPT:
 
         lines = "\n".join(f"{s.id} (~{s.words * 60 / config.WORDS_PER_MINUTE:.0f}s, {s.evidence}): {s.text}"
                           for a in acts for s in a.sentences)
-        prompt = f"""You are the trailer editor. From the finished documentary script below, build a vertical
-YouTube Short that works as a TRAILER for the full film: {lo}-{hi} seconds of narration in total.
-Output language for hook_text and title: {self.lang.name}.
+        prompt = f"""You are the Shorts editor. From the finished documentary script below, build a vertical YouTube
+Short of {lo}-{hi} seconds of narration that tells ONE documented finding completely (a document, a contradiction,
+a number) and ends on its own. Output language for hook_text and title: {self.lang.name}.
 
 RULES
 - Pick 3-7 sentence ids. They are played in the order you list them, with the original narration and footage,
   so each one must make sense on its own (no 'he', 'this', 'that year' pointing at sentences you left out).
-- Open with the most striking documented sentence (belegt preferred), then build tension.
-- End on an OPEN QUESTION or unresolved tension taken from the script. Never reveal the answer, the twist
-  resolution or the ending: the viewer must want to watch the full film.
-- hook_text: on-screen text for the first 3 seconds, max 70 characters, a curiosity gap, no false promise.
-- title: the Short's title, max 80 characters, curiosity-driven but truthful, no hashtags, no ALL-CAPS.
+- Structure: the setup (place, year, what people believed), the finding (belegt), what it means in one sentence.
+- The LAST sentence closes the finding: a documented statement, never a question, never 'more on the channel'.
+  The Short must be satisfying without the full film; the full film is linked in the description.
+- hook_text: on-screen text for the first 3 seconds, max 70 characters, a concrete question the Short answers.
+- title: the Short's title, max 80 characters, truthful, grammatically correct, no hashtags, no ALL-CAPS, no
+  clickbait words (schockierend, unglaublich, dunkles Geheimnis, niemand spricht darüber).
 - Timeless: no current year, no 'aktuell', 'jetzt', 'this year'.
 
 FULL FILM TITLE: {seo.title}
@@ -995,6 +1214,9 @@ SCRIPT:
             hit = next((b for b in config.TOPIC_BLOCKLIST if b in f"{o.title} {o.thumbnail_text}".lower()), None)
             if hit:
                 errs.append(f"forbidden term: {hit}")
+            banned = stilbuch.title_banned(f"{o.title} {o.thumbnail_text} {o.shorts_hook}", self.lang.code)
+            if banned:
+                errs.append(f"clickbait word '{banned}' is not allowed in title, thumbnail_text or shorts_hook")
             dated = _DATED.search(f"{o.title} {o.thumbnail_text} {o.description_intro}")
             if dated:
                 errs.append(f"time-bound wording '{dated.group(0)}': the packaging must stay timeless")
@@ -1016,6 +1238,11 @@ PACKAGING TRUTH: viewers who click must get what title and thumbnail promise. Ev
 figure in title, thumbnail_text and thumbnail_tag must actually occur in the FULL NARRATION above, and the question
 the thumbnail raises must be answered in it. Sharpen and dramatise what is there; never add what is not.
 
+TITLE PROMISE: the title promises the film's MAIN THREAD, the question the whole film follows, never a side detail
+that only a few sentences cover. The channel's voice is sober and precise: a legend set against the record works
+best ('Einstein fiel in Mathe durch? Sein Zeugnis von 1896 sagt etwas anderes.'). Never: schockierend, unglaublich,
+dunkles Geheimnis, niemand spricht darüber, 'Die Wahrheit über'.
+
 TASK
 - title: curiosity-driven but FULLY answerable inside the video; no false promise, no ALL-CAPS, no 'SCHOCK' bait;
   max 95 characters. Pattern: concrete subject + open question/tension.
@@ -1034,8 +1261,10 @@ TASK
 - music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
 - discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
   180 characters, that asks viewers for THEIR judgement on the video's central unresolved point, so that people who
-  disagree answer each other (e.g. 'Verrat oder Pflicht: Wie hätten Sie an seiner Stelle entschieden?'). Address
-  viewers formally ('Sie'). No new facts, no figures, no emoji, no link, no 'abonnieren'.
+  disagree answer each other (e.g. 'Hätten Sie an Donovans Stelle den Tausch gewagt?'). Address viewers formally
+  ('Sie'). It must rest on what the film establishes: no false either-or, no labels for a person ('Verräter',
+  'Held') that the film does not use, no claim about origin or loyalty the facts do not make. No new facts, no
+  figures, no emoji, no link, no 'abonnieren'.
 EVERGREEN: the video must still make sense in ten years. Title, description and tags must NOT refer to current
 events, today's news, AI hype or the trend that inspired the topic; package the timeless story itself."""
         # SEO de NIM'de (Gemini kotası senaryoya kalır). Önce kurallarla iste; olmazsa serbest iste ve kodda düzelt.
@@ -1055,7 +1284,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             return t if len(t) <= limit else t[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-–")
 
         o.title = cut(o.title, 95)
-        if len(o.title) < 20 or any(b in o.title.lower() for b in config.TOPIC_BLOCKLIST):
+        if len(o.title) < 20 or any(b in o.title.lower() for b in config.TOPIC_BLOCKLIST) or stilbuch.title_banned(o.title):
             o.title = cut(arc.working_title, 95)
         names = [a.name for a in acts]
         o.chapter_titles = [cut(c, 60) for c in o.chapter_titles if c.strip()][:len(acts)]
@@ -1083,12 +1312,56 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
         q = " ".join(o.discussion_question.split()).strip(' "„“”«»')
         # sabit yorum kanalın sesi: soru değilse, uzunsa, bağlantı/sayı/yasaklı terim içeriyorsa hiç yazılmaz
         if (not q.endswith("?") or len(q) > 220 or re.search(r"https?://|www\.|@", q) or numbers_missing(q, nums)
-                or any(b in q.lower() for b in config.TOPIC_BLOCKLIST)):
+                or any(b in q.lower() for b in config.TOPIC_BLOCKLIST) or stilbuch.title_banned(q)
+                or re.search(r"\bverräter|\bdu\b|\bdich\b|\bdir\b", q, re.I)):
             if q:
                 log.warning("SEO: tartışma sorusu kullanılmadı: %s", q[:120])
             q = ""
         o.discussion_question = q
         return o
+
+    # -- 6c. ambalaj lektoratı --------------------------------------------------- #
+    def proofread_packaging(self, seo: SeoOut, short: ShortPlan | None) -> int:
+        """Başlık, açıklama girişi, tartışma sorusu ve Short metinlerinin yazım/dilbilgisi denetimi (çalışma #61'de
+        Short başlığı 'den Moskau verschwand' çıkmıştı). Yalnızca küçük düzeltmeler kabul edilir."""
+        fields = {"title": seo.title, "description_intro": seo.description_intro,
+                  "discussion_question": seo.discussion_question, "shorts_hook": seo.shorts_hook}
+        if short is not None:
+            fields |= {"short_title": short.title, "short_hook_text": short.hook_text}
+        fields = {k: v for k, v in fields.items() if v.strip()}
+        lines = "\n".join(f"{k}: {v}" for k, v in fields.items())
+        prompt = f"""You are the copy editor of a YouTube channel in {self.lang.name}. Fix ONLY spelling, grammar,
+inflection, wrong verb use (e.g. an intransitive verb used with an object) and punctuation in these texts. Do NOT
+change their meaning, tone, names or numbers. Return only the fields you changed (sentence_id = field name,
+corrected_text = the full corrected text); an empty list if all are correct.
+
+{lines}"""
+        try:
+            res = self.judge.generate_json(prompt, ProofreadResult, system=self.system, temperature=0.0,
+                                           label="proofread-packaging")
+        except LLMError as e:
+            log.warning("Ambalaj lektoratı çalışmadı: %s", e)
+            return 0
+        fixed = 0
+        for c in res.corrections:
+            old = fields.get(c.sentence_id)
+            new = " ".join(c.corrected_text.split()).strip()
+            if old is None or not new or new == old:
+                continue
+            ratio = difflib.SequenceMatcher(None, old, new).ratio()
+            if (ratio < 0.7 or set(_NUM_TOKEN.findall(old)) != set(_NUM_TOKEN.findall(new))
+                    or stilbuch.title_banned(new, self.lang.code)
+                    or (c.sentence_id.endswith("title") and len(new) > (95 if c.sentence_id == "title" else 80))
+                    or (c.sentence_id == "short_hook_text" and len(new) > 70)):
+                log.info("Ambalaj düzeltmesi reddedildi (%s, benzerlik %.2f): %s", c.sentence_id, ratio, new)
+                continue
+            log.info("Ambalaj lektoratı %s: %s -> %s", c.sentence_id, old, new)
+            if c.sentence_id.startswith("short_") and short is not None:
+                setattr(short, "title" if c.sentence_id == "short_title" else "hook_text", new)
+            else:
+                setattr(seo, c.sentence_id, new)
+            fixed += 1
+        return fixed
 
     # -- 2b. uzunluk ---------------------------------------------------------- #
     def ensure_length(self, acts: list[PlanAct], d: Dossier, arc_by_id: dict, target: int, variant: str) -> None:
@@ -1139,12 +1412,15 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
     # -- ana akış -------------------------------------------------------------- #
     def produce(self, d: Dossier) -> ProductionPlan:
         cand = d.candidate
-        variant = pick_variant(cand.topic_id)
+        variant = LEGEND_VARIANT if legend_supported(d) else pick_variant(cand.topic_id)
+        if getattr(cand, "legend", "") and variant != LEGEND_VARIANT:
+            log.info("Efsane olgularda yok, normal yapı kullanılıyor: %s", cand.legend)
         target = max(config.TARGET_WORDS[0], min(config.TARGET_WORDS[1], len(d.facts) * 55))
         log.info("Üretim: %s | yapı=%s | hedef=%d kelime", cand.topic_id, variant, target)
 
         arc = self.plan_arc(d, variant, target)
         arc_by_id = {a.act_id: a for a in arc.acts}
+        case_place, case_year = case_header(arc, d)
         acts = self.write_draft(d, arc_by_id, variant, target)
 
         log.info("NIM ekibi: %s", self.judge.describe())
@@ -1161,6 +1437,12 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 break
             cur = {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model}
             targets = [i for i in crit.acts_to_rewrite if i in valid_acts]
+            # Kod denetimi: ağır üslup/dürüstlük ihlali (uydurma arşiv, 'du', olgusuz 'belegt') olan bölüm de yazılır
+            sty = stilbuch.check(acts, self.lang.code, d.corpus())
+            heavy: dict[int, int] = {}
+            for sid in [*sty.archive, *sty.address, *sty.no_facts, *sty.too_long]:
+                heavy[int(sid[1])] = heavy.get(int(sid[1]), 0) + 1
+            targets += [a for a, n in sorted(heavy.items(), key=lambda x: -x[1]) if n >= 3 and a not in targets]
             log.info("Eleştirmen turu %d: genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d), yeniden yazılacak=%s",
                      rnd + 1, crit.overall, crit.hook_score, crit.pacing_score, crit.clarity_score,
                      crit.originality_score, targets)
@@ -1168,10 +1450,13 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                 best = (crit.overall, copy.deepcopy(acts), cur)
             if crit.overall >= CRITIC_PASS or not targets or rnd == rounds:
                 break
+            style_find = stilbuch.check(acts, self.lang.code, d.corpus()).findings()
             for act_id in targets[:3]:
                 act = next(a for a in acts if a.act_id == act_id)
-                fb = "\n".join(f"- {i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
-                               if i.sentence_id.startswith(f"A{act_id}-"))
+                fb = "\n".join([f"- {i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
+                                 if i.sentence_id.startswith(f"A{act_id}-")] +
+                               [f"- {sid}: {'; '.join(m)}" for sid, m in style_find.items()
+                                if sid.startswith(f"A{act_id}-")][:12])
                 cfg = next(c for c in config.ACTS if c["id"] == act_id)
                 act.sentences = self.write_act(cfg, arc_by_id[act_id], d, round(target * cfg["share"]),
                                                variant=variant, previous=act.sentences,
@@ -1188,9 +1473,16 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
         repeats = drop_repeated_sentences(acts)
         if repeats:
             log.info("Tekrar eden %d cümle çıkarıldı: %s", len(repeats), repeats)
+        styled = self.style_repair(acts, d)
+        log.info("Üslup onarımı: %d cümle düzeltildi.", styled)
         fixed = self.proofread(acts, d)
         log.info("Lektorat: %d cümle düzeltildi.", fixed)
+        style = self.finalize_style(acts, d)
+        log.info("Üslup denetimi (Stilbuch): %s", style.summary())
+        if style.errors():
+            log.warning("Üslup denetimi hataları: %s", "; ".join(style.errors()))
         log.info("Dolgu payı (olgusuz cümle): %s", padding_report(acts))
+        log.info("Zaman şeridi: %d cümleye yıl atandı.", assign_years(acts, d))
         for a in acts:
             self.direct_act(a, d)
         mix = self.finalize_shots(acts)
@@ -1199,7 +1491,12 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
         seo = self.build_seo(acts, d, arc, variant)
         for a, title in zip(acts, seo.chapter_titles):
             a.chapter_title = title
+        if acts and acts[-1].act_id == 5:       # kanalın sabit kapanışı
+            acts[-1].chapter_title = _LAST_CHAPTER.get(self.lang.code, _LAST_CHAPTER["en"])
         short = self.pick_short(acts, seo) if config.SHORTS_ENABLED else None
+        packed = self.proofread_packaging(seo, short)
+        if packed:
+            log.info("Ambalaj lektoratı: %d metin düzeltildi.", packed)
         if short:
             log.info("Short: %d cümle %s | '%s'", len(short.sentence_ids), short.sentence_ids, short.title)
 
@@ -1215,7 +1512,10 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
                         music_mood=seo.music_mood, shorts_hook=seo.shorts_hook,
                         discussion_question=seo.discussion_question),
             short=short,
+            case_place=case_place, case_year=case_year,
             critique={**scores, "factcheck": stats, "repeats_removed": len(repeats), "proofread_fixed": fixed,
+                      "style_fixed": styled, "style": style.as_dict(), "style_errors": style.errors(),
+                      "packaging_fixed": packed,
                       "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()},
                       "source_mix": mix, "graphics": graphics,
                       "writer": {m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}},

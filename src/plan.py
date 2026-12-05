@@ -36,6 +36,7 @@ class PlanGraphic(BaseModel):
     index: int = 1                 # "AKTE 01" numarası
     span: int = 1                  # 2 = sonraki cümlenin süresini de kaplar
     connect: bool = False          # map: yerler sırayla kesikli çizgiyle bağlanır (rota)
+    case_no: int = 0               # renderer doldurur: üst etiket "AKTE 062 · ANLAGE 3"
 
 
 class PlanSentence(BaseModel):
@@ -47,6 +48,7 @@ class PlanSentence(BaseModel):
     pause_before: str = "none"          # none | short | long
     shots: list[PlanShot] = Field(default_factory=list)
     graphic: PlanGraphic | None = None
+    year: str = ""                      # ekrandaki zaman şeridi: cümlenin anlattığı yıl (metinden veya olgusundan)
 
     @property
     def words(self) -> int:
@@ -88,22 +90,21 @@ class ShortPlan(BaseModel):
 
     @classmethod
     def fallback(cls, acts: list["PlanAct"], seo: "SeoPlan", max_s: float = 46.0) -> "ShortPlan":
-        """Model seçim yapamazsa: 1. perdenin ilk cümleleri + perdeyi kapatan soru."""
-        first = acts[0].sentences if acts and acts[0].sentences else []
+        """Model seçim yapamazsa: 1. perdenin ilk belgeli cümleleri, kendi içinde biten bir bulgu olarak
+        (soru cümlesiyle bitmez: Short'un kendi sonu olsun)."""
+        first = [s for s in (acts[0].sentences if acts and acts[0].sentences else [])
+                 if not s.text.rstrip().endswith("?")]
 
         def secs(s: PlanSentence) -> float:
             return s.words * 60 / config.WORDS_PER_MINUTE + config.SENTENCE_GAP_S
 
         ids: list[str] = []
-        if first:
-            last = first[-1]
-            budget = max_s - secs(last)
-            for s in first[:-1]:
-                if secs(s) > budget:
-                    break
-                ids.append(s.id)
-                budget -= secs(s)
-            ids.append(last.id)
+        budget = max_s
+        for s in first:
+            if secs(s) > budget:
+                break
+            ids.append(s.id)
+            budget -= secs(s)
         hook = seo.shorts_hook.strip()
         if len(hook) > 70:
             hook = hook[:67].rsplit(" ", 1)[0] + "…"
@@ -125,6 +126,10 @@ class ProductionPlan(BaseModel):
     seo: SeoPlan
     short: ShortPlan | None = None
     critique: dict = Field(default_factory=dict)
+    # Açılış kartı "AKTE 062 · GLIENICKER BRÜCKE · 1962" (yer ve yıl olgulardan; numara yüklenen video sırası)
+    case_place: str = ""
+    case_year: str = ""
+    case_no: int = 0
 
     def sentences(self) -> list[PlanSentence]:
         return [s for a in self.acts for s in a.sentences]
