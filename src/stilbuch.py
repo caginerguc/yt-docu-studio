@@ -1,0 +1,314 @@
+"""Stilbuch: kanalın anlatım dili ve token harcamayan kod denetimi.
+
+Anlatıcı bir arşivci gibi konuşur: sakin, kesin ve biraz kuru. Bu dosyanın üç işi var:
+  1. STYLE_RULES ve örnek paragraflar yazar istemine girer (src/agents_editorial.py).
+  2. check() senaryoyu kodla denetler (cümle uzunluğu, yasaklı kelimeler, "du" hitabı, kesinlik ifadeleri,
+     uydurma "freigegebene Akten" çerçevesi, olgusu olmayan "belgeli" cümleler). Sonuç eleştirmene, doğrulayıcıya,
+     plan kayıtlarına ve kalite kapısına gider. Hiç yapay zekâ çağrısı yapmaz.
+  3. normalize() kısaltmaları açar (TTS "z. B."yi harf harf okumasın), tts_text() yalnızca sese giden metinde
+     yabancı adların okunuşunu düzeltir (data/aussprache.json; altyazı ve plan değişmez).
+
+Kesinlik dili kanalın imzasıdır: her cümle bir kanıt etiketi taşır (belegt / behauptet / spekulativ / widerlegt /
+ueberleitung). Etiket ekranda damga olarak da görünür (src/overlays.py), bu yüzden yanlış etiket izleyiciye yanlış
+bilgi verir: kod, olgusu olmayan "belegt" cümleye damga basmaz ve bunu denetimde raporlar.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+
+from src import config
+
+# --------------------------------------------------------------------------- #
+# Yazar istemine giren kurallar
+# --------------------------------------------------------------------------- #
+SENTENCE_TARGET = (8, 15)        # kelime: hedef aralık (TTS ile dinleyici ipi kaybetmesin)
+SENTENCE_MAX = 18                # bunun üstü hata sayılır (eskiden 25)
+LONG_SHARE_MAX = 0.2             # 15 kelimeyi aşan cümle payı en fazla %20
+
+STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivist: calm, precise, slightly dry.
+- Point of view: neutral. Use 'wir' only at the moments the file is opened or a document is examined
+  ('Öffnen wir die Akte.', 'Sehen wir uns das Zeugnis genauer an.'). Never address the viewer with 'du', 'dich',
+  'dir', 'dein'. Never open with 'Stell dir vor' / 'Stellen Sie sich vor' or similar worn-out openers.
+- Certainty language is the channel's signature. Every claim says how sure it is:
+  belegt sentences state the fact plainly (use 'Belegt ist …' at most once per act, for emphasis);
+  behauptet sentences MUST name who claims it or carry a hedge ('Laut …', '… soll …', 'Behauptet wird …',
+  'Nach eigener Aussage …'); spekulativ sentences MUST sound unresolved ('Unklar bleibt …', 'Ob …, ist nicht
+  belegt.', 'Vermutlich …') or be a question.
+- Tense: scenes in the historical present ('Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.'),
+  analysis, background and later consequences in the past tense. The contrast gives the scene life and the analysis
+  distance.
+- Written for text-to-speech: ONE piece of information per sentence, {SENTENCE_TARGET[0]}-{SENTENCE_TARGET[1]} words,
+  never more than {SENTENCE_MAX}. Put the main verb early; no nested subordinate clauses that push the verb to the
+  end, no long noun chains, no parentheses. No abbreviations (write 'zum Beispiel', 'Jahrhundert', 'Millionen').
+- Detail instead of adjectives: never 'mysteriös', 'unglaublich', 'schockierend', 'dramatisch', 'brisant',
+  'spektakulär', 'geheimnisvoll', 'unfassbar'. Use the date, the place, the object, the number instead.
+  Dry irony is welcome when the facts carry it ('Für einen angeblich schlechten Schüler eine bemerkenswerte Note.').
+- Archive honesty: our sources are the cited articles and books. Never claim that files, documents or protocols
+  were released, declassified, found or that they 'show', 'prove' or 'reveal' something, unless a FACT says exactly
+  that. 'Öffnen wir die Akte' is the channel's ritual phrase for our own case file, never a claim about real files.
+- No fake cliffhangers: an act may end on ONE real question, and the next act must answer it in its first
+  sentences. The final act ends with what we do not know ('Was wir nicht wissen: …'), stated soberly, never with a
+  rhetorical flourish."""
+
+STYLE_EXAMPLES_DE = """TONE EXAMPLES (copy the voice and rhythm, NEVER the facts; they belong to other topics):
+[Scene, historical present, dry irony]
+Öffnen wir die Akte. Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Maturitätszeugnis. In Algebra steht eine
+6, in Geometrie ebenfalls. Auf der Schweizer Skala ist 6 die beste Note. Für einen angeblich schlechten Schüler eine
+bemerkenswerte Note.
+[Legend against record, certainty language]
+Behauptet wird bis heute, Albert Einstein sei in Mathematik durchgefallen. Belegt ist das Gegenteil. Unklar bleibt,
+wann genau die Legende entstand.
+[Act ending on a real question, the next act answers it]
+… Das FBI kann die Zahlen auf dem Mikrofilm nicht entschlüsseln. Wer hat die Münze in Umlauf gebracht?
+Die Antwort liefert 1957 ein Überläufer in Paris."""
+
+# --------------------------------------------------------------------------- #
+# Kod denetimi: sözlükler (Almanca; diğer dillerde yalnızca dilden bağımsız denetimler çalışır)
+# --------------------------------------------------------------------------- #
+# Anlatımda kaçınılacak sıfatlar/klişeler (kök eşleşmesi, küçük harf). Uyarı sayılır, eleştirmene gider.
+AVOID_WORDS_DE = (
+    "mysteriös", "geheimnisvoll", "unglaublich", "unfassbar", "schockierend", "sensationell", "spektakulär",
+    "dramatisch", "brisant", "atemberaubend", "legendär", "verhängnisvoll", "gigantisch", "krass", "wahnsinn",
+    "dunkles geheimnis", "dunkle geheimnis", "niemand spricht", "was niemand weiß", "die ganze wahrheit",
+    "in diesem video", "lasst uns", "lass uns",
+)
+# Başlık/kapak/Short başlığında yasak (kod reddeder)
+TITLE_BANNED_DE = (
+    "schock", "schockierend", "unglaublich", "dunkles geheimnis", "dunkle geheimnis", "niemand spricht",
+    "die wahrheit über", "die schockierende wahrheit", "was sie dir", "was man dir", "wird dich", "du wirst",
+    "geheimnis gelüftet", "endlich enthüllt", "mysteriös", "unfassbar", "krass", "wahnsinn",
+)
+_ADDRESS_DE = re.compile(r"\b(du|dich|dir|dein|deine|deinen|deinem|deiner|deines)\b|stell(?:t)? (?:dir|euch) vor|"
+                         r"stellen sie sich vor|wusstest du|hast du", re.I)
+# Uydurma arşiv çerçevesi: kaynakta "freigegeben/deklassifiziert" geçmiyorsa "freigegebene Akten belegen" denemez
+_ARCHIVE_DE = re.compile(
+    r"\b(?:freigegeben\w*|deklassifiziert\w*|entsperrt\w*|geheim\w*)\s+(?:[\w-]+\s+){0,2}(?:\w+-)?"
+    r"(?:akten?|dokument\w*|protokoll\w*|unterlagen|bericht\w*|papiere|militärprotokoll\w*|geheimdienstakten)\b"
+    r"|\b(?:akten|dokumente|protokolle|unterlagen|militärprotokolle|geheimdienstakten|aktenfunde?)\s+"
+    r"(?:belegen|belegten|zeigen|zeigten|enthüllen|enthüllten|offenbaren|offenbarten|beweisen|bewiesen|verraten|"
+    r"verrieten|bestätigen|bestätigten|lenken|lenkten|geben)\b"
+    r"|\baktenfund\w*|\b(?:auswertung|rekonstruktion)\w*\s+(?:der|seiner|ihrer)\s+(?:\w+\s+)?(?:akten|"
+    r"verhandlungsprotokolle|reiseakten|protokolle)", re.I)
+# Kaynak metinde belge açılmasından söz eden kalıp ("freigegeben" tek başına yetmez: "für den Verkehr freigegeben")
+_ARCHIVE_SOURCE = re.compile(
+    r"(?:akten|dokument\w*|unterlagen|protokoll\w*|files|documents|records)\W+(?:\w+\W+){0,3}"
+    r"(?:freigegeben|deklassifiziert|declassified|released|veröffentlicht)"
+    r"|(?:freigegeben\w*|deklassifiziert\w*|declassified|newly released)\W+(?:\w+\W+){0,2}"
+    r"(?:akten|dokument\w*|unterlagen|protokoll\w*|files|documents|records)|akteneinsicht|stasi-unterlagen", re.I)
+# Kesinlik ifadeleri (küçük harf alt dize; başında/sonunda boşluk olanlar kelime sınırı için)
+_MARK_CLAIM_DE = (" laut ", "nach angaben", "zufolge", "behaupt", " soll ", " sollen ", " sollte ", "angeblich",
+                  "berichte", "erklärt", "schrieb", "schreibt", " sagt", " sagte", "gab an", "gibt an", "heißt es",
+                  "hieß es", " gilt ", " galt ", "eigener aussage", "eigenen aussagen", "aussage", "darstellung",
+                  "version", "überliefert", "erinnert", "vermut", " meinte", " meint ", "nach ansicht", "zitiert",
+                  "erzählt", "will ", "wollen ")
+_MARK_OPEN_DE = ("unklar", "ungeklärt", " offen", "nicht belegt", "nicht bekannt", "unbekannt", "ungewiss",
+                 "vermutlich", "möglicherweise", "vielleicht", "könnte", "könnten", "dürfte", "wahrscheinlich",
+                 " wohl ", "lässt sich nicht", " ob ", "spricht dafür", "deutet", "hypothese", "spekul", "rätsel",
+                 "weiß niemand", "wissen wir nicht", "was wir nicht wissen", "keine quelle", "kein beleg",
+                 "nicht gesichert", "umstritten", "strittig")
+_MARK_LEGEND_DE = ("heißt es", " gilt ", " galt ", "lange ", "legende", "mythos", "behaupt", " soll ", "angeblich",
+                   "erzählt", "verbreitet", "hält sich", "glaub", "populär", "weit verbreitet", "es hieß", "sagt man",
+                   "man sagt", "bekannte version", "schulbuch", "überliefert")
+
+# TTS: kısaltmaları aç (plan metninde; altyazı da açık yazılır). Sıra önemli: uzun olanlar önce.
+_ABBREV_DE = (
+    (r"\bz\.\s?B\.", "zum Beispiel"), (r"\bu\.\s?a\.", "unter anderem"), (r"\bd\.\s?h\.", "das heißt"),
+    (r"\bv\.\s?Chr\.", "vor Christus"), (r"\bn\.\s?Chr\.", "nach Christus"), (r"\bbzw\.", "beziehungsweise"),
+    (r"\busw\.", "und so weiter"), (r"\bca\.", "circa"), (r"\bJh\.", "Jahrhundert"), (r"\bJhd\.", "Jahrhundert"),
+    (r"\bMio\.", "Millionen"), (r"\bMrd\.", "Milliarden"), (r"\bNr\.\s?(?=\d)", "Nummer "),
+    (r"\bProf\.\s", "Professor "), (r"\bDr\.\s", "Doktor "), (r"\bSt\.\s(?=[A-ZÄÖÜ])", "Sankt "),
+    (r"(?<=\d)\s?%", " Prozent"), (r"(?<=\d)\s?km\b", " Kilometer"), (r"(?<=\d)\s?kg\b", " Kilogramm"),
+    (r"\s&\s", " und "),
+)
+
+STAMP_TEXT = {
+    "de": {"belegt": "BELEGT", "behauptet": "BEHAUPTET", "spekulativ": "UNGEKLÄRT", "widerlegt": "WIDERLEGT"},
+    "en": {"belegt": "DOCUMENTED", "behauptet": "CLAIMED", "spekulativ": "UNRESOLVED", "widerlegt": "DEBUNKED"},
+    "tr": {"belegt": "BELGELİ", "behauptet": "İDDİA", "spekulativ": "BELİRSİZ", "widerlegt": "ÇÜRÜTÜLDÜ"},
+}
+
+
+def rules(lang: str) -> str:
+    """Yazar istemine giren Stilbuch metni (örnekler yalnızca Almanca kanal için)."""
+    return STYLE_RULES + ("\n" + STYLE_EXAMPLES_DE if lang == "de" else "")
+
+
+# --------------------------------------------------------------------------- #
+# Yardımcılar
+# --------------------------------------------------------------------------- #
+# Cümle sınırı: "10. Februar" (sıra sayısı) ve "James B. Donovan" (baş harf) bölünmez
+_SENT_SPLIT = re.compile(r"(?<=[.!?…])(?<!\d\.)(?<![\s(][A-ZÄÖÜ]\.)\s+(?=[A-ZÄÖÜ\"„«(0-9])")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Bir plan cümlesindeki asıl cümleler ('1.113 Gefangene' gibi sayılarda bölmez)."""
+    return [p for p in _SENT_SPLIT.split(" ".join(text.split())) if p.strip()]
+
+
+def word_counts(text: str) -> list[int]:
+    return [len(p.split()) for p in split_sentences(text)]
+
+
+def _has(text: str, marks: tuple[str, ...]) -> bool:
+    t = f" {' '.join(text.lower().split())} "
+    t = re.sub(r"[,.;:!?„“”\"()–—-]", " ", t)
+    t = f" {' '.join(t.split())} "
+    return any(m in t for m in marks)
+
+
+def avoid_hits(text: str, lang: str = "de") -> list[str]:
+    if lang != "de":
+        return []
+    t = text.lower()
+    return [w for w in AVOID_WORDS_DE if w in t]
+
+
+def title_banned(text: str, lang: str = "de") -> str | None:
+    if lang != "de":
+        return None
+    t = " ".join(text.lower().split())
+    return next((w for w in TITLE_BANNED_DE if w in t), None)
+
+
+def archive_allowed(corpus: str) -> bool:
+    """Kaynaklar gerçekten belge açılmasından/serbest bırakılmasından söz ediyor mu?"""
+    return bool(_ARCHIVE_SOURCE.search(corpus))
+
+
+def needs_marker(evidence: str) -> tuple[str, ...] | None:
+    return {"behauptet": _MARK_CLAIM_DE + _MARK_OPEN_DE, "spekulativ": _MARK_OPEN_DE + _MARK_CLAIM_DE,
+            "widerlegt": _MARK_LEGEND_DE + _MARK_CLAIM_DE}.get(evidence)
+
+
+def normalize(text: str, lang: str = "de") -> str:
+    """Kısaltmaları açar (TTS harf harf okumasın). Anlam değişmez; yalnızca Almanca."""
+    if lang != "de":
+        return text
+    out = text
+    for pat, rep in _ABBREV_DE:
+        out = re.sub(pat, rep, out)
+    return " ".join(out.split())
+
+
+_PRON_CACHE: dict[str, str] | None = None
+
+
+def pronunciations() -> dict[str, str]:
+    """data/aussprache.json: {"Yazılış": "Okunuş"}; '_' ile başlayan anahtarlar açıklamadır."""
+    global _PRON_CACHE
+    if _PRON_CACHE is None:
+        path = config.DATA_DIR / "aussprache.json"
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except ValueError:
+            raw = {}
+        _PRON_CACHE = {k: v for k, v in raw.items() if isinstance(v, str) and k and not k.startswith("_")}
+    return _PRON_CACHE
+
+
+def tts_text(text: str, lang: str = "de") -> str:
+    """Yalnızca sese giden metin: okunuş sözlüğü uygulanır (altyazı ve plan değişmez)."""
+    out = text
+    for written, spoken in sorted(pronunciations().items(), key=lambda kv: -len(kv[0])):
+        out = re.sub(rf"(?<!\w){re.escape(written)}(?!\w)", spoken, out)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Denetim
+# --------------------------------------------------------------------------- #
+@dataclass
+class StyleReport:
+    sentences: int = 0
+    long_ids: list[str] = field(default_factory=list)      # 15 kelimeyi aşan (uyarı)
+    too_long: list[str] = field(default_factory=list)      # SENTENCE_MAX'ı aşan
+    avoid: dict[str, list[str]] = field(default_factory=dict)
+    address: list[str] = field(default_factory=list)       # du / Stell dir vor
+    no_marker: list[str] = field(default_factory=list)     # behauptet/spekulativ/widerlegt ama kesinlik ifadesi yok
+    no_facts: list[str] = field(default_factory=list)      # belegt/behauptet/widerlegt ama olgu kimliği yok
+    archive: list[str] = field(default_factory=list)       # uydurma "freigegebene Akten" çerçevesi
+
+    @property
+    def long_share(self) -> float:
+        return len(self.long_ids) / self.sentences if self.sentences else 0.0
+
+    def errors(self) -> list[str]:
+        """Kalite kapısını kapatan ihlaller (yayından önce düzeltilmesi gerekenler)."""
+        out = []
+        if self.address:
+            out.append(f"izleyiciye 'du' hitabı / 'Stell dir vor': {', '.join(self.address[:5])}")
+        if self.archive:
+            out.append(f"kaynakta olmayan 'freigegebene Akten' çerçevesi: {', '.join(self.archive[:5])}")
+        if len(self.no_facts) > 3:
+            out.append(f"olgu kimliği olmayan {len(self.no_facts)} 'belgeli' cümle: {', '.join(self.no_facts[:5])}")
+        return out
+
+    def as_dict(self) -> dict:
+        return {"sentences": self.sentences, "long_share": round(self.long_share, 2), "too_long": len(self.too_long),
+                "avoid_words": sum(len(v) for v in self.avoid.values()), "address": len(self.address),
+                "no_marker": len(self.no_marker), "no_facts": len(self.no_facts), "archive_framing": len(self.archive)}
+
+    def summary(self) -> str:
+        d = self.as_dict()
+        return (f"{d['sentences']} sentences; longer than {SENTENCE_TARGET[1]} words: {round(self.long_share * 100)}% "
+                f"(target at most {round(LONG_SHARE_MAX * 100)}%); longer than {SENTENCE_MAX}: {d['too_long']}; "
+                f"avoided adjectives/cliches: {d['avoid_words']}; viewer addressed with du: {d['address']}; "
+                f"claims without spoken certainty marker: {d['no_marker']}; labelled as documented but citing no "
+                f"fact: {d['no_facts']}; invented archive framing: {d['archive_framing']}")
+
+    def findings(self) -> dict[str, list[str]]:
+        """Cümle kimliği -> İngilizce sorun açıklamaları (eleştirmen ve doğrulayıcı istemi için)."""
+        out: dict[str, list[str]] = {}
+
+        def add(sid: str, msg: str) -> None:
+            out.setdefault(sid, []).append(msg)
+
+        for sid in self.too_long:
+            add(sid, f"longer than {SENTENCE_MAX} words: split into two sentences, one fact each")
+        for sid, words in self.avoid.items():
+            add(sid, f"replace the adjective(s) {', '.join(words)} by a concrete detail or cut them")
+        for sid in self.address:
+            add(sid, "addresses the viewer with du / 'Stell dir vor': rewrite neutrally")
+        for sid in self.no_marker:
+            add(sid, "uncertain claim stated as fact: add who claims it or 'Unklar bleibt' / 'soll' / 'vermutlich'")
+        for sid in self.no_facts:
+            add(sid, "labelled as documented but cites no fact: back it with a FACT or rewrite as a hedged bridge")
+        for sid in self.archive:
+            add(sid, "invented archive framing (released/declassified files 'show'): no FACT says so; state "
+                     "what is known and name the actual source")
+        return out
+
+
+def check(acts, lang: str = "de", corpus: str = "") -> StyleReport:
+    """Senaryoyu kodla denetler. acts: PlanAct listesi (id, text, evidence, fact_ids taşıyan cümleler)."""
+    rep = StyleReport()
+    allow_archive = archive_allowed(corpus) if corpus else False
+    for a in acts:
+        for s in a.sentences:
+            counts = word_counts(s.text) or [0]
+            rep.sentences += len(counts)
+            if max(counts) > SENTENCE_TARGET[1]:
+                rep.long_ids.append(s.id)
+            if max(counts) > SENTENCE_MAX:
+                rep.too_long.append(s.id)
+            hits = avoid_hits(s.text, lang)
+            if hits:
+                rep.avoid[s.id] = hits
+            if s.evidence in ("belegt", "behauptet", "widerlegt") and not s.fact_ids:
+                rep.no_facts.append(s.id)
+            if lang != "de":
+                continue
+            if _ADDRESS_DE.search(s.text):
+                rep.address.append(s.id)
+            if not allow_archive and _ARCHIVE_DE.search(s.text):
+                rep.archive.append(s.id)
+            marks = needs_marker(s.evidence)
+            if marks and not s.text.rstrip().endswith("?") and not _has(s.text, marks):
+                rep.no_marker.append(s.id)
+    return rep
+
+
+def stamp_label(evidence: str, lang: str = "de") -> str:
+    return STAMP_TEXT.get(lang, STAMP_TEXT["de"]).get(evidence, "")
