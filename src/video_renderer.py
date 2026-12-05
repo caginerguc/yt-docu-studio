@@ -27,12 +27,13 @@ import shutil
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PIL import Image, ImageFilter
 
 from src import config
+from src.overlays import Overlay, OverlayArt, timeline_range, timeline_x
 from src.plan import PlanGraphic, PlanSentence, ProductionPlan
 
 log = logging.getLogger("makrokontext.renderer")
@@ -71,6 +72,13 @@ class ShotJob:
     fade_out: float
     out: Path
     graphic: PlanGraphic | None = None     # kanal grafiği: kesit görüntüsünün yerine çizilir (hata olursa görüntü)
+    k: int = -1                            # cümle sırası (timings dizini)
+    t_abs: float = 0.0                     # klibin videodaki başlangıç anı (sn)
+    overlays: list[Overlay] = field(default_factory=list)   # ekran imzaları (src/overlays.py)
+
+    @property
+    def dur(self) -> float:
+        return self.frames / FPS
 
 
 @dataclass
@@ -263,13 +271,14 @@ class VideoRenderer:
             first_of_act = k == 0 or self.timings[k - 1].sentence.act_id != s.act_id
             last_of_act = act_last[s.act_id] == span_last
             if g is not None:
+                g.case_no = self.plan.case_no
                 src, is_vid = self._shot_source(s.id, 1)             # grafik çizilemezse kullanılacak görüntü
                 frames = max(1, f1 - f0)
                 fi = (1.2 if k == 0 else FADE_S) if first_of_act else 0.0
                 fo = (2.5 if span_last == n_t - 1 else FADE_S) if last_of_act else 0.0
                 h = hashlib.sha1(f"{g.model_dump_json()}|{frames}|{fi}|{fo}|g1".encode()).hexdigest()[:10]
                 jobs.append(ShotJob(f"{s.id}_g", src, is_vid, frames, "zoom_in", fi, fo,
-                                    self.clips_dir / f"{s.id}_graphic_{h}.mp4", graphic=g))
+                                    self.clips_dir / f"{s.id}_graphic_{h}.mp4", graphic=g, k=k, t_abs=f0 / FPS))
                 continue
             shots = s.shots or []
             n = max(1, len(shots))
@@ -282,8 +291,154 @@ class VideoRenderer:
                 fo = (2.5 if k == n_t - 1 else FADE_S) if (last_of_act and j == n - 1) else 0.0
                 h = hashlib.sha1(f"{src.name}|{src.stat().st_size}|{frames}|{cam}|{fi}|{fo}|v2".encode()).hexdigest()[:10]
                 jobs.append(ShotJob(f"{s.id}_{j + 1}", src, is_vid, frames, cam, fi, fo,
-                                    self.clips_dir / f"{s.id}_shot{j + 1}_{h}.mp4"))
+                                    self.clips_dir / f"{s.id}_shot{j + 1}_{h}.mp4", k=k, t_abs=bounds[j] / FPS))
+        if config.OVERLAYS_ENABLED:
+            try:
+                self._attach_overlays(jobs)
+            except Exception as e:          # imzalar hiçbir zaman videoyu durdurmaz
+                log.warning("Ekran imzaları hazırlanamadı, video imzasız üretilecek: %s", e)
+                for j in jobs:
+                    j.overlays = []
+        for j in jobs:
+            if j.overlays:
+                h = hashlib.sha1("#".join(o.key() for o in j.overlays).encode()).hexdigest()[:8]
+                j.out = j.out.with_name(f"{j.out.stem}_ov{h}.mp4")
         return jobs
+
+    # ================================================================== #
+    # 2b) Ekran imzaları
+    # ================================================================== #
+    def _origins(self) -> dict:
+        p = config.OUTPUT_DIR / "shots.json"
+        try:
+            return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def _span(jobs: list[ShotJob], a: float, b: float, png: Path, x: str, y: int,
+              fade_in: float = 0.25, fade_out: float = 0.35) -> float:
+        """[a, b) mutlak zaman aralığını ardışık kliplere böler (bir kesme anında katman kesintisiz sürer).
+        Grafik klibine gelince durur. Gerçekte gösterilen bitiş anını döner (hiç gösterilmediyse a)."""
+        pieces = [j for j in jobs if j.t_abs < b and j.t_abs + j.dur > a]
+        pieces.sort(key=lambda j: j.t_abs)
+        shown: list[tuple[ShotJob, float, float]] = []
+        for j in pieces:
+            if j.graphic is not None:
+                break
+            t0, t1 = max(0.0, a - j.t_abs), min(j.dur, b - j.t_abs)
+            if t1 - t0 > 0.05:
+                shown.append((j, t0, t1))
+        for i, (j, t0, t1) in enumerate(shown):
+            j.overlays.append(Overlay(png, x, y, t0, t1, fade_in if i == 0 else 0.0,
+                                      fade_out if i == len(shown) - 1 else 0.0))
+        return shown[-1][0].t_abs + shown[-1][2] if shown else a
+
+    def _attach_overlays(self, jobs: list[ShotJob]) -> None:
+        art = OverlayArt(self.work_dir, self.plan.language)
+        origins = self._origins()
+        by_k: dict[int, list[ShotJob]] = {}
+        for j in jobs:
+            by_k.setdefault(j.k, []).append(j)
+        counts = {"case": 0, "stamp": 0, "exhibit": 0, "ai": 0, "stock": 0, "timeline": 0}
+
+        # 1) Açılış kartı: ilk perdenin ilk üç cümlesinden grafik olmayan ilkinde, konuşma başlarken
+        quiet_until = 0.0
+        card = art.case_card(self.plan.case_no, self.plan.case_place, self.plan.case_year)
+        if card:
+            for k, tm in enumerate(self.timings[:3]):
+                if tm.sentence.act_id != self.plan.acts[0].act_id:
+                    break
+                if k in by_k and by_k[k][0].graphic is None:
+                    a = max(tm.start + 0.6, tm.speech_start)
+                    quiet_until = self._span(jobs, a, a + 4.2, card[0], str(card[1]), card[2], 0.35, 0.5) + 1.5
+                    counts["case"] = 1
+                    break
+
+        # 2) Beleglage damgaları: kanıt etiketi değişince hemen, aynı etiket tekrarında seyrek
+        last_any, last_label, last_same = quiet_until, "", {}
+        for k, tm in enumerate(self.timings):
+            s = tm.sentence
+            jk = by_k.get(k)
+            if not jk or jk[0].graphic is not None or s.text.rstrip().endswith("?"):
+                continue
+            ev = s.evidence
+            if not ((ev in ("belegt", "behauptet", "widerlegt") and s.fact_ids) or ev == "spekulativ"):
+                continue
+            t = tm.speech_start + 0.35
+            if tm.end - t < 1.6 or t - last_any < 8.0:
+                continue
+            if ev == last_label and t - last_same.get(ev, -1e9) < (60.0 if ev == "belegt" else 30.0):
+                continue
+            st = art.stamp(ev)
+            if not st:
+                continue
+            end = self._span(jobs, t, min(t + 2.8, tm.end + 0.4), st[0], str(st[1]), st[2], 0.12, 0.35)
+            if end - t < 1.2:
+                continue
+            last_any, last_label, last_same[ev] = end, ev, t
+            counts["stamp"] += 1
+
+        # 3) Görüntünün kaynağı: arşiv -> numaralı BEWEISSTÜCK kartı; AI -> KI-ILLUSTRATION; stok -> SYMBOLBILD
+        exhibit_no: dict[str, int] = {}
+        prev_kind = ""
+        for j in jobs:
+            if j.graphic is not None:
+                prev_kind = "graphic"
+                continue
+            o = origins.get(j.src.name) or {}
+            kind = o.get("kind", "")
+            if kind == "archive":
+                ref = o.get("url") or o.get("title") or j.src.name
+                t0 = max(0.4, j.fade_in * 0.7)
+                t1 = min(t0 + 4.5, j.dur - 0.3)
+                if t1 - t0 >= 1.5:              # numara yalnızca ekranda gösterilen kartlara verilir
+                    exhibit_no.setdefault(ref, len(exhibit_no) + 1)
+                    p, x, y = art.exhibit_card(exhibit_no[ref], o.get("title", ""), o.get("year", ""))
+                    j.overlays.append(Overlay(p, str(x), y, t0, t1, 0.25, 0.3))
+                    counts["exhibit"] += 1
+            elif kind == "ai":
+                tag = art.source_tag("ai")
+                if tag:
+                    j.overlays.append(Overlay(tag[0], str(tag[1]), tag[2], 0.0, j.dur))
+                    counts["ai"] += 1
+            elif kind == "stock" and prev_kind != "stock":
+                tag = art.source_tag("stock")
+                if tag and j.dur > 1.5:
+                    j.overlays.append(Overlay(tag[0], str(tag[1]), tag[2], 0.3, min(3.3, j.dur - 0.2), 0.2, 0.3))
+                    counts["stock"] += 1
+            prev_kind = kind
+
+        # 4) Zaman şeridi: cümle bir yıl anlatıyorsa; işaret önceki yıldan bu yıla kayar
+        years = {k: int(tm.sentence.year) for k, tm in enumerate(self.timings)
+                 if (tm.sentence.year or "").isdigit() and k in by_k and by_k[k][0].graphic is None}
+        rng = timeline_range(list(years.values()))
+        if rng:
+            y0, y1 = rng
+            bar = art.timeline_bar(y0, y1)
+            prev_year: int | None = None
+            for k in sorted(years):
+                yr = years[k]
+                jk = by_k[k]
+                cont_in = (k - 1) in years
+                cont_out = (k + 1) in years
+                mk = art.timeline_marker(str(yr))
+                xc = timeline_x(yr, y0, y1)
+                for i, j in enumerate(jk):
+                    fi = 0.3 if (i == 0 and not cont_in) else 0.0
+                    fo = 0.3 if (i == len(jk) - 1 and not cont_out) else 0.0
+                    j.overlays.append(Overlay(bar[0], "0", bar[2], 0.0, j.dur, fi, fo))
+                    if i == 0 and cont_in and prev_year is not None and prev_year != yr:
+                        xp = timeline_x(prev_year, y0, y1)
+                        x = f"{xp - 100}+({xc - xp})*(1-pow(1-min(1,max(0,(t-0.2)/0.8)),3))"
+                    else:
+                        x = str(xc - 100)
+                    j.overlays.append(Overlay(mk[0], x, mk[2], 0.0, j.dur, fi, fo))
+                counts["timeline"] += 1
+                prev_year = yr
+        log.info("Ekran imzaları: açılış kartı %d, damga %d, Beweisstück %d, KI-etiketi %d, Symbolbild %d, "
+                 "zaman şeridi %d cümle%s", counts["case"], counts["stamp"], counts["exhibit"], counts["ai"],
+                 counts["stock"], counts["timeline"], f" ({rng[0]}–{rng[1]})" if rng else "")
 
     def _prepare_still(self, src: Path) -> Path:
         """Her durağanı 3840x2160'a getirir; en-boy oranı farklıysa bulanık arka plan + ortalanmış ön plan."""
@@ -347,25 +502,68 @@ class VideoRenderer:
                 job.out = job.out.with_name(job.out.name.replace("_graphic_", "_gfxfallback_"))
                 if job.out.exists() and job.out.stat().st_size > 1000:
                     return job.out
+        if job.overlays:
+            try:
+                return self._encode(job, job.overlays)
+            except RenderError as e:    # imza katmanı sorun çıkarırsa klip imzasız üretilir
+                log.warning("Ekran imzası basılamadı (%s), klip imzasız: %s", job.key, str(e).splitlines()[0])
+                job.out = job.out.with_name(job.out.stem.rsplit("_ov", 1)[0] + "_nosig.mp4")
+                job.overlays = []
+                if job.out.exists() and job.out.stat().st_size > 1000:
+                    return job.out
+        return self._encode(job, [])
+
+    def _encode(self, job: ShotJob, overlays: list[Overlay]) -> Path:
         tmp = job.out.with_suffix(".part.mp4")
-        dur = job.frames / FPS
+        dur = job.dur
         if job.is_video:
             src_d = probe_duration(job.src)
             start = 0.0
             if src_d > dur + 1.0:      # uzun klipte her seferinde baştan başlama: rastgele ama tekrarlanabilir kesit
                 start = random.Random(job.key).uniform(0, min(src_d - dur - 0.5, src_d * 0.5))
-            vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS},"
-                  f"{LOOK}{self._fades(job)},format=yuv420p")
-            cmd = ["ffmpeg", "-y", "-ss", f"{start:.2f}", "-stream_loop", "-1", "-i", str(job.src),
-                   "-vf", vf, "-frames:v", str(job.frames), "-an", *X264, "-threads", "2", str(tmp)]
+            inputs = ["-ss", f"{start:.2f}", "-stream_loop", "-1", "-i", str(job.src)]
+            chain = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS},{LOOK}"
         else:
             still = self._prepare_still(job.src)
-            vf = f"{self._kenburns(job.camera, job.frames)},setsar=1,{LOOK}{self._fades(job)},format=yuv420p"
-            cmd = ["ffmpeg", "-y", "-i", str(still), "-vf", vf, "-frames:v", str(job.frames),
-                   "-an", *X264, "-threads", "2", str(tmp)]
-        _run(cmd, f"klip {job.key} ({dur:.1f} sn)")
+            inputs = ["-i", str(still)]
+            chain = f"{self._kenburns(job.camera, job.frames)},setsar=1,{LOOK}"
+        if not overlays:
+            cmd = ["ffmpeg", "-y", *inputs, "-vf", f"{chain}{self._fades(job)},format=yuv420p"]
+        else:
+            # Katmanlar görünümden (gren/vinyet) sonra, kararmadan önce: yazı keskin kalır, perde geçişinde birlikte kararır
+            fc = [f"[0:v]{chain}[b0]"]
+            for i, ov in enumerate(overlays, 1):
+                inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{dur + 1:.3f}", "-i", str(ov.png)]
+                ch = "format=rgba"
+                if ov.fade_in > 0:
+                    ch += f",fade=t=in:st={ov.t0:.3f}:d={ov.fade_in:.3f}:alpha=1"
+                if ov.fade_out > 0:
+                    ch += f",fade=t=out:st={max(ov.t0, ov.t1 - ov.fade_out):.3f}:d={ov.fade_out:.3f}:alpha=1"
+                fc.append(f"[{i}:v]{ch}[o{i}]")
+                fc.append(f"[b{i - 1}][o{i}]overlay=x='{ov.x}':y={ov.y}:format=auto:"
+                          f"enable='between(t,{ov.t0:.3f},{ov.t1:.3f})'[b{i}]")
+            fc.append(f"[b{len(overlays)}]{self._fades(job).lstrip(',') or 'null'},format=yuv420p[v]")
+            cmd = ["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(fc), "-map", "[v]"]
+        cmd += ["-frames:v", str(job.frames), "-an", *X264, "-threads", "2", str(tmp)]
+        _run(cmd, f"klip {job.key} ({dur:.1f} sn{', imzalı' if overlays else ''})", timeout=900)
         tmp.replace(job.out)
         return job.out
+
+    def _clean_twins(self, jobs: list[ShotJob]) -> dict[int, ShotJob]:
+        """Short belgeselin görüntüsünden 9:16 kırpılır: kenardaki imzalar orada yarım kalırdı. Short'a giren
+        cümlelerin (ve kuyruk payı için sonraki cümlenin) imzalı klipleri ayrıca imzasız da üretilir."""
+        if not (self.plan.short and self.plan.short.sentence_ids):
+            return {}
+        ids = set(self.plan.short.sentence_ids)
+        ks = {k for k, tm in enumerate(self.timings) if tm.sentence.id in ids}
+        ks |= {k + 1 for k in ks}
+        twins = {}
+        for i, j in enumerate(jobs):
+            if j.overlays and j.k in ks:
+                stem = j.out.stem.rsplit("_ov", 1)[0]
+                twins[i] = ShotJob(j.key + "_clean", j.src, j.is_video, j.frames, j.camera, j.fade_in, j.fade_out,
+                                   j.out.with_name(f"{stem}.mp4"), j.graphic, j.k, j.t_abs)
+        return twins
 
     def render_clips(self, jobs: list[ShotJob]) -> list[Path]:
         workers = max(1, min(4, (os.cpu_count() or 2) // 2 or 1))
@@ -376,10 +574,10 @@ class VideoRenderer:
         log.info("Klipler hazır (%.1f dk).", (time.monotonic() - t0) / 60)
         return outs
 
-    def concat_video(self, clips: list[Path]) -> Path:
-        lst = self.work_dir / "clips.txt"
+    def concat_video(self, clips: list[Path], name: str = "video_only.mp4") -> Path:
+        out = self.work_dir / name
+        lst = out.with_suffix(".txt")
         lst.write_text("".join(f"file '{c.resolve().as_posix()}'\n" for c in clips), encoding="utf-8")
-        out = self.work_dir / "video_only.mp4"
         _run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(out)],
              "video concat")
         return out
@@ -495,8 +693,17 @@ class VideoRenderer:
         log.info("Render başlıyor: %s", self.plan.working_title)
         narration = self.build_narration()
         jobs = self._plan_jobs()
-        clips = self.render_clips(jobs)
-        video = self.concat_video(clips)
+        twins = self._clean_twins(jobs)
+        outs = self.render_clips(jobs + list(twins.values()))
+        clips = outs[:len(jobs)]
+        if any(j.overlays for j in jobs):
+            video = self.concat_video(clips, "video_signed.mp4")
+            clean = list(clips)                     # Short'un kestiği kopya: Short cümlelerinde imzasız klipler
+            for n, i in enumerate(twins):
+                clean[i] = outs[len(jobs) + n]
+            self.concat_video(clean, "video_only.mp4")
+        else:
+            video = self.concat_video(clips)
         audio = self.mix_audio(narration)
         tmp = self.final_video.with_suffix(".part.mp4")
         _run(["ffmpeg", "-y", "-i", str(video), "-i", str(audio), "-map", "0:v", "-map", "1:a",
@@ -510,6 +717,7 @@ class VideoRenderer:
         graphics = sum(1 for j in jobs if j.graphic is not None)
         meta = {"duration_s": round(real, 2), "shots": len(jobs), "video_shots": len(jobs) - stills - graphics,
                 "still_shots": stills, "graphics": graphics, "music": self.music_used,
+                "signed_clips": sum(1 for j in jobs if j.overlays),
                 "render_minutes": round((time.monotonic() - t0) / 60, 1)}
         (config.OUTPUT_DIR / "render.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
                                                        encoding="utf-8")

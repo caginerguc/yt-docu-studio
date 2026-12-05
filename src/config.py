@@ -228,9 +228,12 @@ THUMB_ART_DIRECTION = (
     "cinematic photograph, dramatic rim lighting, crisp sharp detail, high contrast, rich warm highlights, "
     "dark background, shallow depth of field, no text, no watermark, no logos"
 )
-ART_DIRECTION = (
-    "cinematic 35mm film still, dark moody chiaroscuro lighting, vintage archival atmosphere, "
-    "volumetric fog, dramatic shadows, shallow depth of field, no text, no watermark, no logos"
+# Yapay zekâ kesitleri bilerek FOTOĞRAF GİBİ DEĞİL, çizim gibi görünür: izleyici uydurma bir sahneyi gerçek arşiv
+# fotoğrafı sanmasın (kanalın "Legende vs. Akte" dürüstlüğü; ekranda ayrıca KI-ILLUSTRATION etiketi basılır).
+ART_DIRECTION = os.environ.get("ART_DIRECTION") or (
+    "documentary illustration, ink drawing with muted watercolor wash, visible paper grain and brush strokes, "
+    "limited palette of sepia, charcoal grey and faded red, dramatic chiaroscuro light, painterly, "
+    "clearly not a photograph, no text, no watermark, no logos"
 )
 
 # Wikimedia Commons: yalnızca telif atfı gerektirmeyen lisanslar otomatik kullanılır.
@@ -252,6 +255,9 @@ SHORTS_ENABLED = _env_bool("SHORTS_ENABLED", True)
 POST_DISCUSSION_COMMENT = _env_bool("POST_DISCUSSION_COMMENT", True)
 # Kanalın grafik bölümleri ("Akte" şablonu: zaman çizelgesi, kilit sayı, akte notu, karşılaştırma)
 GRAPHICS_ENABLED = _env_bool("GRAPHICS_ENABLED", True)
+# Ekran imzaları (src/overlays.py): Beleglage damgası, BEWEISSTÜCK kartı, KI-ILLUSTRATION/SYMBOLBILD etiketi,
+# zaman şeridi ve açılış kartı "AKTE 062 · YER · YIL". Kapatmak için OVERLAYS_ENABLED=0.
+OVERLAYS_ENABLED = _env_bool("OVERLAYS_ENABLED", True)
 GRAPHICS_MAX = _env_int("GRAPHICS_MAX", 3)               # video başına en fazla grafik (perde başına en fazla 1)
 SHORTS_DELAY_DAYS = _env_int("SHORTS_DELAY_DAYS", 1)
 SHORTS_TARGET_S = (28, 50)                               # anlatım süresi; + ~2.6 sn kapanış kartı
@@ -387,10 +393,13 @@ CHANNEL_WATERMARK = CHANNEL_NAME.upper()
 UPLOAD_ENABLED = _env_bool("UPLOAD_ENABLED", True)
 # DİKKAT: API denetiminden (audit) geçmemiş projelerde YouTube her videoyu private'a kilitler.
 UPLOAD_PRIVACY = _env("UPLOAD_PRIVACY", "public").lower()   # varsayılan: doğrudan yayında
-# Kalite kapısı (varsayılan KAPALI: her video doğrudan public). QUALITY_GATE=true yapılırsa public istenip
-# video bu eşikleri geçemediğinde private yüklenir (elle inceleme için).
-QUALITY_GATE = _env_bool("QUALITY_GATE", False)
-PUBLIC_MIN_SCORE = int(_env("PUBLIC_MIN_SCORE", "5"))            # eleştirmen genel puanı (0-10)
+# Kalite kapısı (varsayılan AÇIK, 05.12.2026): public istenen video aşağıdaki eşiklerden birini geçemezse PRIVATE
+# yüklenir ve Short'u yayın tarihi almadan private kalır; elle inceleyip yayına alınır. Nedenler: eleştirmen puanı,
+# çalışmayan olgu denetimi, Stilbuch hatası (izleyiciye "du" hitabı, uydurma "freigegebene Akten" çerçevesi,
+# olgusuz kesin hüküm), yapay zekâ görseli payı, tekrar/boş kesit payı. Kapatmak için QUALITY_GATE=false.
+QUALITY_GATE = _env_bool("QUALITY_GATE", True)
+PUBLIC_MIN_SCORE = int(_env("PUBLIC_MIN_SCORE", "4"))            # eleştirmen genel puanı (0-10); zayıf 5 bekletmede
+PUBLIC_MAX_AI_SHARE = float(_env("PUBLIC_MAX_AI_SHARE", "0.40"))  # hedef %20; iki katı = sağlayıcılar çökmüş
 # Kalite bekletmesi: zamanlanmış çalışmada senaryo zayıfsa (eleştirmen puanı HOLD_MIN_SCORE altında ya da bir kısmını
 # son çare yazar yazdıysa) video üretilmez, günün sonraki saatinde yeniden denenir. Günün son saatinde
 # (LAST_SLOT_UTC_HOUR, run_bot.yml'deki son cron saati) zayıf senaryo da yayınlanır: o gün videosuz geçmez.

@@ -46,8 +46,9 @@ def music_credits(paths: list[Path], lang: str) -> str:
 _SHORT_LINK = {"de": "Die ganze Dokumentation", "en": "Full documentary", "tr": "Belgeselin tamamı"}
 
 
-def produce_short(plan, renderer, long_video_id: str | None) -> None:
+def produce_short(plan, renderer, long_video_id: str | None, schedule: bool = True) -> None:
     """Dikey fragmanı üretir; belgesel yüklendiyse Short'u zamanlanmış olarak (ertesi gün) yükler.
+    schedule=False (belgesel kalite kapısına takıldı): Short yayın tarihi almadan private kalır.
     Buradaki hiçbir hata belgeseli etkilemez: yalnızca uyarı yazılır."""
     if not config.SHORTS_ENABLED:
         return
@@ -61,7 +62,7 @@ def produce_short(plan, renderer, long_video_id: str | None) -> None:
             return
         from src.agents_editorial import _DISCLOSURE
         from src.youtube_uploader import VideoMeta, YouTubeUploader
-        publish_at, local = config.shorts_publish_at()
+        publish_at, local = config.shorts_publish_at() if schedule else (None, "")
         lang = plan.language.lower()
         hashtags = " ".join(["#Shorts", *plan.seo.hashtags[:2]])
         description = (f"{short.hook_text}\n\n{_SHORT_LINK.get(lang, _SHORT_LINK['en'])}: „{plan.seo.title}“\n"
@@ -71,6 +72,10 @@ def produce_short(plan, renderer, long_video_id: str | None) -> None:
                                               [*plan.seo.tags[:10], "Shorts"], plan.language, "private",
                                               publish_at=publish_at))
         history.set_status(plan.topic_id, "uploaded", short_video_id=sid, short_publish_at=publish_at)
+        if not schedule:
+            log.warning("Short yüklendi ama PRIVATE ve yayın tarihsiz (belgesel kalite kapısında): https://youtu.be/%s",
+                        sid)
+            return
         log.info("Short yüklendi: https://youtu.be/%s, %s (%s) itibarıyla yayında olacak. YouTube Studio'da "
                  "Short'un 'İlgili video' alanına belgeseli seçmeyi unutma.", sid, local, config.PUBLISH_TZ)
     except Exception as e:
@@ -89,6 +94,13 @@ def quality_gate(plan, media_report: dict) -> list[str]:
     weak = media_report.get("reused_or_blank_share", 0)
     if weak > config.PUBLIC_MAX_WEAK_VISUALS:
         reasons.append(f"tekrar/boş kesit payı %{round(weak * 100)} > %{round(config.PUBLIC_MAX_WEAK_VISUALS * 100)}")
+    ai = media_report.get("ai_share", 0)
+    if ai > config.PUBLIC_MAX_AI_SHARE:
+        reasons.append(f"yapay zekâ görseli payı %{round(ai * 100)} > %{round(config.PUBLIC_MAX_AI_SHARE * 100)} "
+                       f"(stok/arşiv sağlayıcıları: Pexels {media_report.get('pexels', '?')})")
+    style = plan.critique.get("style_errors") or []
+    if style:
+        reasons.append("Stilbuch: " + "; ".join(str(x) for x in style)[:300])
     return reasons
 
 
@@ -183,6 +195,10 @@ def main() -> int:
             if weak:
                 log.warning("Senaryo zayıf ama günün son saati: yine de yayınlanıyor (%s).", "; ".join(weak))
 
+        if not plan.case_no:                 # açılış kartı "AKTE 010": kanalın kaçıncı videosu
+            plan.case_no = history.next_case_no(plan.topic_id)
+            plan.save()
+
         # 3) Medya
         from src.media_generator import MediaGenerator
         media = MediaGenerator(plan)
@@ -221,14 +237,17 @@ def main() -> int:
         else:
             from src.youtube_uploader import VideoMeta, YouTubeUploader
             privacy = args.privacy
+            gated = False
             if privacy == "public":
                 reasons = quality_gate(plan, media_report)
                 if reasons and not config.QUALITY_GATE:
                     log.warning("Kalite uyarısı (kapı kapalı, yine de public yükleniyor): %s", "; ".join(reasons))
                 elif reasons:
-                    privacy = "private"
+                    privacy, gated = "private", True
                     log.warning("Kalite kapısı: video PRIVATE yükleniyor, elle inceleyip yayına alın. Nedenler: %s",
                                 "; ".join(reasons))
+                    # GitHub Actions özet sayfasında sarı uyarı kutusu olarak görünür
+                    print(f"::warning title=Kalite kapısı: video private::{' | '.join(reasons)[:900]}", flush=True)
             up = YouTubeUploader()
             vid = up.upload_video(video, VideoMeta(plan.seo.title, description, plan.seo.tags,
                                                    plan.language, privacy))
@@ -236,7 +255,8 @@ def main() -> int:
             # Yükleme hemen hafızaya yazılır: sonraki adımlardan biri takılır ya da hata verirse işin yeniden
             # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
             history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
-                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id)
+                               privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
+                               case_no=plan.case_no, **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
             up.set_thumbnail(vid, thumb)
             up.add_captions(vid, renderer.srt_path, plan.language)
@@ -248,7 +268,7 @@ def main() -> int:
             meta["video_id"] = vid
             meta["privacy"] = actual_privacy
             config.METADATA_FILE.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-            produce_short(plan, renderer, vid)
+            produce_short(plan, renderer, vid, schedule=not gated)
 
         log.info("=== Tamamlandı: %.1f dk ===", (time.monotonic() - t0) / 60)
         return 0

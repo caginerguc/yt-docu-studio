@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from src import config
+from src import config, stilbuch
 from src.plan import PlanGraphic
 
 W, H, FPS = config.VIDEO_W, config.VIDEO_H, config.FPS
@@ -33,7 +33,7 @@ RED = (179, 20, 27)
 RED_BRIGHT = (214, 40, 40)
 GREY = (120, 116, 108)
 
-STAMP = {"belegt": "BELEGT", "behauptet": "BEHAUPTET", "spekulativ": "UNGEKLÄRT"}
+STAMP = stilbuch.STAMP_TEXT["de"]       # BELEGT / BEHAUPTET / UNGEKLÄRT / WIDERLEGT (videodaki damgalarla aynı)
 
 _FONT_DIRS = (config.FONTS_DIR, Path("/usr/share/fonts/truetype/dejavu"), Path("/usr/share/fonts/truetype/liberation"))
 _FONTS = {
@@ -137,13 +137,14 @@ def chrome(draw: ImageDraw.ImageDraw, g: PlanGraphic, alpha: float) -> None:
     """Her grafikte aynı kanal çerçevesi: sol üst etiket + başlık, alt kaynak satırı."""
     a = int(255 * alpha)
     draw.rectangle((120, 96, 128, 150), fill=RED + (a,))
-    spaced_text(draw, (150, 92), f"VOR DER REALITÄT  ·  AKTE {g.index:02d}", font("bold", 26), PAPER_DIM + (a,), 3)
+    tag = f"AKTE {g.case_no:03d}  ·  ANLAGE {g.index}" if g.case_no else f"AKTE {g.index:02d}"
+    spaced_text(draw, (150, 92), f"VOR DER REALITÄT  ·  {tag}", font("bold", 26), PAPER_DIM + (a,), 3)
     if g.title:
         f = fit_font(draw, g.title.upper(), "head", W - 300, 64, 40)
         draw.text((150, 124), g.title.upper(), font=f, fill=PAPER + (a,))
     if g.source:
         draw.text((150, H - 92), f"Quelle: {g.source}", font=font("body", 24), fill=GREY + (a,))
-    if g.kind != "dossier" and g.status in ("behauptet", "spekulativ"):   # kesin olmayan bilgi kesin görünmesin
+    if g.kind != "dossier" and g.status in ("behauptet", "spekulativ", "widerlegt"):   # kesin olmayan bilgi kesin görünmesin
         label = STAMP[g.status]
         f = font("bold", 30)
         tw = int(draw.textlength(label, font=f))
@@ -245,7 +246,7 @@ def draw_dossier(img: Image.Image, g: PlanGraphic, t: float) -> None:
         cd.text((70, ty), ln[:shown], font=tf, fill=INK)
         shown -= len(ln)
         ty += 58
-    ref = f"Az. VdR-{g.index:02d}" + (f" / {', '.join(g.fact_ids[:3])}" if g.fact_ids else "")
+    ref = (f"Az. VdR-{g.case_no:03d}/{g.index}" if g.case_no else f"Az. VdR-{g.index:02d}") + (f" / {', '.join(g.fact_ids[:3])}" if g.fact_ids else "")
     cd.text((60, ch - 56), ref, font=font("mono", 24), fill=(90, 82, 70))
     card = card.rotate(-1.2 + 1.2 * p, resample=Image.BICUBIC, expand=True)
     card.putalpha(card.getchannel("A").point(lambda v: int(v * p)))

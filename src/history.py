@@ -87,6 +87,12 @@ def set_status(topic_id: str, status: str, **extra: Any) -> None:
     save(items)
 
 
+def next_case_no(topic_id: str = "") -> int:
+    """Açılış kartındaki dosya numarası: kanala yüklenmiş videoların sırası ("AKTE 010" = onuncu video)."""
+    return 1 + sum(1 for it in load()
+                   if it.get("status") == "uploaded" and it.get("video_id") and it.get("topic_id") != topic_id)
+
+
 def is_done_recently(hours: float, lang: str | None = None) -> bool:
     """Son `hours` saatte bu dilde video yüklendi mi? Zamanlanmış çalışmalar GitHub'da saatlerce gecikip gece
     yarısını geçebildiği için, aynı yayın gününün yedek saatleri ertesi gün ikinci bir video üretmesin."""
