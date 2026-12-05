@@ -60,7 +60,7 @@ DEFAULT_MODELS = [
 # Rapor her modelden sonra yeniden yazılır: iş bir sebeple kesilse de o ana kadarki sonuçlar kayıtta kalır.
 T_START = time.monotonic()
 DEADLINE_S = float(os.environ.get("BAKEOFF_DEADLINE_MIN", "300")) * 60
-MODEL_BUDGET_S = float(os.environ.get("BAKEOFF_MODEL_BUDGET_MIN", "30")) * 60
+MODEL_BUDGET_S = float(os.environ.get("BAKEOFF_MODEL_BUDGET_MIN", "30")) * 60    # en az; kalan süre bölünür
 
 
 def remaining_s() -> float:
@@ -110,8 +110,9 @@ TOPICS = {
 class Writer:
     """Tek modelli, yedeksiz yazar: her çağrının süresini ve hatasını kaydeder."""
 
-    def __init__(self, model: str):
+    def __init__(self, model: str, budget_s: float = MODEL_BUDGET_S):
         self.model = model
+        self.budget_s = budget_s
         self.is_gemini = model.startswith("gemini")
         # NIM: çağrı başına 15 dk (JUDGE_TIMEOUT_S), en çok 2 deneme: yavaş ama iyi model hızından elenmesin
         self.inner = LLM(models=[model]) if self.is_gemini else \
@@ -129,10 +130,10 @@ class Writer:
         t0 = time.monotonic()
         self.t0 = self.t0 or t0
         # bir NIM çağrısı en kötü 2 x 15 dk sürebilir: bitişi DEADLINE'ı aşacaksa hiç başlatılmaz
-        if t0 - self.t0 > MODEL_BUDGET_S or remaining_s() < (600 if self.is_gemini else 1800):
+        if t0 - self.t0 > self.budget_s or remaining_s() < (600 if self.is_gemini else 1800):
             self.calls.append({"label": kw.get("label"), "s": 0, "ok": False, "error": "süre bütçesi doldu"})
             raise TimeoutError(f"model bütçesi doldu ({(t0 - self.t0) / 60:.0f} dk yazdı, sınır "
-                               f"{MODEL_BUDGET_S / 60:.0f} dk)")
+                               f"{self.budget_s / 60:.0f} dk)")
         try:
             out = self.inner.generate_json(prompt, schema, **kw)
             self.calls.append({"label": kw.get("label"), "s": round(time.monotonic() - t0, 1), "ok": True})
@@ -194,8 +195,14 @@ def build_dossier(key: str) -> Dossier:
     return d
 
 
-def write_script(model: str, d: Dossier) -> dict:
-    w = Writer(model)
+def budget_for(pairs_left: int) -> float:
+    """Dinamik bütçe: kalan süre, kalan (model, konu) işlerine bölünür; en az MODEL_BUDGET_S. Erken bitiren veya
+    yanıtsız modelin artan süresi yavaş ama iyi modellere kalır (DEADLINE denetimi taşmayı yine engeller)."""
+    return max(MODEL_BUDGET_S, (remaining_s() - 900) / max(1, pairs_left))
+
+
+def write_script(model: str, d: Dossier, budget_s: float = MODEL_BUDGET_S) -> dict:
+    w = Writer(model, budget_s)
     judge = JudgeLLM(LLM(models=["gemini-3.5-flash", "gemini-3.1-flash-lite"]), models=CRITIC_MODELS)
     crew = EditorialCrew(llm=w, lang_code="de", judge=judge)  # type: ignore[arg-type]
     variant = LEGEND_VARIANT if legend_supported(d) else pick_variant(d.candidate.topic_id)  # produce() ile aynı
@@ -322,7 +329,8 @@ def main() -> int:
     log.info("Yazarlar: %s | yanıtsız: %s", ", ".join(alive) or "-", ", ".join(dead) or "-")
     overall = ["# Yazar karşılaştırması, 2. tur", "",
                f"Erişilebilen Gemini modelleri: {', '.join(gem) or '-'}", "",
-               f"Süre: model başına konu başına en çok {MODEL_BUDGET_S / 60:.0f} dk; NIM çağrısı başına 15 dk.", "",
+               f"Süre: kalan süre kalan model-konu işlerine bölünür, iş başına en az {MODEL_BUDGET_S / 60:.0f} dk; "
+               "NIM çağrısı başına 15 dk.", "",
                *(f"- {m}: yoklamada yanıt yok ({e})" for m, e in dead.items()), ""]
     done_sections: list[str] = []
 
@@ -348,13 +356,17 @@ def main() -> int:
             for r in results:      # eleştirmen sırayla: tek modele aynı anda yüklenmesin
                 critique(r, d)
         else:
-            for m in alive:
+            for i, m in enumerate(alive):
                 if remaining_s() < MODEL_BUDGET_S * 0.5 + 900:
                     log.warning("[%s] süre yetmez (kalan %.0f dk), başlatılmadı.", m, remaining_s() / 60)
                     results.append({"model": m, "dead": True, "skipped": True, "ok": False, "calls": [], "acts": [],
                                     "words": 0})
                     continue
-                r = write_script(m, d)
+                pairs_left = (len(alive) - i) + len(alive) * (len(keys) - keys.index(key) - 1)
+                budget = budget_for(pairs_left)
+                log.info("[%s] %s: süre bütçesi %.0f dk (kalan %d iş)", key, m, budget / 60, pairs_left)
+                r = write_script(m, d, budget)
+                r["budget_min"] = round(budget / 60)
                 if remaining_s() > 1600:          # eleştirmen çağrısı en çok JUDGE_CALL_BUDGET_S (1500 sn)
                     critique(r, d)
                 results.append(r)

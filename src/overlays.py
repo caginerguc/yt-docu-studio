@@ -33,15 +33,15 @@ TEXT = {
     "de": {"exhibit": "BEWEISSTÜCK", "source": "Quelle", "ai": "KI-ILLUSTRATION", "stock": "SYMBOLBILD",
            "case": "AKTE", "channel": "VOR DER REALITÄT",
            "kinds": {"map": "KARTE", "letter": "BRIEF", "doc": "DOKUMENT", "poster": "PLAKAT", "paper": "ZEITUNG",
-                     "photo": "FOTO"}},
+                     "photo": "FOTO", "film": "FILM"}},
     "en": {"exhibit": "EXHIBIT", "source": "Source", "ai": "AI ILLUSTRATION", "stock": "ILLUSTRATIVE FOOTAGE",
            "case": "FILE", "channel": "VOR DER REALITÄT",
            "kinds": {"map": "MAP", "letter": "LETTER", "doc": "DOCUMENT", "poster": "POSTER", "paper": "NEWSPAPER",
-                     "photo": "PHOTO"}},
+                     "photo": "PHOTO", "film": "FILM"}},
     "tr": {"exhibit": "BELGE", "source": "Kaynak", "ai": "YAPAY ZEKÂ GÖRSELİ", "stock": "TEMSİLİ GÖRÜNTÜ",
            "case": "DOSYA", "channel": "VOR DER REALITÄT",
            "kinds": {"map": "HARİTA", "letter": "MEKTUP", "doc": "DOKÜMAN", "poster": "AFİŞ", "paper": "GAZETE",
-                     "photo": "FOTOĞRAF"}},
+                     "photo": "FOTOĞRAF", "film": "FİLM"}},
 }
 _KIND_WORDS = (
     ("map", r"\b(map|karte|plan of|stadtplan|lageplan)\b"),
@@ -56,7 +56,9 @@ def text(lang: str) -> dict:
     return TEXT.get(lang, TEXT["de"])
 
 
-def exhibit_kind(title: str, lang: str) -> str:
+def exhibit_kind(title: str, lang: str, media: str = "") -> str:
+    if media == "film":
+        return text(lang)["kinds"]["film"]
     t = title.lower()
     for key, pat in _KIND_WORDS:
         if re.search(pat, t):
@@ -123,10 +125,11 @@ class OverlayArt:
         p = self._save(f"stamp_{evidence}", out)
         return p, W - MARGIN_X - out.width, 70
 
-    def exhibit_card(self, n: int, title: str, year: str) -> tuple[Path, int, int]:
-        """Kâğıt dokulu küçük kart: BEWEISSTÜCK 3 · FOTO · 1962 / Quelle: Wikimedia Commons."""
-        head = f"{self.t['exhibit']} {n}  ·  {exhibit_kind(title, self.lang)}" + (f"  ·  {year}" if year else "")
-        src = f"{self.t['source']}: Wikimedia Commons"
+    def exhibit_card(self, n: int, title: str, year: str, source: str = "", media: str = "") -> tuple[Path, int, int]:
+        """Kâğıt dokulu küçük kart: BEWEISSTÜCK 3 · FOTO · 1962 / Quelle: Wikimedia Commons
+        (arşiv filminde: BEWEISSTÜCK 4 · FILM · 1961 / Quelle: Internet Archive)."""
+        head = f"{self.t['exhibit']} {n}  ·  {exhibit_kind(title, self.lang, media)}" + (f"  ·  {year}" if year else "")
+        src = f"{self.t['source']}: {source or 'Wikimedia Commons'}"
         hf, sf = font("mono_bold", 30), font("mono", 22)
         probe = ImageDraw.Draw(Image.new("L", (1, 1)))
         w = int(max(probe.textlength(head, font=hf) + 2 * len(head), probe.textlength(src, font=sf))) + 72
@@ -233,8 +236,16 @@ def _decades(y0: int, y1: int) -> list[int]:
 
 
 def timeline_range(years: list[int]) -> tuple[int, int] | None:
-    """Eksen aralığı: en az 3 farklı yıl ve en az 3 yıllık açıklık yoksa şerit gösterilmez."""
-    ys = sorted(set(years))
-    if len(ys) < 3 or ys[-1] - ys[0] < 3:
+    """Eksen aralığı (cümle başına bir yıl, tekrarlar dahil). Aykırı yıllar atılır: #62'de tek bir 2020 cümlesi
+    1926 hikâyesinin eksenini 1914–2020'ye yaymıştı. Çeyrekler arası açıklık (en az 10 yıl sayılır) 1,5 katından
+    uzak yıllar eksende yer almaz; en az 3 farklı yıl ve 3 yıllık açıklık kalmazsa şerit gösterilmez."""
+    if not years:
         return None
-    return ys[0], ys[-1]
+    ys = sorted(years)
+    q1, q3 = ys[len(ys) // 4], ys[(3 * len(ys)) // 4 if len(ys) > 3 else -1]
+    iqr = max(q3 - q1, 10)
+    lo, hi = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+    kept = sorted({y for y in ys if lo <= y <= hi})
+    if len(kept) < 3 or kept[-1] - kept[0] < 3:
+        return None
+    return kept[0], kept[-1]
