@@ -9,6 +9,11 @@ on:
         required: false
         default: ''
         type: string
+      topics:
+        description: 'Konular: gold, glienicke (boş: ikisi de)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -16,7 +21,8 @@ permissions:
 jobs:
   bakeoff:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 2. tur: 6 yazar x 2 konu sırayla (model başına ~10-20 dk) + eleştirmen
+    timeout-minutes: 330
     steps:
       - name: Depoyu çek
         uses: actions/checkout@v4
@@ -36,6 +42,7 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
           BAKEOFF_MODELS: ${{ inputs.models }}
+          BAKEOFF_TOPICS: ${{ inputs.topics }}
           PYTHONUNBUFFERED: '1'
         run: python writer_bakeoff.py
 

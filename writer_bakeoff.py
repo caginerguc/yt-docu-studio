@@ -4,16 +4,21 @@ Her model gerçek hattın yazım adımlarını aynen yapar (anlatı planı + 5 b
 Eleştirmen yeniden yazımı yapılmaz, böylece modelin ilk elden ne yazdığı görülür. Yedek model kullanılmaz:
 bir model yanıt vermezse o model "başarısız" sayılır, başka bir modelin metni onun adına yazılmaz.
 
+2. tur (05.12.2026): iki konu (Operation Gold + Glienicker Brücke, ikincisi "Legende vs. Akte" yapısıyla), yazarlar
+yeni Stilbuch kurallarıyla yazar; başlamadan her model kısa bir yoklamayla denenir, yanıt vermeyen elenir.
+
 Sonra her senaryo için:
   * kelime sayısı, süre, çağrı ve hata sayısı
   * kaynaklarda geçmeyen yıl/sayı içeren cümleler (uydurma göstergesi, kodla ölçülür)
   * tekrar eden cümleler (aynı denetim üretimde de çalışır)
-  * yazar adayı olmayan bir modelin (GLM) eleştirmen puanı
+  * Stilbuch denetimi (kodla): 15 kelimeyi aşan cümle payı, 18'i aşan, "du" hitabı, uydurma arşiv çerçevesi,
+    olgusuz "belegt" cümle, kaçınılacak sıfatlar; dolgu payı (olgusuz cümle)
+  * üretimdeki eleştirmenin (Nemotron Ultra; kendi metnini de puanlar, raporda belirtilir) puanı
 
-Çıktı: output/bakeoff/  (özet + her model için okunabilir senaryo)
+Çıktı: output/bakeoff/<konu>/  (özet + her model için okunabilir senaryo) ve output/bakeoff/OZET.md
 
   python writer_bakeoff.py
-  BAKEOFF_MODELS="nvidia/nemotron-3-ultra-550b-a55b,gemini-3.1-flash-lite" python writer_bakeoff.py
+  BAKEOFF_MODELS="nvidia/nemotron-3-ultra-550b-a55b,gemini-3.5-flash" BAKEOFF_TOPICS=glienicke python writer_bakeoff.py
 """
 from __future__ import annotations
 
@@ -24,10 +29,14 @@ import os
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-from src import config
+from pydantic import BaseModel
+
+from src import config, stilbuch
 from src.agent_researcher import Candidate, Dossier, ResearchAgent, WikiRef
-from src.agents_editorial import EditorialCrew, drop_repeated_sentences, pick_variant, renumber
+from src.agents_editorial import (LEGEND_VARIANT, EditorialCrew, drop_repeated_sentences, legend_supported,
+                                  padding_report, pick_variant, renumber)
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM
 from src.llm_judge import JudgeLLM
@@ -36,34 +45,53 @@ from src.plan import PlanAct
 log = logging.getLogger("makrokontext.bakeoff")
 
 DEFAULT_MODELS = [
-    "nvidia/nemotron-3-ultra-550b-a55b",
     "gemini-3.5-flash",
+    "nvidia/nemotron-3-ultra-550b-a55b",
     "mistralai/mistral-large-4-1t-a52b",
-    "moonshotai/kimi-k3.1-pro",
-    "gemini-3.1-flash-lite",
+    "thinkingmachines/inkling-2-small",
+    "stepfun-ai/step-5-preview",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
 ]
-# Eleştirmen zinciri: NIM modelleri sırayla, hepsi başarısızsa Gemini (ilk çalıştırmada GLM tek başına kaldı ve
-# bozuk JSON + boş yanıt verdi; o yüzden hiçbir senaryo puanlanamadı)
+# Eleştirmen zinciri = üretimdeki eleştirmen (Nemotron Ultra), yedek Mistral Large 4, en son Gemini. 1. turda GLM
+# eleştirmenliği bozuk JSON verdi. Not: Nemotron Ultra aynı zamanda yazar adayı; kendi metnini puanlaması raporda yazar.
 CRITIC_MODELS = [m.strip() for m in os.environ.get(
-    "BAKEOFF_CRITIC", "z-ai/glm-5.3-flash,mistralai/mistral-large-4-1t-a52b").split(",") if m.strip()]
+    "BAKEOFF_CRITIC", "nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-large-4-1t-a52b").split(",") if m.strip()]
 CRITIC_MODEL = CRITIC_MODELS[0]
 # Yazarlar varsayılan olarak SIRAYLA çalışır: üretimde de tek yazar çalışır; ilk çalıştırmada altı yazar aynı anda
 # istek atınca büyük NIM modelleri ilk çağrıda 300 sn sınırına takıldı. BAKEOFF_PARALLEL=1 eski davranış.
 PARALLEL = os.environ.get("BAKEOFF_PARALLEL", "0") == "1"
 OUT = config.OUTPUT_DIR / "bakeoff"
 
-TOPIC = Candidate(
-    topic_id="bakeoff-operation-gold",
-    working_title="Operation Gold: Der Spionagetunnel unter Berlin",
-    collection_id="bakeoff",
-    trend_link="-",
-    evergreen_reason="Kalter Krieg, dokumentierte Geheimoperation",
-    wiki_refs=[WikiRef(lang="de", title="Operation Gold"), WikiRef(lang="en", title="Operation Gold"),
-               WikiRef(lang="en", title="George Blake")],
-    search_queries=["Operation Gold Berliner Spionagetunnel", "Berlin Tunnel CIA MI6 1956", "George Blake KGB"],
-    evidence_risk="low",
-    viral_score=7,
-)
+TOPICS = {
+    "gold": Candidate(
+        topic_id="bakeoff-operation-gold",
+        working_title="Operation Gold: Der Spionagetunnel unter Berlin",
+        collection_id="bakeoff",
+        trend_link="-",
+        evergreen_reason="Kalter Krieg, dokumentierte Geheimoperation",
+        wiki_refs=[WikiRef(lang="de", title="Operation Gold"), WikiRef(lang="en", title="Operation Gold"),
+                   WikiRef(lang="en", title="George Blake")],
+        search_queries=["Operation Gold Berliner Spionagetunnel", "Berlin Tunnel CIA MI6 1956", "George Blake KGB"],
+        evidence_risk="low",
+        viral_score=7,
+    ),
+    # Kanalın yeni imza yapısı: yaygın efsane ve belgelerin söylediği (efsane yalnızca araştırma ipucu; olgularda
+    # geçmezse yapı kullanılmaz, legend_supported karar verir)
+    "glienicke": Candidate(
+        topic_id="bakeoff-glienicker-bruecke",
+        working_title="Die Glienicker Brücke: Wie oft wurden hier wirklich Agenten getauscht?",
+        collection_id="bakeoff",
+        trend_link="-",
+        evergreen_reason="Kalter Krieg, Agentenaustausch, Legende und Akte",
+        wiki_refs=[WikiRef(lang="de", title="Glienicker Brücke"), WikiRef(lang="en", title="Glienicke Bridge"),
+                   WikiRef(lang="en", title="Francis Gary Powers")],
+        search_queries=["Glienicker Brücke Agentenaustausch 1962 1985 1986", "Abel Powers Austausch Glienicker Brücke",
+                        "Wolfgang Vogel Agentenaustausch"],
+        evidence_risk="low",
+        viral_score=7,
+        legend="Auf der Glienicker Brücke wurden im Kalten Krieg ständig Agenten ausgetauscht.",
+    ),
+}
 
 
 class Writer:
@@ -93,15 +121,39 @@ class Writer:
             raise
 
 
-def build_dossier() -> Dossier:
-    cached = OUT / "dossier.json"
+class Pong(BaseModel):
+    ok: bool
+
+
+def ping(model: str) -> str:
+    """Yazımdan önce kısa yoklama: model 150 sn içinde geçerli JSON döndürmüyorsa elenir (1. turda yanıt vermeyen
+    modeller saatlerce bekletti). Dönüş: '' = canlı, aksi halde hata özeti."""
+    t0 = time.monotonic()
+    try:
+        if model.startswith("gemini"):
+            LLM(models=[model]).generate_json('Return the JSON object {"ok": true}.', Pong, label="ping",
+                                              use_secondary=False)
+        else:
+            j = JudgeLLM(None, models=[model], max_attempts=1)   # type: ignore[arg-type]
+            j.timeout, j.stall_s = 150.0, 90.0
+            j.generate_json('Return the JSON object {"ok": true}.', Pong, label="ping", allow_fallback=False,
+                            max_output_tokens=2048)
+        log.info("[%s] yoklama tamam (%.0f sn)", model, time.monotonic() - t0)
+        return ""
+    except Exception as e:
+        log.warning("[%s] yoklamada yanıt yok (%.0f sn): %s", model, time.monotonic() - t0, str(e)[:200])
+        return f"{type(e).__name__}: {str(e)[:200]}"
+
+
+def build_dossier(key: str) -> Dossier:
+    cached = OUT / key / "dossier.json"
     if cached.exists():
         return Dossier.load(cached)
     llm = LLM()
     llm.secondary = JudgeLLM(llm, models=[CRITIC_MODEL])
-    d = ResearchAgent(llm, "de").build_dossier(TOPIC)
+    d = ResearchAgent(llm, "de").build_dossier(TOPICS[key])
     if d is None:
-        raise SystemExit("Araştırma dosyası oluşturulamadı (kaynak/olgu yetersiz).")
+        raise RuntimeError(f"Araştırma dosyası oluşturulamadı ({key}: kaynak/olgu yetersiz).")
     d.save(cached)
     return d
 
@@ -110,7 +162,7 @@ def write_script(model: str, d: Dossier) -> dict:
     w = Writer(model)
     judge = JudgeLLM(LLM(models=["gemini-3.5-flash", "gemini-3.1-flash-lite"]), models=CRITIC_MODELS)
     crew = EditorialCrew(llm=w, lang_code="de", judge=judge)  # type: ignore[arg-type]
-    variant = pick_variant(d.candidate.topic_id)
+    variant = LEGEND_VARIANT if legend_supported(d) else pick_variant(d.candidate.topic_id)  # produce() ile aynı
     target = max(config.TARGET_WORDS[0], min(config.TARGET_WORDS[1], len(d.facts) * 55))
     res: dict = {"model": model, "variant": variant, "target": target, "ok": False}
     t0 = time.monotonic()
@@ -138,6 +190,12 @@ def write_script(model: str, d: Dossier) -> dict:
     res["unsourced_numbers"] = [(s.id, numbers_missing(s.text, corpus)) for a in acts for s in a.sentences
                                 if numbers_missing(s.text, corpus)]
     res["repeats"] = drop_repeated_sentences(copy.deepcopy(acts)) if acts else []
+    if acts:
+        style = stilbuch.check(acts, "de", d.corpus())
+        res["style"] = style.as_dict()
+        res["style_errors"] = style.errors()
+        res["padding"] = padding_report(acts)
+        res["closing_questions"] = sum(1 for a in acts[:-1] if a.sentences and a.sentences[-1].text.rstrip().endswith("?"))
     res["_crew"], res["_acts"] = crew, acts
     log.info("[%s] bitti: %d kelime, %ds, %d çağrı (%d hatalı)", model, res["words"], res["seconds"],
              len(w.calls), sum(not c["ok"] for c in w.calls))
@@ -158,25 +216,43 @@ def critique(res: dict, d: Dossier) -> None:
         res["critic"] = {"error": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
-def write_reports(results: list[dict], d: Dossier) -> None:
-    rows = ["| Model | Durum | Kelime | Süre | Çağrı (hata) | Kaynaksız sayı | Tekrar | Eleştirmen |",
-            "|---|---|---|---|---|---|---|---|"]
+def table(results: list[dict]) -> list[str]:
+    rows = ["| Model | Durum | Kelime | Süre | Çağrı (hata) | Kaynaksız sayı | Tekrar | >15 kelime | >18 | du | "
+            "Arşiv çerçevesi | Olgusuz belegt | Klişe | Perde sonu soru | Eleştirmen |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in results:
+        if r.get("dead"):
+            rows.append(f"| {r['model']} | YANITSIZ | - | - | - | - | - | - | - | - | - | - | - | - | - |")
+            continue
         crit = r.get("critic", {})
         score = f"{crit['overall']} ({crit.get('by') or '-'})" if "overall" in crit else ("hata" if crit else "-")
+        st = r.get("style") or {}
         rows.append(f"| {r['model']} | {'tamam' if r['ok'] else 'YARIDA'} | {r['words']} | {r['seconds'] // 60} dk "
                     f"{r['seconds'] % 60} sn | {len(r['calls'])} ({sum(not c['ok'] for c in r['calls'])}) | "
-                    f"{len(r['unsourced_numbers'])} | {len(r['repeats'])} | {score} |")
-    summary = [f"# Yazar karşılaştırması: {d.candidate.working_title}",
-               (f"{len(d.facts)} doğrulanmış olgu, {len(d.sources)} kaynak. Eleştirmen zinciri: "
-                f"{', '.join(CRITIC_MODELS)} → Gemini. Yazarlar {'aynı anda' if PARALLEL else 'sırayla'} çalıştı."), "",
-               *rows, ""]
+                    f"{len(r['unsourced_numbers'])} | {len(r['repeats'])} | {round(st.get('long_share', 0) * 100)}% | "
+                    f"{st.get('too_long', '-')} | {st.get('address', '-')} | {st.get('archive_framing', '-')} | "
+                    f"{st.get('no_facts', '-')} | {st.get('avoid_words', '-')} | {r.get('closing_questions', '-')}/4 | "
+                    f"{score} |")
+    return rows
+
+
+def write_reports(results: list[dict], d: Dossier, out: Path) -> list[str]:
+    summary = [f"## {d.candidate.working_title}",
+               (f"{len(d.facts)} doğrulanmış olgu, {len(d.sources)} kaynak. Yapı: {results[0].get('variant', '-')}. "
+                f"Eleştirmen zinciri: {', '.join(CRITIC_MODELS)} → Gemini (Nemotron Ultra kendi metnini de puanlar). "
+                f"Yazarlar {'aynı anda' if PARALLEL else 'sırayla'} çalıştı. Stilbuch hedefi: en çok %20 cümle "
+                f"15 kelimeyi aşsın; du / arşiv çerçevesi / olgusuz belegt 0 olmalı."), "",
+               *table(results), ""]
     for r in results:
         if r.get("error"):
             summary.append(f"- **{r['model']}** hata: {r['error']}")
-    (OUT / "OZET.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+        if r.get("padding"):
+            summary.append(f"- {r['model']} dolgu payı: {r['padding']}")
+    (out / "OZET.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
 
     for r in results:
+        if r.get("dead"):
+            continue
         name = r["model"].replace("/", "__")
         lines = [f"# {r['model']}", f"Arbeitstitel: {r.get('working_title', '-')}",
                  f"Struktur: {r['variant']} | Ziel {r['target']} Wörter | Ist {r['words']} | {r['act_words']}", ""]
@@ -185,12 +261,16 @@ def write_reports(results: list[dict], d: Dossier) -> None:
             lines.append(" ".join(s["text"] for s in a["sentences"]))
             lines.append("")
         crit = r.get("critic", {})
+        if r.get("style_errors"):
+            lines.append("## Stilbuch-Fehler")
+            lines += [f"- {e}" for e in r["style_errors"]]
         if crit.get("issues"):
-            lines.append("## Kritik (GLM)")
+            lines.append(f"## Kritik ({crit.get('by') or '-'})")
             lines += [f"- {i['sentence_id']}: {i['problem']} -> {i['fix']}" for i in crit["issues"]]
-        (OUT / f"{name}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (out / f"{name}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     clean = [{k: v for k, v in r.items() if not k.startswith("_")} for r in results]
-    (OUT / "results.json").write_text(json.dumps(clean, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "results.json").write_text(json.dumps(clean, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
 
 
 def main() -> int:
@@ -198,19 +278,38 @@ def main() -> int:
     config.setup_logging()
     OUT.mkdir(parents=True, exist_ok=True)
     models = [m.strip() for m in os.environ.get("BAKEOFF_MODELS", "").split(",") if m.strip()] or DEFAULT_MODELS
-    d = build_dossier()
-    log.info("Araştırma dosyası: %d olgu, %d kaynak. Yazarlar: %s", len(d.facts), len(d.sources), ", ".join(models))
-    if PARALLEL:
-        with ThreadPoolExecutor(max_workers=len(models)) as ex:
-            results = list(ex.map(lambda m: write_script(m, d), models))
-    else:
-        results = [write_script(m, d) for m in models]
-    for r in results:      # eleştirmen sırayla: tek modele aynı anda yüklenmesin
-        critique(r, d)
-    write_reports(results, d)
+    keys = [k.strip() for k in os.environ.get("BAKEOFF_TOPICS", "").split(",") if k.strip() in TOPICS] or list(TOPICS)
+    dead = {m: err for m in models if (err := ping(m))}
+    alive = [m for m in models if m not in dead]
+    log.info("Yazarlar: %s | yanıtsız: %s", ", ".join(alive) or "-", ", ".join(dead) or "-")
+    overall = ["# Yazar karşılaştırması, 2. tur", "",
+               *(f"- {m}: yoklamada yanıt yok ({e})" for m, e in dead.items()), ""]
+    for key in keys:
+        out = OUT / key
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            d = build_dossier(key)
+        except Exception as e:
+            log.error("[%s] araştırma dosyası yok, konu atlandı: %s", key, e)
+            overall += [f"## {TOPICS[key].working_title}", f"Araştırma dosyası oluşturulamadı: {e}", ""]
+            continue
+        log.info("[%s] araştırma dosyası: %d olgu, %d kaynak, efsane yapısı: %s", key, len(d.facts), len(d.sources),
+                 "evet" if legend_supported(d) else "hayır")
+        if PARALLEL:
+            with ThreadPoolExecutor(max_workers=max(1, len(alive))) as ex:
+                results = list(ex.map(lambda m: write_script(m, d), alive))
+        else:
+            results = [write_script(m, d) for m in alive]
+        for r in results:      # eleştirmen sırayla: tek modele aynı anda yüklenmesin
+            critique(r, d)
+        results += [{"model": m, "dead": True, "ok": False, "calls": [], "acts": [], "words": 0} for m in dead]
+        overall += write_reports(results, d, out)
+    (OUT / "OZET.md").write_text("\n".join(overall) + "\n", encoding="utf-8")
     # Senaryolar kayda da yazılır (artifact indirilemeyen ortamlarda okunabilsin)
-    for f in sorted(OUT.glob("*.md")):
-        print(f"\n===== {f.name} =====\n{f.read_text(encoding='utf-8')}")
+    print(f"\n===== OZET.md =====\n{(OUT / 'OZET.md').read_text(encoding='utf-8')}")
+    for f in sorted(OUT.glob("*/*.md")):
+        if f.name != "OZET.md":
+            print(f"\n===== {f.parent.name}/{f.name} =====\n{f.read_text(encoding='utf-8')}")
     return 0
 
 
