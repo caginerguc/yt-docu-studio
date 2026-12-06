@@ -82,7 +82,10 @@ def ensure_dirs() -> None:
 # --------------------------------------------------------------------------- #
 GEMINI_API_KEY = _env("GEMINI_API_KEY") or _env("GOOGLE_API_KEY")
 
-PEXELS_API_KEY = _env("PEXELS_API_KEY")                 # ücretsiz stok video/foto
+PEXELS_API_KEY = _env("PEXELS_API_KEY")
+# Pexels artık API anahtarı vermiyor (06.12.2026): varsayılan KAPALI, stok görüntü Pixabay'den. Kullanıcıdan anahtar
+# yenilemesi istenmez. Ileride geçerli bir anahtar olursa PEXELS_ENABLED=1 ile açılır.
+PEXELS_ENABLED = _env_bool("PEXELS_ENABLED", False)
 CF_ACCOUNT_ID = _env("CF_ACCOUNT_ID") or _env("CLOUDFLARE_ACCOUNT_ID")   # Cloudflare Workers AI (FLUX)
 CF_API_TOKEN = _env("CF_API_TOKEN") or _env("CLOUDFLARE_API_TOKEN")
 # Anlatıcı: Google Cloud Text-to-Speech, Chirp 3 HD sesleri. Anahtar yoksa ya da servis hata verirse
@@ -443,7 +446,7 @@ def today_local_str() -> str:
 def provider_status() -> dict[str, bool]:
     return {
         "gemini_text": bool(GEMINI_API_KEY),
-        "pexels_stock": bool(PEXELS_API_KEY) and STOCK_ENABLED,
+        "pexels_stock": PEXELS_ENABLED and bool(PEXELS_API_KEY) and STOCK_ENABLED,
         "cloudflare_flux": bool(CF_ACCOUNT_ID and CF_API_TOKEN),
         "pollinations": POLLINATIONS_ENABLED,
         "gemini_image": bool(GEMINI_API_KEY),
@@ -466,8 +469,6 @@ def validate(upload: bool = True) -> tuple[list[str], list[str]]:
     if UPLOAD_PRIVACY not in {"private", "unlisted", "public"}:
         errors.append(f"UPLOAD_PRIVACY geçersiz: {UPLOAD_PRIVACY!r}")
 
-    if not st["pexels_stock"]:
-        warnings.append("PEXELS_API_KEY yok: gerçek stok b-roll kapalı, yalnızca AI görseller kullanılacak.")
     if not st["cloudflare_flux"]:
         warnings.append("Cloudflare Workers AI anahtarı yok: FLUX yedeği kapalı.")
     if not st["wikimedia"]:

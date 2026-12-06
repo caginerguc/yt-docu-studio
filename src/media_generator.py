@@ -5,7 +5,8 @@ Her cümle için:
 Her kesit (shot) için, plan.source'a göre öncelik sırası (gerçek görüntü her zaman AI'den önce):
   * archive_photo : Europeana -> Library of Congress -> Wikimedia (PD/CC0) -> Smithsonian -> Met (src/archives.py)
                     -> Internet Archive kamu malı film -> Pexels/Pixabay foto -> Wikimedia (stok sorgusu) -> AI
-  * stock_video   : Pexels VIDEO -> Pixabay VIDEO -> Pexels/Pixabay foto -> Wikimedia (stok sorgusu) -> AI
+  * stock_video   : Pixabay VIDEO -> Pixabay foto -> Wikimedia (stok sorgusu) -> AI
+                    (Pexels varsayılan kapalı: API anahtarı vermiyor; PEXELS_ENABLED=1 ile açılır)
   * ai_image      : Pexels/Pixabay foto -> Wikimedia -> AI (son çare)
 AI (06.12.2026): gerçek görüntünün yerini tutmaz; yalnızca son çare. Önce Cloudflare Workers AI (FLUX, anahtar varsa),
 Pollinations yalnızca POLLINATIONS_ENABLED=1 ise (kalitesi düşük bulundu).
@@ -338,8 +339,8 @@ class MediaGenerator:
         self.credits: list[Credit] = []
         self.stats: Counter = Counter()
         self.errors: Counter = Counter()
-        self.pexels_ok = bool(config.PEXELS_API_KEY) and config.STOCK_ENABLED
-        self.pexels_note = "" if self.pexels_ok else "anahtar yok veya STOCK_ENABLED=0"
+        self.pexels_ok = config.PEXELS_ENABLED and bool(config.PEXELS_API_KEY) and config.STOCK_ENABLED
+        self.pexels_note = "" if self.pexels_ok else "Pexels API anahtarı vermiyor; stok görüntü Pixabay'den"
         self.ai_ok = True
         self.ai_spent = 0.0
         self._ai_last = 0.0
@@ -479,7 +480,7 @@ class MediaGenerator:
         else:
             log.warning("PIXABAY_API_KEY yok: Pixabay kapalı.")
         if not self.pexels_ok:
-            log.warning("Pexels kapalı (%s): stok video yok, yalnızca arşiv ve AI görselleri.", self.pexels_note)
+            log.info("Pexels kapalı (%s).", self.pexels_note)
             return
         r = self._fetch("https://api.pexels.com/v1/search", "pexels", params={"query": "forest", "per_page": 1},
                         headers=self._pexels_headers())
