@@ -84,6 +84,19 @@ Arşiv kesitlerinde kullanılan görsellerin lisansları ve atıf kuralı:
 | CC BY (yalnızca atıf) | Alınır (`CC_BY_IMAGES=1`), videoda en çok `CC_BY_MAX_PER_VIDEO` (12) görsel | Belgesel açıklamasının sonunda "Bildnachweise": eser, yazar, lisans, bağlantı ve lisans metinlerinin adresi. Short açıklaması belgeselin açıklamasına yönlendirir. |
 | CC BY-SA, NC, ND, lisansı belirsiz | Alınmaz | — |
 
+Arşiv kesitinde arama sırası:
+1. Konunun kaynak Wikipedia makalelerindeki görseller. Adı ya da açıklaması kesitin konusuyla eşleşmeli.
+2. Müze ve kütüphane arşivleri (Europeana, Library of Congress, Smithsonian, Met).
+3. Wikimedia Commons.
+4. Internet Archive filmi.
+5. Kanıt kartı.
+6. Makalenin kalan görselleri (kişi kesitlerinde kullanılmaz).
+7. Stok görüntü.
+
+Arşivler önce kesitin konu adıyla aranır (`archive_subject`: kişi, yer, kurum ya da olay adı, ör. "Konrad Kujau"), sonra
+tarif sorgusuyla. Konu adını sinematograf araştırmanın ana kişileri ve kaynak makale adları listesinden seçer. Betimleme
+yazarsa ("television news studio") kod bunu atar ve cümlede geçen adı kullanır.
+
 Kanıt kartı (`EVIDENCE_CARDS=1`): arşiv kaydı, Wikimedia görseli ve arşiv filmi bulunamayan arşiv kesitinde stok
 fotoğraf yerine cümlenin olgusu "Aktennotiz" kartı olarak gösterilir (olgu metni, Beleglage damgası, kaynak).
 Kurallar:

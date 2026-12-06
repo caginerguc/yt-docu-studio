@@ -39,7 +39,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import requests
 from PIL import Image
@@ -181,6 +181,10 @@ AI_MIN_INTERVAL_S = float(os.environ.get("AI_MIN_INTERVAL_S", "3" if config.POLL
 AI_MAX_CONSEC_FAIL = 8
 WIKI_MIN_INTERVAL_S = float(os.environ.get("WIKI_MIN_INTERVAL_S", "1.5"))   # Wikimedia indirmeleri arası bekleme
 WIKI_THUMB_W = 1920             # Wikimedia standart küçük resim boyutu (standart dışı boyutlar sıkı kısıtlanır)
+ARTICLE_SOURCES_MAX = 8           # kaynak makale sayısı üst sınırı (her biri tek istek)
+# Makale görsellerinden içerik olmayanlar (dosya adına göre): logo, simge, bayrak, arma, işaret
+_ARTICLE_SKIP = re.compile(r"logo|icon|flag|wappen|coat[ _]of[ _]arms|emblem|symbol|piktogramm|pictogram|"
+                           r"disambig|placeholder|commons-|wiki[ _]letter", re.I)
 PIXABAY_API_KEY = os.environ.get("PIXABAY_API_KEY", "").strip()
 # Internet Archive (archive.org): yalnızca lisans adresi kamu malı olan filmler (Prelinger, haber filmleri, devlet
 # filmleri). Bir film en fazla ARCHIVE_FILM_USES kesitte (her seferinde farklı bölümü), bir videoda en fazla
@@ -221,7 +225,7 @@ def keywords(text: str, n: int = 4) -> str:
 # --------------------------------------------------------------------------- #
 # Arşiv araması: başlıkta sayılmayan genel sözcükler
 _GENERIC = _STOP | {"portrait", "photograph", "picture", "exterior", "interior", "up", "a", "s", "file",
-                    "jpg", "jpeg", "png", "tif", "tiff", "webp"}
+                    "jpg", "jpeg", "png", "tif", "tiff", "webp", "datei"}
 # Stok görselde tanınmış bir kişiyi gösteren etiketler: anlatılan kişi yerine başkasının yüzü görünür
 _IDENTITY_TAGS = {
     "president", "presidential", "dictator", "pope", "celebrity", "obama", "trump", "biden", "clinton", "bush",
@@ -366,6 +370,8 @@ class MediaGenerator:
         self.title_rejects: dict[str, list[str]] = {}
         self._card_wait: dict[tuple[str, int], list] = {}   # kanıt kartı kararını bekleyen kesitlerin kalan zinciri
         self.cards = 0
+        self._articles: list[dict] | None = None    # kaynak makalelerin görselleri (bir kez çekilir)
+        self._article_lock = threading.Lock()
         self._archive_net_fail: Counter = Counter()
         self.cf_ok = bool(config.CF_ACCOUNT_ID and config.CF_API_TOKEN)
         if not config.POLLINATIONS_ENABLED:
@@ -569,35 +575,47 @@ class MediaGenerator:
                 pages = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
             except ValueError:
                 pages = []
-            self.archives.count("wikimedia", "sonuç", len(pages))
-            for p in pages:
-                info = (p.get("imageinfo") or [{}])[0]
-                if info.get("mime") not in ("image/jpeg", "image/png", "image/tiff", "image/webp"):
-                    self.archives.count("wikimedia", "biçim")
-                    continue
-                if int(info.get("width", 0)) < MIN_IMAGE_WIDTH:
-                    self.archives.count("wikimedia", "boyut")
-                    continue
-                meta = info.get("extmetadata", {})
-                ok, lic = self._license_ok(meta)
-                url = info.get("thumburl") or info.get("url")
-                if not ok:
-                    self.archives.count("wikimedia", "lisans")
-                    continue
-                if url:
-                    c = {"url": url, "title": p.get("title", ""), "page": info.get("descriptionurl", url),
-                         "license": lic, "year": photo_year(meta), "source": wiki_source(meta)}
-                    if lic.startswith("CC BY"):
-                        # atıf: yazar (HTML'siz), lisans adresi, kısa kalıcı bağlantı (açıklamaya sığsın)
-                        c["author"] = (plain(meta.get("Artist", {}).get("value", ""), 50)
-                                       or plain(meta.get("Credit", {}).get("value", ""), 50) or "unbekannt")
-                        c["license_url"] = (str(meta.get("LicenseUrl", {}).get("value", "")).strip()
-                                            or cc_by(lic)[1])
-                        if p.get("pageid"):
-                            c["page"] = f"https://commons.wikimedia.org/?curid={p['pageid']}"
-                    out.append(c)
+            out = self._wiki_pages(pages, "wikimedia")
         with self._lock:
             self._cache[key] = out
+        return out
+
+    def _wiki_pages(self, pages: list[dict], provider: str) -> list[dict]:
+        """MediaWiki imageinfo sayfaları -> kullanılabilir görsel adayları (biçim, boyut, lisans süzgeci; CC BY atfı).
+        provider: wikimedia (Commons araması) | wikipedia (kaynak makalelerdeki görseller)."""
+        self.archives.count(provider, "sonuç", len(pages))
+        out: list[dict] = []
+        for p in pages:
+            info = (p.get("imageinfo") or [{}])[0]
+            if info.get("mime") not in ("image/jpeg", "image/png", "image/tiff", "image/webp"):
+                self.archives.count(provider, "biçim")
+                continue
+            if int(info.get("width", 0)) < MIN_IMAGE_WIDTH:
+                self.archives.count(provider, "boyut")
+                continue
+            meta = info.get("extmetadata", {})
+            ok, lic = self._license_ok(meta)
+            url = info.get("thumburl") or info.get("url")
+            if not ok:
+                self.archives.count(provider, "lisans")
+                continue
+            if not url:
+                continue
+            # açıklama: makale görselini konuyla eşleştirmek için (dosya adı çoğu zaman 'IMG_1234.jpg')
+            desc = " ".join(plain(meta.get(k, {}).get("value", ""), 200) for k in ("ObjectName", "ImageDescription"))
+            c = {"url": url, "title": p.get("title", ""), "page": info.get("descriptionurl", url), "license": lic,
+                 "year": photo_year(meta), "source": wiki_source(meta), "desc": desc.strip()}
+            if lic.startswith("CC BY"):
+                # atıf: yazar (HTML'siz), lisans adresi, kısa kalıcı bağlantı (açıklamaya sığsın). Commons dışındaki
+                # vikide sayfa kimliği o vikinin kimliğidir: orada dosyanın kendi kısa adresi kullanılır.
+                c["author"] = (plain(meta.get("Artist", {}).get("value", ""), 50)
+                               or plain(meta.get("Credit", {}).get("value", ""), 50) or "unbekannt")
+                c["license_url"] = (str(meta.get("LicenseUrl", {}).get("value", "")).strip() or cc_by(lic)[1])
+                if info.get("descriptionshorturl"):
+                    c["page"] = info["descriptionshorturl"]
+                elif provider == "wikimedia" and p.get("pageid"):
+                    c["page"] = f"https://commons.wikimedia.org/?curid={p['pageid']}"
+            out.append(c)
         return out
 
     def _wiki_download(self, url: str) -> requests.Response | None:
@@ -628,29 +646,86 @@ class MediaGenerator:
                 log.debug("Wikimedia sonucu konuyla eşleşmiyor, atlandı: %s (sorgu: %s)", c["title"], query)
                 self._title_reject("wikimedia", query, c["title"])
                 continue
-            cc = "author" in c
-            if cc and not self._reserve_cc_by():
-                self.archives.count("wikimedia", "cc_by_sınırı")
-                continue
-            if not self._claim(c["url"]):
-                self.archives.count("wikimedia", "tekrar")
-                if cc:
-                    self._release_cc_by()
-                continue
-            img = self._wiki_download(c["url"])
-            if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
-                self._credit(Credit("wikimedia", c["title"], c["page"], c["license"], c.get("author", ""),
-                                    c.get("license_url", "")))
-                src = c.get("source") or "Wikimedia Commons"
-                self._origin(path, "archive", c["title"], c.get("year", ""), c["page"], source=src)
-                self._count("archive_photo")
-                self.archives.count("wikimedia", "kabul")
-                with self._lock:
-                    self.archive_sources[f"wikimedia: {src}"] += 1
+            if self._take_wiki(c, path, "wikimedia"):
                 return True
-            self.archives.count("wikimedia", "indirme")
+        return False
+
+    def _take_wiki(self, c: dict, path: Path, provider: str) -> bool:
+        """Wikimedia/Wikipedia adayını indirir ve kaydeder (CC BY sınırı, tekrar kontrolü, atıf, BEWEISSTÜCK)."""
+        cc = "author" in c
+        if cc and not self._reserve_cc_by():
+            self.archives.count(provider, "cc_by_sınırı")
+            return False
+        if not self._claim(c["url"]):
+            self.archives.count(provider, "tekrar")
             if cc:
                 self._release_cc_by()
+            return False
+        img = self._wiki_download(c["url"])
+        if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
+            self._credit(Credit("wikimedia", c["title"], c["page"], c["license"], c.get("author", ""),
+                                c.get("license_url", "")))
+            src = c.get("source") or "Wikimedia Commons"
+            self._origin(path, "archive", c["title"], c.get("year", ""), c["page"], source=src)
+            self._count("archive_photo")
+            self.archives.count(provider, "kabul")
+            with self._lock:
+                self.archive_sources[f"{provider}: {src}"] += 1
+            return True
+        self.archives.count(provider, "indirme")
+        if cc:
+            self._release_cc_by()
+        return False
+
+    # ================================================================== #
+    # Kaynak Wikipedia makalelerindeki görseller: konuyla ilgili oldukları kesin (makalenin editörleri seçmiş)
+    # ================================================================== #
+    def _article_pool(self) -> list[dict]:
+        """Planın kaynak makalelerindeki görseller (bir kez çekilir). Logo, simge, bayrak, arma atlanır."""
+        with self._article_lock:
+            if self._articles is not None:
+                return self._articles
+            out: list[dict] = []
+            n = 0
+            for src in (getattr(self.plan, "sources", None) or [])[:ARTICLE_SOURCES_MAX]:
+                m = re.match(r"https?://([a-z][a-z-]{1,11})\.(?:m\.)?wikipedia\.org/wiki/([^?#]+)", src.url or "")
+                if not m:
+                    continue
+                lang, title = m.group(1), unquote(m.group(2)).replace("_", " ")
+                params = {"action": "query", "format": "json", "generator": "images", "titles": title,
+                          "gimlimit": 50, "redirects": 1, "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+                          "iiurlwidth": WIKI_THUMB_W}
+                self.archives.count("wikipedia", "sorgu")
+                r = self._get(f"https://{lang}.wikipedia.org/w/api.php", "wikipedia", self.wiki, params=params)
+                if not r:
+                    continue
+                try:
+                    pages = list(r.json().get("query", {}).get("pages", {}).values())
+                except ValueError:
+                    continue
+                n += 1
+                skip = [p for p in pages if _ARTICLE_SKIP.search(p.get("title", ""))]
+                self.archives.count("wikipedia", "biçim", len(skip))
+                for c in self._wiki_pages([p for p in pages if p not in skip], "wikipedia"):
+                    if all(c["url"] != o["url"] for o in out):
+                        c["article"] = src.title
+                        out.append(c)
+            self._articles = out
+            if n:
+                log.info("Kaynak makalelerdeki görseller: %d aday (%d makale).", len(out), n)
+            return out
+
+    def _article_image(self, queries: tuple[str, ...], path: Path, match: bool = True) -> bool:
+        """match=True: görselin adı/açıklaması kesitin konusuyla eşleşmeli. False: kalan herhangi bir makale görseli
+        (kanıt kartından sonra, stok fotoğraftan önce; kişi kesitlerinde kullanılmaz)."""
+        qs = [q for q in queries if q]
+        if match and not qs:
+            return False
+        for c in self._article_pool():
+            if match and not any(title_matches(q, f"{c['title']} {c.get('desc', '')}") for q in qs):
+                continue
+            if self._take_wiki(c, path, "wikipedia"):
+                return True
         return False
 
     def _reserve_cc_by(self) -> bool:
@@ -718,12 +793,14 @@ class MediaGenerator:
         no_year = " ".join(w for w in words if not re.fullmatch(r"\d{4}s?", w)).strip()
         return [x for x in dict.fromkeys([q, no_year]) if x]
 
-    def _archive_items(self, query_en: str, query_local: str, path: Path) -> bool:
-        if not (query_en or query_local):
+    def _archive_items(self, query_en: str, query_local: str, path: Path, subject: str = "") -> bool:
+        if not (query_en or query_local or subject):
             return False
         for provider in self.archives.providers():
-            # Europeana çok dilli: önce videonun dilindeki arşiv adı ('Glienicker Brücke'), sonra İngilizce
-            queries = [query_local, query_en] if provider == "europeana" else [query_en or query_local]
+            # Önce konunun adı ('Konrad Kujau'). Europeana çok dilli: sonra videonun dilindeki arşiv adı
+            # ('Glienicker Brücke'), sonra İngilizce
+            queries = ([subject, query_local, query_en] if provider == "europeana"
+                       else [subject, query_en or query_local])
             for base in dict.fromkeys(q for q in queries if q):
                 loc_checks = 0
                 for q in self._query_variants(base):
@@ -1246,26 +1323,31 @@ class MediaGenerator:
         vid, img = self.shot_paths(sentence_id, idx)
         archive_q = shot.archive_query_en
         local_q = shot.archive_query_local
+        subject = " ".join(re.sub(r"[()\[\]\"“”„:]", " ", getattr(shot, "archive_subject", "") or "").split())
         stock_q = shot.stock_query_en or archive_q or keywords(shot.ai_prompt_en)
         ai_prompt = shot.ai_prompt_en or stock_q
+        topic = (subject, local_q, archive_q)
         # Zincir soldan sağa denenir; etiketler arşiv kesitlerinin dökümü için. (CARD, None) = kanıt kartı noktası:
-        # arşiv, Wikimedia ve arşiv filmi bulunamadıysa kart kararı tüm kesitler bitince sırayla verilir.
+        # makale görseli, arşiv, Wikimedia ve arşiv filmi bulunamadıysa kart kararı tüm kesitler bitince sırayla verilir.
+        # Önce konunun adı (archive_subject: 'Konrad Kujau'), sonra tarif sorgusu: arşivler adla aranabilir.
+        real = [("makale görseli", lambda: self._article_image(topic, img)),
+                ("arşiv", lambda: self._archive_items(archive_q, local_q, img, subject)),
+                ("wikimedia", lambda: self._wikimedia(subject, img)
+                 or (_norm(archive_q) != _norm(subject) and self._wikimedia(archive_q, img))),
+                ("arşiv filmi", lambda: self._archive_film(archive_q or subject, vid)),
+                (CARD, None)]
         if shot.source == "archive_photo" and depicts_person(stock_q):
-            # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: kart, siluet veya belge
-            chain = [("arşiv", lambda: self._archive_items(archive_q, local_q, img)),
-                     ("wikimedia", lambda: self._wikimedia(archive_q, img)),
-                     ("arşiv filmi", lambda: self._archive_film(archive_q, vid)),
-                     (CARD, None),
-                     ("yapay zekâ (siluet)", lambda: self._ai(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed)),
-                     ("stok fotoğraf (nötr)", lambda: self._stock_photo(NEUTRAL_ARCHIVE_STOCK, img))]
+            # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: kart, siluet veya belge.
+            # Eşleşmeyen makale görseli de burada yok (başka bir kişinin fotoğrafı olabilir).
+            chain = real + [
+                ("yapay zekâ (siluet)", lambda: self._ai(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed)),
+                ("stok fotoğraf (nötr)", lambda: self._stock_photo(NEUTRAL_ARCHIVE_STOCK, img))]
         elif shot.source == "archive_photo":
-            chain = [("arşiv", lambda: self._archive_items(archive_q, local_q, img)),
-                     ("wikimedia", lambda: self._wikimedia(archive_q, img)),
-                     ("arşiv filmi", lambda: self._archive_film(archive_q, vid)),
-                     (CARD, None),
-                     ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
-                     ("wikimedia (stok sorgusu)", lambda: stock_q != archive_q and self._wikimedia(stock_q, img)),
-                     ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
+            chain = real + [
+                ("makale görseli (eşleşmesiz)", lambda: self._article_image((), img, match=False)),
+                ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
+                ("wikimedia (stok sorgusu)", lambda: stock_q != archive_q and self._wikimedia(stock_q, img)),
+                ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
         elif shot.source == "stock_video":
             chain = [("stok video", lambda: self._pexels_video(shot.stock_query_en or stock_q, vid)),
                      ("stok video", lambda: self._pixabay_video(shot.stock_query_en or stock_q, vid)),
@@ -1420,7 +1502,8 @@ class MediaGenerator:
             for i, sh in enumerate(s.shots, 1):
                 n += 1
                 tasks.append((s.id, i, sh, seed0 + n, n))
-        log.info("Görseller tedarik ediliyor: %d kesit (arşivler: %s, Wikimedia, Internet Archive film -> stok -> AI "
+        log.info("Görseller tedarik ediliyor: %d kesit (kaynak makale görselleri, arşivler: %s, Wikimedia, Internet "
+                 "Archive film -> kanıt kartı -> stok -> AI "
                  "son çare: %s)", len(tasks), ", ".join(self.archives.providers()) or "-",
                  "Cloudflare FLUX" if self.cf_ok else ("Pollinations" if self.ai_ok else "kapalı"))
         t0 = time.monotonic()

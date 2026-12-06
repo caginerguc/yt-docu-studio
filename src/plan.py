@@ -15,6 +15,7 @@ class PlanShot(BaseModel):
     stock_query_en: str = ""
     archive_query_en: str = ""
     archive_query_local: str = ""       # aynı konu videonun dilinde (Europeana/DDB: 'Glienicker Brücke 1962')
+    archive_subject: str = ""           # kesitin gösterdiği şeyin adı (kişi, yer, kurum, olay): 'Konrad Kujau'
     ai_prompt_en: str = ""
     camera: str = "zoom_in"
     transition: Literal["cut", "crossfade"] = "cut"
