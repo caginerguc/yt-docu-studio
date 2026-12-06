@@ -412,5 +412,22 @@
     "case_no": 11,
     "short_video_id": "gTiaF6TDjvA",
     "short_publish_at": null
+  },
+  {
+    "topic_id": "die-hitler-tagebucher-und-die-mediale-illusion",
+    "headline": "Der Jahrhundertbetrug: Die gefälschten Hitler-Tagebücher",
+    "wiki_main": "Hitler-Tagebücher",
+    "collection": "intrigen_und_zusammenbrueche",
+    "date": "2026-12-06T19:58:48+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "video_id": "7_mP5OzJ4y0",
+    "url": "https://youtu.be/7_mP5OzJ4y0",
+    "privacy": "private",
+    "requested_privacy": "private",
+    "collection_id": "intrigen_und_zusammenbrueche",
+    "case_no": 12,
+    "short_video_id": "MquKzI8TxeM",
+    "short_publish_at": null
   }
 ]
