@@ -158,6 +158,7 @@ class ShotOut(BaseModel):
     stock_query_en: str
     archive_query_en: str
     archive_query_local: str = ""
+    archive_subject: str = ""
     ai_prompt_en: str
     camera: Camera
 
@@ -1157,12 +1158,17 @@ SCRIPT (id (~seconds, evidence): text):
                 raise ValueError(f"shots missing for sentences {sorted(missing)[:6]}; return every sentence_id")
 
         lines = "\n".join(f"{s.id} (needs {want[s.id]} shot(s)): {s.text}" for s in act.sentences)
+        names = searchable_names(d)
+        names_line = "; ".join(names) or "-"
         mix = config.SOURCE_MIX
         prompt = f"""You are the cinematographer of a dark, elegant historical documentary. Plan the shots for Act
 {act.act_id} '{act.name}' of '{d.candidate.working_title}'.
 
 SENTENCES:
 {lines}
+
+SEARCHABLE NAMES (people, places, organisations and Wikipedia articles of this topic):
+{names_line}
 
 For each sentence return EXACTLY the number of shots it needs. Each shot has a source:
 - archive_photo (~{int(mix['archive_photo'] * 100)}%, the FIRST choice; the channel is built on real records): real historical material
@@ -1171,7 +1177,13 @@ For each sentence return EXACTLY the number of shots it needs. Each shot has a s
   as it would be titled in an archive (e.g. 'Nikola Tesla portrait', 'Glienicke Bridge 1962', 'Berlin Wall 1961').
   archive_query_local = the same subject as an archive in the film's language ({self.lang.name}) would title it (e.g. 'Glienicker
   Brücke 1962', 'Berliner Mauer 1961'); the sources are museums, libraries and national archives (photos, maps,
-  newspaper pages, documents, objects), so name the concrete thing that would be catalogued.
+  newspaper pages, documents, objects), so name the concrete thing that would be catalogued: never a scene
+  description or an idea ('news studio', 'notes on corrections', 'missing letter').
+  archive_subject = the NAME of what the shot shows: a person, place, building, organisation, named object, document
+  or event, 1-4 words, written as Wikipedia, Wikimedia Commons or an archive catalogue names it (e.g. 'Konrad Kujau',
+  'Glienicker Brücke', 'Berliner Mauer', 'Stern (Zeitschrift)'). Archives are searched by this name first, so it
+  must be a proper name, never a description. Prefer a name from SEARCHABLE NAMES; if the sentence has no nameable
+  subject of its own, take the most closely related name from that list.
   Its stock_query_en (the fallback if no archive item exists) must NOT describe a person (no 'portrait',
   'politician', 'businessman', 'man'): describe a fitting object or place instead (e.g. 'old ledger desk',
   'government building night'). A random stock face shown while a named person is mentioned misleads viewers.
@@ -1185,7 +1197,7 @@ For each sentence return EXACTLY the number of shots it needs. Each shot has a s
   architecture, landscapes); no readable text, no logos; do NOT add style words (a house style is appended later).
 stock_query_en is REQUIRED for EVERY shot, whatever its source: it is the fallback search when the primary
 source finds nothing (2-4 concrete English words describing what can be filmed). archive_query_en only for
-archive_photo (archive_query_local too), ai_prompt_en only for ai_image; otherwise empty strings. Prefer real records: use ai_image only
+archive_photo (archive_query_local and archive_subject too), ai_prompt_en only for ai_image; otherwise empty strings. Prefer real records: use ai_image only
 when nothing archival or filmable fits (it is shown with an 'Illustration' label). camera: vary the movement; match the mood (zoom_in for tension,
 pan for reveals). Alternate source types so no more than 2 consecutive shots share a source."""
         # Sinematograf yazar değil: NIM'de çalışır, Gemini'nin günlük kotası senaryoya kalır (anahtar yoksa Gemini).
@@ -1205,9 +1217,14 @@ pan for reveals). Alternate source types so no more than 2 consecutive shots sha
                 dup = shots[-1].model_copy()
                 dup.camera = config.CAMERA_EFFECTS[(config.CAMERA_EFFECTS.index(dup.camera) + 1) % 4]
                 shots.append(dup)
+            # konu adı: modelinki (betimleme değilse), yoksa cümlede geçen aranabilir ad ('Kujau' -> 'Konrad Kujau')
+            fallback = subject_from_text(s.text, names)
             s.shots = [PlanShot(source=x.source, stock_query_en=x.stock_query_en.strip(),
                                 archive_query_en=x.archive_query_en.strip(),
-                                archive_query_local=x.archive_query_local.strip(), ai_prompt_en=x.ai_prompt_en.strip(),
+                                archive_query_local=x.archive_query_local.strip(),
+                                archive_subject=(clean_subject(x.archive_subject) or fallback
+                                                 if x.source == "archive_photo" else ""),
+                                ai_prompt_en=x.ai_prompt_en.strip(),
                                 camera=x.camera) for x in shots[: want[s.id]]]
 
     @staticmethod
@@ -1237,7 +1254,8 @@ pan for reveals). Alternate source types so no more than 2 consecutive shots sha
                     if sh.source == "stock_video" and not sh.stock_query_en:
                         sh.source = "ai_image"
                     if sh.source == "archive_photo" and not sh.archive_query_en:
-                        sh.archive_query_en = sh.archive_query_local      # yerel ad varsa o da arşiv sorgusudur
+                        # yerel ad ya da konu adı varsa o da arşiv sorgusudur
+                        sh.archive_query_en = sh.archive_query_local or sh.archive_subject
                     if sh.source == "archive_photo" and not sh.archive_query_en:
                         sh.source = "stock_video" if sh.stock_query_en else "ai_image"
                     if sh.source == "ai_image" and not sh.ai_prompt_en:
@@ -1626,6 +1644,51 @@ corrected_text = the full corrected text); an empty list if all are correct.
         log.info("Plan hazır: %d kelime, ~%.1f dk, %d kesit, %d cümle", plan.word_count, plan.est_minutes,
                  plan.shot_count(), len(plan.sentences()))
         return plan
+
+
+def searchable_names(d: Dossier) -> list[str]:
+    """Arşivlerde adla aranabilecek konular: araştırmanın ana kişi/kurumları ve kaynak Wikipedia makalelerinin adları."""
+    out: list[str] = []
+    # ana kişilerin rol açıklaması atılır ('Konrad Kujau (Fälscher)', 'Gerd Heidemann, Reporter' -> ad)
+    figures = [re.split(r",| – | - ", re.sub(r"\s*\(.*?\)", "", str(n)))[0] for n in d.key_figures]
+    for n in figures + [s.title for s in d.sources]:
+        n = " ".join(n.split())
+        if 3 <= len(n) <= 60 and n.casefold() not in {x.casefold() for x in out}:
+            out.append(n)
+    return out[:24]
+
+
+# Özel adlarda küçük harfle yazılabilen bağlaçlar ('Library of Congress', 'Haus der Geschichte')
+_NAME_LINKS = {"of", "the", "and", "on", "upon", "von", "van", "der", "die", "das", "des", "den", "dem", "und", "am",
+               "an", "im", "in", "auf", "bei", "zu", "zum", "zur", "de", "du", "la", "le", "les", "del", "da", "di",
+               "al", "el", "y", "e"}
+
+
+def clean_subject(text: str) -> str:
+    """Modelin verdiği konu adı. Özel ad değilse boş: uzun ya da küçük harfli içerik sözcüğü olan betimleme
+    ('West German television news studio', 'Stasi headquarters')."""
+    t = " ".join(re.sub(r"[\[\]\"“”„:;]", " ", text or "").split()).strip(" .,-")
+    if not t or len(t) > 60 or len(t.split()) > 5 or not any(ch.isupper() for ch in t):
+        return ""
+    for w in re.findall(r"[^\W\d_][\w'’-]*", t):
+        if w[0].islower() and w.casefold() not in _NAME_LINKS:
+            return ""
+    return t
+
+
+def subject_from_text(text: str, names: list[str]) -> str:
+    """Cümlede geçen ilk aranabilir ad (tam adı ya da soyadı)."""
+    low = (text or "").casefold()
+    cores = [(n, re.sub(r"\s*\(.*?\)", "", n).strip()) for n in names]
+    for n, core in cores:
+        if len(core) >= 4 and re.search(rf"(?<!\w){re.escape(core.casefold())}(?:e?s)?(?!\w)", low):
+            return n
+    for n, core in cores:
+        parts = core.split()
+        if (len(parts) >= 2 and len(parts[-1]) >= 5
+                and re.search(rf"(?<!\w){re.escape(parts[-1].casefold())}(?:e?s)?(?!\w)", low)):
+            return n
+    return ""
 
 
 def plan_facts(acts: list[PlanAct], d: Dossier) -> list[PlanFact]:

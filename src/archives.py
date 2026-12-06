@@ -127,6 +127,7 @@ class Archives:
         # uymadığı için elenen. Başlık/indirme/kabul aşamaları media_generator.py'de sayılır.
         self.stats: Counter = Counter()
         self._stats_lock = threading.Lock()
+        self._warned: set[str] = set()
 
     def count(self, provider: str, stage: str, n: int = 1) -> None:
         if n:
@@ -176,6 +177,10 @@ class Archives:
                        {"wskey": EUROPEANA_API_KEY, "query": query, "qf": "TYPE:IMAGE", "media": "true",
                         "reusability": "open", "rows": 30, "profile": "standard"})
         out = []
+        if isinstance(js, dict) and js.get("success") is False and "europeana" not in self._warned:
+            # Europeana hata durumunu da JSON ile bildirir; sessiz '0 sonuç' ile karışmasın (#69: 134 sorguda 0)
+            self._warned.add("europeana")
+            log.warning("[europeana] arama hatası: %s", " ".join(str(js.get("error") or js)[:300].split()))
         rows = (js or {}).get("items", []) if isinstance(js, dict) else []
         self.count("europeana", "sonuç", len(rows))
         for it in rows:
