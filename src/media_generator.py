@@ -3,7 +3,8 @@
 Her cümle için:
   * Ses   : edge-tts ile cümle başına MP3  ->  output/audio/<sentence_id>.mp3
 Her kesit (shot) için, plan.source'a göre öncelik sırası (gerçek görüntü her zaman AI'den önce):
-  * archive_photo : Wikimedia (PD/CC0, arşiv sorgusu) -> Pexels/Pixabay foto -> Wikimedia (stok sorgusu) -> AI
+  * archive_photo : Wikimedia (PD/CC0, arşiv sorgusu) -> Internet Archive kamu malı film -> Pexels/Pixabay foto
+                    -> Wikimedia (stok sorgusu) -> AI
   * stock_video   : Pexels VIDEO -> Pixabay VIDEO -> Pexels/Pixabay foto -> Wikimedia (stok sorgusu) -> AI
   * ai_image      : AI (Pollinations) -> Pexels/Pixabay foto -> Wikimedia
 Wikimedia indirmeleri sıraya alınır (aynı anda tek, aralarında bekleme), 429'da Retry-After kadar beklenir.
@@ -57,6 +58,53 @@ GOOGLE_LOCALES = {"de": "de-DE", "en": "en-US", "tr": "tr-TR"}
 SHOTS_JSON = config.OUTPUT_DIR / "shots.json"
 
 
+def probe_video(path: Path) -> tuple[int, int, float]:
+    """(görüntü genişliği, yükseklik, süre). Genişlik piksel en-boy oranıyla düzeltilmiş (eski DV kopyaları)."""
+    try:
+        res = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream=width,height,sample_aspect_ratio:format=duration", "-of", "json", str(path)],
+                             capture_output=True, text=True, timeout=60)
+        info = json.loads(res.stdout or "{}")
+        st = (info.get("streams") or [{}])[0]
+        w, h = int(st.get("width") or 0), int(st.get("height") or 0)
+        sar = str(st.get("sample_aspect_ratio") or "1:1")
+        num, _, den = sar.partition(":")
+        if num.isdigit() and den.isdigit() and int(num) and int(den):
+            w = round(w * int(num) / int(den))
+        return w, h, float((info.get("format") or {}).get("duration") or 0)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0, 0, 0.0
+
+
+def cut_film(src: Path, dst: Path, start: float, length: float, aspect: float) -> bool:
+    """Arşiv filminden 1920x1080 sessiz kesit. 4:3 film kırpılmaz: bulanık arka planlı yan boşlukla (pillarbox)
+    ortalanır; böylece renderer'ın 16:9 kırpması başları kesmez, Short'un dikey kırpması da filmin içinde kalır."""
+    W, H = config.VIDEO_W, config.VIDEO_H
+    norm = "yadif=deint=interlaced,scale=trunc(iw*sar/2)*2:ih,setsar=1"
+    if aspect < 1.5:
+        vf = (f"{norm},split=2[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+              f"boxblur=24:2,eq=brightness=-0.10:saturation=0.6[bg];[b]scale=-2:{H}[fg];"
+              f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p")
+    else:
+        vf = f"{norm},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,format=yuv420p"
+    tmp = dst.with_suffix(".part.mp4")
+    try:
+        res = subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-i", str(src), "-t", f"{length:.2f}",
+                              "-an", "-filter_complex" if aspect < 1.5 else "-vf", vf, "-c:v", "libx264",
+                              "-preset", "veryfast", "-crf", "19", str(tmp)],
+                             capture_output=True, text=True, timeout=300)
+        if res.returncode != 0 or not tmp.exists() or tmp.stat().st_size < 100_000:
+            log.debug("Arşiv filmi kesilemedi (%s): %s", src.name, res.stderr[-300:])
+            tmp.unlink(missing_ok=True)
+            return False
+        tmp.replace(dst)
+        return True
+    except (OSError, subprocess.SubprocessError) as e:
+        log.debug("Arşiv filmi kesilemedi (%s): %s", src.name, e)
+        tmp.unlink(missing_ok=True)
+        return False
+
+
 def photo_year(meta: dict) -> str:
     """Wikimedia extmetadata'dan çekim yılı (DateTimeOriginal, yoksa DateTime değil: o yükleme tarihidir).
     Belirsizse ('circa', aralık, gelecek) boş döner: ekranda yanlış tarih göstermektense hiç göstermemek."""
@@ -100,6 +148,17 @@ AI_MAX_CONSEC_FAIL = 8
 WIKI_MIN_INTERVAL_S = float(os.environ.get("WIKI_MIN_INTERVAL_S", "1.5"))   # Wikimedia indirmeleri arası bekleme
 WIKI_THUMB_W = 1920             # Wikimedia standart küçük resim boyutu (standart dışı boyutlar sıkı kısıtlanır)
 PIXABAY_API_KEY = os.environ.get("PIXABAY_API_KEY", "").strip()
+# Internet Archive (archive.org): yalnızca lisans adresi kamu malı olan filmler (Prelinger, haber filmleri, devlet
+# filmleri). Bir film en fazla ARCHIVE_FILM_USES kesitte (her seferinde farklı bölümü), bir videoda en fazla
+# ARCHIVE_FILM_MAX farklı film.
+ARCHIVE_FILM_ENABLED = os.environ.get("ARCHIVE_FILM_ENABLED", "1") != "0"
+ARCHIVE_FILM_MAX = int(os.environ.get("ARCHIVE_FILM_MAX", "10"))
+ARCHIVE_FILM_USES = 3
+ARCHIVE_FILM_MAX_MB = 150
+ARCHIVE_FILM_MIN_S = 8.0
+ARCHIVE_FILM_MIN_H = 360          # 240p arşiv kopyası 1080p'de çamur gibi görünür
+ARCHIVE_CLIP_S = 14.0             # kesit başına kesilen bölüm (renderer gerekirse döngüye alır)
+_IA_FORMATS = ("h.264", "h.264 ia", "mpeg4", "hires mpeg4")    # '512kb mpeg4' = 320x240: alınmaz
 TTS_RATE = os.environ.get("TTS_RATE", "-8%")   # anlatıcı biraz yavaş: belgesel temposu          # arka arkaya bu kadar başarısız AI denemesi -> bu çalışmada AI kapalı
 
 _STOP = {
@@ -222,6 +281,9 @@ class MediaGenerator:
         self._wiki_lock = threading.Lock()
         self._wiki_last = 0.0
         self.pixabay_ok = bool(PIXABAY_API_KEY)
+        self.ia_ok = ARCHIVE_FILM_ENABLED
+        self._ia_lock = threading.Lock()
+        self._ia_films: dict[str, dict] = {}      # kimlik -> {"path", "dur", "uses", "title", "year", "url"} | {"bad"}
         # Kesit dosyası -> kaynak türü (archive | stock | ai | blank), başlık, yıl. Renderer ekrandaki etiketleri
         # (BEWEISSTÜCK kartı, KI-ILLUSTRATION, SYMBOLBILD) buradan çizer: output/shots.json
         self.origins: dict[str, dict] = {}
@@ -249,9 +311,10 @@ class MediaGenerator:
         with self._lock:
             self.credits.append(c)
 
-    def _origin(self, path: Path, kind: str, title: str = "", year: str = "", url: str = "") -> None:
+    def _origin(self, path: Path, kind: str, title: str = "", year: str = "", url: str = "", **extra: str) -> None:
+        """extra: media ('film') ve source ('Internet Archive'); BEWEISSTÜCK kartı bunlarla yazılır."""
         with self._lock:
-            self.origins[path.name] = {"kind": kind, "title": title[:160], "year": year, "url": url}
+            self.origins[path.name] = {"kind": kind, "title": title[:160], "year": year, "url": url, **extra}
 
     def write_origins(self) -> Path:
         with self._lock:
@@ -432,8 +495,162 @@ class MediaGenerator:
             img = self._wiki_download(c["url"])
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
                 self._credit(Credit("wikimedia", c["title"], c["page"], c["license"]))
-                self._origin(path, "archive", c["title"], c.get("year", ""), c["page"])
+                self._origin(path, "archive", c["title"], c.get("year", ""), c["page"], source="Wikimedia Commons")
                 self._count("archive_photo")
+                return True
+        return False
+
+    # ================================================================== #
+    # Internet Archive: kamu malı arşiv filmleri
+    # ================================================================== #
+    @staticmethod
+    def _ia_year(doc: dict) -> str:
+        for raw in (doc.get("year"), doc.get("date")):
+            raw = raw[0] if isinstance(raw, list) and raw else raw
+            m = re.match(r"\s*(1[89]\d{2}|20\d{2})", str(raw or ""))
+            if m and int(m.group(1)) <= config.now_local().year:
+                return m.group(1)
+        return ""
+
+    @staticmethod
+    def _ia_text(v) -> str:
+        return " ".join(map(str, v)) if isinstance(v, list) else str(v or "")
+
+    def _ia_search(self, query: str) -> list[dict]:
+        key = ("ia", query.lower())
+        with self._lock:
+            if key in self._cache:
+                return self._cache[key]
+        terms = [w for w in dict.fromkeys(_tokens(query)) if w not in _GENERIC and not re.fullmatch(r"\d{4}", w)]
+        out: list[dict] = []
+        docs: list[dict] = []
+        # önce tüm anlamlı sözcükler; sonuç yoksa ilk ikisi (çoğunlukla ad/yer: 'agatha christie', 'berlin wall')
+        for group in ([terms, terms[:2]] if len(terms) > 2 else [terms] if terms else []):
+            params = [("q", f"({' AND '.join(group)}) AND mediatype:(movies)"), ("rows", "40"), ("output", "json"),
+                      ("sort[]", "downloads desc")]
+            params += [("fl[]", f) for f in ("identifier", "title", "description", "subject", "licenseurl", "year", "date")]
+            r = self._get("https://archive.org/advancedsearch.php", "internet-archive", params=params, timeout=30)
+            if r is None:
+                break
+            try:
+                docs = r.json().get("response", {}).get("docs", [])
+            except ValueError:
+                docs = []
+            if docs:
+                break
+        if docs:
+            for doc in docs:
+                lic = self._ia_text(doc.get("licenseurl")).lower()
+                if "publicdomain" not in lic:          # lisansı belirsiz film alınmaz (telif / Content ID riski)
+                    continue
+                title = self._ia_text(doc.get("title"))
+                about = f"{title} {self._ia_text(doc.get('subject'))} {self._ia_text(doc.get('description'))[:300]}"
+                if not title_matches(query, about) or shows_known_person(title) and not title_matches(query, title):
+                    continue
+                out.append({"id": str(doc.get("identifier", "")), "title": title, "year": self._ia_year(doc),
+                            "url": f"https://archive.org/details/{doc.get('identifier', '')}"})
+        with self._lock:
+            self._cache[key] = out
+        return out
+
+    @staticmethod
+    def _ia_length(v) -> float:
+        """metadata 'length': '123.45' veya '02:03' / '1:02:03'."""
+        try:
+            parts = [float(x) for x in str(v or "").split(":")]
+        except ValueError:
+            return 0.0
+        sec = 0.0
+        for x in parts:
+            sec = sec * 60 + x
+        return sec
+
+    def _ia_pick_file(self, ident: str) -> dict | None:
+        r = self._get(f"https://archive.org/metadata/{quote(ident)}", "internet-archive", timeout=30)
+        try:
+            files = (r.json().get("files") or []) if r else []
+        except ValueError:
+            files = []
+        best, rank = None, None
+        for f in files:
+            name, fmt = str(f.get("name", "")), str(f.get("format", "")).lower()
+            if not name.lower().endswith(".mp4") or fmt not in _IA_FORMATS:
+                continue
+            size = int(f.get("size") or 0)
+            h = int(float(f.get("height") or 0))
+            if not size or size > ARCHIVE_FILM_MAX_MB * 1_000_000 or (h and h < ARCHIVE_FILM_MIN_H):
+                continue
+            length = self._ia_length(f.get("length"))
+            if length and length < ARCHIVE_FILM_MIN_S:
+                continue
+            k = (min(h, 1080), -_IA_FORMATS.index(fmt), size)
+            if rank is None or k > rank:
+                best, rank = {"name": name, "size": size, "length": length}, k
+        return best
+
+    def _ia_film(self, cand: dict) -> dict | None:
+        """Filmi bir kez indirir (sıralı, boyut sınırlı) ve ölçer; aynı film sonraki kesitlerde yerelden kesilir."""
+        ident = cand["id"]
+        with self._ia_lock:
+            film = self._ia_films.get(ident)
+            if film is not None:
+                return None if film.get("bad") else film
+            if sum(1 for f in self._ia_films.values() if not f.get("bad")) >= ARCHIVE_FILM_MAX:
+                return None
+            self._ia_films[ident] = {"bad": True}       # başarısızsa tekrar denenmesin
+            meta = self._ia_pick_file(ident)
+            if not meta:
+                return None
+            dst = self.scenes_dir / "_films" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', ident)[:80]}.mp4"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            url = f"https://archive.org/download/{quote(ident)}/{quote(meta['name'])}"
+            try:
+                with self.http.get(url, stream=True, timeout=60) as r:
+                    if r.status_code != 200:
+                        self._fail("internet-archive-dosya", f"HTTP {r.status_code}", self._body(r))
+                        return None
+                    got = 0
+                    with open(dst, "wb") as fh:
+                        for chunk in r.iter_content(1 << 20):
+                            got += len(chunk)
+                            if got > ARCHIVE_FILM_MAX_MB * 1_000_000:
+                                raise ValueError("boyut sınırı aşıldı")
+                            fh.write(chunk)
+            except (requests.RequestException, ValueError, OSError) as e:
+                self._fail("internet-archive-dosya", type(e).__name__, str(e))
+                dst.unlink(missing_ok=True)
+                return None
+            w, h, dur = probe_video(dst)
+            if h < ARCHIVE_FILM_MIN_H or dur < ARCHIVE_FILM_MIN_S:
+                log.debug("Arşiv filmi reddedildi (%dx%d, %.0f sn): %s", w, h, dur, ident)
+                dst.unlink(missing_ok=True)
+                return None
+            film = {"path": dst, "dur": dur, "aspect": w / h, "uses": 0, "title": cand["title"],
+                    "year": cand["year"], "url": cand["url"]}
+            self._ia_films[ident] = film
+            return film
+
+    def _archive_film(self, query: str, path: Path) -> bool:
+        if not (self.ia_ok and query):
+            return False
+        for cand in self._ia_search(query):
+            film = self._ia_film(cand)
+            if film is None:
+                continue
+            with self._ia_lock:
+                if film["uses"] >= ARCHIVE_FILM_USES or (film["uses"] and film["dur"] < 3 * ARCHIVE_CLIP_S):
+                    continue
+                use = film["uses"]
+                film["uses"] += 1
+            # baştaki jenerik/başlık kartları ve sondaki bitiş kartı atlanır; her kullanım filmin başka bölümü
+            dur = film["dur"]
+            span = max(0.0, dur * 0.85 - ARCHIVE_CLIP_S)
+            start = min(dur * 0.10 + span * (0.15 + 0.35 * use), max(0.0, dur - ARCHIVE_CLIP_S))
+            if cut_film(film["path"], path, start, min(ARCHIVE_CLIP_S, dur), film["aspect"]):
+                self._credit(Credit("archive_org", film["title"], film["url"], "Public Domain"))
+                self._origin(path, "archive", film["title"], film["year"], film["url"], media="film",
+                             source="Internet Archive")
+                self._count("archive_film")
                 return True
         return False
 
@@ -712,10 +929,12 @@ class MediaGenerator:
         if shot.source == "archive_photo" and depicts_person(stock_q):
             # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: siluet veya belge kullan
             chain = (lambda: self._wikimedia(archive_q, img),
+                     lambda: self._archive_film(archive_q, vid),
                      lambda: self._pollinations(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed),
                      lambda: self._stock_photo(NEUTRAL_ARCHIVE_STOCK, img))
         elif shot.source == "archive_photo":
             chain = (lambda: self._wikimedia(archive_q, img),
+                     lambda: self._archive_film(archive_q, vid),
                      lambda: self._stock_photo(stock_q, img),
                      lambda: stock_q != archive_q and self._wikimedia(stock_q, img),
                      lambda: self._pollinations(ai_prompt, img, seed))
@@ -770,7 +989,7 @@ class MediaGenerator:
             for i, sh in enumerate(s.shots, 1):
                 n += 1
                 tasks.append((s.id, i, sh, seed0 + n, n))
-        log.info("Görseller tedarik ediliyor: %d kesit (Wikimedia PD -> Pexels video/foto -> AI)", len(tasks))
+        log.info("Görseller tedarik ediliyor: %d kesit (Wikimedia PD -> Internet Archive film -> Pexels video/foto -> AI)", len(tasks))
         t0 = time.monotonic()
         status = ["missing"] * len(tasks)
         with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as ex:
@@ -786,6 +1005,7 @@ class MediaGenerator:
                         missing, len(tasks))
             self._fill_missing(tasks, status)
         log.info("Görsel tedariki bitti (%.0f sn). Dağılım: %s", time.monotonic() - t0, dict(self.stats))
+        shutil.rmtree(self.scenes_dir / "_films", ignore_errors=True)     # kesitler kesildi; tam filmler yer kaplamasın
 
         thumb_bg = self.scenes_dir / "thumb_bg.jpg"
         if not thumb_bg.exists():
@@ -937,11 +1157,14 @@ class MediaGenerator:
 
     def report(self) -> dict:
         total = sum(self.stats.values()) or 1
-        real = sum(self.stats.get(k, 0) for k in ("stock_video", "stock_photo", "archive_photo"))
+        real = sum(self.stats.get(k, 0) for k in ("stock_video", "stock_photo", "archive_photo", "archive_film"))
+        archive = self.stats.get("archive_photo", 0) + self.stats.get("archive_film", 0)
         weak = self.stats.get("reused", 0) + self.stats.get("fallback_canvas", 0)
         return {
             "distribution": dict(self.stats),
             "real_footage_share": round(real / total, 2),
+            "archive_share": round(archive / total, 2),
+            "archive_films": sum(1 for f in self._ia_films.values() if not f.get("bad")),
             "ai_share": round(self.stats.get("ai_image", 0) / total, 2),
             "reused_or_blank_share": round(weak / total, 2),
             "provider_errors": dict(self.errors),
@@ -960,8 +1183,8 @@ class MediaGenerator:
         rep = self.report()
         (config.OUTPUT_DIR / "media_report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2),
                                                              encoding="utf-8")
-        log.info("Tüm medya hazır. Gerçek görüntü payı: %%%d, yapay zekâ: %%%d, tekrar/boş: %%%d",
-                 round(rep["real_footage_share"] * 100), round(rep["ai_share"] * 100),
+        log.info("Tüm medya hazır. Gerçek görüntü payı: %%%d (arşiv %%%d), yapay zekâ: %%%d, tekrar/boş: %%%d",
+                 round(rep["real_footage_share"] * 100), round(rep["archive_share"] * 100), round(rep["ai_share"] * 100),
                  round(rep["reused_or_blank_share"] * 100))
         if rep["reused_or_blank_share"] > 0.25:
             log.warning("Görsel kalitesi zayıf: kesitlerin %%%d'i tekrar kullanım veya boş. Sağlayıcı hataları: %s",

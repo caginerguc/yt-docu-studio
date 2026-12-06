@@ -169,6 +169,8 @@ jobs:
             output/metadata.json
             output/render.json
             output/credits.json
+            output/media_report.json
+            output/shots.json
             output/short.json
             output/short_debug/
             output/subtitles.srt

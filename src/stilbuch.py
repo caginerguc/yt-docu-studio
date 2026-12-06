@@ -82,6 +82,25 @@ TITLE_BANNED_DE = (
 )
 _ADDRESS_DE = re.compile(r"\b(du|dich|dir|dein|deine|deinen|deinem|deiner|deines)\b|stell(?:t)? (?:dir|euch) vor|"
                          r"stellen sie sich vor|wusstest du|hast du", re.I)
+# Kanalın yazılı sesi de hitapsız (05.12.2026): ne "du" ne "Sie". Büyük harfli Sie/Ihnen/Ihr ancak cümle başında
+# değilse hitaptır ("Hätten Sie…"); cümle başındaki "Sie wusste…" üçüncü kişidir.
+_FORMAL_DE = re.compile(r"(?<![.!?:]\s)(?<!^)\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b|^Ihrer Meinung|\b(euch|euer|eure)\b")
+_ADDRESS_EN = re.compile(r"\b(you|your|yours|yourself)\b", re.I)
+# Tartışma sorusu üretilemezse ya da izleyiciye hitap ederse sabit yorumda bu soru kullanılır
+DEFAULT_QUESTION = {"de": "Welche Quelle fehlt in dieser Akte?", "en": "Which source is missing from this file?",
+                    "tr": "Bu dosyada hangi kaynak eksik?"}
+
+
+def addresses_viewer(text: str, lang: str = "de") -> bool:
+    """Metin izleyiciye doğrudan hitap ediyor mu (du/Sie; en: you)."""
+    t = " ".join((text or "").split())
+    if lang == "en":
+        return bool(_ADDRESS_EN.search(t))
+    if lang == "de":
+        return bool(_ADDRESS_DE.search(t) or _FORMAL_DE.search(t))
+    return False
+
+
 # Uydurma arşiv çerçevesi: kaynakta "freigegeben/deklassifiziert" geçmiyorsa "freigegebene Akten belegen" denemez
 _ARCHIVE_DE = re.compile(
     r"\b(?:freigegeben\w*|deklassifiziert\w*|entsperrt\w*|geheim\w*)\s+(?:[\w-]+\s+){0,2}(?:\w+-)?"

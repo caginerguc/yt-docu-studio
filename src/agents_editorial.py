@@ -889,6 +889,80 @@ Return an empty flags list if everything is supported."""
         log.info("Doğrulama: %s", stats)
         return stats
 
+    def text_snapshot(self, acts: list[PlanAct]) -> dict[int, str]:
+        """Olgu denetiminden çıkan metin (cümle nesnesi -> normalize metin); son denetim değişenleri buna göre bulur."""
+        return {id(s): clean_sentence(stilbuch.normalize(s.text, self.lang.code)) for a in acts for s in a.sentences}
+
+    # -- 4e. son olgu denetimi ---------------------------------------------------- #
+    def recheck_facts(self, acts: list[PlanAct], d: Dossier, before: dict[int, str]) -> dict[str, object]:
+        """Üslup onarımı ve lektorat olgu denetiminden SONRA çalışır: o adımların değiştirdiği cümleler yeniden
+        denetlenir (yeniden yazım bir 'soll'u düşürüp iddiayı kesinleştirebilir). Düzeltilemeyen cümle olgu
+        denetiminden çıkan haline döner; o da yoksa silinir (perde başına en az 3 cümle kalır)."""
+        changed = [s for a in acts for s in a.sentences if before.get(id(s)) != s.text]
+        stats: dict[str, object] = {"rechecked": len(changed), "replaced": 0, "reverted": 0, "deleted": 0,
+                                    "llm_check": "ok"}
+        if not changed:
+            return stats
+        corpus_nums = numbers_in(d.corpus(), min_digits=1)
+        ids = {s.id for s in changed}
+
+        def validate(r: FactCheckResult) -> None:
+            bad = [f.sentence_id for f in r.flags if f.sentence_id not in ids]
+            if bad:
+                raise ValueError(f"flag only the sentences to check; unknown or unchanged ids: {bad[:5]}")
+
+        lines = "\n".join(f"{s.id} [{s.evidence}|{','.join(s.fact_ids) or '-'}] {s.text}" for s in changed)
+        prompt = f"""You are the fact-checker doing the FINAL check after copy editing. The sentences below were
+reworded after the first fact check. Check ONLY these sentences against the verified facts.
+
+FACTS (id | status | year | claim [source: exact quote]):
+{facts_block(d, with_quotes=True)}
+
+FULL SCRIPT (context only):
+{script_view(acts)}
+
+SENTENCES TO CHECK (id [label|fact ids] text):
+{lines}
+
+Flag a sentence only if the rewording (a) states something the facts do not support, (b) sounds more certain than
+the fact's status allows (e.g. a dropped 'laut', 'soll' or 'Unklar bleibt'), (c) contradicts a fact, (d) contains a
+number/year not in the sources, or (e) carries the label belegt/behauptet/widerlegt without a supporting fact.
+For each flag give replacement_text (same language, same narrative function, at most {stilbuch.SENTENCE_MAX} words
+per sentence; behauptet/spekulativ must say so in words) and replacement_evidence. Do not use the verdict
+'repeated'. Return an empty flags list if every sentence is supported."""
+        try:
+            res = self.review_json(prompt, FactCheckResult, temperature=0.1, validate=validate, label="factcheck-final")
+        except LLMError as e:
+            log.warning("Son olgu denetimi çalışmadı (değişen %d cümle denetlenmedi): %s", len(changed), e)
+            stats["llm_check"] = "skipped"
+            return stats
+        by_id = {s.id: s for s in changed}
+        drop: set[int] = set()
+        for f in res.flags:
+            s = by_id.get(f.sentence_id)
+            if s is None:
+                continue
+            new = clean_sentence(stilbuch.normalize(f.replacement_text, self.lang.code)) \
+                if f.replacement_text.strip() else ""
+            if new and f.verdict != "repeated" and _fits(new) and not numbers_missing(new, corpus_nums):
+                log.info("Son olgu denetimi %s (%s): %s -> %s", s.id, f.verdict, s.text, new)
+                s.text, s.evidence = new, f.replacement_evidence
+                stats["replaced"] += 1
+            elif before.get(id(s)):
+                log.info("Son olgu denetimi %s: düzeltilemedi, olgu denetimindeki haline dönüldü", s.id)
+                s.text = before[id(s)]
+                stats["reverted"] += 1
+            else:
+                drop.add(id(s))
+        for a in acts:
+            for s in list(a.sentences):
+                if id(s) in drop and len(a.sentences) > 3:
+                    a.sentences.remove(s)
+                    stats["deleted"] += 1
+        if stats["deleted"]:
+            renumber(acts)
+        return stats
+
     # -- 4b. lektorat ----------------------------------------------------------- #
     def proofread(self, acts: list[PlanAct], d: Dossier) -> int:
         """Yalnızca yazım/dilbilgisi düzeltir. Anlamı değiştiren veya sayı kaybettiren öneriler reddedilir."""
@@ -1090,21 +1164,24 @@ SENTENCES:
 {lines}
 
 For each sentence return EXACTLY the number of shots it needs. Each shot has a source:
-- stock_video (~{int(mix['stock_video'] * 100)}%): generic filmable footage from a free stock library. stock_query_en = 2-4 concrete English
-  words (e.g. 'candle flame dark room', 'old library shelves', 'rain city night', 'typewriter close up').
-  Never ask for named people, brands, or specific historic events.
-- archive_photo (~{int(mix['archive_photo'] * 100)}%): ONLY when the sentence names a real person, object, building, document or place that
-  likely has a public-domain historical photo. archive_query_en = the precise subject (e.g. 'Nikola Tesla portrait').
-  Its stock_query_en must NOT describe a person (no 'portrait', 'politician', 'businessman', 'man'): describe a
-  fitting object or place instead (e.g. 'old ledger desk', 'government building night'). A random stock face shown
-  while a named person is mentioned misleads viewers.
+- archive_photo (~{int(mix['archive_photo'] * 100)}%, the FIRST choice; the channel is built on real records): real historical material
+  (photo, document, map, newspaper page or public-domain film of the period). Use it whenever the sentence is about
+  a real person, place, building, object, document, organisation or event. archive_query_en = the precise subject
+  as it would be titled in an archive (e.g. 'Nikola Tesla portrait', 'Glienicke Bridge 1962', 'Berlin Wall 1961').
+  Its stock_query_en (the fallback if no archive item exists) must NOT describe a person (no 'portrait',
+  'politician', 'businessman', 'man'): describe a fitting object or place instead (e.g. 'old ledger desk',
+  'government building night'). A random stock face shown while a named person is mentioned misleads viewers.
+- stock_video (~{int(mix['stock_video'] * 100)}%): ONLY faceless atmosphere for bridges and mood: landscapes, weather, textures, objects,
+  empty rooms or streets without identifiable people. stock_query_en = 2-4 concrete English words (e.g. 'candle flame
+  dark room', 'old library shelves', 'rain city night', 'typewriter close up'). Never use it as footage of the
+  actual event, and never ask for named people, brands or specific historic events.
 - ai_image (~{int(mix['ai_image'] * 100)}%): atmospheric reconstruction. ai_prompt_en = one vivid scene description (composition, light,
   subject). Rules: never show a real, named person's face (use silhouettes, hands, back views, objects,
   architecture, landscapes); no readable text, no logos; do NOT add style words (a house style is appended later).
 stock_query_en is REQUIRED for EVERY shot, whatever its source: it is the fallback search when the primary
 source finds nothing (2-4 concrete English words describing what can be filmed). archive_query_en only for
-archive_photo, ai_prompt_en only for ai_image; otherwise empty strings. Prefer real footage: use ai_image only
-when nothing filmable or archival fits. camera: vary the movement; match the mood (zoom_in for tension,
+archive_photo, ai_prompt_en only for ai_image; otherwise empty strings. Prefer real records: use ai_image only
+when nothing archival or filmable fits (it is shown with an 'Illustration' label). camera: vary the movement; match the mood (zoom_in for tension,
 pan for reveals). Alternate source types so no more than 2 consecutive shots share a source."""
         # Sinematograf yazar değil: NIM'de çalışır, Gemini'nin günlük kotası senaryoya kalır (anahtar yoksa Gemini).
         res = self.judge.generate_json(prompt, ActShots, system=self.system, temperature=0.6, validate=validate,
@@ -1260,9 +1337,10 @@ TASK
   No real person's face (use a silhouette, hands, an object, a door, a document). No text in the image.
 - music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
 - discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
-  180 characters, that asks viewers for THEIR judgement on the video's central unresolved point, so that people who
-  disagree answer each other (e.g. 'Hätten Sie an Donovans Stelle den Tausch gewagt?'). Address viewers formally
-  ('Sie'). It must rest on what the film establishes: no false either-or, no labels for a person ('Verräter',
+  180 characters, about the video's central unresolved point or the evidence behind it, so that people who
+  disagree answer each other (e.g. 'Welche Quelle fehlt in dieser Akte?', 'Welcher Beleg würde den Tausch von 1962
+  endgültig erklären?'). Do NOT address the viewer at all: no 'du', no 'Sie', no 'Ihnen', no 'Ihr' (the channel
+  speaks like an archive, not to a person). It must rest on what the film establishes: no false either-or, no labels for a person ('Verräter',
   'Held') that the film does not use, no claim about origin or loyalty the facts do not make. No new facts, no
   figures, no emoji, no link, no 'abonnieren'.
 EVERGREEN: the video must still make sense in ten years. Title, description and tags must NOT refer to current
@@ -1275,10 +1353,10 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             log.warning("SEO kurallara uygun üretilemedi, düzeltmeli üretim: %s", e)
             o = self.judge.generate_json(prompt, SeoOut, system=self.system, temperature=0.7,
                                          validate=None, label="seo-free")
-        return self._sanitize_seo(o, acts, arc)
+        return self._sanitize_seo(o, acts, arc, self.lang.code)
 
     @staticmethod
-    def _sanitize_seo(o: SeoOut, acts: list[PlanAct], arc: ArcPlan) -> SeoOut:
+    def _sanitize_seo(o: SeoOut, acts: list[PlanAct], arc: ArcPlan, lang: str = "de") -> SeoOut:
         def cut(text: str, limit: int) -> str:
             t = " ".join(text.split())
             return t if len(t) <= limit else t[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-–")
@@ -1310,13 +1388,14 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
         if "no text" not in o.thumbnail_prompt_en.lower():
             o.thumbnail_prompt_en += ", no text, no watermark"
         q = " ".join(o.discussion_question.split()).strip(' "„“”«»')
-        # sabit yorum kanalın sesi: soru değilse, uzunsa, bağlantı/sayı/yasaklı terim içeriyorsa hiç yazılmaz
+        # sabit yorum kanalın sesi: soru değilse, uzunsa, bağlantı/sayı/yasaklı terim içeriyorsa ya da izleyiciye
+        # hitap ediyorsa (du/Sie) yerine kanalın sabit sorusu yazılır
         if (not q.endswith("?") or len(q) > 220 or re.search(r"https?://|www\.|@", q) or numbers_missing(q, nums)
                 or any(b in q.lower() for b in config.TOPIC_BLOCKLIST) or stilbuch.title_banned(q)
-                or re.search(r"\bverräter|\bdu\b|\bdich\b|\bdir\b", q, re.I)):
+                or re.search(r"\bverräter", q, re.I) or stilbuch.addresses_viewer(q, lang)):
             if q:
                 log.warning("SEO: tartışma sorusu kullanılmadı: %s", q[:120])
-            q = ""
+            q = stilbuch.DEFAULT_QUESTION.get(lang, "")
         o.discussion_question = q
         return o
 
@@ -1351,6 +1430,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
             ratio = difflib.SequenceMatcher(None, old, new).ratio()
             if (ratio < 0.7 or set(_NUM_TOKEN.findall(old)) != set(_NUM_TOKEN.findall(new))
                     or stilbuch.title_banned(new, self.lang.code)
+                    or (c.sentence_id == "discussion_question" and stilbuch.addresses_viewer(new, self.lang.code))
                     or (c.sentence_id.endswith("title") and len(new) > (95 if c.sentence_id == "title" else 80))
                     or (c.sentence_id == "short_hook_text" and len(new) > 70)):
                 log.info("Ambalaj düzeltmesi reddedildi (%s, benzerlik %.2f): %s", c.sentence_id, ratio, new)
@@ -1473,10 +1553,14 @@ corrected_text = the full corrected text); an empty list if all are correct.
         repeats = drop_repeated_sentences(acts)
         if repeats:
             log.info("Tekrar eden %d cümle çıkarıldı: %s", len(repeats), repeats)
+        checked = self.text_snapshot(acts)
         styled = self.style_repair(acts, d)
         log.info("Üslup onarımı: %d cümle düzeltildi.", styled)
         fixed = self.proofread(acts, d)
         log.info("Lektorat: %d cümle düzeltildi.", fixed)
+        self.finalize_style(acts, d)
+        final_check = self.recheck_facts(acts, d, checked)
+        log.info("Son olgu denetimi (lektorattan sonra): %s", final_check)
         style = self.finalize_style(acts, d)
         log.info("Üslup denetimi (Stilbuch): %s", style.summary())
         if style.errors():
@@ -1513,7 +1597,8 @@ corrected_text = the full corrected text); an empty list if all are correct.
                         discussion_question=seo.discussion_question),
             short=short,
             case_place=case_place, case_year=case_year,
-            critique={**scores, "factcheck": stats, "repeats_removed": len(repeats), "proofread_fixed": fixed,
+            critique={**scores, "factcheck": stats, "factcheck_final": final_check,
+                      "repeats_removed": len(repeats), "proofread_fixed": fixed,
                       "style_fixed": styled, "style": style.as_dict(), "style_errors": style.errors(),
                       "packaging_fixed": packed,
                       "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()},

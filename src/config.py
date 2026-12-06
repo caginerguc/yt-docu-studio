@@ -191,7 +191,10 @@ MIN_SOURCES_PER_VIDEO = 3                                # yazıdan önce toplan
 SHOT_TARGET_S = 5.0                                      # ortalama kesit süresi
 SHOT_MIN_S, SHOT_MAX_S = 3.5, 7.5
 # Hedef görsel kaynak karışımı (toplam kesit içindeki pay)
-SOURCE_MIX = {"stock_video": 0.45, "archive_photo": 0.35, "ai_image": 0.20}   # gerçek görüntü öncelikli
+# Arşiv önce (05.12.2026): kanal kimliği gerçek kayıt; stok video yalnızca yüzsüz atmosfer. #62'de eski karışımla
+# (stok %45) kesitlerin yalnızca %7'si gerçek arşivdi, %73'ü stok. "archive_photo" = fotoğraf, belge, harita ve
+# kamu malı arşiv filmi (Wikimedia Commons, Internet Archive).
+SOURCE_MIX = {"archive_photo": 0.50, "stock_video": 0.30, "ai_image": 0.20}
 CROSSFADE_S = 0.5                                        # yalnızca "yumuşak" geçişlerde; varsayılan sert kesme
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik
 TWIST_GAP_S = 0.90                                       # kırılma cümlelerinden önceki sessizlik
@@ -373,16 +376,15 @@ CHANNEL_COUNTRY = "DE"
 CHANNEL_KEYWORDS = ('Dokumentation Doku Geschichte "Deutsche Geschichte" Zeitgeschichte Skandal Affäre Geheimakten '
                     'Geheimdienst Spionage "ungelöste Rätsel" Mysterien Wirtschaftsgeschichte Betrug Archiv '
                     '"Vor der Realität"')
+# Hitapsız (05.12.2026): kanal izleyiciye ne "du" ne "Sie" der; arşivci sesi. channel_setup.py çalıştırılınca uygulanır.
 CHANNEL_DESCRIPTION = (
     "Vor der Realität öffnet die Akten, die lieber verschlossen geblieben wären.\n\n"
-    "Wir erzählen wahre Geschichten über politische Skandale, Geheimoperationen, verschwundene Vermögen und "
-    "ungelöste Rätsel – von der Antike bis in die jüngere Vergangenheit. Jede Folge stützt sich auf belegte "
-    "Quellen: Was gesichert ist, nennen wir gesichert. Was offen ist, bleibt offen. Spekulation kennzeichnen wir "
-    "als Spekulation.\n\n"
-    "Neue Dokumentationen jeden Mittwoch und Sonntag.\n\n"
+    "Wahre Geschichten über politische Skandale, Geheimoperationen, verschwundene Vermögen und ungelöste Rätsel "
+    "– von der Antike bis in die jüngere Vergangenheit. Jede Folge stützt sich auf belegte Quellen: Was gesichert "
+    "ist, heißt gesichert. Was offen ist, bleibt offen. Spekulation wird als Spekulation gekennzeichnet.\n\n"
+    "Neue Akten jeden Mittwoch und Sonntag.\n\n"
     "Transparenz: Recherche, Sprecherstimme und ein Teil der Bilder entstehen mit KI-gestützten Werkzeugen. "
-    "Die Quellen jeder Folge findest du in der Videobeschreibung.\n\n"
-    "Abonniere den Kanal, wenn du wissen willst, was hinter der offiziellen Version steckt."
+    "KI-Bilder tragen im Video den Hinweis „KI-Illustration“. Die Quellen jeder Folge stehen in der Videobeschreibung."
 )
 CHANNEL_WATERMARK = CHANNEL_NAME.upper()
 

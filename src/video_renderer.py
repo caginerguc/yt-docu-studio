@@ -394,7 +394,8 @@ class VideoRenderer:
                 t1 = min(t0 + 4.5, j.dur - 0.3)
                 if t1 - t0 >= 1.5:              # numara yalnızca ekranda gösterilen kartlara verilir
                     exhibit_no.setdefault(ref, len(exhibit_no) + 1)
-                    p, x, y = art.exhibit_card(exhibit_no[ref], o.get("title", ""), o.get("year", ""))
+                    p, x, y = art.exhibit_card(exhibit_no[ref], o.get("title", ""), o.get("year", ""),
+                                               o.get("source", ""), o.get("media", ""))
                     j.overlays.append(Overlay(p, str(x), y, t0, t1, 0.25, 0.3))
                     counts["exhibit"] += 1
             elif kind == "ai":
@@ -415,6 +416,7 @@ class VideoRenderer:
         rng = timeline_range(list(years.values()))
         if rng:
             y0, y1 = rng
+            years = {k: y for k, y in years.items() if y0 <= y <= y1}     # aykırı yıllı cümlede şerit yok
             bar = art.timeline_bar(y0, y1)
             prev_year: int | None = None
             for k in sorted(years):
