@@ -353,6 +353,7 @@ class MediaGenerator:
         self.ia_ok = ARCHIVE_FILM_ENABLED
         self.archives = Archives(self._get_json)
         self.archive_sources: Counter = Counter()  # kurum -> kesit sayısı (rapor)
+        self._archive_net_fail: Counter = Counter()
         self.cf_ok = bool(config.CF_ACCOUNT_ID and config.CF_API_TOKEN)
         if not config.POLLINATIONS_ENABLED:
             self.ai_ok = False                     # Pollinations kapalı (varsayılan); AI yalnızca Cloudflare FLUX
@@ -591,10 +592,21 @@ class MediaGenerator:
     def _get_json(self, url: str, provider: str, params: dict):
         r = self._fetch(url, provider, params=params, timeout=40)
         if r is None:
+            # ağ hatası/zaman aşımı: LoC #64'te 40 sn'de yanıt vermedi; 4 kez üst üste olursa bu çalışmada kapanır
+            with self._lock:
+                self._archive_net_fail[provider] += 1
+                n = self._archive_net_fail[provider]
+            if n >= 4 and provider not in self.archives.dead:
+                self.archives.dead.add(provider)
+                log.warning("[%s] %d istek üst üste yanıtsız kaldı; bu çalışmada kapalı.", provider, n)
             return None
+        with self._lock:
+            self._archive_net_fail[provider] = 0
+        if r.status_code == 410:              # adres kalıcı olarak kaldırıldı: tam mesaj yeni adresi söyler
+            log.error("[%s] HTTP 410 (adres kaldırılmış): %s", provider, " ".join((r.text or "").split())[:600])
         if r.status_code != 200:
             self._fail(provider, f"HTTP {r.status_code}", self._body(r))
-            if r.status_code in (401, 403, 429) and provider not in self.archives.dead:
+            if r.status_code in (401, 403, 410, 429) and provider not in self.archives.dead:
                 # anahtar reddi ya da hız sınırı (LoC aşımda bir saat engeller): bu çalışmada o kaynağa istek atılmaz
                 self.archives.dead.add(provider)
                 secret = {"europeana": "EUROPEANA_API_KEY", "smithsonian": "SMITHSONIAN_API_KEY"}.get(provider)
@@ -1416,6 +1428,8 @@ class MediaGenerator:
         rep = self.report()
         (config.OUTPUT_DIR / "media_report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2),
                                                              encoding="utf-8")
+        log.info("Arşiv görselleri kaynak bazında: %s", ", ".join(f"{k} {v}" for k, v in
+                                                            self.archive_sources.most_common()) or "-")
         log.info("Tüm medya hazır. Gerçek görüntü payı: %%%d (arşiv %%%d), yapay zekâ: %%%d, tekrar/boş: %%%d",
                  round(rep["real_footage_share"] * 100), round(rep["archive_share"] * 100), round(rep["ai_share"] * 100),
                  round(rep["reused_or_blank_share"] * 100))

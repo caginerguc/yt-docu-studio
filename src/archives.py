@@ -204,13 +204,33 @@ class Archives:
                             about=" ".join(map(str, (ist.get("topic") or [])[:8]))))
         return out
 
+    @staticmethod
+    def _met_hits(js) -> list:
+        """v1.1 araması: biçimi belgelenene kadar savunmacı okunur (kimlik listesi ya da nesne listesi)."""
+        if not isinstance(js, dict):
+            return []
+        if isinstance(js.get("objectIDs"), list):
+            return js["objectIDs"]
+        for k in ("objects", "data", "results", "items", "records"):
+            v = js.get(k)
+            if isinstance(v, list):
+                return v
+        return []
+
     def _met(self, query: str) -> list[Item]:
-        base = "https://collectionapi.metmuseum.org/public/collection/v1"
-        js = self._get("met", f"{base}/search", {"hasImages": "true", "q": query})
-        ids = ((js or {}).get("objectIDs") or [])[:MET_MAX_OBJECTS] if isinstance(js, dict) else []
+        # 2026-10-01: /v1/search kapatıldı (HTTP 410), yerine /v1.1/search (sayfalı)
+        root = "https://collectionapi.metmuseum.org/public/collection"
+        js = self._get("met", f"{root}/v1.1/search", {"hasImages": "true", "q": query})
+        hits = self._met_hits(js)
+        if isinstance(js, dict) and not hits and not getattr(self, "_met_logged", False):
+            self._met_logged = True           # yeni yanıt biçimi tanınmadıysa kayıtta görünsün (bir kez)
+            log.info("[met] v1.1 aramasında sonuç listesi bulunamadı; yanıt anahtarları: %s", list(js)[:12])
         out = []
-        for oid in ids:
-            o = self._get("met", f"{base}/objects/{oid}", {})
+        for h in hits[:MET_MAX_OBJECTS]:
+            o = h if isinstance(h, dict) and h.get("primaryImage") else None
+            oid = (h.get("objectID") if isinstance(h, dict) else h) if o is None else None
+            if o is None and oid:
+                o = self._get("met", f"{root}/v1/objects/{oid}", {})
             if not isinstance(o, dict) or not o.get("isPublicDomain") or not o.get("primaryImage"):
                 continue
             b, e = o.get("objectBeginDate"), o.get("objectEndDate")
