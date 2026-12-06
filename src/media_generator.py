@@ -999,16 +999,16 @@ class MediaGenerator:
     # ================================================================== #
     def _ai(self, prompt: str, path: Path, seed: int, style: str | None = None) -> bool:
         """Son çare yapay zekâ görseli: Cloudflare FLUX (anahtar varsa), Pollinations yalnızca açıkça açıldıysa."""
-        return (self._cloudflare(prompt, path, seed, style)
+        return (self._cloudflare(prompt, path, style)
                 or (config.POLLINATIONS_ENABLED and self._pollinations(prompt, path, seed, style)))
 
-    def _cloudflare(self, prompt: str, path: Path, seed: int, style: str | None = None) -> bool:
+    def _cloudflare(self, prompt: str, path: Path, style: str | None = None) -> bool:
         if not (prompt and self.cf_ok):
             return False
         url = (f"https://api.cloudflare.com/client/v4/accounts/{config.CF_ACCOUNT_ID}/ai/run/"
                f"{config.CF_FLUX_MODEL}")
-        body = {"prompt": f"{prompt}, {style or config.ART_DIRECTION}"[:2000], "steps": config.CF_FLUX_STEPS,
-                "seed": seed}
+        # flux-1-schnell yalnızca prompt ve steps alır; fazladan alan (ör. seed) olursa istek HTTP 400 ile reddedilir.
+        body = {"prompt": f"{prompt}, {style or config.ART_DIRECTION}"[:2000], "steps": config.CF_FLUX_STEPS}
         with self._ai_lock:
             if self.ai_spent >= AI_BUDGET_S:
                 return False
