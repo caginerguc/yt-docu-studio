@@ -61,8 +61,8 @@ DEFAULT_MODELS = [
     "minimaxai/minimax-m3.1-flash",
     "thinkingmachines/inkling-2-small",
     "stepfun-ai/step-5-preview",
-    # DeepSeek V4.1 Flash (kullanıcı önerisi) NVIDIA NIM'de yok (06.12.2026, herkese açık model listesi); başka bir
-    # sağlayıcı bağlanınca eklenecek
+    # DeepSeek V4.1 Flash (kullanıcı önerisi) NVIDIA NIM'de yok (06.12.2026, herkese açık model listesi); başka
+    # sağlayıcı kullanılmayacağı için eklenmedi
 ]
 # Süre: üretimde hız önemli değil, yalnızca GitHub'ın iş sınırı (330 dk) aşılmamalı. Her model bir konu için en çok
 # MODEL_BUDGET dakika yazar (aşan yarıda kalır, yazdığı kadarı raporlanır); DEADLINE'a yetmeyecek model başlatılmaz.
