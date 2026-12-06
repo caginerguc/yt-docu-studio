@@ -247,16 +247,52 @@ def _tokens(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", _norm(text))
 
 
+# İngilizce sorgu, Almanca başlıklı arşiv kaydı (Europeana: 'Glienicke Bridge' -> 'Glienicker Brücke'): sık geçen
+# yer/nesne sözcükleri ve Almanca yer adları iki yönde eşleşir. Anahtarlar _norm biçiminde (ü -> u, ß -> ss).
+_EQUIV_EN_DE = {
+    "bridge": ("brucke",), "wall": ("mauer",), "church": ("kirche",), "castle": ("schloss", "burg"),
+    "palace": ("schloss", "palast"), "station": ("bahnhof",), "street": ("strasse",), "square": ("platz",),
+    "river": ("fluss",), "harbor": ("hafen",), "harbour": ("hafen",), "port": ("hafen",), "tower": ("turm",),
+    "gate": ("tor",), "map": ("karte", "plan"), "letter": ("brief",), "newspaper": ("zeitung",), "city": ("stadt",),
+    "town": ("stadt",), "house": ("haus",), "cathedral": ("dom", "kathedrale", "munster"), "monastery": ("kloster",),
+    "abbey": ("abtei", "kloster"), "mine": ("bergwerk", "zeche", "grube"), "factory": ("fabrik", "werk"),
+    "prison": ("gefangnis",), "border": ("grenze",), "island": ("insel",), "lake": ("see",), "mountain": ("berg",),
+    "forest": ("wald",), "ship": ("schiff",), "train": ("zug", "eisenbahn"), "railway": ("eisenbahn", "bahn"),
+    "airport": ("flughafen",), "airship": ("luftschiff",), "treasure": ("schatz",), "crown": ("krone",),
+    "king": ("konig",), "queen": ("konigin",), "emperor": ("kaiser",), "empress": ("kaiserin",),
+    "soldier": ("soldat", "soldaten"), "soldiers": ("soldaten",), "police": ("polizei",), "trial": ("prozess",),
+    "court": ("gericht",), "murder": ("mord",), "spy": ("spion",), "document": ("dokument", "urkunde"),
+    "ruins": ("ruine", "ruinen"), "fortress": ("festung",), "tomb": ("grab",), "grave": ("grab",),
+    "cemetery": ("friedhof",), "library": ("bibliothek",), "university": ("universitat",), "school": ("schule",),
+    "market": ("markt",), "canal": ("kanal",), "dam": ("damm", "staudamm", "talsperre"), "fire": ("brand",),
+    "flood": ("hochwasser", "flut"), "earthquake": ("erdbeben",), "coin": ("munze",), "coins": ("munzen",),
+    "stone": ("stein",), "stones": ("steine",), "bank": ("bank",), "bunker": ("bunker",), "embassy": ("botschaft",),
+    "agreement": ("abkommen", "vertrag"), "treaty": ("vertrag",), "conference": ("konferenz",),
+    "uprising": ("aufstand",), "war": ("krieg",), "airlift": ("luftbrucke",), "exchange": ("austausch",),
+    "munich": ("munchen", "munchner"), "cologne": ("koln",), "vienna": ("wien",), "nuremberg": ("nurnberg",),
+    "prague": ("prag",), "warsaw": ("warschau",), "moscow": ("moskau",), "rome": ("rom",), "venice": ("venedig",),
+    "brunswick": ("braunschweig",), "hanover": ("hannover",), "bavaria": ("bayern",), "saxony": ("sachsen",),
+    "prussia": ("preussen",), "austria": ("osterreich",), "switzerland": ("schweiz",), "germany": ("deutschland",),
+    "berlin": ("berliner",), "glienicke": ("glienicker",),
+}
+_EQUIV: dict[str, set[str]] = {}
+for _en, _des in _EQUIV_EN_DE.items():
+    for _de in _des:
+        _EQUIV.setdefault(_en, set()).add(_de)
+        _EQUIV.setdefault(_de, set()).add(_en)
+
+
 def title_matches(query: str, title: str) -> bool:
     """Arşiv sonucunun başlığı sorgunun anlamlı sözcüklerinin en az yarısını (ya da son sözcüğünü) içermeli.
-    ('Stasi ID card' -> 'Putin-Stasi-Ausweis' reddedilir, 'Otto Graf Lambsdorff' -> '...Lambsdorff...' kabul)."""
+    ('Stasi ID card' -> 'Putin-Stasi-Ausweis' reddedilir, 'Otto Graf Lambsdorff' -> '...Lambsdorff...' kabul).
+    Sözcük Almanca/İngilizce karşılığıyla da eşleşir ('Glienicke Bridge' -> 'Glienicker Brücke')."""
     q = [w for w in dict.fromkeys(_tokens(query)) if w not in _GENERIC]
     if not q:
         return True
     words = set(_tokens(title))
     flat = "".join(_tokens(title))
     def hit(w: str) -> bool:
-        return w in words or (len(w) >= 4 and w in flat)
+        return any(v in words or (len(v) >= 4 and v in flat) for v in (w, *_EQUIV.get(w, ())))
 
     hits = sum(1 for w in q if hit(w))
     # son anlamlı sözcük çoğunlukla soyadı/yer adıdır: 'Otto Graf Lambsdorff' için 'Lambsdorff' yeterli
