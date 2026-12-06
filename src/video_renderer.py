@@ -55,6 +55,7 @@ SUB_MAX_WORDS = 12
 # Müzik yatağı kaydın kendi seviyesinden bağımsız olarak bu yüksekliğe getirilir; anlatım ~-14 LUFS.
 # -30 = konuşmanın ~14 dB altı (aralarda duyulur, konuşmada ayrıca kısılır). Daha kısık için -32.
 MUSIC_LUFS = float(os.environ.get("MUSIC_LUFS", "-30"))
+MUSIC_SILENT_TAIL_S = 1.0        # outro varken müzik videonun son 1 saniyesinde tamamen sessiz (src/outro.py)
 
 
 class RenderError(RuntimeError):
@@ -644,9 +645,11 @@ class VideoRenderer:
         for i, lab in enumerate(labels[1:], 2):           # parçalar arasında 4 sn yumuşak geçiş
             fc.append(f"{cur}{lab}acrossfade=d=4:c1=tri:c2=tri[x{i}]")
             cur = f"[x{i}]"
+        # Outro eklenecekse müzik videonun son saniyesinden önce tamamen susar: bitiş ekranına taşmaz.
+        fade = 5.0 - (MUSIC_SILENT_TAIL_S if config.OUTRO_ENABLED else 0.0)
         fc.append(f"{cur}aloop=loop=-1:size=2147483647,atrim=0:{T:.3f},"
                   f"loudnorm=I={MUSIC_LUFS}:TP=-8:LRA=14,aresample={SR},"
-                  f"afade=t=in:d=3,afade=t=out:st={max(0.0, T - 5):.3f}:d=5[bed]")
+                  f"afade=t=in:d=3,afade=t=out:st={max(0.0, T - 5):.3f}:d={fade:.3f}[bed]")
         # Konuşma varken müzik otomatik kısılır (ducking); cümle aralarında yavaşça geri gelir.
         fc.append("[bed][key]sidechaincompress=threshold=0.015:ratio=6:attack=40:release=900:makeup=1[duck]")
         fc.append(f"[voice][duck]amix=inputs=2:duration=first:normalize=0,{loud}[out]")

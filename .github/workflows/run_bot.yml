@@ -64,6 +64,7 @@ jobs:
       - name: FFmpeg ve fontlar
         run: |
           sudo apt-get update -qq
+          # fonts-dejavu-core: DejaVu Serif / Sans / Sans Mono; kapanış animasyonu (src/outro.py) bunlarla çizilir
           sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core
           # Kapak için dar ve kalın yazı tipi (DejaVu Sans Condensed Bold): aynı genişliğe daha büyük yazı
           sudo apt-get install -y -qq fonts-dejavu-extra || echo "::warning::fonts-dejavu-extra kurulamadı; kapakta standart yazı tipi kullanılacak."
@@ -178,6 +179,7 @@ jobs:
             output/short_debug/
             output/subtitles.srt
             output/thumbnails/
+            output/outro_frames/
 
       - name: Video (yalnızca dry-run'da, 3 gün)
         if: ${{ inputs.dry_run }}

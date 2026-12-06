@@ -394,6 +394,10 @@ CHANNEL_DESCRIPTION = (
     "KI-Bilder tragen im Video den Hinweis „KI-Illustration“. Die Quellen jeder Folge stehen in der Videobeschreibung."
 )
 CHANNEL_WATERMARK = CHANNEL_NAME.upper()
+CHANNEL_LABEL = "AKTENARCHIV"          # kanalın üst etiketi (outro); kanal kimliği: docs/KANAL_BIBEL.md
+# Kapanış animasyonu (YouTube bitiş ekranı, 20 sn): her uzun belgeselin sonuna eklenir, Short'a eklenmez
+# (src/outro.py). Son video = ana video + 20 sn tutmazsa video yüklenmez. Kapatmak için OUTRO_ENABLED=0.
+OUTRO_ENABLED = _env_bool("OUTRO_ENABLED", True)
 
 
 # --------------------------------------------------------------------------- #
