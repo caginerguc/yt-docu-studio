@@ -395,5 +395,22 @@
     "comment_id": "UgxClBLos1CWo0TD6R14AaABAg",
     "short_video_id": "6fgrR-G8MC4",
     "short_publish_at": "2026-12-07T17:00:00Z"
+  },
+  {
+    "topic_id": "barings-bank-kollaps-nick-leeson",
+    "headline": "Der 800-Millionen-Pfund-Zock: Wie ein einzelner Händler die älteste Bank Englands ruinierte",
+    "wiki_main": "Barings Bank",
+    "collection": "intrigen_und_zusammenbrueche",
+    "date": "2026-12-06T15:39:39+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "video_id": "usZ8tPYs2ac",
+    "url": "https://youtu.be/usZ8tPYs2ac",
+    "privacy": "private",
+    "requested_privacy": "private",
+    "collection_id": "intrigen_und_zusammenbrueche",
+    "case_no": 11,
+    "short_video_id": "gTiaF6TDjvA",
+    "short_publish_at": null
   }
 ]
