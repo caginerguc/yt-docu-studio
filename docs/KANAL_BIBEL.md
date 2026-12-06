@@ -73,3 +73,23 @@ Etiketler de buna göre yazılmış: "Nächste Akte" ve "Verwandte Akte".
 | `assets/sfx/flor_lampe.wav` (orijinal kaydın 7,0–11,5. saniyeleri, mono, 48 kHz) | Outro: flor lamba açılışı ve uğultu | **flor_lampe: lisansı kontrol edilecek** |
 | Damga darbesi, daktilo tuşları | Outro | Kodda üretiliyor (`src/outro.py`), dış kaynak yok |
 | `assets/music/` | Belgesel müziği | Parça listesi ve lisanslar: `assets/music/classical/README.md` |
+
+## Görseller: lisans ve kanıt kartı
+
+Arşiv kesitlerinde kullanılan görsellerin lisansları ve atıf kuralı:
+
+| Lisans | Durum | Atıf |
+|---|---|---|
+| Kamu malı, CC0, kurumun "bilinen kısıtlama yok" beyanı | Alınır | Gerekmez; BEWEISSTÜCK kartında kurum adı |
+| CC BY (yalnızca atıf) | Alınır (`CC_BY_IMAGES=1`), videoda en çok `CC_BY_MAX_PER_VIDEO` (12) görsel | Belgesel açıklamasının sonunda "Bildnachweise": eser, yazar, lisans, bağlantı ve lisans metinlerinin adresi. Short açıklaması belgeselin açıklamasına yönlendirir. |
+| CC BY-SA, NC, ND, lisansı belirsiz | Alınmaz | — |
+
+Kanıt kartı (`EVIDENCE_CARDS=1`): arşiv kaydı, Wikimedia görseli ve arşiv filmi bulunamayan arşiv kesitinde stok
+fotoğraf yerine cümlenin olgusu "Aktennotiz" kartı olarak gösterilir (olgu metni, Beleglage damgası, kaynak).
+Kurallar:
+- Açılış cümleleri, grafik bölümü olan cümleler ve geçiş cümleleri kart almaz.
+- Ardışık iki cümlede kart olmaz ve her olgu bir kez gösterilir.
+- Kartlar toplam kesitlerin en çok `EVIDENCE_CARD_MAX_SHARE` (%30) kadarı olabilir.
+
+Her çalışmanın logunda "Arşiv eleme dökümü" satırı, kaynak başına kaç kaydın hangi aşamada elendiğini gösterir.
+"Arşiv kesitleri … neyle doldu" satırı da arşiv kesitlerinin nereye gittiğini gösterir.

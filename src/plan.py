@@ -70,6 +70,15 @@ class SourceRef(BaseModel):
     lang: str
 
 
+class PlanFact(BaseModel):
+    """Senaryonun dayandığı olgu (araştırma dosyasından). Arşiv görseli bulunamayan kesitte kanıt kartına yazılır."""
+    id: str
+    claim: str                          # videonun dilinde olgu metni
+    status: str = "belegt"              # belegt | behauptet | spekulativ (kartın damgası)
+    year: str = ""
+    source_id: str = ""                 # sources[].id
+
+
 class SeoPlan(BaseModel):
     title: str
     description_intro: str
@@ -124,6 +133,7 @@ class ProductionPlan(BaseModel):
     est_minutes: float = 0.0
     sources: list[SourceRef]
     acts: list[PlanAct]
+    facts: list[PlanFact] = Field(default_factory=list)     # cümlelerin fact_ids'inin işaret ettiği olgular
     seo: SeoPlan
     short: ShortPlan | None = None
     critique: dict = Field(default_factory=dict)

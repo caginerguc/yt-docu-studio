@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -43,6 +44,56 @@ def music_credits(paths: list[Path], lang: str) -> str:
     return f"{_MUSIC_LABEL.get(lang, 'Music')}:\n" + "\n".join(lines) if lines else ""
 
 
+_IMAGE_LABEL = {"de": "Bildnachweise (CC BY, für das Video zugeschnitten und farblich bearbeitet)",
+                "en": "Image credits (CC BY, cropped and colour-graded for this video)",
+                "tr": "Görsel kaynakları (CC BY, video için kırpıldı ve renk ayarı yapıldı)"}
+_LICENSE_LABEL = {"de": "Lizenztexte", "en": "License texts", "tr": "Lisans metinleri"}
+_SHORT_IMAGE_NOTE = {"de": "Bildnachweise (CC BY): in der Beschreibung der Dokumentation.",
+                     "en": "Image credits (CC BY): see the description of the documentary.",
+                     "tr": "Görsel kaynakları (CC BY): belgeselin açıklamasında."}
+DESCRIPTION_MAX = 4900                 # youtube_uploader açıklamayı bu uzunlukta keser
+
+
+def cc_by_credits() -> list[dict]:
+    """Medya adımının kullandığı CC BY görseller (output/credits.json)."""
+    try:
+        items = json.loads((config.OUTPUT_DIR / "credits.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [c for c in items if isinstance(c, dict) and str(c.get("license", "")).startswith("CC BY")]
+
+
+def image_credits(lang: str, budget: int) -> str:
+    """CC BY görsellerin atfı: eser, yazar, lisans, bağlantı; lisans metinlerinin adresi bir kez. Bütçeye sığmazsa
+    eser adları çıkarılır (yazar, lisans ve bağlantı CC BY için yeterli)."""
+    from src.archives import cc_by, plain
+
+    cc = cc_by_credits()
+    if not cc:
+        return ""
+    # lisans başına tek adres (Wikimedia adresi '/' olmadan da yazabiliyor): adından kurulan resmî adres
+    licenses = dict(sorted({(c["license"], cc_by(c["license"])[1] or c.get("license_url", "")) for c in cc}))
+    licenses = {k: v for k, v in licenses.items() if v}
+    tail = (f"\n{_LICENSE_LABEL.get(lang, 'License texts')}: " + " · ".join(f"{k} {v}" for k, v in licenses.items())
+            if licenses else "")
+    text = ""
+    for with_title in (True, False):
+        lines = []
+        for c in cc:
+            title = c.get("title", "")
+            if c.get("kind") == "wikimedia":               # 'File:Glienicker Brücke 1962.jpg' -> eser adı
+                title = re.sub(r"^(File|Datei):", "", title).rsplit(".", 1)[0]
+            title = plain(title.replace("_", " "), 50)
+            head = f"„{title}“ – " if with_title and title else ""
+            lines.append(f"- {head}{plain(c.get('author', ''), 50) or 'unbekannt'}, {c['license']}: {c.get('url', '')}")
+        text = f"{_IMAGE_LABEL.get(lang, _IMAGE_LABEL['en'])}:\n" + "\n".join(lines) + tail
+        if len(text) <= budget:
+            return text
+    log.warning("Görsel atıfları açıklamaya sığmıyor (%d > %d karakter); açıklama sonunda kesilebilir.", len(text),
+                budget)
+    return text
+
+
 _SHORT_LINK = {"de": "Die ganze Dokumentation", "en": "Full documentary", "tr": "Belgeselin tamamı"}
 
 
@@ -65,8 +116,11 @@ def produce_short(plan, renderer, long_video_id: str | None, schedule: bool = Tr
         publish_at, local = config.shorts_publish_at() if schedule else (None, "")
         lang = plan.language.lower()
         hashtags = " ".join(["#Shorts", *plan.seo.hashtags[:2]])
+        # Short belgeselin görüntüsünden kesilir: CC BY görseller onda da olabilir, atıf belgeselin açıklamasında
+        credit_note = f"\n{_SHORT_IMAGE_NOTE.get(lang, _SHORT_IMAGE_NOTE['en'])}" if cc_by_credits() else ""
         description = (f"{short.hook_text}\n\n{_SHORT_LINK.get(lang, _SHORT_LINK['en'])}: „{plan.seo.title}“\n"
-                       f"https://youtu.be/{long_video_id}\n\n{_DISCLOSURE.get(lang, _DISCLOSURE['en'])}\n\n{hashtags}")
+                       f"https://youtu.be/{long_video_id}{credit_note}\n\n{_DISCLOSURE.get(lang, _DISCLOSURE['en'])}"
+                       f"\n\n{hashtags}")
         up = YouTubeUploader()
         sid = up.upload_video(path, VideoMeta(f"{short.title} #Shorts"[:100], description,
                                               [*plan.seo.tags[:10], "Shorts"], plan.language, "private",
@@ -231,6 +285,10 @@ def main() -> int:
         credits = music_credits(renderer.music_paths, plan.language)
         if credits:
             description = description + "\n\n" + credits
+        images = image_credits(plan.language, DESCRIPTION_MAX - len(description) - 2)
+        if images:
+            description = description + "\n\n" + images
+            log.info("Açıklamaya %d CC BY görsel atfı yazıldı (%d karakter).", len(cc_by_credits()), len(images))
         meta = {"title": plan.seo.title, "description": description, "tags": plan.seo.tags,
                 "video": str(video), "thumbnail": str(thumb) if thumb else None,
                 "subtitles": str(renderer.srt_path), "privacy": args.privacy, "topic_id": plan.topic_id}

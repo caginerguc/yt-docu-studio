@@ -246,8 +246,19 @@ ART_DIRECTION = os.environ.get("ART_DIRECTION") or (
     "clearly not a photograph, no text, no watermark, no logos"
 )
 
-# Wikimedia Commons: yalnızca telif atfı gerektirmeyen lisanslar otomatik kullanılır.
+# Wikimedia Commons: atıf gerektirmeyen lisanslar her zaman kullanılır.
 WIKIMEDIA_ALLOWED_LICENSES = ("public domain", "pd", "cc0")
+# CC BY (yalnızca atıf ister; SA/NC/ND değil) görseller de alınır (Wikimedia, Europeana): yazar, lisans ve bağlantı
+# video açıklamasına "Bildnachweise" olarak yazılır. Commons'taki modern fotoğrafların çoğu CC BY / CC BY-SA;
+# yalnızca kamu malıyla #64-#67'de arşiv kesitlerinin %5-13'ü bulunabildi (06.12.2026). CC BY-SA bilerek alınmaz:
+# "aynı lisansla paylaş" koşulu videonun kendisini kapsayabilir. Atıf listesi açıklamaya sığsın diye video başına sınır.
+CC_BY_IMAGES = _env_bool("CC_BY_IMAGES", True)
+CC_BY_MAX_PER_VIDEO = _env_int("CC_BY_MAX_PER_VIDEO", 12)
+# Arşiv kaydı bulunamayan arşiv kesitinde stok fotoğraf yerine kanıt kartı: olgunun metni, Beleglage damgası ve
+# kaynağı kanalın "Aktennotiz" tasarımıyla (src/graphics.py). Ardışık iki cümlede kart olmaz; toplam kesitlerin en
+# çok bu kadarı kart olabilir.
+EVIDENCE_CARDS = _env_bool("EVIDENCE_CARDS", True)
+EVIDENCE_CARD_MAX_SHARE = float(_env("EVIDENCE_CARD_MAX_SHARE", "0.3"))
 WIKI_PAGEVIEW_PROJECTS = ("de.wikipedia", "en.wikipedia")
 
 
