@@ -130,9 +130,13 @@ LLM_HARD_TIMEOUT_S = _env_int("LLM_HARD_TIMEOUT_S", 300)
 # Bu kadar süre hiç log yazılmazsa tüm iş parçacıklarının yığını loga basılır (nerede takıldığı görünsün)
 HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
 # Senaryo yazarı (anlatı planı + bölümler) öncelik sırası; ayrıntı src/llm_writer.py. Gemini dışındakiler NVIDIA NIM.
+# 'gemini-pro' = API anahtarının erişebildiği en yeni Gemini Pro modeli; çalışma başında model listesinden bulunur.
+# Haftada 2 videoda Pro'nun günlük kotası senaryoya yetiyor (06.12.2026); kota ya da erişim yoksa Flash yazar.
 WRITER_MODELS = _env_list("WRITER_MODELS", [
-    "gemini-3.5-flash", "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.1-flash-lite",
+    "gemini-pro", "gemini-3.5-flash", "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.1-flash-lite",
 ])
+# Pro modeller yazmadan önce uzun düşünür: tek çağrının zaman aşımı (Flash ve yardımcı işler LLM_REQUEST_TIMEOUT_S)
+WRITER_PRO_TIMEOUT_S = _env_int("WRITER_PRO_TIMEOUT_S", 600)
 WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 900)          # NIM yazar isteği toplam tavanı (Nemotron ~2-3 dk sürüyor);
 #                                                               takılma ayrıca JUDGE_STALL_S (120 sn veri yok) ile yakalanır
 WRITER_NIM_BUDGET_S = _env_int("WRITER_NIM_BUDGET_S", 3600)   # NIM yazar modeli başına toplam süre; aşılırsa sıradaki

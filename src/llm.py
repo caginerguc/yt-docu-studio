@@ -121,7 +121,11 @@ def _default_config_builder(**kw: Any) -> Any:
 
 class LLM:
     def __init__(self, client: Any = None, models: list[str] | None = None,
-                 config_builder: Callable[..., Any] | None = None, sleep: Callable[[float], None] = time.sleep):
+                 config_builder: Callable[..., Any] | None = None, sleep: Callable[[float], None] = time.sleep,
+                 timeout_s: float | None = None):
+        # timeout_s: tek çağrının zaman aşımı (Pro yazar uzun düşünür); yoksa LLM_REQUEST_TIMEOUT_S
+        self.request_timeout_s = float(timeout_s or config.LLM_REQUEST_TIMEOUT_S)
+        self.hard_timeout_s = max(float(config.LLM_HARD_TIMEOUT_S), self.request_timeout_s + 60)
         if client is None:
             from google import genai  # tembel import
             from google.genai import types
@@ -130,7 +134,7 @@ class LLM:
                 raise LLMError("GEMINI_API_KEY eksik.")
             # Zaman aşımı (ms): yanıt gelmezse 'timed out' hatası -> yeniden deneme / sıradaki model / NIM
             client = genai.Client(api_key=config.GEMINI_API_KEY,
-                                  http_options=types.HttpOptions(timeout=config.LLM_REQUEST_TIMEOUT_S * 1000))
+                                  http_options=types.HttpOptions(timeout=int(self.request_timeout_s * 1000)))
         self.client = client
         chain = models or [config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS]
         self.models = list(dict.fromkeys(m for m in chain if m))
@@ -170,7 +174,7 @@ class LLM:
                     resp = call_with_deadline(
                         lambda m=model, c=contents, g=gen_cfg: self.client.models.generate_content(
                             model=m, contents=c, config=g),
-                        config.LLM_HARD_TIMEOUT_S, name=f"gemini-{label}")
+                        self.hard_timeout_s, name=f"gemini-{label}")
                     text = (getattr(resp, "text", None) or "").strip()
                     if not text:
                         raise _EmptyResponse("boş yanıt")
