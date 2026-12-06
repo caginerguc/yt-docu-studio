@@ -377,5 +377,23 @@
     "date": "2026-12-05T23:19:21+01:00",
     "language": "de",
     "status": "produced"
+  },
+  {
+    "topic_id": "mechanismus-von-antikythera-antiker-computer",
+    "headline": "Der Mechanismus von Antikythera: Der verstaubte Computer der Antike",
+    "wiki_main": "Mechanismus von Antikythera",
+    "collection": "geheimnis_der_steine",
+    "date": "2026-12-06T13:59:27+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "video_id": "3PP11kFa4pw",
+    "url": "https://youtu.be/3PP11kFa4pw",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "geheimnis_der_steine",
+    "case_no": 10,
+    "comment_id": "UgxClBLos1CWo0TD6R14AaABAg",
+    "short_video_id": "6fgrR-G8MC4",
+    "short_publish_at": "2026-12-07T17:00:00Z"
   }
 ]
