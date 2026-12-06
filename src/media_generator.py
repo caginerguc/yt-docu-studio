@@ -468,6 +468,26 @@ class MediaGenerator:
         if not self.cf_ok:
             log.info("Cloudflare FLUX anahtarı yok (CF_ACCOUNT_ID / CF_API_TOKEN); AI görseli %s.",
                      "Pollinations ile" if self.ai_ok else "kapalı, eksik kesit en yakın gerçek görüntüyle dolar")
+        else:
+            # FLUX yalnızca son çare: çoğu çalışmada hiç çağrılmaz. Token'ın geçerli olduğu baştan, görsel üretmeden
+            # (kota harcamadan) doğrulanır; hesap token'ı ve kullanıcı token'ı için iki adres.
+            verified = ""
+            for url in (f"https://api.cloudflare.com/client/v4/accounts/{config.CF_ACCOUNT_ID}/tokens/verify",
+                        "https://api.cloudflare.com/client/v4/user/tokens/verify"):
+                r = self._fetch(url, "cloudflare", headers={"Authorization": f"Bearer {config.CF_API_TOKEN}"},
+                                timeout=20)
+                try:
+                    ok = r is not None and r.status_code == 200 and bool(r.json().get("success"))
+                except ValueError:
+                    ok = False
+                if ok:
+                    verified = (r.json().get("result") or {}).get("status", "active")
+                    break
+            if verified:
+                log.info("Cloudflare token geçerli (%s); FLUX son çare olarak hazır.", verified)
+            else:
+                log.warning("Cloudflare token doğrulanamadı (CF_ACCOUNT_ID / CF_API_TOKEN); FLUX gerekirse yine "
+                            "denenecek.")
         if self.pixabay_ok:
             r = self._fetch("https://pixabay.com/api/", "pixabay", params={"key": PIXABAY_API_KEY, "q": "forest",
                                                                            "per_page": 3})
