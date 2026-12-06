@@ -226,7 +226,7 @@ class Archives:
         root = "https://collectionapi.metmuseum.org/public/collection"
         js = self._get("met", f"{root}/v1.1/search", {"hasImages": "true", "q": query})
         hits = self._met_hits(js)
-        if isinstance(js, dict) and not hits and not getattr(self, "_met_logged", False):
+        if isinstance(js, dict) and not hits and "objectIDs" not in js and not getattr(self, "_met_logged", False):
             self._met_logged = True           # yeni yanıt biçimi tanınmadıysa kayıtta görünsün (bir kez)
             log.info("[met] v1.1 aramasında sonuç listesi bulunamadı; yanıt anahtarları: %s", list(js)[:12])
         out = []
