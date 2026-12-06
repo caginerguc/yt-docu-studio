@@ -82,9 +82,12 @@ def ensure_dirs() -> None:
 # --------------------------------------------------------------------------- #
 GEMINI_API_KEY = _env("GEMINI_API_KEY") or _env("GOOGLE_API_KEY")
 
-PEXELS_API_KEY = _env("PEXELS_API_KEY")                 # ücretsiz stok video/foto
-CF_ACCOUNT_ID = _env("CF_ACCOUNT_ID")                   # Cloudflare Workers AI (FLUX)
-CF_API_TOKEN = _env("CF_API_TOKEN")
+PEXELS_API_KEY = _env("PEXELS_API_KEY")
+# Pexels artık API anahtarı vermiyor (06.12.2026): varsayılan KAPALI, stok görüntü Pixabay'den. Kullanıcıdan anahtar
+# yenilemesi istenmez. Ileride geçerli bir anahtar olursa PEXELS_ENABLED=1 ile açılır.
+PEXELS_ENABLED = _env_bool("PEXELS_ENABLED", False)
+CF_ACCOUNT_ID = _env("CF_ACCOUNT_ID") or _env("CLOUDFLARE_ACCOUNT_ID")   # Cloudflare Workers AI (FLUX)
+CF_API_TOKEN = _env("CF_API_TOKEN") or _env("CLOUDFLARE_API_TOKEN")
 # Anlatıcı: Google Cloud Text-to-Speech, Chirp 3 HD sesleri. Anahtar yoksa ya da servis hata verirse
 # anlatımın tamamı ücretsiz Edge sesiyle (LangConfig.voices) üretilir.
 GOOGLE_TTS_API_KEY = _env("GOOGLE_TTS_API_KEY")
@@ -93,6 +96,9 @@ GOOGLE_TTS_RATE = float(_env("GOOGLE_TTS_RATE", "0.94"))           # 1.0 = norma
 # Sesi biraz kalınlaştırma (yarım ton; 0 = kapalı). Süre değişmez; -1.5'ten fazlası yapay duyulabilir.
 GOOGLE_TTS_PITCH = float(_env("GOOGLE_TTS_PITCH", "-1.2"))
 POLLINATIONS_API_KEY = _env("POLLINATIONS_API_KEY")     # opsiyonel (sk_...)
+# Pollinations varsayılan KAPALI (06.12.2026): görselleri kanal için fazla zayıf bulundu. Yerine gerçek arşiv görseli;
+# yapay zekâ yalnızca son çare (Cloudflare FLUX).
+POLLINATIONS_ENABLED = _env_bool("POLLINATIONS_ENABLED", False)
 WIKI_CONTACT = _env("WIKI_CONTACT")                     # Wikimedia User-Agent için e-posta/URL
 
 YT_CLIENT_ID = _env("YT_CLIENT_ID")
@@ -194,7 +200,8 @@ SHOT_MIN_S, SHOT_MAX_S = 3.5, 7.5
 # Arşiv önce (05.12.2026): kanal kimliği gerçek kayıt; stok video yalnızca yüzsüz atmosfer. #62'de eski karışımla
 # (stok %45) kesitlerin yalnızca %7'si gerçek arşivdi, %73'ü stok. "archive_photo" = fotoğraf, belge, harita ve
 # kamu malı arşiv filmi (Wikimedia Commons, Internet Archive).
-SOURCE_MIX = {"archive_photo": 0.50, "stock_video": 0.30, "ai_image": 0.20}
+# 06.12.2026: müze/kütüphane arşivleri eklendi, yapay zekâ yalnızca son çare.
+SOURCE_MIX = {"archive_photo": 0.65, "stock_video": 0.30, "ai_image": 0.05}
 CROSSFADE_S = 0.5                                        # yalnızca "yumuşak" geçişlerde; varsayılan sert kesme
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik
 TWIST_GAP_S = 0.90                                       # kırılma cümlelerinden önceki sessizlik
@@ -439,9 +446,9 @@ def today_local_str() -> str:
 def provider_status() -> dict[str, bool]:
     return {
         "gemini_text": bool(GEMINI_API_KEY),
-        "pexels_stock": bool(PEXELS_API_KEY) and STOCK_ENABLED,
+        "pexels_stock": PEXELS_ENABLED and bool(PEXELS_API_KEY) and STOCK_ENABLED,
         "cloudflare_flux": bool(CF_ACCOUNT_ID and CF_API_TOKEN),
-        "pollinations": True,                            # anahtarsız da denenir
+        "pollinations": POLLINATIONS_ENABLED,
         "gemini_image": bool(GEMINI_API_KEY),
         "wikimedia": bool(WIKI_CONTACT),
         "youtube_upload": bool(YT_CLIENT_ID and YT_CLIENT_SECRET and YT_REFRESH_TOKEN),
@@ -462,8 +469,6 @@ def validate(upload: bool = True) -> tuple[list[str], list[str]]:
     if UPLOAD_PRIVACY not in {"private", "unlisted", "public"}:
         errors.append(f"UPLOAD_PRIVACY geçersiz: {UPLOAD_PRIVACY!r}")
 
-    if not st["pexels_stock"]:
-        warnings.append("PEXELS_API_KEY yok: gerçek stok b-roll kapalı, yalnızca AI görseller kullanılacak.")
     if not st["cloudflare_flux"]:
         warnings.append("Cloudflare Workers AI anahtarı yok: FLUX yedeği kapalı.")
     if not st["wikimedia"]:

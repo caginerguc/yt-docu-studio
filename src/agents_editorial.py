@@ -157,6 +157,7 @@ class ShotOut(BaseModel):
     source: Literal["stock_video", "archive_photo", "ai_image"]
     stock_query_en: str
     archive_query_en: str
+    archive_query_local: str = ""
     ai_prompt_en: str
     camera: Camera
 
@@ -1168,6 +1169,9 @@ For each sentence return EXACTLY the number of shots it needs. Each shot has a s
   (photo, document, map, newspaper page or public-domain film of the period). Use it whenever the sentence is about
   a real person, place, building, object, document, organisation or event. archive_query_en = the precise subject
   as it would be titled in an archive (e.g. 'Nikola Tesla portrait', 'Glienicke Bridge 1962', 'Berlin Wall 1961').
+  archive_query_local = the same subject as an archive in the film's language ({self.lang.name}) would title it (e.g. 'Glienicker
+  Brücke 1962', 'Berliner Mauer 1961'); the sources are museums, libraries and national archives (photos, maps,
+  newspaper pages, documents, objects), so name the concrete thing that would be catalogued.
   Its stock_query_en (the fallback if no archive item exists) must NOT describe a person (no 'portrait',
   'politician', 'businessman', 'man'): describe a fitting object or place instead (e.g. 'old ledger desk',
   'government building night'). A random stock face shown while a named person is mentioned misleads viewers.
@@ -1175,12 +1179,13 @@ For each sentence return EXACTLY the number of shots it needs. Each shot has a s
   empty rooms or streets without identifiable people. stock_query_en = 2-4 concrete English words (e.g. 'candle flame
   dark room', 'old library shelves', 'rain city night', 'typewriter close up'). Never use it as footage of the
   actual event, and never ask for named people, brands or specific historic events.
-- ai_image (~{int(mix['ai_image'] * 100)}%): atmospheric reconstruction. ai_prompt_en = one vivid scene description (composition, light,
-  subject). Rules: never show a real, named person's face (use silhouettes, hands, back views, objects,
+- ai_image (at most ~{int(mix['ai_image'] * 100)}%, LAST resort): only for a moment no camera or archive could have recorded AND that no
+  real object, document, map or place can stand for. A real record of something related beats an invented scene.
+  ai_prompt_en = one vivid scene description (composition, light, subject). Rules: never show a real, named person's face (use silhouettes, hands, back views, objects,
   architecture, landscapes); no readable text, no logos; do NOT add style words (a house style is appended later).
 stock_query_en is REQUIRED for EVERY shot, whatever its source: it is the fallback search when the primary
 source finds nothing (2-4 concrete English words describing what can be filmed). archive_query_en only for
-archive_photo, ai_prompt_en only for ai_image; otherwise empty strings. Prefer real records: use ai_image only
+archive_photo (archive_query_local too), ai_prompt_en only for ai_image; otherwise empty strings. Prefer real records: use ai_image only
 when nothing archival or filmable fits (it is shown with an 'Illustration' label). camera: vary the movement; match the mood (zoom_in for tension,
 pan for reveals). Alternate source types so no more than 2 consecutive shots share a source."""
         # Sinematograf yazar değil: NIM'de çalışır, Gemini'nin günlük kotası senaryoya kalır (anahtar yoksa Gemini).
@@ -1201,7 +1206,8 @@ pan for reveals). Alternate source types so no more than 2 consecutive shots sha
                 dup.camera = config.CAMERA_EFFECTS[(config.CAMERA_EFFECTS.index(dup.camera) + 1) % 4]
                 shots.append(dup)
             s.shots = [PlanShot(source=x.source, stock_query_en=x.stock_query_en.strip(),
-                                archive_query_en=x.archive_query_en.strip(), ai_prompt_en=x.ai_prompt_en.strip(),
+                                archive_query_en=x.archive_query_en.strip(),
+                                archive_query_local=x.archive_query_local.strip(), ai_prompt_en=x.ai_prompt_en.strip(),
                                 camera=x.camera) for x in shots[: want[s.id]]]
 
     @staticmethod
@@ -1231,7 +1237,9 @@ pan for reveals). Alternate source types so no more than 2 consecutive shots sha
                     if sh.source == "stock_video" and not sh.stock_query_en:
                         sh.source = "ai_image"
                     if sh.source == "archive_photo" and not sh.archive_query_en:
-                        sh.source = "ai_image"
+                        sh.archive_query_en = sh.archive_query_local      # yerel ad varsa o da arşiv sorgusudur
+                    if sh.source == "archive_photo" and not sh.archive_query_en:
+                        sh.source = "stock_video" if sh.stock_query_en else "ai_image"
                     if sh.source == "ai_image" and not sh.ai_prompt_en:
                         sh.ai_prompt_en = sh.stock_query_en or sh.archive_query_en or "empty dark archive room"
         total = max(1, sum(counts.values()))

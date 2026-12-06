@@ -3,10 +3,13 @@
 Her cümle için:
   * Ses   : edge-tts ile cümle başına MP3  ->  output/audio/<sentence_id>.mp3
 Her kesit (shot) için, plan.source'a göre öncelik sırası (gerçek görüntü her zaman AI'den önce):
-  * archive_photo : Wikimedia (PD/CC0, arşiv sorgusu) -> Internet Archive kamu malı film -> Pexels/Pixabay foto
-                    -> Wikimedia (stok sorgusu) -> AI
-  * stock_video   : Pexels VIDEO -> Pixabay VIDEO -> Pexels/Pixabay foto -> Wikimedia (stok sorgusu) -> AI
-  * ai_image      : AI (Pollinations) -> Pexels/Pixabay foto -> Wikimedia
+  * archive_photo : Europeana -> Library of Congress -> Wikimedia (PD/CC0) -> Smithsonian -> Met (src/archives.py)
+                    -> Internet Archive kamu malı film -> Pexels/Pixabay foto -> Wikimedia (stok sorgusu) -> AI
+  * stock_video   : Pixabay VIDEO -> Pixabay foto -> Wikimedia (stok sorgusu) -> AI
+                    (Pexels varsayılan kapalı: API anahtarı vermiyor; PEXELS_ENABLED=1 ile açılır)
+  * ai_image      : Pexels/Pixabay foto -> Wikimedia -> AI (son çare)
+AI (06.12.2026): gerçek görüntünün yerini tutmaz; yalnızca son çare. Önce Cloudflare Workers AI (FLUX, anahtar varsa),
+Pollinations yalnızca POLLINATIONS_ENABLED=1 ise (kalitesi düşük bulundu).
 Wikimedia indirmeleri sıraya alınır (aynı anda tek, aralarında bekleme), 429'da Retry-After kadar beklenir.
 Hiçbiri bulunamazsa boş tuval yerine en yakın kesitin görüntüsü yeniden kullanılır (renderer farklı kamera
 hareketi ve farklı başlangıç noktası uygular); hiç görüntü yoksa son çare koyu tuval.
@@ -42,6 +45,7 @@ import requests
 from PIL import Image
 
 from src import config, stilbuch
+from src.archives import LOC_MAX_ITEMS, Archives
 from src.plan import PlanShot, ProductionPlan
 
 log = logging.getLogger("makrokontext.media")
@@ -103,6 +107,36 @@ def cut_film(src: Path, dst: Path, start: float, length: float, aspect: float) -
         log.debug("Arşiv filmi kesilemedi (%s): %s", src.name, e)
         tmp.unlink(missing_ok=True)
         return False
+
+
+# Wikimedia'daki dosyanın asıl kaynağı (kartta "Quelle: Library of Congress"; Commons yalnızca aracı)
+_WIKI_INSTITUTIONS = (
+    ("bundesarchiv", "Bundesarchiv"), ("library of congress", "Library of Congress"),
+    ("national archives and records", "U.S. National Archives"), ("archives.gov", "U.S. National Archives"),
+    ("imperial war museum", "Imperial War Museum"), ("deutsche fotothek", "Deutsche Fotothek"),
+    ("rijksmuseum", "Rijksmuseum"), ("nationaal archief", "Nationaal Archief"),
+    ("bibliothèque nationale de france", "Bibliothèque nationale de France"), ("gallica", "Bibliothèque nationale de France"),
+    ("eth-bibliothek", "ETH-Bibliothek Zürich"), ("smithsonian", "Smithsonian Institution"),
+    ("metropolitan museum", "The Metropolitan Museum of Art"), ("österreichische nationalbibliothek",
+    "Österreichische Nationalbibliothek"), ("british library", "British Library"), ("wellcome", "Wellcome Collection"),
+    ("getty", "J. Paul Getty Museum"), ("nasa", "NASA"), ("u.s. navy", "U.S. Navy"), ("us navy", "U.S. Navy"),
+    ("u.s. army", "U.S. Army"), ("us army", "U.S. Army"), ("deutsches museum", "Deutsches Museum"),
+    ("national portrait gallery", "National Portrait Gallery"), ("staatsbibliothek zu berlin", "Staatsbibliothek zu Berlin"),
+    ("bayerische staatsbibliothek", "Bayerische Staatsbibliothek"), ("europeana", "Europeana"),
+)
+_WIKI_ARCHIVE_RE = re.compile(r"\b((?:Landes|Stadt|Staats|Haupt|Kreis)archiv(?: [A-ZÄÖÜ][\w-]+){1,2})")
+
+
+def wiki_source(meta: dict) -> str:
+    """extmetadata Credit/Artist/ImageDescription içinden bilinen kurumu bulur; yoksa 'Wikimedia Commons'."""
+    raw = " ".join(str((meta.get(k) or {}).get("value", "")) for k in ("Credit", "Artist", "ImageDescription"))
+    txt = " ".join(re.sub(r"<[^>]+>", " ", raw).split())
+    low = txt.lower()
+    for key, name in _WIKI_INSTITUTIONS:
+        if (re.search(rf"\b{re.escape(key)}\b", low) if key in ("nasa", "getty", "gallica") else key in low):
+            return name
+    m = _WIKI_ARCHIVE_RE.search(txt)
+    return m.group(1) if m else "Wikimedia Commons"
 
 
 def photo_year(meta: dict) -> str:
@@ -214,16 +248,52 @@ def _tokens(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", _norm(text))
 
 
+# İngilizce sorgu, Almanca başlıklı arşiv kaydı (Europeana: 'Glienicke Bridge' -> 'Glienicker Brücke'): sık geçen
+# yer/nesne sözcükleri ve Almanca yer adları iki yönde eşleşir. Anahtarlar _norm biçiminde (ü -> u, ß -> ss).
+_EQUIV_EN_DE = {
+    "bridge": ("brucke",), "wall": ("mauer",), "church": ("kirche",), "castle": ("schloss", "burg"),
+    "palace": ("schloss", "palast"), "station": ("bahnhof",), "street": ("strasse",), "square": ("platz",),
+    "river": ("fluss",), "harbor": ("hafen",), "harbour": ("hafen",), "port": ("hafen",), "tower": ("turm",),
+    "gate": ("tor",), "map": ("karte", "plan"), "letter": ("brief",), "newspaper": ("zeitung",), "city": ("stadt",),
+    "town": ("stadt",), "house": ("haus",), "cathedral": ("dom", "kathedrale", "munster"), "monastery": ("kloster",),
+    "abbey": ("abtei", "kloster"), "mine": ("bergwerk", "zeche", "grube"), "factory": ("fabrik", "werk"),
+    "prison": ("gefangnis",), "border": ("grenze",), "island": ("insel",), "lake": ("see",), "mountain": ("berg",),
+    "forest": ("wald",), "ship": ("schiff",), "train": ("zug", "eisenbahn"), "railway": ("eisenbahn", "bahn"),
+    "airport": ("flughafen",), "airship": ("luftschiff",), "treasure": ("schatz",), "crown": ("krone",),
+    "king": ("konig",), "queen": ("konigin",), "emperor": ("kaiser",), "empress": ("kaiserin",),
+    "soldier": ("soldat", "soldaten"), "soldiers": ("soldaten",), "police": ("polizei",), "trial": ("prozess",),
+    "court": ("gericht",), "murder": ("mord",), "spy": ("spion",), "document": ("dokument", "urkunde"),
+    "ruins": ("ruine", "ruinen"), "fortress": ("festung",), "tomb": ("grab",), "grave": ("grab",),
+    "cemetery": ("friedhof",), "library": ("bibliothek",), "university": ("universitat",), "school": ("schule",),
+    "market": ("markt",), "canal": ("kanal",), "dam": ("damm", "staudamm", "talsperre"), "fire": ("brand",),
+    "flood": ("hochwasser", "flut"), "earthquake": ("erdbeben",), "coin": ("munze",), "coins": ("munzen",),
+    "stone": ("stein",), "stones": ("steine",), "bank": ("bank",), "bunker": ("bunker",), "embassy": ("botschaft",),
+    "agreement": ("abkommen", "vertrag"), "treaty": ("vertrag",), "conference": ("konferenz",),
+    "uprising": ("aufstand",), "war": ("krieg",), "airlift": ("luftbrucke",), "exchange": ("austausch",),
+    "munich": ("munchen", "munchner"), "cologne": ("koln",), "vienna": ("wien",), "nuremberg": ("nurnberg",),
+    "prague": ("prag",), "warsaw": ("warschau",), "moscow": ("moskau",), "rome": ("rom",), "venice": ("venedig",),
+    "brunswick": ("braunschweig",), "hanover": ("hannover",), "bavaria": ("bayern",), "saxony": ("sachsen",),
+    "prussia": ("preussen",), "austria": ("osterreich",), "switzerland": ("schweiz",), "germany": ("deutschland",),
+    "berlin": ("berliner",), "glienicke": ("glienicker",),
+}
+_EQUIV: dict[str, set[str]] = {}
+for _en, _des in _EQUIV_EN_DE.items():
+    for _de in _des:
+        _EQUIV.setdefault(_en, set()).add(_de)
+        _EQUIV.setdefault(_de, set()).add(_en)
+
+
 def title_matches(query: str, title: str) -> bool:
     """Arşiv sonucunun başlığı sorgunun anlamlı sözcüklerinin en az yarısını (ya da son sözcüğünü) içermeli.
-    ('Stasi ID card' -> 'Putin-Stasi-Ausweis' reddedilir, 'Otto Graf Lambsdorff' -> '...Lambsdorff...' kabul)."""
+    ('Stasi ID card' -> 'Putin-Stasi-Ausweis' reddedilir, 'Otto Graf Lambsdorff' -> '...Lambsdorff...' kabul).
+    Sözcük Almanca/İngilizce karşılığıyla da eşleşir ('Glienicke Bridge' -> 'Glienicker Brücke')."""
     q = [w for w in dict.fromkeys(_tokens(query)) if w not in _GENERIC]
     if not q:
         return True
     words = set(_tokens(title))
     flat = "".join(_tokens(title))
     def hit(w: str) -> bool:
-        return w in words or (len(w) >= 4 and w in flat)
+        return any(v in words or (len(v) >= 4 and v in flat) for v in (w, *_EQUIV.get(w, ())))
 
     hits = sum(1 for w in q if hit(w))
     # son anlamlı sözcük çoğunlukla soyadı/yer adıdır: 'Otto Graf Lambsdorff' için 'Lambsdorff' yeterli
@@ -269,8 +339,8 @@ class MediaGenerator:
         self.credits: list[Credit] = []
         self.stats: Counter = Counter()
         self.errors: Counter = Counter()
-        self.pexels_ok = bool(config.PEXELS_API_KEY) and config.STOCK_ENABLED
-        self.pexels_note = "" if self.pexels_ok else "anahtar yok veya STOCK_ENABLED=0"
+        self.pexels_ok = config.PEXELS_ENABLED and bool(config.PEXELS_API_KEY) and config.STOCK_ENABLED
+        self.pexels_note = "" if self.pexels_ok else "Pexels API anahtarı vermiyor; stok görüntü Pixabay'den"
         self.ai_ok = True
         self.ai_spent = 0.0
         self._ai_last = 0.0
@@ -282,6 +352,12 @@ class MediaGenerator:
         self._wiki_last = 0.0
         self.pixabay_ok = bool(PIXABAY_API_KEY)
         self.ia_ok = ARCHIVE_FILM_ENABLED
+        self.archives = Archives(self._get_json)
+        self.archive_sources: Counter = Counter()  # kurum -> kesit sayısı (rapor)
+        self._archive_net_fail: Counter = Counter()
+        self.cf_ok = bool(config.CF_ACCOUNT_ID and config.CF_API_TOKEN)
+        if not config.POLLINATIONS_ENABLED:
+            self.ai_ok = False                     # Pollinations kapalı (varsayılan); AI yalnızca Cloudflare FLUX
         self._ia_lock = threading.Lock()
         self._ia_films: dict[str, dict] = {}      # kimlik -> {"path", "dur", "uses", "title", "year", "url"} | {"bad"}
         # Kesit dosyası -> kaynak türü (archive | stock | ai | blank), başlık, yıl. Renderer ekrandaki etiketleri
@@ -384,6 +460,14 @@ class MediaGenerator:
 
     def check_providers(self) -> None:
         """Pexels'i tek istekle sınar; anahtar reddedilirse 100'lerce boş istek atmadan kapatır."""
+        from src import archives as A
+        missing = [n for n, k in (("EUROPEANA_API_KEY", A.EUROPEANA_API_KEY),
+                                  ("SMITHSONIAN_API_KEY", A.SMITHSONIAN_API_KEY)) if not k]
+        log.info("Arşiv kaynakları: %s%s", ", ".join(self.archives.providers()) or "kapalı",
+                 f" (anahtar yok: {', '.join(missing)})" if missing else "")
+        if not self.cf_ok:
+            log.info("Cloudflare FLUX anahtarı yok (CF_ACCOUNT_ID / CF_API_TOKEN); AI görseli %s.",
+                     "Pollinations ile" if self.ai_ok else "kapalı, eksik kesit en yakın gerçek görüntüyle dolar")
         if self.pixabay_ok:
             r = self._fetch("https://pixabay.com/api/", "pixabay", params={"key": PIXABAY_API_KEY, "q": "forest",
                                                                            "per_page": 3})
@@ -396,7 +480,7 @@ class MediaGenerator:
         else:
             log.warning("PIXABAY_API_KEY yok: Pixabay kapalı.")
         if not self.pexels_ok:
-            log.warning("Pexels kapalı (%s): stok video yok, yalnızca arşiv ve AI görselleri.", self.pexels_note)
+            log.info("Pexels kapalı (%s).", self.pexels_note)
             return
         r = self._fetch("https://api.pexels.com/v1/search", "pexels", params={"query": "forest", "per_page": 1},
                         headers=self._pexels_headers())
@@ -458,7 +542,7 @@ class MediaGenerator:
                 url = info.get("thumburl") or info.get("url")
                 if ok and url:
                     out.append({"url": url, "title": p.get("title", ""), "page": info.get("descriptionurl", url),
-                                "license": lic, "year": photo_year(meta)})
+                                "license": lic, "year": photo_year(meta), "source": wiki_source(meta)})
         with self._lock:
             self._cache[key] = out
         return out
@@ -495,9 +579,91 @@ class MediaGenerator:
             img = self._wiki_download(c["url"])
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
                 self._credit(Credit("wikimedia", c["title"], c["page"], c["license"]))
-                self._origin(path, "archive", c["title"], c.get("year", ""), c["page"], source="Wikimedia Commons")
+                src = c.get("source") or "Wikimedia Commons"
+                self._origin(path, "archive", c["title"], c.get("year", ""), c["page"], source=src)
                 self._count("archive_photo")
+                with self._lock:
+                    self.archive_sources[f"wikimedia: {src}"] += 1
                 return True
+        return False
+
+    # ================================================================== #
+    # Müze ve kütüphane arşivleri (src/archives.py): Europeana, Library of Congress, Smithsonian, Met
+    # ================================================================== #
+    def _get_json(self, url: str, provider: str, params: dict):
+        r = self._fetch(url, provider, params=params, timeout=40)
+        if r is None:
+            # ağ hatası/zaman aşımı: LoC #64'te 40 sn'de yanıt vermedi; 4 kez üst üste olursa bu çalışmada kapanır
+            with self._lock:
+                self._archive_net_fail[provider] += 1
+                n = self._archive_net_fail[provider]
+            if n >= 4 and provider not in self.archives.dead:
+                self.archives.dead.add(provider)
+                log.warning("[%s] %d istek üst üste yanıtsız kaldı; bu çalışmada kapalı.", provider, n)
+            return None
+        with self._lock:
+            self._archive_net_fail[provider] = 0
+        if r.status_code == 410:              # adres kalıcı olarak kaldırıldı: tam mesaj yeni adresi söyler
+            log.error("[%s] HTTP 410 (adres kaldırılmış): %s", provider, " ".join((r.text or "").split())[:600])
+        if r.status_code != 200:
+            self._fail(provider, f"HTTP {r.status_code}", self._body(r))
+            if r.status_code in (401, 403, 410, 429) and provider not in self.archives.dead:
+                # anahtar reddi ya da hız sınırı (LoC aşımda bir saat engeller): bu çalışmada o kaynağa istek atılmaz
+                self.archives.dead.add(provider)
+                secret = {"europeana": "EUROPEANA_API_KEY", "smithsonian": "SMITHSONIAN_API_KEY"}.get(provider)
+                log.error("[%s] HTTP %d; bu çalışmada kapalı.%s", provider, r.status_code,
+                          f" GitHub secret'ını kontrol et ({secret})." if secret and r.status_code != 429 else "")
+            return None
+        try:
+            return r.json()
+        except ValueError:
+            self._fail(provider, "JSON değil", self._body(r))
+            if provider == "loc" and provider not in self.archives.dead:
+                # loc.gov yoğunlukta JSON yerine doğrulama sayfası (CAPTCHA) döndürür: istek atmaya devam etmek
+                # engeli uzatır, bu çalışmada bırakılır
+                self.archives.dead.add(provider)
+                log.warning("[loc] JSON yerine HTML (doğrulama sayfası) döndü; bu çalışmada kapalı.")
+            return None
+
+    @staticmethod
+    def _query_variants(query: str) -> list[str]:
+        """Anlamlı sözcükler; sonuç yoksa yıl olmadan (arşiv başlıklarında yıl çoğu zaman yok)."""
+        words = [w for w in query.split() if _norm(w) not in _GENERIC]
+        q = " ".join(words).strip()
+        no_year = " ".join(w for w in words if not re.fullmatch(r"\d{4}s?", w)).strip()
+        return [x for x in dict.fromkeys([q, no_year]) if x]
+
+    def _archive_items(self, query_en: str, query_local: str, path: Path) -> bool:
+        if not (query_en or query_local):
+            return False
+        for provider in self.archives.providers():
+            # Europeana çok dilli: önce videonun dilindeki arşiv adı ('Glienicker Brücke'), sonra İngilizce
+            queries = [query_local, query_en] if provider == "europeana" else [query_en or query_local]
+            for base in dict.fromkeys(q for q in queries if q):
+                loc_checks = 0
+                for q in self._query_variants(base):
+                    items = self.archives.search(provider, q)
+                    for it in items:
+                        if not title_matches(base, f"{it.title} {it.about}" if provider in ("smithsonian", "met")
+                                             else it.title):
+                            continue
+                        if not self._claim(it.url):
+                            continue
+                        if provider == "loc":
+                            loc_checks += 1
+                            if loc_checks > LOC_MAX_ITEMS or not self.archives.loc_rights_ok(it):
+                                continue
+                        r = self._get(it.url, f"{provider}-dosya", timeout=60)
+                        if r is None or not self._save_image(r.content, path, MIN_IMAGE_WIDTH):
+                            continue
+                        self._credit(Credit(provider, it.title[:120], it.page, it.license[:80] or "Public Domain"))
+                        self._origin(path, "archive", it.title, it.year, it.page, source=it.source)
+                        self._count("archive_photo")
+                        with self._lock:
+                            self.archive_sources[f"{provider}: {it.source}"] += 1
+                        return True
+                    if items:
+                        break           # sonuç vardı ama uymadı: yılsız sorgu aynı sonuçları getirir
         return False
 
     # ================================================================== #
@@ -811,6 +977,63 @@ class MediaGenerator:
     # ================================================================== #
     # Yapay zekâ görseli (sıralı, hız sınırına saygılı)
     # ================================================================== #
+    def _ai(self, prompt: str, path: Path, seed: int, style: str | None = None) -> bool:
+        """Son çare yapay zekâ görseli: Cloudflare FLUX (anahtar varsa), Pollinations yalnızca açıkça açıldıysa."""
+        return (self._cloudflare(prompt, path, seed, style)
+                or (config.POLLINATIONS_ENABLED and self._pollinations(prompt, path, seed, style)))
+
+    def _cloudflare(self, prompt: str, path: Path, seed: int, style: str | None = None) -> bool:
+        if not (prompt and self.cf_ok):
+            return False
+        url = (f"https://api.cloudflare.com/client/v4/accounts/{config.CF_ACCOUNT_ID}/ai/run/"
+               f"{config.CF_FLUX_MODEL}")
+        body = {"prompt": f"{prompt}, {style or config.ART_DIRECTION}"[:2000], "steps": config.CF_FLUX_STEPS,
+                "seed": seed}
+        with self._ai_lock:
+            if self.ai_spent >= AI_BUDGET_S:
+                return False
+            t0 = time.monotonic()
+            for attempt in range(3):
+                try:
+                    r = self.http.post(url, json=body, timeout=AI_TIMEOUT,
+                                       headers={"Authorization": f"Bearer {config.CF_API_TOKEN}"})
+                except requests.RequestException as e:
+                    self._fail("cloudflare", type(e).__name__, str(e))
+                    time.sleep(5 * 2 ** attempt)
+                    continue
+                if r.status_code == 200:
+                    data = r.content
+                    if "json" in r.headers.get("Content-Type", ""):
+                        try:
+                            data = base64.b64decode((r.json().get("result") or {}).get("image", ""))
+                        except (ValueError, AttributeError):
+                            data = b""
+                    if self._save_image(data, path):
+                        self.ai_spent += time.monotonic() - t0
+                        self._credit(Credit("cloudflare_flux", prompt[:80], "https://developers.cloudflare.com/workers-ai/",
+                                            "AI generated"))
+                        self._origin(path, "ai", prompt[:80])
+                        self._count("ai_image")
+                        return True
+                    self._fail("cloudflare", "görsel okunamadı", self._body(r))
+                    break
+                self._fail("cloudflare", f"HTTP {r.status_code}", self._body(r))
+                if r.status_code in (401, 403):
+                    self.cf_ok = False
+                    log.error("Cloudflare Workers AI erişimi reddetti (HTTP %d); FLUX bu çalışmada kapalı. "
+                              "CF_ACCOUNT_ID / CF_API_TOKEN secret'larını kontrol et.", r.status_code)
+                    break
+                if r.status_code == 429 or r.status_code >= 500:
+                    if "daily" in r.text.lower() or "neurons" in r.text.lower():
+                        self.cf_ok = False
+                        log.warning("Cloudflare Workers AI günlük ücretsiz kotası doldu; FLUX bu çalışmada kapalı.")
+                        break
+                    time.sleep(10 * 2 ** attempt)
+                    continue
+                break                       # 400: içerik filtresi vb. -> yalnızca bu görsel
+            self.ai_spent += time.monotonic() - t0
+        return False
+
     def _pollinations(self, prompt: str, path: Path, seed: int, style: str | None = None) -> bool:
         if not prompt or not self.ai_ok:
             return False
@@ -924,30 +1147,34 @@ class MediaGenerator:
             return "cached"
         vid, img = self.shot_paths(sentence_id, idx)
         archive_q = shot.archive_query_en
+        local_q = shot.archive_query_local
         stock_q = shot.stock_query_en or archive_q or keywords(shot.ai_prompt_en)
         ai_prompt = shot.ai_prompt_en or stock_q
         if shot.source == "archive_photo" and depicts_person(stock_q):
             # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: siluet veya belge kullan
-            chain = (lambda: self._wikimedia(archive_q, img),
+            chain = (lambda: self._archive_items(archive_q, local_q, img),
+                     lambda: self._wikimedia(archive_q, img),
                      lambda: self._archive_film(archive_q, vid),
-                     lambda: self._pollinations(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed),
+                     lambda: self._ai(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed),
                      lambda: self._stock_photo(NEUTRAL_ARCHIVE_STOCK, img))
         elif shot.source == "archive_photo":
-            chain = (lambda: self._wikimedia(archive_q, img),
+            chain = (lambda: self._archive_items(archive_q, local_q, img),
+                     lambda: self._wikimedia(archive_q, img),
                      lambda: self._archive_film(archive_q, vid),
                      lambda: self._stock_photo(stock_q, img),
                      lambda: stock_q != archive_q and self._wikimedia(stock_q, img),
-                     lambda: self._pollinations(ai_prompt, img, seed))
+                     lambda: self._ai(ai_prompt, img, seed))
         elif shot.source == "stock_video":
             chain = (lambda: self._pexels_video(shot.stock_query_en or stock_q, vid),
                      lambda: self._pixabay_video(shot.stock_query_en or stock_q, vid),
                      lambda: self._stock_photo(stock_q, img),
                      lambda: self._wikimedia(stock_q, img),
-                     lambda: self._pollinations(ai_prompt, img, seed))
+                     lambda: self._ai(ai_prompt, img, seed))
         else:
-            chain = (lambda: self._pollinations(ai_prompt, img, seed),
-                     lambda: self._stock_photo(stock_q, img),
-                     lambda: self._wikimedia(stock_q, img))
+            # AI kesiti bile önce gerçek görüntü dener; yapay zekâ son çare (etiketli)
+            chain = (lambda: self._stock_photo(stock_q, img),
+                     lambda: self._wikimedia(stock_q, img),
+                     lambda: self._ai(ai_prompt, img, seed))
         for step in chain:
             if step():
                 return "ok"
@@ -989,7 +1216,9 @@ class MediaGenerator:
             for i, sh in enumerate(s.shots, 1):
                 n += 1
                 tasks.append((s.id, i, sh, seed0 + n, n))
-        log.info("Görseller tedarik ediliyor: %d kesit (Wikimedia PD -> Internet Archive film -> Pexels video/foto -> AI)", len(tasks))
+        log.info("Görseller tedarik ediliyor: %d kesit (arşivler: %s, Wikimedia, Internet Archive film -> stok -> AI "
+                 "son çare: %s)", len(tasks), ", ".join(self.archives.providers()) or "-",
+                 "Cloudflare FLUX" if self.cf_ok else ("Pollinations" if self.ai_ok else "kapalı"))
         t0 = time.monotonic()
         status = ["missing"] * len(tasks)
         with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as ex:
@@ -1010,8 +1239,10 @@ class MediaGenerator:
         thumb_bg = self.scenes_dir / "thumb_bg.jpg"
         if not thumb_bg.exists():
             q = keywords(self.plan.seo.thumbnail_prompt_en) or "dark mysterious archive"
-            if not (self._pollinations(self.plan.seo.thumbnail_prompt_en, thumb_bg, seed0 + 999,
-                                       style=config.THUMB_ART_DIRECTION)
+            # kapak da gerçek kayıttan: videodaki en büyük arşiv fotoğrafı; yoksa FLUX, stok, Wikimedia
+            if not (self._archive_thumb(thumb_bg)
+                    or self._ai(self.plan.seo.thumbnail_prompt_en, thumb_bg, seed0 + 999,
+                                style=config.THUMB_ART_DIRECTION)
                     or self._stock_photo(q, thumb_bg) or self._wikimedia(q, thumb_bg)):
                 stills = [p for p in (self._existing(t[0], t[1]) for t in tasks) if p is not None and p.suffix == ".jpg"]
                 if stills:
@@ -1148,6 +1379,26 @@ class MediaGenerator:
         self.voice_used = self.lang.voices[0]
         log.info("Anlatım hazır (%.0f sn).", time.monotonic() - t0)
 
+    def _archive_thumb(self, dst: Path) -> bool:
+        """Kapak arka planı: filmdeki en büyük arşiv fotoğrafı (yatay, en az 1280 px)."""
+        best, area = None, 0
+        for name, o in list(self.origins.items()):
+            p = self.scenes_dir / name
+            if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or p.suffix != ".jpg":
+                continue
+            try:
+                with Image.open(p) as im:
+                    w, h = im.size
+            except OSError:
+                continue
+            if w >= 1280 and w >= h and w * h > area:
+                best, area = p, w * h
+        if best is None:
+            return False
+        shutil.copyfile(best, dst)
+        log.info("Kapak arka planı arşiv görselinden: %s (%s)", best.name, self.origins[best.name].get("source", ""))
+        return True
+
     # ================================================================== #
     def write_credits(self) -> Path:
         path = config.OUTPUT_DIR / "credits.json"
@@ -1165,12 +1416,15 @@ class MediaGenerator:
             "real_footage_share": round(real / total, 2),
             "archive_share": round(archive / total, 2),
             "archive_films": sum(1 for f in self._ia_films.values() if not f.get("bad")),
+            "archive_sources": dict(self.archive_sources.most_common()),
+            "archives": self.archives.providers(),
+            "cloudflare_flux": "ok" if self.cf_ok else "kapalı",
             "ai_share": round(self.stats.get("ai_image", 0) / total, 2),
             "reused_or_blank_share": round(weak / total, 2),
             "provider_errors": dict(self.errors),
             "pexels": "ok" if self.pexels_ok else f"kapalı ({self.pexels_note})",
             "pixabay": "ok" if self.pixabay_ok else "kapalı",
-            "ai": "ok" if self.ai_ok else "kapalı",
+            "pollinations": "ok" if self.ai_ok else "kapalı",
             "ai_seconds": round(self.ai_spent),
         }
 
@@ -1183,6 +1437,8 @@ class MediaGenerator:
         rep = self.report()
         (config.OUTPUT_DIR / "media_report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2),
                                                              encoding="utf-8")
+        log.info("Arşiv görselleri kaynak bazında: %s", ", ".join(f"{k} {v}" for k, v in
+                                                            self.archive_sources.most_common()) or "-")
         log.info("Tüm medya hazır. Gerçek görüntü payı: %%%d (arşiv %%%d), yapay zekâ: %%%d, tekrar/boş: %%%d",
                  round(rep["real_footage_share"] * 100), round(rep["archive_share"] * 100), round(rep["ai_share"] * 100),
                  round(rep["reused_or_blank_share"] * 100))
