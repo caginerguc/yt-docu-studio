@@ -73,7 +73,7 @@ def produce_short(plan, renderer, long_video_id: str | None, schedule: bool = Tr
                                               publish_at=publish_at))
         history.set_status(plan.topic_id, "uploaded", short_video_id=sid, short_publish_at=publish_at)
         if not schedule:
-            log.warning("Short yüklendi ama PRIVATE ve yayın tarihsiz (belgesel kalite kapısında): https://youtu.be/%s",
+            log.warning("Short yüklendi ama PRIVATE ve yayın tarihsiz (belgesel public değil): https://youtu.be/%s",
                         sid)
             return
         log.info("Short yüklendi: https://youtu.be/%s, %s (%s) itibarıyla yayında olacak. YouTube Studio'da "
@@ -218,6 +218,13 @@ def main() -> int:
         renderer = VideoRenderer(plan)
         video = renderer.render()
 
+        # 5b) Kapanış animasyonu (YouTube bitiş ekranı, 20 sn): yalnızca uzun belgeselin sonuna; Short ayrı
+        # kesitten (video_only.mp4) üretildiği için ona eklenmez. Süre tutmazsa aşağıda yükleme yapılmaz.
+        outro_problem = ""
+        if config.OUTRO_ENABLED:
+            from src.outro import attach_outro
+            video, outro_problem = attach_outro(video, plan.case_no)
+
         # Açıklama: giriş + bölümler + kaynaklar + (CC BY müzik atfı) + yapay zekâ beyanı + hashtag
         starts = [t for t, _ in renderer.chapters]
         description = build_description(plan, starts if renderer.chapters_path.read_text().strip() else None)
@@ -228,6 +235,15 @@ def main() -> int:
                 "video": str(video), "thumbnail": str(thumb) if thumb else None,
                 "subtitles": str(renderer.srt_path), "privacy": args.privacy, "topic_id": plan.topic_id}
         config.METADATA_FILE.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        # Outro kalite kapısı: son video = ana video + 20 sn tutmazsa (ya da outro eklenemediyse) yükleme yok
+        if outro_problem:
+            print(f"::error title=Outro kontrolü: video yüklenmedi::{outro_problem[:900]}", flush=True)
+            if upload:
+                log.error("Outro kontrolü geçmedi, video YÜKLENMEDİ: %s", outro_problem)
+                history.set_status(plan.topic_id, "failed", error=f"outro: {outro_problem}"[:300])
+                return 2
+            log.warning("Outro kontrolü geçmedi (dry-run, yükleme zaten yok): %s", outro_problem)
 
         # 6) Yükleme
         if not upload:
@@ -268,7 +284,8 @@ def main() -> int:
             meta["video_id"] = vid
             meta["privacy"] = actual_privacy
             config.METADATA_FILE.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-            produce_short(plan, renderer, vid, schedule=not gated)
+            # Belgesel public değilse (kalite kapısı ya da elle private/unlisted) Short da yayın tarihi almaz
+            produce_short(plan, renderer, vid, schedule=not gated and actual_privacy == "public")
 
         log.info("=== Tamamlandı: %.1f dk ===", (time.monotonic() - t0) / 60)
         return 0
