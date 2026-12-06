@@ -28,7 +28,10 @@ EUROPEANA_API_KEY = os.environ.get("EUROPEANA_API_KEY", "").strip()
 SMITHSONIAN_API_KEY = os.environ.get("SMITHSONIAN_API_KEY", "").strip()
 ARCHIVES_ENABLED = os.environ.get("ARCHIVES_ENABLED", "1") != "0"
 MET_MAX_OBJECTS = 8                  # Met araması yalnızca kimlik döndürür; her kayıt ayrı istek
-LOC_MAX_ITEMS = 6                    # LoC lisans beyanı kayıt sayfasında: aday başına ayrı istek
+# LoC (loc.gov/apis, 06.12.2026): anahtar gerekmez ama JSON API dakikada 20 istek; aşılırsa 1 saat engel ve engel
+# sırasında gelen her istek süreyi sıfırlar. Yoğunlukta 429 ya da HTML doğrulama sayfası (CAPTCHA) gelebilir.
+LOC_MIN_INTERVAL_S = 3.3             # ~18 istek/dk (arama + kayıt sayfaları birlikte)
+LOC_MAX_ITEMS = 3                    # sorgu başına en çok bu kadar kayıt sayfası (lisans beyanı) açılır
 SOURCE_MAX_CHARS = 44                # karttaki "Quelle:" satırı
 
 _PD = re.compile(r"publicdomain|/zero/|\bcc0\b|public domain|no known restrictions|no known copyright", re.I)
@@ -77,7 +80,7 @@ def short_source(name: str) -> str:
 class Archives:
     """Kaynak başına en az aralıkla (LoC sıkı hız sınırı uygular) sıralı arama; sonuçlar sorgu başına önbellekte."""
 
-    MIN_INTERVAL = {"europeana": 0.3, "loc": 1.2, "smithsonian": 0.3, "met": 0.15}
+    MIN_INTERVAL = {"europeana": 0.3, "loc": LOC_MIN_INTERVAL_S, "smithsonian": 0.3, "met": 0.15}
 
     def __init__(self, get_json: GetJson):
         self.get_json = get_json
@@ -144,7 +147,8 @@ class Archives:
 
     def _loc(self, query: str) -> list[Item]:
         js = self._get("loc", "https://www.loc.gov/search/",
-                       {"q": query, "fo": "json", "c": 25, "fa": "online-format:image|access-restricted:false"})
+                       {"q": query, "fo": "json", "c": 25, "at": "results",
+                        "fa": "online-format:image|access-restricted:false"})
         out = []
         for r in (js or {}).get("results", []) if isinstance(js, dict) else []:
             imgs = [u for u in (r.get("image_url") or []) if isinstance(u, str)]
@@ -162,7 +166,7 @@ class Archives:
         """LoC arama sonucunda lisans yok: kayıt sayfasındaki hak beyanı 'no known restrictions' / kamu malı olmalı."""
         if item.license:
             return bool(_PD.search(item.license))
-        js = self._get("loc", item.extra.get("item", item.page), {"fo": "json"})
+        js = self._get("loc", item.extra.get("item", item.page), {"fo": "json", "at": "item"})
         it = (js or {}).get("item", {}) if isinstance(js, dict) else {}
         rights = " ".join(str(x) for k in ("rights_advisory", "rights", "rights_information")
                           for x in (it.get(k) if isinstance(it.get(k), list) else [it.get(k) or ""]))

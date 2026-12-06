@@ -45,7 +45,7 @@ import requests
 from PIL import Image
 
 from src import config, stilbuch
-from src.archives import Archives
+from src.archives import LOC_MAX_ITEMS, Archives
 from src.plan import PlanShot, ProductionPlan
 
 log = logging.getLogger("makrokontext.media")
@@ -618,6 +618,11 @@ class MediaGenerator:
             return r.json()
         except ValueError:
             self._fail(provider, "JSON değil", self._body(r))
+            if provider == "loc" and provider not in self.archives.dead:
+                # loc.gov yoğunlukta JSON yerine doğrulama sayfası (CAPTCHA) döndürür: istek atmaya devam etmek
+                # engeli uzatır, bu çalışmada bırakılır
+                self.archives.dead.add(provider)
+                log.warning("[loc] JSON yerine HTML (doğrulama sayfası) döndü; bu çalışmada kapalı.")
             return None
 
     @staticmethod
@@ -635,6 +640,7 @@ class MediaGenerator:
             # Europeana çok dilli: önce videonun dilindeki arşiv adı ('Glienicker Brücke'), sonra İngilizce
             queries = [query_local, query_en] if provider == "europeana" else [query_en or query_local]
             for base in dict.fromkeys(q for q in queries if q):
+                loc_checks = 0
                 for q in self._query_variants(base):
                     items = self.archives.search(provider, q)
                     for it in items:
@@ -643,8 +649,10 @@ class MediaGenerator:
                             continue
                         if not self._claim(it.url):
                             continue
-                        if provider == "loc" and not self.archives.loc_rights_ok(it):
-                            continue
+                        if provider == "loc":
+                            loc_checks += 1
+                            if loc_checks > LOC_MAX_ITEMS or not self.archives.loc_rights_ok(it):
+                                continue
                         r = self._get(it.url, f"{provider}-dosya", timeout=60)
                         if r is None or not self._save_image(r.content, path, MIN_IMAGE_WIDTH):
                             continue
