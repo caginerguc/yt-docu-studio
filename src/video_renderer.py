@@ -76,6 +76,7 @@ class ShotJob:
     k: int = -1                            # cümle sırası (timings dizini)
     t_abs: float = 0.0                     # klibin videodaki başlangıç anı (sn)
     overlays: list[Overlay] = field(default_factory=list)   # ekran imzaları (src/overlays.py)
+    card: bool = False                     # kanıt kartı (arşiv yerine olgu kartı): kendi damgası ve kaynak satırı var
 
     @property
     def dur(self) -> float:
@@ -258,6 +259,7 @@ class VideoRenderer:
         for k, tm in enumerate(self.timings):
             act_last[tm.sentence.act_id] = k
         skip: set[int] = set()
+        origins = self._origins()
         for k, tm in enumerate(self.timings):
             if k in skip:
                 continue
@@ -287,12 +289,16 @@ class VideoRenderer:
             for j in range(n):
                 cam = shots[j].camera if j < len(shots) else "zoom_in"
                 src, is_vid = self._shot_source(s.id, j + 1)
+                card = (origins.get(src.name) or {}).get("kind") == "card"
+                if card:
+                    cam = "zoom_in"       # kaydırmalı hareket kartın kenarındaki yazıyı kesebilir
                 frames = max(1, bounds[j + 1] - bounds[j])
                 fi = (1.2 if k == 0 else FADE_S) if (first_of_act and j == 0) else 0.0
                 fo = (2.5 if k == n_t - 1 else FADE_S) if (last_of_act and j == n - 1) else 0.0
                 h = hashlib.sha1(f"{src.name}|{src.stat().st_size}|{frames}|{cam}|{fi}|{fo}|v2".encode()).hexdigest()[:10]
                 jobs.append(ShotJob(f"{s.id}_{j + 1}", src, is_vid, frames, cam, fi, fo,
-                                    self.clips_dir / f"{s.id}_shot{j + 1}_{h}.mp4", k=k, t_abs=bounds[j] / FPS))
+                                    self.clips_dir / f"{s.id}_shot{j + 1}_{h}.mp4", k=k, t_abs=bounds[j] / FPS,
+                                    card=card))
         if config.OVERLAYS_ENABLED:
             try:
                 self._attach_overlays(jobs)
@@ -320,12 +326,12 @@ class VideoRenderer:
     def _span(jobs: list[ShotJob], a: float, b: float, png: Path, x: str, y: int,
               fade_in: float = 0.25, fade_out: float = 0.35) -> float:
         """[a, b) mutlak zaman aralığını ardışık kliplere böler (bir kesme anında katman kesintisiz sürer).
-        Grafik klibine gelince durur. Gerçekte gösterilen bitiş anını döner (hiç gösterilmediyse a)."""
+        Grafik ya da kanıt kartı klibine gelince durur. Gerçekte gösterilen bitiş anını döner (hiç gösterilmediyse a)."""
         pieces = [j for j in jobs if j.t_abs < b and j.t_abs + j.dur > a]
         pieces.sort(key=lambda j: j.t_abs)
         shown: list[tuple[ShotJob, float, float]] = []
         for j in pieces:
-            if j.graphic is not None:
+            if j.graphic is not None or j.card:
                 break
             t0, t1 = max(0.0, a - j.t_abs), min(j.dur, b - j.t_abs)
             if t1 - t0 > 0.05:
@@ -361,8 +367,8 @@ class VideoRenderer:
         for k, tm in enumerate(self.timings):
             s = tm.sentence
             jk = by_k.get(k)
-            if not jk or jk[0].graphic is not None or s.text.rstrip().endswith("?"):
-                continue
+            if not jk or jk[0].graphic is not None or jk[0].card or s.text.rstrip().endswith("?"):
+                continue            # kanıt kartının kendi damgası var
             ev = s.evidence
             if not ((ev in ("belegt", "behauptet", "widerlegt") and s.fact_ids) or ev == "spekulativ"):
                 continue
@@ -384,7 +390,7 @@ class VideoRenderer:
         exhibit_no: dict[str, int] = {}
         prev_kind = ""
         for j in jobs:
-            if j.graphic is not None:
+            if j.graphic is not None or j.card:
                 prev_kind = "graphic"
                 continue
             o = origins.get(j.src.name) or {}
@@ -413,7 +419,8 @@ class VideoRenderer:
 
         # 4) Zaman şeridi: cümle bir yıl anlatıyorsa; işaret önceki yıldan bu yıla kayar
         years = {k: int(tm.sentence.year) for k, tm in enumerate(self.timings)
-                 if (tm.sentence.year or "").isdigit() and k in by_k and by_k[k][0].graphic is None}
+                 if (tm.sentence.year or "").isdigit() and k in by_k and by_k[k][0].graphic is None
+                 and not by_k[k][0].card}
         rng = timeline_range(list(years.values()))
         if rng:
             y0, y1 = rng

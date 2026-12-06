@@ -45,8 +45,8 @@ import requests
 from PIL import Image
 
 from src import config, stilbuch
-from src.archives import LOC_MAX_ITEMS, Archives
-from src.plan import PlanShot, ProductionPlan
+from src.archives import LOC_MAX_ITEMS, Archives, cc_by, plain
+from src.plan import GraphicItem, PlanFact, PlanGraphic, PlanShot, ProductionPlan
 
 log = logging.getLogger("makrokontext.media")
 
@@ -235,6 +235,10 @@ _PERSON_WORDS = {
     "manager", "executive", "industrialist", "accountant", "official", "banker", "lawyer", "judge", "general",
 }
 NEUTRAL_ARCHIVE_STOCK = "old archive documents"
+# Kanıt kartı (arşiv kaydı bulunamayan arşiv kesiti): olgu metni graphics.draw_dossier ile çizilir
+CARD = "kanıt kartı"
+CARD_MAX_CHARS = 240             # kartın 6 satırına sığan olgu metni
+CARD_T = 8.0                     # çizilen an: yazı ve damga animasyonu bitmiş olur
 NEUTRAL_PERSON_AI = ("anonymous silhouette of a person standing by a window in a dim room, backlit, "
                      "face not visible")
 
@@ -311,10 +315,12 @@ def depicts_person(query: str) -> bool:
 
 @dataclass
 class Credit:
-    kind: str       # wikimedia | pexels_video | pexels_photo | pollinations
+    kind: str       # wikimedia | europeana | loc | ... | pexels_video | pixabay_photo | cloudflare_flux
     title: str
     url: str
     license: str
+    author: str = ""        # CC BY atfı (açıklamadaki "Bildnachweise")
+    license_url: str = ""
 
 
 class MediaGenerator:
@@ -354,6 +360,12 @@ class MediaGenerator:
         self.ia_ok = ARCHIVE_FILM_ENABLED
         self.archives = Archives(self._get_json)
         self.archive_sources: Counter = Counter()  # kurum -> kesit sayısı (rapor)
+        self.cc_by_used = 0                        # CC BY görsel sayısı (açıklamadaki atıf listesi sınırı)
+        # Arşiv kesitlerinin (archive_photo) sonunda neyle dolduğu ve başlık filtresine takılan örnekler (rapor)
+        self.shot_outcomes: Counter = Counter()
+        self.title_rejects: dict[str, list[str]] = {}
+        self._card_wait: dict[tuple[str, int], list] = {}   # kanıt kartı kararını bekleyen kesitlerin kalan zinciri
+        self.cards = 0
         self._archive_net_fail: Counter = Counter()
         self.cf_ok = bool(config.CF_ACCOUNT_ID and config.CF_API_TOKEN)
         if not config.POLLINATIONS_ENABLED:
@@ -528,10 +540,15 @@ class MediaGenerator:
     # ================================================================== #
     @staticmethod
     def _license_ok(meta: dict) -> tuple[bool, str]:
+        """Kamu malı / CC0 ya da (CC_BY_IMAGES açıksa) CC BY. İkinci değer lisansın adı ('CC BY 4.0' biçiminde)."""
         short = str(meta.get("LicenseShortName", {}).get("value", "")).lower()
         lic = str(meta.get("License", {}).get("value", "")).lower()
         ok = ("public domain" in short or "cc0" in short or "cc0" in lic or lic.startswith("pd")
               or any(a == short or a == lic for a in config.WIKIMEDIA_ALLOWED_LICENSES))
+        if not ok and config.CC_BY_IMAGES:
+            label = cc_by(short)[0] or cc_by(lic)[0]
+            if label:
+                return True, label
         return ok, short or lic
 
     def _wiki_candidates(self, query: str) -> list[dict]:
@@ -544,6 +561,7 @@ class MediaGenerator:
             "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 20,
             "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": WIKI_THUMB_W,
         }
+        self.archives.count("wikimedia", "sorgu")
         r = self._get("https://commons.wikimedia.org/w/api.php", "wikimedia", self.wiki, params=params)
         out: list[dict] = []
         if r:
@@ -551,18 +569,33 @@ class MediaGenerator:
                 pages = sorted(r.json().get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
             except ValueError:
                 pages = []
+            self.archives.count("wikimedia", "sonuç", len(pages))
             for p in pages:
                 info = (p.get("imageinfo") or [{}])[0]
                 if info.get("mime") not in ("image/jpeg", "image/png", "image/tiff", "image/webp"):
+                    self.archives.count("wikimedia", "biçim")
                     continue
                 if int(info.get("width", 0)) < MIN_IMAGE_WIDTH:
+                    self.archives.count("wikimedia", "boyut")
                     continue
                 meta = info.get("extmetadata", {})
                 ok, lic = self._license_ok(meta)
                 url = info.get("thumburl") or info.get("url")
-                if ok and url:
-                    out.append({"url": url, "title": p.get("title", ""), "page": info.get("descriptionurl", url),
-                                "license": lic, "year": photo_year(meta), "source": wiki_source(meta)})
+                if not ok:
+                    self.archives.count("wikimedia", "lisans")
+                    continue
+                if url:
+                    c = {"url": url, "title": p.get("title", ""), "page": info.get("descriptionurl", url),
+                         "license": lic, "year": photo_year(meta), "source": wiki_source(meta)}
+                    if lic.startswith("CC BY"):
+                        # atıf: yazar (HTML'siz), lisans adresi, kısa kalıcı bağlantı (açıklamaya sığsın)
+                        c["author"] = (plain(meta.get("Artist", {}).get("value", ""), 50)
+                                       or plain(meta.get("Credit", {}).get("value", ""), 50) or "unbekannt")
+                        c["license_url"] = (str(meta.get("LicenseUrl", {}).get("value", "")).strip()
+                                            or cc_by(lic)[1])
+                        if p.get("pageid"):
+                            c["page"] = f"https://commons.wikimedia.org/?curid={p['pageid']}"
+                    out.append(c)
         with self._lock:
             self._cache[key] = out
         return out
@@ -593,19 +626,51 @@ class MediaGenerator:
         for c in self._wiki_candidates(query):
             if not title_matches(query, c["title"]):
                 log.debug("Wikimedia sonucu konuyla eşleşmiyor, atlandı: %s (sorgu: %s)", c["title"], query)
+                self._title_reject("wikimedia", query, c["title"])
+                continue
+            cc = "author" in c
+            if cc and not self._reserve_cc_by():
+                self.archives.count("wikimedia", "cc_by_sınırı")
                 continue
             if not self._claim(c["url"]):
+                self.archives.count("wikimedia", "tekrar")
+                if cc:
+                    self._release_cc_by()
                 continue
             img = self._wiki_download(c["url"])
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
-                self._credit(Credit("wikimedia", c["title"], c["page"], c["license"]))
+                self._credit(Credit("wikimedia", c["title"], c["page"], c["license"], c.get("author", ""),
+                                    c.get("license_url", "")))
                 src = c.get("source") or "Wikimedia Commons"
                 self._origin(path, "archive", c["title"], c.get("year", ""), c["page"], source=src)
                 self._count("archive_photo")
+                self.archives.count("wikimedia", "kabul")
                 with self._lock:
                     self.archive_sources[f"wikimedia: {src}"] += 1
                 return True
+            self.archives.count("wikimedia", "indirme")
+            if cc:
+                self._release_cc_by()
         return False
+
+    def _reserve_cc_by(self) -> bool:
+        """CC BY görseli için yer ayırır; açıklamadaki atıf listesi CC_BY_MAX_PER_VIDEO'yu geçmez."""
+        with self._lock:
+            if self.cc_by_used >= config.CC_BY_MAX_PER_VIDEO:
+                return False
+            self.cc_by_used += 1
+            return True
+
+    def _release_cc_by(self) -> None:
+        with self._lock:
+            self.cc_by_used = max(0, self.cc_by_used - 1)
+
+    def _title_reject(self, provider: str, query: str, title: str) -> None:
+        self.archives.count(provider, "başlık")
+        with self._lock:
+            ex = self.title_rejects.setdefault(provider, [])
+            if len(ex) < 3:
+                ex.append(f"'{query[:40]}' ≠ '{' '.join(title.split())[:60]}'")
 
     # ================================================================== #
     # Müze ve kütüphane arşivleri (src/archives.py): Europeana, Library of Congress, Smithsonian, Met
@@ -666,19 +731,32 @@ class MediaGenerator:
                     for it in items:
                         if not title_matches(base, f"{it.title} {it.about}" if provider in ("smithsonian", "met")
                                              else it.title):
+                            self._title_reject(provider, base, it.title)
+                            continue
+                        if it.cc_by and not self._reserve_cc_by():
+                            self.archives.count(provider, "cc_by_sınırı")
                             continue
                         if not self._claim(it.url):
+                            self.archives.count(provider, "tekrar")
+                            if it.cc_by:
+                                self._release_cc_by()
                             continue
                         if provider == "loc":
                             loc_checks += 1
                             if loc_checks > LOC_MAX_ITEMS or not self.archives.loc_rights_ok(it):
+                                self.archives.count(provider, "lisans")
                                 continue
                         r = self._get(it.url, f"{provider}-dosya", timeout=60)
                         if r is None or not self._save_image(r.content, path, MIN_IMAGE_WIDTH):
+                            self.archives.count(provider, "indirme")
+                            if it.cc_by:
+                                self._release_cc_by()
                             continue
-                        self._credit(Credit(provider, it.title[:120], it.page, it.license[:80] or "Public Domain"))
+                        self._credit(Credit(provider, it.title[:120], it.page, it.license[:80] or "Public Domain",
+                                            it.author, it.license_url))
                         self._origin(path, "archive", it.title, it.year, it.page, source=it.source)
                         self._count("archive_photo")
+                        self.archives.count(provider, "kabul")
                         with self._lock:
                             self.archive_sources[f"{provider}: {it.source}"] += 1
                         return True
@@ -1170,39 +1248,145 @@ class MediaGenerator:
         local_q = shot.archive_query_local
         stock_q = shot.stock_query_en or archive_q or keywords(shot.ai_prompt_en)
         ai_prompt = shot.ai_prompt_en or stock_q
+        # Zincir soldan sağa denenir; etiketler arşiv kesitlerinin dökümü için. (CARD, None) = kanıt kartı noktası:
+        # arşiv, Wikimedia ve arşiv filmi bulunamadıysa kart kararı tüm kesitler bitince sırayla verilir.
         if shot.source == "archive_photo" and depicts_person(stock_q):
-            # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: siluet veya belge kullan
-            chain = (lambda: self._archive_items(archive_q, local_q, img),
-                     lambda: self._wikimedia(archive_q, img),
-                     lambda: self._archive_film(archive_q, vid),
-                     lambda: self._ai(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed),
-                     lambda: self._stock_photo(NEUTRAL_ARCHIVE_STOCK, img))
+            # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: kart, siluet veya belge
+            chain = [("arşiv", lambda: self._archive_items(archive_q, local_q, img)),
+                     ("wikimedia", lambda: self._wikimedia(archive_q, img)),
+                     ("arşiv filmi", lambda: self._archive_film(archive_q, vid)),
+                     (CARD, None),
+                     ("yapay zekâ (siluet)", lambda: self._ai(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed)),
+                     ("stok fotoğraf (nötr)", lambda: self._stock_photo(NEUTRAL_ARCHIVE_STOCK, img))]
         elif shot.source == "archive_photo":
-            chain = (lambda: self._archive_items(archive_q, local_q, img),
-                     lambda: self._wikimedia(archive_q, img),
-                     lambda: self._archive_film(archive_q, vid),
-                     lambda: self._stock_photo(stock_q, img),
-                     lambda: stock_q != archive_q and self._wikimedia(stock_q, img),
-                     lambda: self._ai(ai_prompt, img, seed))
+            chain = [("arşiv", lambda: self._archive_items(archive_q, local_q, img)),
+                     ("wikimedia", lambda: self._wikimedia(archive_q, img)),
+                     ("arşiv filmi", lambda: self._archive_film(archive_q, vid)),
+                     (CARD, None),
+                     ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
+                     ("wikimedia (stok sorgusu)", lambda: stock_q != archive_q and self._wikimedia(stock_q, img)),
+                     ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
         elif shot.source == "stock_video":
-            chain = (lambda: self._pexels_video(shot.stock_query_en or stock_q, vid),
-                     lambda: self._pixabay_video(shot.stock_query_en or stock_q, vid),
-                     lambda: self._stock_photo(stock_q, img),
-                     lambda: self._wikimedia(stock_q, img),
-                     lambda: self._ai(ai_prompt, img, seed))
+            chain = [("stok video", lambda: self._pexels_video(shot.stock_query_en or stock_q, vid)),
+                     ("stok video", lambda: self._pixabay_video(shot.stock_query_en or stock_q, vid)),
+                     ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
+                     ("wikimedia", lambda: self._wikimedia(stock_q, img)),
+                     ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
         else:
             # AI kesiti bile önce gerçek görüntü dener; yapay zekâ son çare (etiketli)
-            chain = (lambda: self._stock_photo(stock_q, img),
-                     lambda: self._wikimedia(stock_q, img),
-                     lambda: self._ai(ai_prompt, img, seed))
-        for step in chain:
+            chain = [("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
+                     ("wikimedia", lambda: self._wikimedia(stock_q, img)),
+                     ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
+        return self._run_chain(sentence_id, idx, shot.source, chain)
+
+    def _run_chain(self, sentence_id: str, idx: int, source: str, chain: list) -> str:
+        for i, (label, step) in enumerate(chain):
+            if step is None:
+                if config.EVIDENCE_CARDS and self._card_fact(sentence_id) is not None:
+                    with self._lock:
+                        self._card_wait[(sentence_id, idx)] = chain[i + 1:]
+                    return "card"
+                continue
             if step():
+                self._outcome(source, label)
                 return "ok"
+        self._outcome(source, "eksik")
         return "missing"
+
+    def _outcome(self, source: str, label: str) -> None:
+        if source == "archive_photo":
+            with self._lock:
+                self.shot_outcomes[label] += 1
+
+    # ================================================================== #
+    # Kanıt kartı: arşiv kaydı bulunamayan arşiv kesitinde olgunun kendisi (kanalın "Aktennotiz" tasarımı)
+    # ================================================================== #
+    def _card_fact(self, sentence_id: str, exclude: set[str] = frozenset()) -> PlanFact | None:
+        """Cümlenin karta yazılabilecek ilk olgusu. Açılış (ilk perdenin ilk 3 cümlesi: açılış kartı orada) ve grafik
+        bölümü olan cümleler kart almaz; grafikte zaten gösterilen ya da karta sığmayan olgu atlanır."""
+        if not hasattr(self, "_card_index"):          # ilk çağrıda (iş parçacıkları aynı sonucu üretir)
+            sents = self.plan.sentences()
+            acts = getattr(self.plan, "acts", [])
+            first_act = acts[0].act_id if acts else None
+            opening = {s.id for s in [x for x in sents if x.act_id == first_act][:3]}
+            shown = {f for s in sents if s.graphic is not None for f in s.graphic.fact_ids}
+            facts = {f.id: f for f in getattr(self.plan, "facts", [])}
+            self._card_index = ({s.id: s for s in sents}, facts, opening, shown)
+        by_id, facts, opening, shown = self._card_index
+        s = by_id.get(sentence_id)
+        if s is None or s.graphic is not None or sentence_id in opening or s.evidence == "ueberleitung":
+            return None
+        for fid in s.fact_ids:
+            f = facts.get(fid)
+            if f and fid not in shown and fid not in exclude and 0 < len(f.claim) <= CARD_MAX_CHARS:
+                return f
+        return None
+
+    def _evidence_card(self, sentence_id: str, idx: int, fact: PlanFact, index: int) -> bool:
+        from src import graphics
+        s = next((x for x in self.plan.sentences() if x.id == sentence_id), None)
+        act = next((a for a in self.plan.acts if s is not None and a.act_id == s.act_id), None)
+        title = " ".join(((act.chapter_title or act.name) if act else "").split())
+        if len(title) > 48:                           # graphics başlığı sığdırmak için yazıyı küçültür (en az 40 px)
+            title = title[:47].rsplit(" ", 1)[0] + "…"
+        src = {x.id: x.title for x in self.plan.sources}.get(fact.source_id, "")
+        g = PlanGraphic(kind="dossier", title=title, items=[GraphicItem(key=fact.id, text=fact.claim)],
+                        fact_ids=[fact.id], status=fact.status if fact.status in graphics.STAMP else "belegt",
+                        source=f"Wikipedia – {src}" if src else "", index=index, case_no=self.plan.case_no)
+        _, img = self.shot_paths(sentence_id, idx)
+        try:
+            # yazı ve damga animasyonu bitmiş kare; bekleme yakınlaşması yok (renderer Ken Burns uygular)
+            graphics.frame(g, CARD_T, 1000.0).save(img, "JPEG", quality=92)
+        except Exception as e:
+            log.warning("Kanıt kartı çizilemedi (%s_shot%d): %s", sentence_id, idx, e)
+            img.unlink(missing_ok=True)
+            return False
+        self._origin(img, "card", fact.claim[:120], fact.year, "", fact_id=fact.id, status=g.status)
+        self._count("evidence_card")
+        return True
+
+    def _place_cards(self, tasks: list[tuple], status: list[str]) -> None:
+        """Arşiv kaydı bulunamayan kesitler: sırayla kanıt kartı ya da zincirin devamı (stok, yapay zekâ).
+        Kart sınırları: olgu başına bir kart, ardışık iki cümlede kart yok, toplam kesitlerin EVIDENCE_CARD_MAX_SHARE'i."""
+        waiting = [k for k, st in enumerate(status) if st == "card"]
+        if not waiting:
+            return
+        order = {s.id: i for i, s in enumerate(self.plan.sentences())}
+        cap = int(len(tasks) * config.EVIDENCE_CARD_MAX_SHARE)
+        index = 1 + sum(1 for s in self.plan.sentences() if s.graphic is not None)    # ANLAGE numarası grafiklerden sonra
+        used: set[str] = set()
+        last = -10
+        rest: list[int] = []
+        for k in waiting:
+            sid, idx = tasks[k][0], tasks[k][1]
+            si = order.get(sid, -10)
+            fact = self._card_fact(sid, used)
+            if fact is not None and self.cards < cap and si - last >= 2 and self._evidence_card(sid, idx, fact, index):
+                used.add(fact.id)
+                last, index = si, index + 1
+                self.cards += 1
+                status[k] = "ok"
+                self._outcome("archive_photo", CARD)
+            else:
+                rest.append(k)
+        if rest:
+            with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as ex:
+                futs = {k: ex.submit(self._run_chain, tasks[k][0], tasks[k][1], "archive_photo",
+                                     self._card_wait.get((tasks[k][0], tasks[k][1]), [])) for k in rest}
+                for k, f in futs.items():
+                    try:
+                        status[k] = f.result()
+                    except Exception as e:
+                        log.warning("Kesit tedarik hatası (%s_shot%d): %s", tasks[k][0], tasks[k][1], e)
+                        status[k] = "missing"
+        log.info("Kanıt kartı: %d kesit (arşiv kaydı bulunamayan %d kesitten; sınır %d, ardışık cümlede kart yok, "
+                 "olgu başına bir kart).", self.cards, len(waiting), cap)
 
     def _fill_missing(self, tasks: list[tuple], status: list[str]) -> None:
         """Eksik kesitleri en yakın başarılı kesitin görüntüsüyle doldurur (boş tuval son çare)."""
-        good = [(i, p) for i, p in ((i, self._existing(t[0], t[1])) for i, t in enumerate(tasks)) if p is not None]
+        # kanıt kartı kopyalanmaz: her olgu bir kez gösterilir
+        good = [(i, p) for i, p in ((i, self._existing(t[0], t[1])) for i, t in enumerate(tasks))
+                if p is not None and (self.origins.get(p.name) or {}).get("kind") != "card"]
         reuse: Counter = Counter()
         for i, t in enumerate(tasks):
             if status[i] != "missing":
@@ -1248,12 +1432,14 @@ class MediaGenerator:
                     status[k] = f.result()
                 except Exception as e:  # tek kesit tüm üretimi durdurmasın
                     log.warning("Kesit tedarik hatası (%s_shot%d): %s", tasks[k][0], tasks[k][1], e)
+        self._place_cards(tasks, status)
         missing = status.count("missing")
         if missing:
             log.warning("%d/%d kesit için görüntü bulunamadı; en yakın kesitlerin görüntüleriyle dolduruluyor.",
                         missing, len(tasks))
             self._fill_missing(tasks, status)
         log.info("Görsel tedariki bitti (%.0f sn). Dağılım: %s", time.monotonic() - t0, dict(self.stats))
+        self.log_funnel()
         shutil.rmtree(self.scenes_dir / "_films", ignore_errors=True)     # kesitler kesildi; tam filmler yer kaplamasın
 
         thumb_bg = self.scenes_dir / "thumb_bg.jpg"
@@ -1426,6 +1612,33 @@ class MediaGenerator:
         path.write_text(json.dumps(list(uniq.values()), ensure_ascii=False, indent=2), encoding="utf-8")
         return path
 
+    FUNNEL_STAGES = ("sorgu", "sonuç", "lisans", "biçim", "boyut", "başlık", "tekrar", "cc_by_sınırı", "indirme",
+                     "kabul")
+
+    def funnel(self) -> dict[str, dict[str, int]]:
+        """Kaynak başına eleme dökümü: kaç arama, kaç sonuç, hangi aşamada kaçı elendi, kaçı kullanıldı."""
+        out: dict[str, dict[str, int]] = {}
+        for (provider, stage), n in sorted(self.archives.stats.items()):
+            out.setdefault(provider, {})[stage] = n
+        return {p: {s: d[s] for s in self.FUNNEL_STAGES if d.get(s)} for p, d in out.items()}
+
+    def log_funnel(self) -> None:
+        parts = []
+        for p, d in self.funnel().items():
+            drops = ", ".join(f"{s} -{d[s]}" for s in self.FUNNEL_STAGES[2:-1] if d.get(s))
+            parts.append(f"{p}: {d.get('sorgu', 0)} sorgu, {d.get('sonuç', 0)} sonuç"
+                         + (f" | elenen: {drops}" if drops else "") + f" | kabul {d.get('kabul', 0)}")
+        log.info("Arşiv eleme dökümü: %s", "; ".join(parts) or "arşiv araması yapılmadı")
+        for p, ex in self.title_rejects.items():
+            log.info("Başlık eşleşmedi (%s, örnek): %s", p, " | ".join(ex))
+        n = sum(self.shot_outcomes.values())
+        if n:
+            log.info("Arşiv kesitleri (%d) neyle doldu: %s", n,
+                     ", ".join(f"{k} {v}" for k, v in self.shot_outcomes.most_common()))
+        if self.cc_by_used:
+            log.info("CC BY görsel: %d (atıflar açıklamaya yazılacak; sınır %d)", self.cc_by_used,
+                     config.CC_BY_MAX_PER_VIDEO)
+
     def report(self) -> dict:
         total = sum(self.stats.values()) or 1
         real = sum(self.stats.get(k, 0) for k in ("stock_video", "stock_photo", "archive_photo", "archive_film"))
@@ -1446,6 +1659,11 @@ class MediaGenerator:
             "pixabay": "ok" if self.pixabay_ok else "kapalı",
             "pollinations": "ok" if self.ai_ok else "kapalı",
             "ai_seconds": round(self.ai_spent),
+            "evidence_card_share": round(self.stats.get("evidence_card", 0) / total, 2),
+            "cc_by_images": self.cc_by_used,
+            "archive_funnel": self.funnel(),
+            "archive_shot_outcomes": dict(self.shot_outcomes.most_common()),
+            "title_rejects": self.title_rejects,
         }
 
     def run(self) -> None:
@@ -1459,8 +1677,9 @@ class MediaGenerator:
                                                              encoding="utf-8")
         log.info("Arşiv görselleri kaynak bazında: %s", ", ".join(f"{k} {v}" for k, v in
                                                             self.archive_sources.most_common()) or "-")
-        log.info("Tüm medya hazır. Gerçek görüntü payı: %%%d (arşiv %%%d), yapay zekâ: %%%d, tekrar/boş: %%%d",
-                 round(rep["real_footage_share"] * 100), round(rep["archive_share"] * 100), round(rep["ai_share"] * 100),
+        log.info("Tüm medya hazır. Gerçek görüntü payı: %%%d (arşiv %%%d), kanıt kartı: %%%d, yapay zekâ: %%%d, "
+                 "tekrar/boş: %%%d", round(rep["real_footage_share"] * 100), round(rep["archive_share"] * 100),
+                 round(rep["evidence_card_share"] * 100), round(rep["ai_share"] * 100),
                  round(rep["reused_or_blank_share"] * 100))
         if rep["reused_or_blank_share"] > 0.25:
             log.warning("Görsel kalitesi zayıf: kesitlerin %%%d'i tekrar kullanım veya boş. Sağlayıcı hataları: %s",

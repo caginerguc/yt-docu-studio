@@ -28,8 +28,8 @@ from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
 from src.llm_judge import JudgeLLM
-from src.plan import (GraphicItem, PlanAct, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan, ShortPlan,
-                      SourceRef)
+from src.plan import (GraphicItem, PlanAct, PlanFact, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan,
+                      ShortPlan, SourceRef)
 
 log = logging.getLogger("makrokontext.editorial")
 
@@ -1598,6 +1598,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
             target_words=target,
             sources=[SourceRef(id=s.id, title=s.title, url=s.url, lang=s.lang) for s in d.sources],
             acts=acts,
+            facts=plan_facts(acts, d),
             seo=SeoPlan(title=seo.title, description_intro=seo.description_intro, tags=seo.tags[:15],
                         hashtags=seo.hashtags[:3], thumbnail_text=seo.thumbnail_text,
                         thumbnail_tag=seo.thumbnail_tag, thumbnail_prompt_en=seo.thumbnail_prompt_en,
@@ -1625,6 +1626,14 @@ corrected_text = the full corrected text); an empty list if all are correct.
         log.info("Plan hazır: %d kelime, ~%.1f dk, %d kesit, %d cümle", plan.word_count, plan.est_minutes,
                  plan.shot_count(), len(plan.sentences()))
         return plan
+
+
+def plan_facts(acts: list[PlanAct], d: Dossier) -> list[PlanFact]:
+    """Senaryoda kullanılan olgular (cümlelerin fact_ids'i): medya adımı arşiv görseli bulamadığı kesitte bunları
+    kanıt kartına yazar."""
+    used = {f for a in acts for s in a.sentences for f in s.fact_ids}
+    return [PlanFact(id=f.id, claim=f.claim, status=f.status, year=f.year or "", source_id=f.source_id)
+            for f in d.facts if f.id in used]
 
 
 # ----------------------------- Açıklama metni -------------------------------- #
