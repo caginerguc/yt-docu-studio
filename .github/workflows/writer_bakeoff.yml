@@ -21,7 +21,7 @@ permissions:
 jobs:
   bakeoff:
     runs-on: ubuntu-latest
-    # 2. tur: 6 yazar x 2 konu sırayla (model başına ~10-20 dk) + eleştirmen
+    # 4. tur: ~10 yazar x 2 konu sırayla (Gemini ~4 dk, NIM 20-40 dk; süre biterse sondakiler başlatılmaz) + eleştirmen
     timeout-minutes: 330
     steps:
       - name: Depoyu çek

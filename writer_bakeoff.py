@@ -4,6 +4,12 @@ Her model gerçek hattın yazım adımlarını aynen yapar (anlatı planı + 5 b
 Eleştirmen yeniden yazımı yapılmaz, böylece modelin ilk elden ne yazdığı görülür. Yedek model kullanılmaz:
 bir model yanıt vermezse o model "başarısız" sayılır, başka bir modelin metni onun adına yazılmaz.
 
+4. tur (07.12.2026): 3. turda hiçbir model senaryoyu bitiremedi. Anahtarın Pro'su yok (listedeki tek Pro 404),
+Flash'ın kotası canlı çalışmada bitmişti, NIM modelleri ilk bölümde 16000 belirteç sınırında boş yanıt verdi. Şimdi:
+NIM yazarları üretimle aynı WRITER_NIM_MAX_TOKENS (32000) sınırıyla yazar; anahtarın listesindeki yeni Flash (3.8)
+ve Gemini 4 modelleri eklendi; 3 turdur süreye/boş yanıta takılan Mistral, MiniMax, Inkling ve Step çıkarıldı
+(BAKEOFF_MODELS ile yine eklenebilir). Canlı çalışma olmayan bir gün, Flash kotası tazeyken çalıştırılmalı.
+
 3. tur (06.12.2026): Gemini Pro, Kimi K3.1 Pro ve Nemotron 3.5 Super VL başa alındı (2. tur hiç çalıştırılmadı).
 
 2. tur (05.12.2026): iki konu (Operation Gold + Glienicker Brücke, ikincisi "Legende vs. Akte" yapısıyla), yazarlar
@@ -28,6 +34,7 @@ import copy
 import json
 import logging
 import os
+import re
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -48,21 +55,24 @@ from src.plan import PlanAct
 log = logging.getLogger("makrokontext.bakeoff")
 
 DEFAULT_MODELS = [
-    # Sıra önemli: süre biterse sondakiler başlatılmaz. Önce üretimdeki yazar adayları ve kullanıcının istedikleri.
-    "gemini-pro",                                 # anahtarın erişebildiği en yeni Gemini Pro (üretimde 1. yazar)
-    "gemini-3.5-flash",                           # 1. turun en iyisi; Pro'nun yedeği
-    # Kullanıcı önerisi (06.12.2026): ~1M bağlam, uzun senaryo, karakter ve olay örgüsü takibi. 1. turda yalnızca
-    # 300 sn sınırına takıldı; artık her çağrıya 15 dk
+    # Sıra önemli: süre biterse sondakiler başlatılmaz. Gemini'ler hızlı (senaryo başına ~4 dk), NIM'ler 20-40 dk.
+    "gemini-pro",                                 # anahtarın listesindeki Pro adayları (07.12: hiçbiri erişilebilir değil)
+    "gemini-3.8-flash",                           # anahtarın listesindeki en yeni Flash (üretimde 3.5 kullanılıyor)
+    # Anahtarın listesinde (07.12.2026); adları kod adı gibi, ne oldukları bilinmiyor: yoklamadan geçenler yazar
+    "gemini-4-argon",
+    "gemini-4-carbon",
+    "gemini-4-hydrogen",
+    "gemini-4-neon",
+    "gemini-3.5-flash",                           # üretimdeki 1. fiili yazar: karşılaştırma tabanı
+    # Kullanıcı önerisi (06.12.2026): ~1M bağlam, uzun senaryo, karakter ve olay örgüsü takibi. 3. turda NIM o an
+    # aşırı yoğun olduğu için (503) yoklamada elendi
     "moonshotai/kimi-k3.1-pro",
     # Kullanıcı önerisi (06.12.2026): 1M bağlam, hızlı taslak
     "nvidia/nemotron-3.5-super-vl-120b-a12b",
     "nvidia/nemotron-3-ultra-550b-a55b",          # üretimdeki NIM yedeği
-    "mistralai/mistral-large-4-1t-a52b",
-    "minimaxai/minimax-m3.1-flash",
-    "thinkingmachines/inkling-2-small",
-    "stepfun-ai/step-5-preview",
-    # DeepSeek V4.1 Flash (kullanıcı önerisi) NVIDIA NIM'de yok (06.12.2026, herkese açık model listesi); başka
-    # sağlayıcı kullanılmayacağı için eklenmedi
+    # Çıkarılanlar (3 tur boyunca süreye/boş yanıta takıldı): mistralai/mistral-large-4-1t-a52b,
+    # minimaxai/minimax-m3.1-flash, thinkingmachines/inkling-2-small, stepfun-ai/step-5-preview.
+    # DeepSeek V4.1 Flash (kullanıcı önerisi) NVIDIA NIM'de yok (06.12.2026); başka sağlayıcı kullanılmıyor.
 ]
 # Süre: üretimde hız önemli değil, yalnızca GitHub'ın iş sınırı (330 dk) aşılmamalı. Her model bir konu için en çok
 # MODEL_BUDGET dakika yazar (aşan yarıda kalır, yazdığı kadarı raporlanır); DEADLINE'a yetmeyecek model başlatılmaz.
@@ -124,9 +134,13 @@ class Writer:
         self.budget_s = budget_s
         self.is_gemini = model.startswith("gemini")
         # NIM: çağrı başına 15 dk (JUDGE_TIMEOUT_S), en çok 2 deneme: yavaş ama iyi model hızından elenmesin
-        self.inner = LLM(models=[model], timeout_s=config.WRITER_PRO_TIMEOUT_S if is_pro(model) else None) \
-            if self.is_gemini else \
-            JudgeLLM(None, models=[model], max_attempts=2)  # type: ignore[arg-type]
+        if self.is_gemini:
+            # Pro ve adı tanınmayan yeni Gemini'ler ('gemini-4-...') uzun düşünebilir: Pro zaman aşımı
+            slow = is_pro(model) or not re.search(r"flash|lite", model)
+            self.inner = LLM(models=[model], timeout_s=config.WRITER_PRO_TIMEOUT_S if slow else None)
+        else:
+            self.inner = JudgeLLM(None, models=[model], max_attempts=2)  # type: ignore[arg-type]
+            self.inner.min_tokens = config.WRITER_NIM_MAX_TOKENS         # üretimdeki NIM yazarıyla aynı sınır
         self.calls: list[dict] = []
         self.t0: float | None = None
 
@@ -342,7 +356,7 @@ def main() -> int:
         log.info("Gemini Pro yazarı: %s (yanıt veren diğer Pro'lar atlandı: %s)", pros[0], ", ".join(pros[1:]))
         alive = [m for m in alive if m not in pros[1:]]
     log.info("Yazarlar: %s | yanıtsız: %s", ", ".join(alive) or "-", ", ".join(dead) or "-")
-    overall = ["# Yazar karşılaştırması, 3. tur", "",
+    overall = ["# Yazar karşılaştırması, 4. tur", "",
                f"Erişilebilen Gemini modelleri: {', '.join(gem) or '-'}", "",
                f"Süre: kalan süre kalan model-konu işlerine bölünür, iş başına en az {MODEL_BUDGET_S / 60:.0f} dk; "
                "NIM çağrısı başına 15 dk.", "",

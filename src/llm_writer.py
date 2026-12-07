@@ -123,6 +123,7 @@ def _provider(model: str) -> Any:
         raise LLMError("NVIDIA_API_KEY yok veya NIM kapalı")
     p.timeout = float(config.WRITER_TIMEOUT_S)
     p.budget_s = float(config.WRITER_NIM_BUDGET_S)
+    p.min_tokens = config.WRITER_NIM_MAX_TOKENS       # düşünen modeller 16000'de boş yanıt veriyordu
     return p
 
 
