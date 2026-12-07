@@ -429,5 +429,23 @@
     "case_no": 12,
     "short_video_id": "MquKzI8TxeM",
     "short_publish_at": null
+  },
+  {
+    "topic_id": "himmelsscheibe-von-nebra-raetsel-der-bronzezeit",
+    "headline": "Die Himmelsscheibe von Nebra: Raubgräber, Kriminalfall und astronomisches Rätsel",
+    "wiki_main": "Himmelsscheibe von Nebra",
+    "collection": "geheimnis_der_steine",
+    "date": "2026-12-07T09:43:10+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "video_id": "yWSHZ-dnit0",
+    "url": "https://youtu.be/yWSHZ-dnit0",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "geheimnis_der_steine",
+    "case_no": 13,
+    "comment_id": "UgyVhF75eozE6mtRzG54AaABAg",
+    "short_video_id": "bWLUos7aCrI",
+    "short_publish_at": "2026-12-08T17:00:00Z"
   }
 ]
