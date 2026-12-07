@@ -75,6 +75,16 @@ class _DeadModel(Exception):
     """Bu model bu çalışmada kullanılamaz (404, 400, 403 ...)."""
 
 
+class _TooManyTokens(_DeadModel):
+    """400/422: istenen max_tokens bu model için fazla. Model kapatılmaz; sınır SAFE_MAX_TOKENS'a indirilip tekrar
+    denenir (sınır zaten oradaysa ya da altındaysa model eskisi gibi kapanır)."""
+
+
+SAFE_MAX_TOKENS = 16000      # 07.12.2026'ya kadar bütün NIM çağrılarının sınırı: tüm modellerde kabul edildiği biliniyor
+_TOKEN_LIMIT_PAT = re.compile(r"max_?(?:completion_)?tokens|max_new_tokens|context(?:[ _]window|[ _]length)|"
+                              r"maximum (?:context|number of tokens|output)|too many tokens|token limit", re.I)
+
+
 class _Auth(Exception):
     """Anahtar reddedildi: hakemi tamamen kapat."""
 
@@ -147,6 +157,11 @@ class JudgeLLM:
         self.last_model = ""
         self.last_stats: dict[str, Any] = {}
         self._last_call = 0.0
+        # Alt sınır: çağıran daha küçüğünü istese de max_tokens en az bu olur. Yazar sağlayıcısı bunu
+        # WRITER_NIM_MAX_TOKENS'a çeker (07.12.2026: Nemotron'un tek bölüm için düşünmesi 16000'i doldurup boş yanıt
+        # verdi). Model büyük sınırı reddederse token_cap[model] = SAFE_MAX_TOKENS olur ve o modelde kalıcı kullanılır.
+        self.min_tokens = 0
+        self.token_cap: dict[str, int] = {}
 
     # ------------------------------------------------------------------ #
     def describe(self) -> str:
@@ -197,6 +212,8 @@ class JudgeLLM:
                 close()
         if code == 401:
             raise _Auth(body)
+        if code in (400, 422) and max_tokens > SAFE_MAX_TOKENS and _TOKEN_LIMIT_PAT.search(body):
+            raise _TooManyTokens(f"HTTP {code}: {body}")
         if code in (400, 403, 404, 410, 422):
             raise _DeadModel(f"HTTP {code}: {body}")
         raise _Transient(f"HTTP {code}: {body}")
@@ -270,9 +287,12 @@ class JudgeLLM:
             raise _Unavailable("tüm NIM modelleri yanıt vermedi, bekletmede (doğrudan Gemini)")
         last: BaseException | None = None
         t_call = time.monotonic()
+        max_tokens = max(max_tokens, self.min_tokens)
         for model in models:
             feedback = ""
-            for attempt in range(1, self.max_attempts + 1):
+            attempt = 0
+            while attempt < self.max_attempts:
+                attempt += 1
                 if self.spent_s >= self.budget_s:
                     self.active = False
                     raise _Unavailable(f"NIM zaman bütçesi doldu ({self.spent_s:.0f}s)")
@@ -286,7 +306,15 @@ class JudgeLLM:
                 t0 = time.monotonic()
                 try:
                     self.calls += 1
-                    text = self._chat(model, system, prompt + feedback, temperature, max_tokens, timeout=tmo)
+                    text = self._chat(model, system, prompt + feedback, temperature,
+                                      min(max_tokens, self.token_cap.get(model, max_tokens)), timeout=tmo)
+                except _TooManyTokens as e:
+                    # deneme sayılmaz: aynı istek bilinen güvenli sınırla hemen tekrarlanır
+                    self.token_cap[model] = SAFE_MAX_TOKENS
+                    attempt -= 1
+                    log.warning("[%s] %s %d belirteç sınırını kabul etmedi, %d ile devam: %s", label, model,
+                                max_tokens, SAFE_MAX_TOKENS, e)
+                    continue
                 except _Slow as e:
                     last = e
                     if multi and isinstance(e, _Timeout):
@@ -341,7 +369,7 @@ class JudgeLLM:
                 return obj
 
             try:
-                return self._run(sys_txt, prompt, temperature, max_output_tokens or 16000, parse, label)
+                return self._run(sys_txt, prompt, temperature, max_output_tokens or SAFE_MAX_TOKENS, parse, label)
             except _Unavailable as e:
                 if not allow_fallback:
                     raise LLMError(f"[{label}] NIM kullanılamadı: {e}") from e
@@ -357,7 +385,7 @@ class JudgeLLM:
                       max_output_tokens: int | None = None, label: str = "text", allow_fallback: bool = True) -> str:
         if self.active:
             try:
-                return self._run(system or "", prompt, temperature, max_output_tokens or 16000,
+                return self._run(system or "", prompt, temperature, max_output_tokens or SAFE_MAX_TOKENS,
                                  lambda t: _THINK.sub("", t).strip(), label)
             except _Unavailable as e:
                 if not allow_fallback:

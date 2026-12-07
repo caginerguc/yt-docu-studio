@@ -140,6 +140,10 @@ WRITER_PRO_TIMEOUT_S = _env_int("WRITER_PRO_TIMEOUT_S", 600)
 WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 900)          # NIM yazar isteği toplam tavanı (Nemotron ~2-3 dk sürüyor);
 #                                                               takılma ayrıca JUDGE_STALL_S (120 sn veri yok) ile yakalanır
 WRITER_NIM_BUDGET_S = _env_int("WRITER_NIM_BUDGET_S", 3600)   # NIM yazar modeli başına toplam süre; aşılırsa sıradaki
+# NIM yazar çağrısının belirteç sınırı (düşünme + cevap). 07.12.2026: Nemotron Ultra 1. bölüm için 13.844 belirteç
+# düşündü (16000 sınırına çok yakın); karşılaştırmada 6 NIM modelinin hepsi bu sınırda boş yanıt verdi. Model büyük
+# sınırı reddederse 16000'e inilir (llm_judge.SAFE_MAX_TOKENS).
+WRITER_NIM_MAX_TOKENS = _env_int("WRITER_NIM_MAX_TOKENS", 32000)
 
 
 # --------------------------------------------------------------------------- #
