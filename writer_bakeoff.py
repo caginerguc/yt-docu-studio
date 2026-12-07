@@ -337,6 +337,10 @@ def main() -> int:
     models = resolve_models(models, lambda: gem)        # 'gemini-pro' -> en yeni Pro (yoksa listeden çıkar)
     dead = {m: err for m in models if (err := ping(m))}
     alive = [m for m in models if m not in dead]
+    pros = [m for m in alive if is_pro(m)]
+    if len(pros) > 1:                       # Pro adaylarından yalnızca yanıt veren ilki yazar (aynı aileyi iki kez yazdırma)
+        log.info("Gemini Pro yazarı: %s (yanıt veren diğer Pro'lar atlandı: %s)", pros[0], ", ".join(pros[1:]))
+        alive = [m for m in alive if m not in pros[1:]]
     log.info("Yazarlar: %s | yanıtsız: %s", ", ".join(alive) or "-", ", ".join(dead) or "-")
     overall = ["# Yazar karşılaştırması, 3. tur", "",
                f"Erişilebilen Gemini modelleri: {', '.join(gem) or '-'}", "",
