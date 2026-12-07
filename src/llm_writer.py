@@ -12,9 +12,10 @@ Varsayılan sıra (WRITER_MODELS):
 
     Gemini Pro -> Gemini 3.5 Flash -> Nemotron 3 Ultra -> Gemini Flash-Lite (son çare; kalite bekletmesini tetikler)
 
-'gemini-pro' takma adı çalışma başında anahtarın model listesinden en yeni Gemini Pro'ya çevrilir (06.12.2026:
-haftada 2 videoda Pro'nun günlük kotası senaryoya yetiyor). Listede Pro yoksa ya da ücretsiz kotası sıfırsa
-(429 'per day' -> model çalışma boyunca devre dışı) senaryoyu Flash yazar.
+'gemini-pro' takma adı çalışma başında anahtarın model listesindeki Gemini Pro adaylarına çevrilir, en yeniden
+eskiye (06.12.2026: haftada 2 videoda Pro'nun günlük kotası senaryoya yetiyor). Listede olup erişilemeyen aday
+(404 'no longer available to new users', 429 'limit: 0' / 'per day') 0 sn'de elenir ve çalışma boyunca atlanır;
+hiçbir Pro çalışmazsa senaryoyu Flash yazar.
 
 Bir model başarısız olursa LLM_PRIMARY_COOLDOWN_S boyunca atlanır, sonra yeniden denenir. Her çağrıyı hangi
 modelin yazdığı kaydedilir (plan.critique["writer"]); eleştirmen ve doğrulayıcı bu modelleri sona alır.
@@ -43,26 +44,37 @@ def is_gemini(model: str) -> bool:
 
 
 PRO_ALIAS = "gemini-pro"
+PRO_LATEST = "gemini-pro-latest"          # Google'ın 'en yeni Pro' takma adı; adı kalıba uymayan sürümler için son aday
+PRO_MAX_CANDIDATES = 3
 # 'gemini-3.5-pro', 'gemini-3-pro-preview', 'gemini-2.5-pro-preview-06-05'; görsel/ses/deneme sürümleri değil
 _PRO_RE = re.compile(r"^gemini-(\d+(?:\.\d+)*)-pro(-preview(?:-[0-9-]+)?)?$")
 
 
 def is_pro(model: str) -> bool:
-    return bool(_PRO_RE.match(model.removeprefix("models/")))
+    model = model.removeprefix("models/")
+    return model == PRO_LATEST or bool(_PRO_RE.match(model))
+
+
+def pro_candidates(names: Iterable[str]) -> list[str]:
+    """Listedeki Gemini Pro modelleri, en yeniden eskiye (aynı sürümde kararlı sürüm önizlemeden önce).
+
+    Listede olmak çalışmak demek değil: 07.12.2026'da listedeki 'gemini-2.5-pro' 'no longer available to new users'
+    (404) döndü. Bu yüzden tek model değil sıralı adaylar döner; 404 veren aday 0 sn'de elenip sıradakine geçilir."""
+    found: dict[str, tuple] = {}
+    latest = False
+    for n in names:
+        n = str(n).removeprefix("models/")
+        if n == PRO_LATEST:
+            latest = True
+        elif m := _PRO_RE.match(n):
+            found[n] = (tuple(int(x) for x in m.group(1).split(".")), 0 if m.group(2) else 1)
+    out = sorted(found, key=found.__getitem__, reverse=True)[:PRO_MAX_CANDIDATES]
+    return out + [PRO_LATEST] if latest else out
 
 
 def best_pro_model(names: Iterable[str]) -> str:
     """Listedeki en yeni Gemini Pro (aynı sürümde kararlı sürüm önizlemeden önce)."""
-    best: tuple[tuple, str] | None = None
-    for n in names:
-        n = str(n).removeprefix("models/")
-        m = _PRO_RE.match(n)
-        if not m:
-            continue
-        key = (tuple(int(x) for x in m.group(1).split(".")), 0 if m.group(2) else 1)
-        if best is None or key > best[0]:
-            best = (key, n)
-    return best[1] if best else ""
+    return next(iter(pro_candidates(names)), "")
 
 
 def _list_gemini_models() -> list[str]:
@@ -82,20 +94,24 @@ def _list_gemini_models() -> list[str]:
 
 
 def resolve_models(models: list[str], lister: Callable[[], Iterable[str]] | None = None) -> list[str]:
-    """'gemini-pro' takma adını anahtarın erişebildiği en yeni Pro modeline çevirir; bulunamazsa zincirden çıkarır."""
+    """'gemini-pro' takma adını anahtarın listesindeki Pro adaylarına (en yeniden eskiye) çevirir; yoksa çıkarır."""
     if PRO_ALIAS not in models:
         return models
     try:
-        pro = best_pro_model((lister or _list_gemini_models)())
+        pros = pro_candidates((lister or _list_gemini_models)())
     except Exception as e:                 # liste alınamadı: Pro atlanır, zincirin geri kalanı çalışır
         log.warning("Gemini model listesi alınamadı (%s); senaryo Pro olmadan yazılacak.", str(e)[:160])
-        pro = ""
+        pros = []
     rest = [m for m in models if m != PRO_ALIAS]
-    if pro:
-        log.info("Senaryo yazarı: %s (anahtarın erişebildiği en yeni Gemini Pro); yedekler: %s", pro, ", ".join(rest))
+    if pros:
+        log.info("Senaryo yazarı: Gemini Pro, adaylar sırayla: %s (erişimi olmayan 0 sn'de elenir); yedekler: %s",
+                 ", ".join(pros), ", ".join(rest))
     else:
         log.warning("Erişilebilir Gemini Pro modeli yok; senaryoyu %s yazacak.", rest[0] if rest else "-")
-    return list(dict.fromkeys(pro if m == PRO_ALIAS else m for m in models if m != PRO_ALIAS or pro))
+    out: list[str] = []
+    for m in models:
+        out += pros if m == PRO_ALIAS else [m]
+    return list(dict.fromkeys(out))
 
 
 def _provider(model: str) -> Any:
@@ -127,6 +143,10 @@ class WriterChain:
     def describe(self) -> str:
         return " -> ".join(self.models)
 
+    def primary(self) -> str:
+        """Kalıcı olarak elenmemiş ilk yazar (erişimi olmayan Pro adayları sayılmaz)."""
+        return next((m for m in self.models if self._down_until.get(m, 0.0) != float("inf")), self.models[0])
+
     def main_model(self) -> str:
         """Senaryonun çoğunu yazan model (en çok çağrı)."""
         return max(self.used, key=lambda m: len(self.used[m]), default="")
@@ -157,15 +177,22 @@ class WriterChain:
             try:
                 out = client.generate_json(prompt, schema, label=label, **kw, **extra)
             except LLMError as e:
-                self._down_until[model] = time.monotonic() + self.cooldown_s
                 errors.append(f"{model}: {str(e)[:160]}")
+                if model in (getattr(client, "dead", None) or ()):
+                    # 404 / model kaldırıldı / günlük kota bitti: bu çalıştırmada bir daha denenmez
+                    self._down_until[model] = float("inf")
+                    log.warning("[%s] yazar %s kullanılamıyor, bu çalıştırmada atlanacak: %s", label, model,
+                                str(e)[:300])
+                    continue
+                self._down_until[model] = time.monotonic() + self.cooldown_s
                 log.warning("[%s] yazar %s başarısız (%.0f sn), %d dk sıradaki yazar kullanılacak: %s", label, model,
                             time.monotonic() - t0, self.cooldown_s // 60, str(e)[:200])
                 continue
             self.last_model = model
             self.used.setdefault(model, []).append(label)
-            if model != self.models[0]:
-                log.warning("[%s] bu bölümü yedek yazar %s yazdı (birinci yazar: %s).", label, model, self.models[0])
+            primary = self.primary()
+            if model != primary:
+                log.warning("[%s] bu bölümü yedek yazar %s yazdı (birinci yazar: %s).", label, model, primary)
             else:
                 log.info("[%s] yazar: %s (%.0f sn)", label, model, time.monotonic() - t0)
             return out

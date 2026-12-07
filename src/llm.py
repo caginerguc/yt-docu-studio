@@ -70,6 +70,7 @@ _RETRY_PAT = re.compile(
 )
 _OVERLOAD_PAT = re.compile(r"high demand|overloaded|503|unavailable", re.I)
 _DAILY_PAT = re.compile(r"per ?day|daily|requests_per_day", re.I)
+_ZERO_QUOTA_PAT = re.compile(r"limit: ?0\b")      # ücretsiz katmanda bu modele hiç kota yok
 _RETRY_CODES = {408, 429, 500, 502, 503, 504}
 
 
@@ -87,7 +88,7 @@ def classify_error(exc: BaseException) -> str:
     if code == 404:
         return "dead"
     if code == 429:
-        return "dead" if _DAILY_PAT.search(msg) else "retry"
+        return "dead" if _DAILY_PAT.search(msg) or _ZERO_QUOTA_PAT.search(msg) else "retry"
     if code in (400, 403) and _DEAD_PAT.search(msg):
         return "dead"
     if code in _RETRY_CODES or _RETRY_PAT.search(msg):
@@ -192,7 +193,7 @@ class LLM:
                     kind = classify_error(e)
                     if kind == "dead":
                         self.dead.add(model)
-                        log.warning("[%s] %s devre dışı bırakıldı: %s", label, model, str(e)[:160])
+                        log.warning("[%s] %s devre dışı bırakıldı: %s", label, model, " ".join(str(e).split())[:400])
                         break
                     if kind == "retry":
                         if _OVERLOAD_PAT.search(str(e)) and attempt >= config.LLM_OVERLOAD_RETRIES:
