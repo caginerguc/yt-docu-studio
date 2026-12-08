@@ -287,6 +287,12 @@ GRAPHICS_ENABLED = _env_bool("GRAPHICS_ENABLED", True)
 # Ekran imzaları (src/overlays.py): Beleglage damgası, BEWEISSTÜCK kartı, KI-ILLUSTRATION/SYMBOLBILD etiketi,
 # zaman şeridi ve açılış kartı "AKTE 062 · YER · YIL". Kapatmak için OVERLAYS_ENABLED=0.
 OVERLAYS_ENABLED = _env_bool("OVERLAYS_ENABLED", True)
+# Belgeselin ilk kesiti kapak görselidir (kapağın arka plan resmi): tıklayan izleyici ilk saniyede vaat edilen
+# görüntüyü görür. Kapatmak için THUMB_FIRST_SHOT=0.
+THUMB_FIRST_SHOT = _env_bool("THUMB_FIRST_SHOT", True)
+# Short'un son saniyelerinde seslendirmesiz ekran yazısı: belgeselin kendisine yönlendirir ("İlgili video" bağlantısı
+# Studio'da elle eklenir; API ile ayarlanamaz). Kapatmak için SHORT_END_TEXT=0.
+SHORT_END_TEXT = _env_bool("SHORT_END_TEXT", True)
 GRAPHICS_MAX = _env_int("GRAPHICS_MAX", 3)               # video başına en fazla grafik (perde başına en fazla 1)
 SHORTS_DELAY_DAYS = _env_int("SHORTS_DELAY_DAYS", 1)
 SHORTS_TARGET_S = (28, 50)                               # anlatım süresi; + ~2.6 sn kapanış kartı
@@ -389,6 +395,11 @@ TOPIC_SIMILARITY_THRESHOLD = 0.55                        # token Jaccard eşiği
 THUMB_W, THUMB_H = 1280, 720
 THUMB_MAX_BYTES = 2_000_000                              # YouTube sınırı 2 MB
 THUMB_VARIANTS = _env_int("THUMB_VARIANTS", 3)
+# Kapak arka planı seçimi (src/thumb_pick.py): arşiv adayları telefon boyutunda kodla puanlanır, en iyi
+# THUMB_JUDGE_CANDIDATES aday kapak düzeniyle Gemini Flash'a (görsel girdi) başlıkla gösterilir; model seçer,
+# gerekçe loga yazılır. THUMB_JUDGE=0: yalnızca kod puanı.
+THUMB_JUDGE = _env_bool("THUMB_JUDGE", True)
+THUMB_JUDGE_CANDIDATES = _env_int("THUMB_JUDGE_CANDIDATES", 4)
 THUMB_FONT_CANDIDATES = (
     FONTS_DIR / "Anton-Regular.ttf",
     FONTS_DIR / "BebasNeue-Regular.ttf",

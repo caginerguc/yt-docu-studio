@@ -13,6 +13,70 @@ oradaki değerler de güncellenmeli.
 | Akte numarası | Kanala yüklenen videoların sırası (AKTE 010 = onuncu video) | `history.next_case_no()` |
 | Renkler | kâğıt `#1C1814`, bej `#E2D4BA`, soluk bej `#968A76`, kırmızı `#B2261E` | `src/outro.py` |
 
+## Açılış (ilk 10 saniye)
+
+YouTube Studio kitle tutma verisi (Aralık 2026): izleyicinin üçte ikisi ilk 20–40 saniyede çıkıyordu. Sonrasında
+eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini hemen verir.
+
+**Belgeselin 1. perdesi, cümle sırası:**
+
+| Sıra | Ne | Örnek |
+|---|---|---|
+| 1 | Başlığın vaat ettiği en çarpıcı belgeli olgu (sahne, atmosfer, geçiş yok) | „Albert Einsteins Maturitätszeugnis zeigt in Algebra und Geometrie die Bestnote.“ |
+| 2 | Filmin asıl sorusu (film bu soruyu cevaplar) | „Warum gilt er trotzdem bis heute als schlechter Schüler?“ |
+| 3 | Kanalın imzası, tek başına bir cümle | „Öffnen wir die Akte.“ |
+| 4 | Yer ve tarihle sahne (tarihî şimdiki zaman) | „Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.“ |
+
+- „Öffnen wir die Akte.“ hiçbir zaman filmin ilk cümlesi değildir; en geç 5. cümlede gelir.
+- **Denetim (kod):** `stilbuch.opening_problems` sırayı denetler. `stilbuch.shares_subject` de ilk iki cümlenin
+  çalışma başlığının konusunu taşıyıp taşımadığına bakar. Kurala uymayan 1. perde bir kez geri bildirimle yeniden
+  yazdırılır. Hâlâ uymuyorsa ya da sonraki adımlar (olgu denetimi, lektorat) sırayı bozduysa imza cümlesi kodla
+  yerine konur (`agents_editorial.repair_opening`). Olgu ve soru cümlelerinin yeri kodla değiştirilmez.
+- **Eleştirmen:** kanca puanı (`hook_score`) yalnızca ilk iki cümleye (~10 sn) göre verilir. İmza, atmosfer ya da
+  sahneyle başlayan açılış en çok 5 alır.
+- **Başlık uyumu:** SEO başlığı açılışın (ilk iki cümle) konusunu taşımak zorunda. Tıklayan izleyici vaadi ilk
+  saniyelerde tanımalı.
+- **İlk kesit = kapak görseli** (`THUMB_FIRST_SHOT=1`). İlk cümlenin ilk kesiti kapağın arka plan resmidir. Kaynağı
+  kapak görselinin kaynağıdır: arşivse BEWEISSTÜCK kartı, yapay zekâysa KI-ILLUSTRATION etiketi. Kapak yedekten
+  geldiyse (başka bir kesitin kopyası ya da boş tuval) ya da ilk cümle grafikse ilk kesite dokunulmaz.
+- **Açılış kartı** „AKTE 062 · YER · YIL“ imza cümlesinde görünür (eskiden ilk cümlede). İmza yoksa eski kural
+  geçerli: ilk üç cümleden grafik olmayan ilki. İmza cümlesi ve ardından gelen sahne cümlesi kanıt kartı almaz.
+
+## Kapak
+
+Kapak tıklamayı belirler: ilk tık gelmezse içerik ne kadar iyi olursa olsun izlenmez. Kapak arka planı artık en
+büyük arşiv fotoğrafı değil, başlığa en uygun ve telefonda en okunaklı olanı (`src/thumb_pick.py`):
+
+1. **Adaylar:** videonun arşiv fotoğraflarından yatay ve en az 1280 px olanlar. Film kareleri, tekrar kullanılan
+   görseller ve dikey görseller alınmaz. Yeni indirme yapılmaz.
+2. **Kod puanı:** her aday öneri listesindeki boyutta (168x94) ölçülür: karşıtlık, netlik, parlaklık. Belge ve
+   harita gibi kâğıt ağırlıklı, çok karanlık ya da çok açık görseller puan kaybeder ve modele gösterilmez.
+   Açılış cümlelerinin ve başlığın konusunun görselleri küçük bir artı alır.
+3. **Görsel model** (`THUMB_JUDGE=1`): en iyi 4 aday (`THUMB_JUDGE_CANDIDATES`) gerçek kapak düzeniyle, yani
+   yazı ve AKTE etiketi üzerindeyken, telefon boyutunda Gemini Flash'a gösterilir. Başlık ve kapak yazısı da
+   verilir. Soru: "Hangisi başlığın vaadini bir bakışta anlatıyor?" Seçim ve Türkçe gerekçe loga yazılır
+   ("Kapak seçimi (görsel model): …").
+4. **Yedek:** model cevap vermezse kod puanı karar verir. Uygun arşiv görseli yoksa eskisi gibi yapay zekâ (FLUX),
+   stok ya da Wikimedia.
+5. **Kontrol:** adaylar ve seçilen (kırmızı çerçeve) `output/thumbnails/candidates.jpg` panelinde; GitHub Actions
+   kayıt paketinde (`kayitlar-<n>`) görülebilir.
+
+Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
+
+## Short
+
+- **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,
+  ne sanılıyordu), sonra tek cümleyle anlamı. Kod denetimi: ilk cümle `belegt` ve olgu kimlikli olmalı, soru
+  olamaz. „Öffnen wir die Akte.“ Short'ta kullanılmaz.
+- **Kanca yazısı** (ilk 3 sn, en çok 70 karakter): Short'un cevapladığı somut soru.
+- **Sonda yönlendirme** (`SHORT_END_TEXT=1`), seslendirmesiz:
+  - Son cümle boyunca üstte: „Die ganze Akte: ▶ verlinktes Video“.
+  - Anlatımdan sonra 2,6 sn kapanış kartı: „Die ganze Akte ▶ verlinktes Video“ + belgeselin adı.
+  - `SHORT_END_TEXT=0` ise eski kapanış kartı: „Die ganze Doku ▶ auf dem Kanal“, üstte yazı yok.
+- **İlgili video bağlantısı:** API ile ayarlanamıyor. YouTube Studio'da Short'un ayrıntılarından "İlgili video"
+  olarak belgesel elle seçilmeli. Yazı bu bağlantıyı gösterir; bağlantı yoksa yanıltıcı olur. Belgesel ve Short
+  herkese açık olmalı (gizli videoya bağlantı izleyiciye görünmez).
+
 ## Outro
 
 Kanalın kapanış animasyonu, aynı zamanda YouTube bitiş ekranının zemini.
@@ -100,7 +164,8 @@ yazarsa ("television news studio") kod bunu atar ve cümlede geçen adı kullan�
 Kanıt kartı (`EVIDENCE_CARDS=1`): arşiv kaydı, Wikimedia görseli ve arşiv filmi bulunamayan arşiv kesitinde stok
 fotoğraf yerine cümlenin olgusu "Aktennotiz" kartı olarak gösterilir (olgu metni, Beleglage damgası, kaynak).
 Kurallar:
-- Açılış cümleleri, grafik bölümü olan cümleler ve geçiş cümleleri kart almaz.
+- Açılış cümleleri (1. perdenin ilk üç cümlesi; imza cümlesi daha sonra geliyorsa ondan sonraki sahne cümlesine
+  kadar), grafik bölümü olan cümleler ve geçiş cümleleri kart almaz.
 - Ardışık iki cümlede kart olmaz ve her olgu bir kez gösterilir.
 - Kartlar toplam kesitlerin en çok `EVIDENCE_CARD_MAX_SHARE` (%30) kadarı olabilir.
 

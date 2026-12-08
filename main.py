@@ -131,7 +131,9 @@ def produce_short(plan, renderer, long_video_id: str | None, schedule: bool = Tr
                         sid)
             return
         log.info("Short yüklendi: https://youtu.be/%s, %s (%s) itibarıyla yayında olacak. YouTube Studio'da "
-                 "Short'un 'İlgili video' alanına belgeseli seçmeyi unutma.", sid, local, config.PUBLISH_TZ)
+                 "Short'un 'İlgili video' alanına belgeseli seçmeyi unutma%s.", sid, local, config.PUBLISH_TZ,
+                 " (Short'un sonundaki 'verlinktes Video' yazısı bu bağlantıyı gösteriyor)" if config.SHORT_END_TEXT
+                 else "")
     except Exception as e:
         log.warning("Short üretilemedi veya yüklenemedi (belgesel etkilenmedi): %s", e)
 

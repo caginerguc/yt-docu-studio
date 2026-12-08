@@ -103,8 +103,9 @@ class ShortPlan(BaseModel):
     def fallback(cls, acts: list["PlanAct"], seo: "SeoPlan", max_s: float = 46.0) -> "ShortPlan":
         """Model seçim yapamazsa: 1. perdenin ilk belgeli cümleleri, kendi içinde biten bir bulgu olarak
         (soru cümlesiyle bitmez: Short'un kendi sonu olsun)."""
+        from src import stilbuch       # döngüsel içe aktarma yok; yalnızca yedek yolda gerekir
         first = [s for s in (acts[0].sentences if acts and acts[0].sentences else [])
-                 if not s.text.rstrip().endswith("?")]
+                 if not s.text.rstrip().endswith("?") and not stilbuch.is_ritual(s.text)]
 
         def secs(s: PlanSentence) -> float:
             return s.words * 60 / config.WORDS_PER_MINUTE + config.SENTENCE_GAP_S

@@ -8,7 +8,9 @@ Görünüm
   * arkada aynı görüntünün bulanık, karartılmış hali; ortada kenarları kırpılmış ön plan
   * üstte kanal etiketi + ilk saniyelerde kanca yazısı
   * büyük, 3-4 kelimelik yakılmış altyazılar (Shorts çoğu zaman sessiz izlenir)
-  * sonda kapanış kartı: "Die ganze Doku: ▶ auf dem Kanal" + belgeselin adı
+  * son cümle boyunca üstte seslendirmesiz yönlendirme: "▶ Die ganze Akte: verlinktes Video" (SHORT_END_TEXT)
+  * sonda kapanış kartı: "Die ganze Akte ▶ verlinktes Video" + belgeselin adı (Studio'da "İlgili video" bağlantısı
+    elle eklenir; SHORT_END_TEXT=0 ise eski metin: "Die ganze Doku ▶ auf dem Kanal")
 """
 from __future__ import annotations
 
@@ -52,6 +54,15 @@ _END_TEXT = {
     "en": ("Full documentary", "▶ on the channel"),
     "tr": ("Belgeselin tamamı", "▶ kanalda"),
 }
+# Short'un altındaki "İlgili video" bağlantısına yönlendirme (izleyicinin çoğu anlatım biter bitmez kaydırıyor:
+# yazı son cümle boyunca da üstte durur). Seslendirmesiz: anlatım ve kapanış kartının sesi değişmez.
+_LINK_TEXT = {
+    "de": ("Die ganze Akte", "▶ verlinktes Video"),
+    "en": ("The full file", "▶ linked video"),
+    "tr": ("Dosyanın tamamı", "▶ bağlantılı video"),
+}
+LINK_LEAD_S = 0.4               # son cümlenin konuşması başladıktan bu kadar sonra yönlendirme yazısı görünür
+LINK_MIN_S = 2.0                # son cümle bundan kısaysa yazı ondan önceki cümlede başlar
 
 
 @dataclass
@@ -278,7 +289,8 @@ class ShortRenderer:
     # ------------------------------------------------------------------ #
     def _ass(self, segs: list[Segment], total: float) -> Path:
         paper, red = (232, 220, 194), (179, 20, 27)
-        head, sub = _END_TEXT.get(self.lang, _END_TEXT["en"])
+        texts = _LINK_TEXT if config.SHORT_END_TEXT else _END_TEXT
+        head, sub = texts.get(self.lang, texts["en"])
         title = self.plan.seo.title if len(self.plan.seo.title) <= 70 else self.plan.seo.title[:67].rsplit(" ", 1)[0] + "…"
         styles = [
             # Ad, Font, Boyut, Ana renk, Kontur rengi, Kalın, Kontur, Gölge, Hizalama, Kenar L/R/V, Kutu stili
@@ -287,6 +299,7 @@ class ShortRenderer:
             ("Cap", 72, _bgr((255, 255, 255)), _bgr((0, 0, 0)), 1, 6, 2, 2, 60, 470, 1),
             ("EndHead", 82, _bgr(paper), _bgr((0, 0, 0)), 1, 5, 0, 5, 60, 0, 1),
             ("EndTitle", 46, _bgr((255, 255, 255)), _bgr((0, 0, 0)), 0, 4, 0, 2, 80, 560, 1),
+            ("Link", 50, _bgr(paper), _bgr((0, 0, 0)), 1, 4, 2, 8, 70, 230, 1),
         ]
         lines = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {SW}", f"PlayResY: {SH}", "WrapStyle: 0",
                  "ScaledBorderAndShadow: yes", "", "[V4+ Styles]",
@@ -314,12 +327,28 @@ class ShortRenderer:
                 d = span * w / (sum(weights) or 1)
                 ev(t, t + d - 0.02, "Cap", _ass_escape(" ".join(c)), layer=1)
                 t += d
+        link_from = self.link_start(segs, end_at)
+        if link_from is not None:
+            ev(link_from, end_at, "Link", "{\\fad(250,0)}" + _ass_escape(f"{head}: ") + _inline_color(red)
+               + _ass_escape(sub), layer=2)
         ev(end_at, total, "EndHead", "{\\fad(200,0)}" + _ass_escape(head) + "\\N" + _inline_color(red)
            + _ass_escape(sub), layer=2)
         ev(end_at, total, "EndTitle", "{\\fad(300,0)}„" + _wrap(_ass_escape(title), 28) + "“", layer=2)
         path = self.work / "short.ass"
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return path
+
+    @staticmethod
+    def link_start(segs: list[Segment], end_at: float) -> float | None:
+        """Yönlendirme yazısının başladığı an: son cümlenin konuşmasının başı (+ kısa pay); son cümle çok kısaysa
+        bir önceki cümlenin başı. Kanca yazısıyla çakışmaz (HOOK_S'den önce başlamaz)."""
+        if not config.SHORT_END_TEXT or not segs:
+            return None
+        t = segs[-1].speech_from + LINK_LEAD_S
+        if end_at - t < LINK_MIN_S and len(segs) > 1:
+            t = segs[-2].speech_from + LINK_LEAD_S
+        t = max(t, HOOK_S + 0.3)
+        return t if end_at - t >= 1.0 else None
 
     # ------------------------------------------------------------------ #
     def _mix(self, narr: Path, music: Path | None, total: float) -> tuple[Path, Path]:

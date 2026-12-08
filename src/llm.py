@@ -96,6 +96,16 @@ def classify_error(exc: BaseException) -> str:
     return "fatal"
 
 
+def image_parts(images: list[bytes]) -> list[Any]:
+    """Görsel girdi (JPEG baytları) -> Gemini içerik parçaları; her görselin önünde 'Image k:' etiketi."""
+    from google.genai import types  # tembel import
+
+    out: list[Any] = []
+    for k, data in enumerate(images, 1):
+        out += [f"Image {k}:", types.Part.from_bytes(data=data, mime_type="image/jpeg")]
+    return out
+
+
 def _strip_fences(text: str) -> str:
     t = text.strip()
     if t.startswith("```"):
@@ -159,7 +169,8 @@ class LLM:
     def _backoff(self, attempt: int) -> float:
         return min(config.LLM_BACKOFF_BASE_S * 2 ** (attempt - 1), config.LLM_BACKOFF_MAX_S) + random.uniform(0, 2)
 
-    def _run(self, prompt: str, cfg_kw: dict[str, Any], parse: Callable[[str], Any], label: str) -> Any:
+    def _run(self, prompt: str, cfg_kw: dict[str, Any], parse: Callable[[str], Any], label: str,
+             images: list[bytes] | None = None) -> Any:
         models = [m for m in self.models if m not in self.dead]
         if not models:
             raise LLMError("Kullanılabilir model kalmadı (hepsi devre dışı).")
@@ -172,6 +183,8 @@ class LLM:
                 try:
                     self.calls += 1
                     contents, gen_cfg = prompt + feedback, self._build(**cfg_kw)
+                    if images:
+                        contents = [*image_parts(images), contents]
                     resp = call_with_deadline(
                         lambda m=model, c=contents, g=gen_cfg: self.client.models.generate_content(
                             model=m, contents=c, config=g),
@@ -260,7 +273,9 @@ class LLM:
 
     def generate_json(self, prompt: str, schema: type[T], *, system: str | None = None,
                       temperature: float = 0.5, validate: Callable[[T], None] | None = None,
-                      max_output_tokens: int | None = None, label: str = "json", use_secondary: bool = True) -> T:
+                      max_output_tokens: int | None = None, label: str = "json", use_secondary: bool = True,
+                      images: list[bytes] | None = None) -> T:
+        """images: JPEG baytları (görsel girdi). Yedek sağlayıcı (NIM) yalnızca metin aldığı için o zaman kullanılmaz."""
         kw: dict[str, Any] = {
             "temperature": temperature,
             "response_mime_type": "application/json",
@@ -278,8 +293,8 @@ class LLM:
             return obj
 
         return self._dispatch(
-            label, lambda: self._run(prompt, kw, parse, label),
+            label, lambda: self._run(prompt, kw, parse, label, images),
             lambda sec: sec.generate_json(prompt, schema, system=system, temperature=temperature, validate=validate,
                                           max_output_tokens=max_output_tokens, label=label, allow_fallback=False),
-            use_secondary)
+            use_secondary and not images)
 

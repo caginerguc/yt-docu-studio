@@ -32,7 +32,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter
 
-from src import config
+from src import config, stilbuch
 from src.overlays import Overlay, OverlayArt, timeline_range, timeline_x
 from src.plan import PlanGraphic, PlanSentence, ProductionPlan
 
@@ -349,12 +349,18 @@ class VideoRenderer:
             by_k.setdefault(j.k, []).append(j)
         counts = {"case": 0, "stamp": 0, "exhibit": 0, "ai": 0, "stock": 0, "timeline": 0}
 
-        # 1) Açılış kartı: ilk perdenin ilk üç cümlesinden grafik olmayan ilkinde, konuşma başlarken
+        # 1) Açılış kartı: kanalın imza cümlesinde ('Öffnen wir die Akte.'; açılış vaadi ve sorudan sonra gelir);
+        #    imza yoksa eski kural: ilk perdenin ilk üç cümlesinden grafik olmayan ilkinde, konuşma başlarken
         quiet_until = 0.0
         card = art.case_card(self.plan.case_no, self.plan.case_place, self.plan.case_year)
         if card:
-            for k, tm in enumerate(self.timings[:3]):
-                if tm.sentence.act_id != self.plan.acts[0].act_id:
+            act1 = self.plan.acts[0].act_id
+            head = [tm for tm in self.timings[:stilbuch.OPENING_RITUAL_MAX + 1] if tm.sentence.act_id == act1]
+            r = stilbuch.ritual_index([tm.sentence.text for tm in head], self.plan.language, limit=len(head))
+            order = [r] if r >= 0 and r in by_k and by_k[r][0].graphic is None else range(min(3, len(self.timings)))
+            for k in order:
+                tm = self.timings[k]
+                if tm.sentence.act_id != act1:
                     break
                 if k in by_k and by_k[k][0].graphic is None:
                     a = max(tm.start + 0.6, tm.speech_start)
