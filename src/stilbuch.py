@@ -29,8 +29,11 @@ LONG_SHARE_MAX = 0.2             # 15 kelimeyi aşan cümle payı en fazla %20
 
 STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivist: calm, precise, slightly dry.
 - Point of view: neutral. Use 'wir' only at the moments the file is opened or a document is examined
-  ('Öffnen wir die Akte.', 'Sehen wir uns das Zeugnis genauer an.'). Never address the viewer with 'du', 'dich',
-  'dir', 'dein'. Never open with 'Stell dir vor' / 'Stellen Sie sich vor' or similar worn-out openers.
+  ('Öffnen wir die Akte.', 'Sehen wir uns das Zeugnis genauer an.'). The film never STARTS with 'Öffnen wir die
+  Akte': the first sentence delivers what the title promises (the most striking documented fact), the second poses
+  the central question, then the file is opened ('Öffnen wir die Akte.' + the scene with place and date).
+  Never address the viewer with 'du', 'dich', 'dir', 'dein'. Never open with 'Stell dir vor' /
+  'Stellen Sie sich vor' or similar worn-out openers.
 - Certainty language is the channel's signature. Every claim says how sure it is:
   belegt sentences state the fact plainly (use 'Belegt ist …' at most once per act, for emphasis);
   behauptet sentences MUST name who claims it or carry a hedge ('Laut …', '… soll …', 'Behauptet wird …',
@@ -53,10 +56,10 @@ STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivi
   rhetorical flourish."""
 
 STYLE_EXAMPLES_DE = """TONE EXAMPLES (copy the voice and rhythm, NEVER the facts; they belong to other topics):
-[Scene, historical present, dry irony]
-Öffnen wir die Akte. Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Maturitätszeugnis. In Algebra steht eine
-6, in Geometrie ebenfalls. Auf der Schweizer Skala ist 6 die beste Note. Für einen angeblich schlechten Schüler eine
-bemerkenswerte Note.
+[Opening: the promise first, the question second, then the file is opened with the scene]
+Albert Einsteins Maturitätszeugnis zeigt in Algebra und Geometrie die Bestnote. Warum gilt er trotzdem bis heute
+als schlechter Schüler? Öffnen wir die Akte. Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.
+Auf der Schweizer Skala ist 6 die beste Note. Für einen angeblich schlechten Schüler eine bemerkenswerte Note.
 [Legend against record, certainty language]
 Behauptet wird bis heute, Albert Einstein sei in Mathematik durchgefallen. Belegt ist das Gegenteil. Unklar bleibt,
 wann genau die Legende entstand.
@@ -159,6 +162,78 @@ def rules(lang: str) -> str:
 # --------------------------------------------------------------------------- #
 # Cümle sınırı: "10. Februar" (sıra sayısı) ve "James B. Donovan" (baş harf) bölünmez
 _SENT_SPLIT = re.compile(r"(?<=[.!?…])(?<!\d\.)(?<![\s(][A-ZÄÖÜ]\.)\s+(?=[A-ZÄÖÜ\"„«(0-9])")
+
+
+# --------------------------------------------------------------------------- #
+# Açılış (08.12.2026, Studio kitle tutma: izleyicinin üçte ikisi ilk 20-40 sn'de çıkıyordu; açılış kalıp cümle ve
+# sahneyle başlıyor, başlığın vaadi ve asıl soru ancak 15-20. saniyede geliyordu). Yeni sıra: 1. cümle vaat (en
+# çarpıcı belgeli olgu), 2. cümle asıl soru, sonra kanalın imzası 'Öffnen wir die Akte.' ve yer/tarih sahnesi.
+# --------------------------------------------------------------------------- #
+RITUAL = {"de": "Öffnen wir die Akte."}
+OPENING_RITUAL_MAX = 4           # imza cümlesi en geç bu sıradaki cümlede (0'dan sayılır) gelir
+OPENING_QUESTION_BY = 3          # asıl soru ilk bu kadar cümlenin içinde
+
+
+def is_ritual(text: str, lang: str = "de") -> bool:
+    r = RITUAL.get(lang)
+    return bool(r) and text.strip().lower().startswith(r.rstrip(".").lower())
+
+
+def ritual_index(texts: list[str], lang: str = "de", limit: int = OPENING_RITUAL_MAX + 2) -> int:
+    """İmza cümlesinin ilk perdedeki sırası (yoksa -1)."""
+    return next((i for i, t in enumerate(texts[:limit]) if is_ritual(t, lang)), -1)
+
+
+def opening_problems(sentences: list, lang: str = "de") -> list[str]:
+    """İlk perdenin açılış sırası denetimi. sentences: text, evidence, fact_ids alanları olan nesneler.
+    Dönüş: modele geri bildirim olarak gidecek sorunlar (boşsa açılış kurala uygun)."""
+    if not sentences:
+        return []
+    texts = [s.text for s in sentences]
+    first = sentences[0]
+    errs = []
+    if is_ritual(first.text, lang):
+        errs.append(f"sentence 0 must NOT be '{RITUAL[lang]}': open with the single most striking documented fact "
+                    "that the title promises, then the central question, THEN open the file")
+    elif first.evidence not in ("belegt", "behauptet", "widerlegt") or not first.fact_ids:
+        errs.append("sentence 0 must state a documented fact (evidence belegt/behauptet with fact_ids): the most "
+                    "striking fact the film delivers, not a bridge, a mood or a question")
+    if not any(t.rstrip().endswith("?") for t in texts[:OPENING_QUESTION_BY]):
+        errs.append(f"pose the film's central question within the first {OPENING_QUESTION_BY} sentences "
+                    "(ideally sentence 1, right after the opening fact)")
+    if RITUAL.get(lang):
+        k = ritual_index(texts, lang)
+        if k < 0 or k > OPENING_RITUAL_MAX:
+            errs.append(f"'{RITUAL[lang]}' (the channel's signature) must follow the opening fact and the question, "
+                        f"at the latest as sentence {OPENING_RITUAL_MAX}, as its own short sentence, followed by the "
+                        "scene with place and date")
+    return errs
+
+
+_SUBJECT_STOP = frozenset("""warum wieso weshalb welche welcher welches wurde wurden waren wäre würde worden werden
+haben hatte hatten nicht keine keiner durch gegen unter zwischen wirklich wieder immer heute damals geschah
+passierte wahrheit geheimnis hinter steckt wollte sollte konnte diese dieser dieses einer eines einem einen seine
+seiner seinen ihren ihrer akte akten sagt sagen zeigt zeigen etwas anderes ganze alles niemand jemand mehr which what
+where there their about would could should after before""".split())
+
+
+def subject_words(text: str) -> set[str]:
+    """Başlıktaki konu sözcüklerinin 5 harflik kökleri ve yıllar (birleşik Almanca sözcükleri yakalamak için kısa)."""
+    out = set()
+    for w in re.findall(r"[^\W_]+", (text or "").lower()):
+        if w.isdigit():
+            if len(w) >= 3:
+                out.add(w)
+        elif len(w) >= 5 and w not in _SUBJECT_STOP:
+            out.add(w[:5])
+    return out
+
+
+def shares_subject(title: str, text: str) -> bool:
+    """Başlığın konu sözcüklerinden biri metinde geçiyor mu (açılış başlığın vaadini taşıyor mu)."""
+    words = subject_words(title)
+    low = (text or "").lower()
+    return not words or any(w in low for w in words)
 
 
 def split_sentences(text: str) -> list[str]:

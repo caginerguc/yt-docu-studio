@@ -246,6 +246,7 @@ MAX_EXTEND_ACTS = 2
 DUP_OVERLAP = 0.6          # küçük cümlenin içerik köklerinin en az %60'ı öncekiyle aynıysa tekrar sayılır
 FACT_DUP_OVERLAP = 0.35    # olguları önceki bölümlerde anlatılmış cümlede daha düşük örtüşme yeter (başka sözcüklerle tekrar)
 MAX_REPEAT_CUTS = 8        # doğrulayıcının "tekrar" diye kestiği cümle sınırı (fazlası süreyi eritir)
+OPENING_RETRIES = 1        # 1. perde açılış sırası bozuksa (vaat, soru, imza) geri bildirimle bir yeniden yazım
 _YEAR = config.now_local().year
 # Kalıcı içerik: başlık/kapak/açıklamada güncel yıl ve "şimdi"ye bağlı ifadeler yasak
 _DATED = re.compile(rf"\b({_YEAR}|{_YEAR + 1}|aktuell\w*|derzeit|kürzlich|jetzt|dieses jahr|letztes jahr|"
@@ -274,6 +275,47 @@ def _content_stems(text: str) -> set[str]:
 
 def _overlap(a: set[str], b: set[str]) -> float:
     return len(a & b) / min(len(a), len(b)) if a and b else 0.0
+
+
+def _standalone_ritual(text: str, lang: str) -> bool:
+    return stilbuch.is_ritual(text, lang) and len(text.split()) <= 5
+
+
+def repair_opening(sents: list[PlanSentence], lang: str) -> list[str]:
+    """1. perde açılışının kodla onarımı: model iki denemede de kurala uymadıysa ya da sonraki adımlar (olgu
+    denetimi, lektorat, silmeler) sırayı bozduysa. Yalnızca kanalın imza cümlesi ('Öffnen wir die Akte.') yerine
+    konur: ilk cümle olamaz; açılış sorusundan hemen sonra gelir; hiç yoksa eklenir. Olgu ve soru cümlelerinin yeri
+    değişmez (bağlamları bozulmasın). Dönüş: yapılan değişikliklerin kısa açıklaması."""
+    ritual = stilbuch.RITUAL.get(lang)
+    if not ritual or not sents:
+        return []
+    done: list[str] = []
+    # 'Öffnen wir die Akte: Aarau, 1896.' ilk cümleyse imza ayrılır, sahne cümlesi kalır
+    first = sents[0]
+    if stilbuch.is_ritual(first.text, lang) and not _standalone_ritual(first.text, lang):
+        rest = first.text.strip()[len(ritual.rstrip(".")):].lstrip(" .:,;-–—")
+        if len(rest.split()) >= 2:
+            first.text = clean_sentence(rest[0].upper() + rest[1:])
+            done.append("ilk cümledeki imza ayrıldı")
+
+    def target(lst: list[PlanSentence]) -> int:        # açılış sorusunun hemen arkası; soru yoksa ilk cümlenin
+        q = next((i for i, x in enumerate(lst[:stilbuch.OPENING_RITUAL_MAX]) if x.text.rstrip().endswith("?")), -1)
+        return q + 1 if q >= 0 else 1
+
+    k = next((i for i, x in enumerate(sents) if _standalone_ritual(x.text, lang)), -1)
+    if k >= 0:
+        want = target(sents[:k] + sents[k + 1:])
+        if k == 0 or k < want or k > stilbuch.OPENING_RITUAL_MAX:
+            node = sents.pop(k)
+            want = min(want, len(sents))
+            sents.insert(want, node)
+            done.append(f"imza {k}. cümleden {want}. cümleye taşındı")
+    elif not any(stilbuch.is_ritual(x.text, lang) for x in sents[:stilbuch.OPENING_RITUAL_MAX + 1]):
+        want = min(target(sents), len(sents))
+        sents.insert(want, PlanSentence(id="", act_id=sents[0].act_id, text=ritual, evidence="ueberleitung",
+                                        fact_ids=[], pause_before="short"))
+        done.append(f"imza {want}. cümle olarak eklendi")
+    return done
 
 
 def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
@@ -673,11 +715,18 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
         reserve = [f for f in d.facts if f.id not in mine and f.id not in used and f.id not in planned]
         extra = ""
         if act_cfg["id"] == 1:
-            extra = ("Open the file like a case record: the first sentences name place and date as a scene in the "
-                     "historical present ('Glienicker Brücke, 10. Februar 1962.'), then the single most startling "
-                     "documented fact; pose the central question within the first three sentences. Within this act "
-                     "tell the viewer WHEN and WHERE the story happens and how large it was (documented numbers), as "
-                     "far as FACTS contain them.")
+            ritual = stilbuch.RITUAL.get(self.lang.code, "")
+            open_line = (f"Sentence 3 is exactly '{ritual}' (the channel's signature, its own sentence), then the "
+                         "scene with place and date in the historical present ('Glienicker Brücke, 10. Februar "
+                         "1962.'). ") if ritual else ("Then open the file: the scene with place and date in the "
+                                                     "historical present. ")
+            extra = ("OPENING ORDER (viewers decide in the first 10 seconds whether they stay, so the title's promise "
+                     "comes first): sentence 1 states the single most startling documented fact, the one the film "
+                     f"title promises (working title: '{d.candidate.working_title}'), plainly, with its fact_ids; no "
+                     "scene-setting, no mood, no bridge before it. Sentence 2 asks the film's central question, the "
+                     "one the film answers. " + open_line +
+                     "Within this act tell the viewer WHEN and WHERE the story happens and how large it was "
+                     "(documented numbers), as far as FACTS contain them.")
         if act_cfg["id"] == 5:
             extra = ("This is 'Was wir nicht wissen': state soberly what the record leaves open (each open point once, "
                      "labelled spekulativ, in certainty language: 'Unklar bleibt …', 'Ob …, ist nicht belegt.'), and "
@@ -754,9 +803,50 @@ Return the sentences of this act only."""
                    "PREVIOUS TOO-SHORT ANSWER:\n" + "\n".join(x.text for x in got.sentences))
         if best_words < min_words:
             log.warning("[act%d] taslak hedefin altında kaldı: %d kelime (hedef %d).", act_cfg["id"], best_words, budget)
-        return [PlanSentence(id="", act_id=act_cfg["id"], text=clean_sentence(stilbuch.normalize(x.text, self.lang.code)),
-                             evidence=x.evidence, fact_ids=[f for f in x.fact_ids if f in status],
-                             pause_before=x.pause_before) for x in draft.sentences]
+        if act_cfg["id"] == 1:
+            draft = self._fix_opening(prompt, draft, best_words, d.candidate.working_title)
+        out = [PlanSentence(id="", act_id=act_cfg["id"], text=clean_sentence(stilbuch.normalize(x.text, self.lang.code)),
+                            evidence=x.evidence, fact_ids=[f for f in x.fact_ids if f in status],
+                            pause_before=x.pause_before) for x in draft.sentences]
+        if act_cfg["id"] == 1:
+            fixed = repair_opening(out, self.lang.code)
+            if fixed:
+                log.info("[act1] açılış kodla düzeltildi: %s", "; ".join(fixed))
+        return out
+
+    def _fix_opening(self, prompt: str, draft: ActDraft, words: int, title: str) -> ActDraft:
+        """1. perde açılış kuralı (stilbuch.opening_problems): ihlal varsa geri bildirimle yeniden yazdırılır; yeni
+        taslak daha az ihlalliyse ve belirgin biçimde kısalmadıysa kullanılır."""
+        def check(sents) -> list[str]:
+            errs = stilbuch.opening_problems(sents, self.lang.code)
+            if not stilbuch.shares_subject(title, " ".join(x.text for x in sents[:2])):
+                errs.append(f"the first two sentences must name the film's subject ('{title}'): the viewer must "
+                            "know within 10 seconds that the film delivers what its title promises")
+            return errs
+
+        problems = check(draft.sentences)
+        for attempt in range(OPENING_RETRIES):
+            if not problems:
+                break
+            log.warning("[act1] açılış kurala uymuyor (%s); yeniden yazdırılıyor (%d/%d).", "; ".join(problems),
+                        attempt + 1, OPENING_RETRIES)
+            ask = (f"{prompt}\n\nYOUR PREVIOUS ANSWER BREAKS THE OPENING ORDER:\n" +
+                   "\n".join(f"- {x}" for x in problems) +
+                   "\nWrite the WHOLE act again with the same content and length; change only what the opening needs."
+                   "\nPREVIOUS ANSWER:\n" + "\n".join(x.text for x in draft.sentences))
+            try:
+                got = self.llm.generate_json(ask, ActDraft, system=self.system, temperature=0.6, validate=None,
+                                             label="act1-open")
+            except LLMError as e:
+                log.warning("[act1] açılış düzeltmesi başarısız, kodla onarılacak: %s", e)
+                break
+            again = check(got.sentences)
+            got_words = sum(len(x.text.split()) for x in got.sentences)
+            if len(again) < len(problems) and got_words >= 0.85 * words:
+                draft, problems, words = got, again, got_words
+        if problems:
+            log.info("[act1] açılışta kalan sorunlar (imza kodla yerleştirilir): %s", "; ".join(problems))
+        return draft
 
     # -- 3. eleştirmen -------------------------------------------------------- #
     def critique(self, acts: list[PlanAct], d: Dossier) -> Critique:
@@ -767,6 +857,8 @@ Return the sentences of this act only."""
         style = stilbuch.check(acts, self.lang.code, d.corpus())
         style_lines = "\n".join(f"{sid}: {'; '.join(msgs)}" for sid, msgs in list(style.findings().items())[:20]) \
             or "(none)"
+        first = next((a for a in acts if a.act_id == 1), None)
+        opening = stilbuch.opening_problems(first.sentences, self.lang.code) if first else []
         prompt = f"""You are the merciless chief editor. Judge this documentary script (voice-over, {self.lang.name}).
 You did NOT write it. Do not be polite; an average script gets a 5.
 
@@ -786,13 +878,16 @@ CODE STYLE CHECK against the channel's house style (archivist narrator: calm, pr
 {stilbuch.SENTENCE_TARGET[0]}-{stilbuch.SENTENCE_TARGET[1]} words; certainty language; no 'du'; no invented archive framing): {style.summary()}
 Sentences with findings (report the serious ones as issues):
 {style_lines}
+CODE OPENING CHECK (Act 1 must open with the promised fact, then the central question, then the file is opened):
+{'; '.join(opening) or 'ok'}
 Also check: does the first part of every act answer the question the previous act ended with? A closing question
 that is never answered is a fake cliffhanger (issue on the closing sentence). Does any act drift away from the
 topic into a side story? Report it.
 
-SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (do the first 30 seconds create a question the
-viewer must have answered?), pacing_score (rhythm, variety, no sag in the middle), clarity_score (easy to follow
-by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), overall.
+SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (judge ONLY the first two sentences, about 10
+seconds: do they deliver the most striking documented fact the title promises and pose the central question? A film
+that opens with a ritual phrase, mood or scene-setting before its promise scores at most 5), pacing_score (rhythm,
+variety, no sag in the middle), clarity_score (easy to follow by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), overall.
 Also penalize: statements that go beyond the facts above, strong facts that were never used, repetitive sentence
 openings, stock phrases, rhetorical-question spam, a flat middle section, and a weak or moralizing ending.
 The worst flaw is REPETITION: a sentence that tells the viewer something an earlier sentence already told (even in
@@ -1103,6 +1198,12 @@ SENTENCES TO FIX:
             if not 15 <= len(o.title) <= 80:
                 errs.append("title must be 15-80 characters")
             if not bad and o.sentence_ids:
+                head = by_id[o.sentence_ids[0]]
+                if head.evidence != "belegt" or not head.fact_ids or head.text.rstrip().endswith("?"):
+                    errs.append(f"the first sentence ({head.id}) must be the striking documented finding itself "
+                                "(evidence belegt), not a setup, a bridge or a question")
+                if any(stilbuch.is_ritual(by_id[i].text, self.lang.code) for i in o.sentence_ids):
+                    errs.append("do not use the file-opening phrase in the Short")
                 last = by_id[o.sentence_ids[-1]]
                 if last.text.rstrip().endswith("?") or last.evidence in ("spekulativ", "ueberleitung"):
                     errs.append("the last sentence must close the finding (a documented statement), not a question "
@@ -1125,10 +1226,14 @@ a number) and ends on its own. Output language for hook_text and title: {self.la
 RULES
 - Pick 3-7 sentence ids. They are played in the order you list them, with the original narration and footage,
   so each one must make sense on its own (no 'he', 'this', 'that year' pointing at sentences you left out).
-- Structure: the setup (place, year, what people believed), the finding (belegt), what it means in one sentence.
+- Structure: the FINDING FIRST. Viewers swipe away within 2-3 seconds unless the first sentence already pays off,
+  so the first sentence is the single most striking documented result (a number, a document, a contradiction;
+  evidence belegt). Then the setup (place, year, what people believed), then what it means in one sentence.
+- Never use the channel's file-opening phrase ('Öffnen wir die Akte') in a Short.
 - The LAST sentence closes the finding: a documented statement, never a question, never 'more on the channel'.
   The Short must be satisfying without the full film; the full film is linked in the description.
-- hook_text: on-screen text for the first 3 seconds, max 70 characters, a concrete question the Short answers.
+- hook_text: on-screen text for the first 3 seconds, max 70 characters, a concrete question the Short answers
+  (it sits on top of the finding, so it frames it: 'Wie viel wusste der BND?').
 - title: the Short's title, max 80 characters, truthful, grammatically correct, no hashtags, no ALL-CAPS, no
   clickbait words (schockierend, unglaublich, dunkles Geheimnis, niemand spricht darüber).
 - Timeless: no current year, no 'aktuell', 'jetzt', 'this year'.
@@ -1323,6 +1428,8 @@ SCRIPT:
             dated = _DATED.search(f"{o.title} {o.thumbnail_text} {o.description_intro}")
             if dated:
                 errs.append(f"time-bound wording '{dated.group(0)}': the packaging must stay timeless")
+            if opening and not stilbuch.shares_subject(o.title, opening):
+                errs.append("the title must promise what the OPENING (first ~10 seconds) delivers: name its subject")
             invented = _unbacked_numbers(o, acts)
             if invented:
                 errs.append(f"number(s) {', '.join(invented)} in title/thumbnail_text/thumbnail_tag do not occur in "
@@ -1331,11 +1438,18 @@ SCRIPT:
                 raise ValueError("; ".join(errs))
 
         narration = " ".join(s.text for a in acts for s in a.sentences)
+        first = next((a for a in acts if a.act_id == 1), None)
+        opening = " ".join(s.text for s in first.sentences[:2]) if first else ""
         prompt = f"""You are the YouTube packaging editor. Output language: {self.lang.name}.
 TOPIC: {arc.working_title}
 TWIST FACT: {next((f.claim for f in d.facts if f.id == arc.twist_fact_id), '')}
+OPENING (the first ~10 seconds of the video): {opening or '-'}
 FULL NARRATION OF THE VIDEO (the packaging must be backed by this text):
 {narration[:16000]}
+
+OPENING MATCH: most viewers decide in the first 10 seconds whether the video keeps the title's promise. Title and
+thumbnail_text must promise exactly what the OPENING delivers (same subject, same fact or question), so the click is
+confirmed at once.
 
 PACKAGING TRUTH: viewers who click must get what title and thumbnail promise. Every event, claim, name, year and
 figure in title, thumbnail_text and thumbnail_tag must actually occur in the FULL NARRATION above, and the question
@@ -1587,6 +1701,13 @@ corrected_text = the full corrected text); an empty list if all are correct.
         self.finalize_style(acts, d)
         final_check = self.recheck_facts(acts, d, checked)
         log.info("Son olgu denetimi (lektorattan sonra): %s", final_check)
+        if acts and acts[0].act_id == 1:
+            fixed = repair_opening(acts[0].sentences, self.lang.code)
+            if fixed:
+                log.info("Açılış son düzende kodla düzeltildi: %s", "; ".join(fixed))
+            problems = stilbuch.opening_problems(acts[0].sentences, self.lang.code)
+            if problems:
+                log.warning("Açılış sorunları (son metin): %s", "; ".join(problems))
         style = self.finalize_style(acts, d)
         log.info("Üslup denetimi (Stilbuch): %s", style.summary())
         if style.errors():

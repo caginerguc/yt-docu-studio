@@ -381,6 +381,7 @@ class MediaGenerator:
         # Kesit dosyası -> kaynak türü (archive | stock | ai | blank), başlık, yıl. Renderer ekrandaki etiketleri
         # (BEWEISSTÜCK kartı, KI-ILLUSTRATION, SYMBOLBILD) buradan çizer: output/shots.json
         self.origins: dict[str, dict] = {}
+        self.thumb_origin: dict | None = None      # kapak arka planı arşiv kesitindense onun kaynağı (açılış kesiti)
         try:
             self.origins = json.loads(SHOTS_JSON.read_text(encoding="utf-8")) if SHOTS_JSON.exists() else {}
         except (OSError, ValueError):
@@ -1390,7 +1391,9 @@ class MediaGenerator:
             sents = self.plan.sentences()
             acts = getattr(self.plan, "acts", [])
             first_act = acts[0].act_id if acts else None
-            opening = {s.id for s in [x for x in sents if x.act_id == first_act][:3]}
+            head = [x for x in sents if x.act_id == first_act]
+            r = stilbuch.ritual_index([x.text for x in head], self.plan.language)
+            opening = {s.id for s in head[:max(3, r + 2)]}
             shown = {f for s in sents if s.graphic is not None for f in s.graphic.fact_ids}
             facts = {f.id: f for f in getattr(self.plan, "facts", [])}
             self._card_index = ({s.id: s for s in sents}, facts, opening, shown)
@@ -1538,6 +1541,34 @@ class MediaGenerator:
                     shutil.copyfile(stills[0], thumb_bg)
                 else:
                     self._canvas(thumb_bg, 99)
+            elif config.THUMB_FIRST_SHOT:
+                self._open_on_thumbnail(thumb_bg, self.thumb_origin or self.origins.get(thumb_bg.name))
+
+    def _open_on_thumbnail(self, thumb_bg: Path, origin: dict | None) -> bool:
+        """Belgeselin ilk kesiti kapak görseli olur: tıklayan izleyici vaat edilen resmi ilk saniyede görür
+        (Studio kitle tutma, 08.12.2026: izleyicinin çoğu ilk 20-40 sn'de çıkıyordu). İlk cümlenin ilk kesiti
+        değiştirilir; kaynağı (arşiv kartı, KI/Symbolbild etiketi) kapak görselinin kaynağından gelir. Kapak
+        yedekten (başka bir kesitin kopyası ya da boş tuval) geldiyse ya da ilk cümle grafikse dokunulmaz."""
+        if not origin or origin.get("kind") not in ("archive", "ai", "stock") or not thumb_bg.exists():
+            return False
+        sents = self.plan.sentences()
+        if not sents or not sents[0].shots or sents[0].graphic is not None:
+            return False
+        sid = sents[0].id
+        vid, img = self.shot_paths(sid, 1)
+        cur = self.origins.get(img.name) or self.origins.get(vid.name) or {}
+        if cur.get("opening") or (origin.get("url") and cur.get("url") == origin.get("url") and img.exists()):
+            return False            # zaten kapak görseli
+        for p in (vid, img):
+            p.unlink(missing_ok=True)
+            self.origins.pop(p.name, None)
+        shutil.copyfile(thumb_bg, img)
+        with self._lock:
+            self.origins[img.name] = {**origin, "opening": True}
+        self.stats["opening_thumb"] += 1
+        log.info("Açılış kesiti kapak görseli: %s (%s %s)", img.name, origin.get("kind"),
+                 origin.get("source") or origin.get("title", "")[:60])
+        return True
 
     # ================================================================== #
     # Anlatıcı sesi (edge-tts)
@@ -1685,6 +1716,7 @@ class MediaGenerator:
         if best is None:
             return False
         shutil.copyfile(best, dst)
+        self.thumb_origin = dict(self.origins[best.name])
         log.info("Kapak arka planı arşiv görselinden: %s (%s)", best.name, self.origins[best.name].get("source", ""))
         return True
 
