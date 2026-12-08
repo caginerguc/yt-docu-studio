@@ -42,6 +42,27 @@ eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini he
 - **Açılış kartı** „AKTE 062 · YER · YIL“ imza cümlesinde görünür (eskiden ilk cümlede). İmza yoksa eski kural
   geçerli: ilk üç cümleden grafik olmayan ilki. İmza cümlesi ve ardından gelen sahne cümlesi kanıt kartı almaz.
 
+## Kapak
+
+Kapak tıklamayı belirler: ilk tık gelmezse içerik ne kadar iyi olursa olsun izlenmez. Kapak arka planı artık en
+büyük arşiv fotoğrafı değil, başlığa en uygun ve telefonda en okunaklı olanı (`src/thumb_pick.py`):
+
+1. **Adaylar:** videonun arşiv fotoğraflarından yatay ve en az 1280 px olanlar. Film kareleri, tekrar kullanılan
+   görseller ve dikey görseller alınmaz. Yeni indirme yapılmaz.
+2. **Kod puanı:** her aday öneri listesindeki boyutta (168x94) ölçülür: karşıtlık, netlik, parlaklık. Belge ve
+   harita gibi kâğıt ağırlıklı, çok karanlık ya da çok açık görseller puan kaybeder ve modele gösterilmez.
+   Açılış cümlelerinin ve başlığın konusunun görselleri küçük bir artı alır.
+3. **Görsel model** (`THUMB_JUDGE=1`): en iyi 4 aday (`THUMB_JUDGE_CANDIDATES`) gerçek kapak düzeniyle, yani
+   yazı ve AKTE etiketi üzerindeyken, telefon boyutunda Gemini Flash'a gösterilir. Başlık ve kapak yazısı da
+   verilir. Soru: "Hangisi başlığın vaadini bir bakışta anlatıyor?" Seçim ve Türkçe gerekçe loga yazılır
+   ("Kapak seçimi (görsel model): …").
+4. **Yedek:** model cevap vermezse kod puanı karar verir. Uygun arşiv görseli yoksa eskisi gibi yapay zekâ (FLUX),
+   stok ya da Wikimedia.
+5. **Kontrol:** adaylar ve seçilen (kırmızı çerçeve) `output/thumbnails/candidates.jpg` panelinde; GitHub Actions
+   kayıt paketinde (`kayitlar-<n>`) görülebilir.
+
+Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
+
 ## Short
 
 - **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,

@@ -395,6 +395,11 @@ TOPIC_SIMILARITY_THRESHOLD = 0.55                        # token Jaccard eşiği
 THUMB_W, THUMB_H = 1280, 720
 THUMB_MAX_BYTES = 2_000_000                              # YouTube sınırı 2 MB
 THUMB_VARIANTS = _env_int("THUMB_VARIANTS", 3)
+# Kapak arka planı seçimi (src/thumb_pick.py): arşiv adayları telefon boyutunda kodla puanlanır, en iyi
+# THUMB_JUDGE_CANDIDATES aday kapak düzeniyle Gemini Flash'a (görsel girdi) başlıkla gösterilir; model seçer,
+# gerekçe loga yazılır. THUMB_JUDGE=0: yalnızca kod puanı.
+THUMB_JUDGE = _env_bool("THUMB_JUDGE", True)
+THUMB_JUDGE_CANDIDATES = _env_int("THUMB_JUDGE_CANDIDATES", 4)
 THUMB_FONT_CANDIDATES = (
     FONTS_DIR / "Anton-Regular.ttf",
     FONTS_DIR / "BebasNeue-Regular.ttf",

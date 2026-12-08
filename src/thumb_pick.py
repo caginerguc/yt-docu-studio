@@ -1,0 +1,215 @@
+"""Kapak görseli seçimi: aday havuzu -> telefon boyutunda kod puanı -> görsel model kararı.
+
+Eskiden kapak arka planı videodaki en büyük (piksel alanı) arşiv fotoğrafıydı: harita, belge taraması ya da
+insanların minicik göründüğü geniş bir sokak fotoğrafı da seçilebiliyordu. Artık:
+  1. Aday havuzu: videonun arşiv fotoğraflarından yatay ve yeterince büyük olanlar (yeni indirme yok).
+  2. Kod puanı, öneri listesindeki boyutta (168x94): karşıtlık, netlik, parlaklık; belge/harita gibi kâğıt ağırlıklı
+     görsellere ceza; açılış cümlelerine ve başlığın konusuna ait görsellere küçük bir artı.
+  3. En iyi THUMB_JUDGE_CANDIDATES aday, gerçek kapak düzeniyle (yazı dahil) telefon boyutunda Gemini Flash'a
+     başlıkla birlikte gösterilir: "Hangisi başlığın vaadini bir bakışta anlatıyor?" Seçim ve gerekçe loga yazılır.
+  4. Model cevap vermezse kod puanı karar verir. Adaylar ve seçim output/thumbnails/candidates.jpg panelinde durur
+     (kayıt paketinde görülebilir).
+"""
+from __future__ import annotations
+
+import io
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+from pydantic import BaseModel
+
+from src import config, stilbuch
+
+log = logging.getLogger("makrokontext.thumbpick")
+
+SCORE_W, SCORE_H = 168, 94          # öneri listesindeki kapak boyutu (kod puanı burada ölçülür)
+VIEW_W, VIEW_H = 336, 189           # modele gösterilen boyut (telefon ana sayfası; ayrıntı seçilebilsin)
+MIN_SIDE = 1280                     # kapak 1280x720: daha küçük görsel büyütülünce bulanıklaşır
+FOCUS = (0.64, 0.40)                # thumbnail.LAYOUTS[0] odak noktası (yüklenen kapak düzeni)
+JUDGE_DEADLINE_S = 240              # görsel model için toplam süre sınırı (yeniden denemeler dahil)
+MIN_SCORE = 0.15                    # bunun altı (belge, simsiyah, dümdüz) modele gösterilmez; hepsi altındaysa en iyisi
+
+
+@dataclass
+class Candidate:
+    path: Path
+    origin: dict
+    sid: str = ""
+    score: float = 0.0
+    notes: list[str] = field(default_factory=list)
+
+
+class ThumbChoice(BaseModel):
+    choice: int
+    reason: str
+
+
+# --------------------------------------------------------------------------- #
+# 1-2) Aday havuzu ve kod puanı
+# --------------------------------------------------------------------------- #
+def _cover(img: Image.Image, w: int, h: int) -> Image.Image:
+    """Kapaktaki kırpma (aynı odak ve yakınlaştırma), istenen boyuta küçültülmüş."""
+    from src.thumbnail import _cover_resize
+    return _cover_resize(img, FOCUS).resize((w, h), Image.Resampling.LANCZOS)
+
+
+def measure(img: Image.Image) -> dict[str, float]:
+    """Öneri listesi boyutunda ölçümler (0-1 ölçeği)."""
+    small = np.asarray(_cover(img, SCORE_W, SCORE_H).convert("L"), dtype=np.float32) / 255.0
+    view = np.asarray(_cover(img, VIEW_W, VIEW_H).convert("L"), dtype=np.float32) / 255.0
+    lap = np.abs(4 * view[1:-1, 1:-1] - view[:-2, 1:-1] - view[2:, 1:-1] - view[1:-1, :-2] - view[1:-1, 2:])
+    return {"brightness": float(small.mean()), "contrast": float(small.std()), "sharpness": float(lap.mean()),
+            "paper": float((small > 0.82).mean())}
+
+
+def code_score(m: dict[str, float]) -> tuple[float, list[str]]:
+    notes = []
+    s = min(m["contrast"] / 0.25, 1.0) * 0.5 + min(m["sharpness"] / 0.06, 1.0) * 0.5
+    if m["brightness"] < 0.12:
+        s -= 0.35
+        notes.append("çok karanlık")
+    elif m["brightness"] > 0.80:
+        s -= 0.25
+        notes.append("çok açık")
+    if m["paper"] > 0.45:
+        s -= 0.4
+        notes.append("kâğıt/belge ağırlıklı")
+    if m["contrast"] < 0.08:
+        notes.append("düz, karşıtlık yok")
+    return s, notes
+
+
+def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str) -> list[Candidate]:
+    """Videonun arşiv fotoğraflarından kapak adayları (film kareleri, tekrar kullanılanlar, dikey ve küçükler hariç)."""
+    out = []
+    words = stilbuch.subject_words(subject)
+    for name, o in origins.items():
+        p = scenes_dir / name
+        if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or o.get("opening") \
+                or p.suffix != ".jpg" or name == "thumb_bg.jpg":
+            continue
+        try:
+            with Image.open(p) as im:
+                if im.width < MIN_SIDE or im.width < im.height:
+                    continue
+                m = measure(im)
+        except OSError:
+            continue
+        sid = name.split("_shot")[0]
+        score, notes = code_score(m)
+        if sid in opening:
+            score += 0.10
+            notes.append("açılış cümlesi")
+        title = (o.get("title") or "").lower()
+        if words and any(w in title for w in words):
+            score += 0.10
+            notes.append("başlığın konusu")
+        out.append(Candidate(p, o, sid, round(score, 3), notes))
+    out.sort(key=lambda c: -c.score)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# 3) Görsel model
+# --------------------------------------------------------------------------- #
+def preview(c: Candidate, headline: str, tag: str | None, work: Path, k: int) -> Path:
+    """Adayın gerçek kapak düzeniyle (yazı dahil) telefon boyutundaki hali."""
+    from src.thumbnail import build_thumbnail
+    full = build_thumbnail(c.path, headline, 0, tag, work / f"cand{k}_full.jpg")
+    small = work / f"cand{k}.jpg"
+    with Image.open(full) as im:
+        im.convert("RGB").resize((VIEW_W, VIEW_H), Image.Resampling.LANCZOS).save(small, quality=88)
+    full.unlink(missing_ok=True)
+    return small
+
+
+def judge_prompt(n: int, title: str, headline: str) -> str:
+    return f"""You choose the thumbnail of a German history documentary on YouTube (channel 'Vor der Realität',
+sober archive style). The {n} images above are the candidate thumbnails, shown at the size of a phone's home feed,
+with the text that will be printed on them.
+VIDEO TITLE: {title}
+THUMBNAIL TEXT: {headline}
+
+Pick the ONE thumbnail that makes a viewer understand the title's promise at a glance and want to click:
+- one clear, recognizable subject that fits the title (the person's face if the title is about a person, the
+  object or the place the title names), large enough to read at this size and not hidden by the text;
+- strong contrast and a sharp image;
+- avoid documents, maps, text-heavy scans, crowds of tiny figures, empty landscapes and images that do not fit
+  the title.
+Return choice (1-{n}) and reason: one short sentence in Turkish naming what the chosen image shows and why it
+wins."""
+
+
+def ask_model(images: list[Path], title: str, headline: str, llm=None) -> ThumbChoice | None:
+    """Gemini Flash (görsel girdi) ile seçim. Hata, kota ya da süre aşımında None: kod puanı karar verir."""
+    from src.llm import LLM, call_with_deadline
+    n = len(images)
+
+    def validate(o: ThumbChoice) -> None:
+        if not 1 <= o.choice <= n:
+            raise ValueError(f"choice must be 1-{n}")
+
+    try:
+        llm = llm or LLM(models=[config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS], timeout_s=90)
+        data = [p.read_bytes() for p in images]
+        return call_with_deadline(
+            lambda: llm.generate_json(judge_prompt(n, title, headline), ThumbChoice, temperature=0.2,
+                                      validate=validate, images=data, label="thumb-pick"),
+            JUDGE_DEADLINE_S, name="thumb-pick")
+    except Exception as e:  # noqa: BLE001 - LLMError, süre aşımı, SDK hatası: kapak seçimi üretimi durdurmaz
+        log.warning("Kapak görsel değerlendirmesi yapılamadı, kod puanı kullanılacak: %s", " ".join(str(e).split())[:200])
+        return None
+
+
+def contact_sheet(previews: list[Path], cands: list[Candidate], chosen: int, out: Path) -> Path | None:
+    """Adaylar yan yana; seçilen kırmızı çerçeveli (kayıt paketinde gözle kontrol için)."""
+    try:
+        pad, lab = 12, 26
+        sheet = Image.new("RGB", (len(previews) * (VIEW_W + pad) + pad, VIEW_H + lab + 2 * pad), (24, 22, 20))
+        d = ImageDraw.Draw(sheet)
+        for i, (p, c) in enumerate(zip(previews, cands)):
+            x = pad + i * (VIEW_W + pad)
+            with Image.open(p) as im:
+                sheet.paste(im.convert("RGB"), (x, pad))
+            if i == chosen:
+                d.rectangle((x - 4, pad - 4, x + VIEW_W + 3, pad + VIEW_H + 3), outline=(196, 18, 28), width=4)
+            d.text((x, pad + VIEW_H + 6), f"{i + 1}. {c.path.name}  {c.score:.2f}", fill=(226, 212, 186))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        sheet.save(out, quality=85)
+        return out
+    except OSError as e:
+        log.warning("Kapak aday paneli yazılamadı: %s", e)
+        return None
+
+
+# --------------------------------------------------------------------------- #
+def pick(scenes_dir: Path, origins: dict, *, title: str, headline: str, tag: str | None = None,
+         opening: set[str] = frozenset(), subject: str = "", llm=None) -> Candidate | None:
+    """Kapak arka planı için en iyi arşiv görseli (yoksa None: çağıran AI/stok/Wikimedia yedeğine geçer)."""
+    cands = collect(scenes_dir, origins, opening, subject or f"{title} {headline}")
+    if not cands:
+        return None
+    top = [c for c in cands if c.score >= MIN_SCORE][:max(1, config.THUMB_JUDGE_CANDIDATES)] or cands[:1]
+    log.info("Kapak adayları (%d arşiv görseli, en iyi %d): %s", len(cands), len(top),
+             "; ".join(f"{c.path.name} {c.score:.2f}" + (f" ({', '.join(c.notes)})" if c.notes else "") for c in top))
+    if len(top) == 1 or not config.THUMB_JUDGE:
+        return top[0]
+    work = config.THUMB_DIR / "candidates"
+    work.mkdir(parents=True, exist_ok=True)
+    try:
+        previews = [preview(c, headline, tag, work, k) for k, c in enumerate(top, 1)]
+    except Exception as e:  # noqa: BLE001
+        log.warning("Kapak önizlemeleri üretilemedi, kod puanı kullanılacak: %s", e)
+        return top[0]
+    choice = ask_model(previews, title, headline, llm)
+    idx = choice.choice - 1 if choice else 0
+    if choice:
+        log.info("Kapak seçimi (görsel model): %d. aday %s. Gerekçe: %s", choice.choice, top[idx].path.name,
+                 " ".join(choice.reason.split())[:300])
+    else:
+        log.info("Kapak seçimi (kod puanı): %s", top[0].path.name)
+    contact_sheet(previews, top, idx, config.THUMB_DIR / "candidates.jpg")
+    return top[idx]

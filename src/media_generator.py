@@ -1700,11 +1700,35 @@ class MediaGenerator:
         log.info("Anlatım hazır (%.0f sn).", time.monotonic() - t0)
 
     def _archive_thumb(self, dst: Path) -> bool:
-        """Kapak arka planı: filmdeki en büyük arşiv fotoğrafı (yatay, en az 1280 px)."""
+        """Kapak arka planı: videonun arşiv fotoğraflarından (yatay, en az 1280 px) telefon boyutunda kodla puanlanıp
+        görsel modelin başlığa göre seçtiği (src/thumb_pick.py). Eskiden en büyük görsel seçiliyordu."""
+        from src import thumb_pick
+        seo = self.plan.seo
+        acts = getattr(self.plan, "acts", [])
+        opening = {s.id for s in acts[0].sentences[:4]} if acts else set()
+        try:
+            got = thumb_pick.pick(self.scenes_dir, dict(self.origins),
+                                  title=getattr(seo, "title", "") or getattr(self.plan, "working_title", ""),
+                                  headline=getattr(seo, "thumbnail_text", ""),
+                                  tag=getattr(seo, "thumbnail_tag", "") or None, opening=opening)
+            best = got.path if got else None
+        except Exception as e:  # noqa: BLE001 - kapak seçimi üretimi durdurmaz: eski kural (en büyük görsel)
+            log.warning("Kapak seçimi başarısız, en büyük arşiv görseli kullanılacak: %s", e)
+            best = self._largest_archive()
+        if best is None:
+            return False
+        shutil.copyfile(best, dst)
+        self.thumb_origin = dict(self.origins[best.name])
+        log.info("Kapak arka planı arşiv görselinden: %s (%s)", best.name, self.origins[best.name].get("source", ""))
+        return True
+
+    def _largest_archive(self) -> Path | None:
+        """Eski kapak kuralı (yalnızca seçici hata verirse): en büyük yatay arşiv fotoğrafı, en az 1280 px."""
         best, area = None, 0
         for name, o in list(self.origins.items()):
             p = self.scenes_dir / name
-            if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or p.suffix != ".jpg":
+            if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or p.suffix != ".jpg" \
+                    or name == "thumb_bg.jpg":
                 continue
             try:
                 with Image.open(p) as im:
@@ -1713,12 +1737,7 @@ class MediaGenerator:
                 continue
             if w >= 1280 and w >= h and w * h > area:
                 best, area = p, w * h
-        if best is None:
-            return False
-        shutil.copyfile(best, dst)
-        self.thumb_origin = dict(self.origins[best.name])
-        log.info("Kapak arka planı arşiv görselinden: %s (%s)", best.name, self.origins[best.name].get("source", ""))
-        return True
+        return best
 
     # ================================================================== #
     def write_credits(self) -> Path:
