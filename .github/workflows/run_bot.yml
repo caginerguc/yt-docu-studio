@@ -11,6 +11,11 @@ on:
     # (başlangıçlar 12:20-18:38 UTC), 2 Aralık'ta hiç başlatmadı. Gemini 503 oranı UTC 08-10 arası en düşük (%13-28),
     # 13, 18 ve 20'de en yüksek (%55-72); gece 00-05 UTC hiç ölçülmedi. Elle tetiklemek için en iyi pencere UTC 08-10
     # (Berlin 09-11, Gemini günlük kotası 09:00 Berlin'de yenilenir). 3 slotlu düzenin ilk verisi 6 Aralık Pazar'dan sonra.
+    # Elle/API ile tetiklenen çalışma (workflow_dispatch) kuyrukta beklemeden hemen başlar. Asıl tetikleyici artık dış
+    # zamanlayıcı (MacroDroid: Çarşamba ve Pazar 09:10 Berlin, GitHub API, zamanli=true); bu cron saatleri yedektir.
+    #   POST https://api.github.com/repos/caginerguc/yt-docu-studio/actions/workflows/run_bot.yml/dispatches
+    #   {"ref":"main","inputs":{"language":"de","privacy":"public","zamanli":"true"}}   -> başarılıysa HTTP 204
+    #   Token: fine-grained, yalnızca bu depo, yalnızca "Actions: Read and write".
     - cron: '17 8,12,16 * * 3,0'
   workflow_dispatch:
     inputs:
@@ -36,6 +41,11 @@ on:
         required: false
         default: ''
         type: string
+      zamanli:
+        description: 'Zamanlanmış çalışma gibi davran (dış zamanlayıcı, örn. MacroDroid): o gün video yüklendiyse çık, zayıf senaryoyu sonraki saate beklet'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -118,7 +128,11 @@ jobs:
         run: |
           ARGS="--lang ${{ inputs.language || 'de' }} --privacy ${{ inputs.privacy || 'public' }}"
           # Zamanlanmış çalıştırmada aynı gün ikinci video üretilmez; elle tetiklemede her zaman üretir.
-          if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="$ARGS --skip-if-done"; fi
+          # zamanli=true: dış zamanlayıcının (MacroDroid, GitHub API ile) tetiklediği çalışma da zamanlanmış gibi
+          # davranır: o gün yüklendiyse çıkar, zayıf senaryoyu (son saat değilse) bekletir.
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.zamanli }}" = "true" ]; then
+            ARGS="$ARGS --skip-if-done"
+          fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           # plan_run: araştırma ve senaryo atlanır (yapay zekâ çağrısı yok), yalnızca medya + render + yükleme
           if [ -n "$PLAN_FILE" ]; then ARGS="$ARGS --plan $PLAN_FILE"; fi
