@@ -97,6 +97,31 @@ def first(v) -> str:
     return str(v or "").strip()
 
 
+def _obj(v) -> dict:
+    """Nesne beklenen alan: nesneyse kendisi, listeyse içindeki ilk nesne, aksi halde boş."""
+    if isinstance(v, dict):
+        return v
+    if isinstance(v, list):
+        return next((x for x in v if isinstance(x, dict)), {})
+    return {}
+
+
+def _objs(v) -> list[dict]:
+    """Nesne listesi beklenen alan: tek nesne de liste sayılır, nesne olmayan öğeler atlanır."""
+    if isinstance(v, dict):
+        return [v]
+    if isinstance(v, list):
+        return [x for x in v if isinstance(x, dict)]
+    return []
+
+
+def _strs(v) -> list[str]:
+    """Metin listesi beklenen alan: tek metin de liste sayılır (map(str, "1941") karakterlere bölerdi)."""
+    if isinstance(v, list):
+        return [first(x) for x in v if first(x)]
+    return [first(v)] if first(v) else []
+
+
 def single_year(*texts: str) -> str:
     """Metinde tek bir yıl varsa o yıl; aralık, onyıl ('1960s') veya birden çok yıl varsa boş."""
     txt = " ".join(t for t in texts if t)
@@ -237,40 +262,65 @@ class Archives:
     def _smithsonian(self, query: str) -> list[Item]:
         js = self._get("smithsonian", "https://api.si.edu/openaccess/api/v1.0/search",
                        {"q": f"{query} AND online_media_type:Images", "rows": 25, "api_key": SMITHSONIAN_API_KEY})
-        rows = ((js or {}).get("response") or {}).get("rows", []) if isinstance(js, dict) else []
+        rows = _objs(_obj(_obj(js).get("response")).get("rows"))
         self.count("smithsonian", "sonuç", len(rows))
         out = []
         for row in rows:
-            c = row.get("content") or {}
-            dnr = c.get("descriptiveNonRepeating") or {}
-            if str((dnr.get("metadata_usage") or {}).get("access", "")).upper() != "CC0":
-                self.count("smithsonian", "lisans")
+            try:
+                item = self._smithsonian_item(row)
+            except Exception as e:             # tek bir alışılmadık kayıt sorgunun tamamını düşürmesin
+                self.count("smithsonian", "biçim")
+                self._smithsonian_shape(row, e)
                 continue
-            media = [m for m in ((dnr.get("online_media") or {}).get("media") or [])
-                     if m.get("type") == "Images" and str((m.get("usage") or {}).get("access", "CC0")).upper() == "CC0"]
-            if not media:
-                self.count("smithsonian", "lisans")
-                continue
-            m = media[0]
-            url = str(m.get("content") or "")
-            for res in m.get("resources") or []:
-                lab = str(res.get("label", "")).lower()
-                if "jpeg" in lab and ("high" in lab or "screen" in lab) and res.get("url"):
-                    url = str(res["url"])
-                    if "high" in lab:
-                        break
-            if "deliveryService" in url and "max=" not in url:
-                url += "&max=2400"
-            if not url.startswith("http"):
-                continue
-            ist = c.get("indexedStructured") or {}
-            title = first(row.get("title")) or first((dnr.get("title") or {}).get("content"))
-            out.append(Item(url=url, title=title, page=str(dnr.get("record_link") or dnr.get("guid") or ""),
-                            license="CC0", provider="smithsonian",
-                            source=short_source(str(dnr.get("data_source") or "Smithsonian Institution")),
-                            year=single_year(" ".join(map(str, ist.get("date") or []))),
-                            about=" ".join(map(str, (ist.get("topic") or [])[:8]))))
+            if item is not None:
+                out.append(item)
         return out
+
+    def _smithsonian_item(self, row: dict) -> Item | None:
+        """EDAN kaydı. Aynı alan kayıttan kayda nesne ya da nesne listesi gelebiliyor (09.12.2026, 'Roberts
+        Commission' sorgusu: "'list' object has no attribute 'get'"); bu yüzden her alan _obj/_objs ile okunur."""
+        c = _obj(row.get("content"))
+        dnr = _obj(c.get("descriptiveNonRepeating"))
+        if not any(str(u.get("access", "")).upper() == "CC0" for u in _objs(dnr.get("metadata_usage"))):
+            self.count("smithsonian", "lisans")
+            return None
+        # online_media: {"media": [...]} ya da bunun listesi ya da doğrudan medya listesi
+        raw = [m for o in _objs(dnr.get("online_media")) for m in (_objs(o.get("media")) if "media" in o else [o])]
+        media = [m for m in raw if m.get("type") == "Images"
+                 and str(_obj(m.get("usage")).get("access", "CC0")).upper() == "CC0"]
+        if not media:
+            self.count("smithsonian", "lisans")
+            return None
+        m = media[0]
+        url = first(m.get("content"))
+        for res in _objs(m.get("resources")):
+            lab = first(res.get("label")).lower()
+            if "jpeg" in lab and ("high" in lab or "screen" in lab) and first(res.get("url")):
+                url = first(res.get("url"))
+                if "high" in lab:
+                    break
+        if "deliveryService" in url and "max=" not in url:
+            url += "&max=2400"
+        if not url.startswith("http"):
+            return None
+        ist = _obj(c.get("indexedStructured"))
+        title = first(row.get("title")) or first(_obj(dnr.get("title")).get("content"))
+        return Item(url=url, title=title, page=first(dnr.get("record_link")) or first(dnr.get("guid")),
+                    license="CC0", provider="smithsonian",
+                    source=short_source(first(dnr.get("data_source")) or "Smithsonian Institution"),
+                    year=single_year(" ".join(_strs(ist.get("date")))),
+                    about=" ".join(_strs(ist.get("topic"))[:8]))
+
+    def _smithsonian_shape(self, row, err: Exception) -> None:
+        """Okunamayan ilk kaydın alan tipleri kayda bir kez yazılır: yanıt biçimi değişirse nerede olduğu görünsün."""
+        if getattr(self, "_si_logged", False):
+            return
+        self._si_logged = True
+        c = _obj(row.get("content")) if isinstance(row, dict) else {}
+        dnr = _obj(c.get("descriptiveNonRepeating"))
+        shape = lambda d: {k: type(v).__name__ for k, v in d.items()}   # noqa: E731
+        log.info("[smithsonian] kayıt okunamadı (%s: %s), atlandı. Alan tipleri: content=%s, "
+                 "descriptiveNonRepeating=%s", type(err).__name__, err, shape(c), shape(dnr))
 
     @staticmethod
     def _met_hits(js) -> list:
