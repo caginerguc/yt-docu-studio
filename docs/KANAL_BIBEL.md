@@ -189,8 +189,8 @@ uygulamasında telefondan da açılır) ve çalışmanın özet sayfası. Ham ve
 | Karşılaştırma | Yapıya, seriye ve birincil kaynak olup olmamasına göre: 7 gün izlenme ortancası, TO, ortalama izlenme yüzdesi, 30. saniye. |
 
 Kurallar:
-- **Yalnızca veri.** Hiçbir ayar (konu puanı ağırlıkları, yapı seçimi) kendiliğinden değişmez. Haftada 2 videoyla 8-10
-  video gürültüdür; en az 30 belgesel birikince tablolar elle değerlendirilir.
+- **Ayarlar ancak 30 belgeselden sonra değişir**, yalnızca aşağıdaki „Öğrenen ayarlar“ kurallarıyla. Haftada 2 videoyla
+  8-10 video gürültüdür; o zamana kadar tablolar yalnızca gözlemdir.
 - **Gecikme:** YouTube verisi ~2-3 gün gecikmeli ve Pasifik saatine göre günlük. 7 günlük pencere yayından ~10 gün
   sonra dolar; o zamana kadar tabloda bugüne kadarki sayı (*) görünür.
 - **Yetki:** izlenme, süre, tutma ve trafik için mevcut token yeterli (`youtube` izni). Google Cloud projesinde
@@ -201,6 +201,37 @@ Kurallar:
   raporun sonunda tek satırda sayılır (`data/analytics.json` > `gone`). Verisi toplanmış bir video sonradan silinirse
   tabloda „(silindi)“ diye işaretli kalır. Video geri gelirse (ör. yanlışlıkla gizlenmişse) yeniden izlenir.
 - Video üretimini etkilemez: ayrı workflow, yalnızca `data/analytics.json` ve `data/analytics.md` kaydedilir.
+
+## Öğrenen ayarlar (14.12.2026)
+
+Bot, analitiğe göre kendi seçimlerini küçük adımlarla ayarlar (`src/learning.py`). Değerlendirmeyi „Kanal
+Analitiği“ çalışması yapar ve `data/learned.json`'a yazar; üretim çalışması bunu okur. Raporda iki bölüm var:
+„Botun öğrendikleri“ (ne değişti, neden) ve „Öneriler (insan kararı)“.
+
+| Ayar | Neye göre | Nerede kullanılır |
+|---|---|---|
+| Konu puanı ağırlıkları (ilgi, kalıcılık, görsel, boşluk, yıldönümü, merak) | İzlenme (+ yeterli videoda tıklama oranı): ölçütün puanı ile başarı arasındaki sıra korelasyonu | Konu puanının ağırlıklı ortalaması |
+| Seri çarpanı | İzlenme (+ tıklama oranı) | Kısa listede konunun sırası (puan x çarpan) |
+| Yapı çarpanı | 30. saniyede kalanlar ve ortalama izlenme yüzdesi | Kısa listede konunun önerdiği yapı; araştırmacı yapı önermezse yedek yapının seçimi. İçeriğe uyan önerilen yapı değiştirilmez. |
+
+İzlenme ham sayı değildir: kanalın büyüme eğilimi çıkarılır ve her video yayın sırasındaki komşularıyla
+karşılaştırılır (kanal büyüdükçe her yeni video „daha iyi“ görünmesin).
+
+Emniyet kuralları:
+- **Başlangıç:** 7 günü dolmuş 30 belgesel (silinenler sayılmaz). Konu ağırlıkları için ayrıca konu puanı kayıtlı en
+  az 20 belgesel.
+- **Gürültü payı:** rastlantıyla beklenen fark (grup için 1/kök(n), korelasyon için 1/kök(n-1) standart sapma) etki
+  sayılmaz; az videolu grup ortalamaya çekilir, 4'ten az videolu seri/yapı nötre (1,00) döner.
+- **Küçük adım, sınır:** değerlendirme her 6 yeni belgeselde bir. Ağırlık her seferinde en fazla %20 değişir ve
+  başlangıç değerinin yarısı ile iki katı arasında kalır. Seri ve yapı çarpanı en fazla 0,10 değişir, 0,80 ile 1,25
+  arasında kalır: hiçbir seri ya da yapı kapanmaz.
+- **Deneme:** üretim çalışmalarının ~%20'si bilerek başlangıç ayarlarıyla yapılır (gün başına sabit). Hafızada her
+  videonun `learning` alanı (`on:N`, `explore:N`, `waiting`, `off`) ileride ikisini karşılaştırmaya yarar.
+- **Kapatma düğmesi:** GitHub > Settings > Secrets and variables > Actions > **Variables** > `LEARNING_ENABLED` = `0`.
+  Bot bir sonraki çalışmada başlangıç ayarlarına döner; öğrenilen değerler silinmez, değişken kaldırılınca geri gelir.
+  Sıfırdan başlatmak için `data/learned.json` silinir.
+- **Yapamadıkları:** kod, yazım zinciri, açılış formülü, kapak, yayın günleri ve Studio ayarları. Bunlar için rapordaki
+  „Öneriler“ (açılışta 30. saniye, tıklama oranı, Short'tan uzun videoya geçiş, aramadan gelen pay) insan kararıdır.
 
 ## Short
 

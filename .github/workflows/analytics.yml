@@ -43,6 +43,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          LEARNING_ENABLED: ${{ vars.LEARNING_ENABLED }}
           PYTHONUNBUFFERED: '1'
         run: python analytics_report.py
 
@@ -54,13 +55,17 @@ jobs:
           [ -f data/analytics.json ] || exit 0
           cp data/analytics.json "$RUNNER_TEMP/analytics.json"
           cp data/analytics.md "$RUNNER_TEMP/analytics.md" 2>/dev/null || true
-          # Yalnızca analitik dosyaları main'in EN SON haline eklenir (üretim çalışmasının hafıza kaydıyla çakışmaz).
+          cp data/learned.json "$RUNNER_TEMP/learned.json" 2>/dev/null || true
+          # Yalnızca analitik dosyaları (ve öğrenen ayarlar) main'in EN SON haline eklenir (üretim çalışmasının
+          # hafıza kaydıyla çakışmaz).
           for i in 1 2 3; do
             git fetch -q --depth=1 origin main
             git checkout -q -f -B analytics-save FETCH_HEAD
             cp "$RUNNER_TEMP/analytics.json" data/analytics.json
             [ -f "$RUNNER_TEMP/analytics.md" ] && cp "$RUNNER_TEMP/analytics.md" data/analytics.md
-            git add data/analytics.json data/analytics.md 2>/dev/null || git add data/analytics.json
+            [ -f "$RUNNER_TEMP/learned.json" ] && cp "$RUNNER_TEMP/learned.json" data/learned.json
+            git add data/analytics.json
+            git add data/analytics.md data/learned.json 2>/dev/null || true
             if git diff --staged --quiet; then echo "Analitikte değişiklik yok."; exit 0; fi
             git commit -q -m "chore(analytics): kanal analitiği güncellendi [skip ci]"
             if git push -q origin HEAD:main; then echo "Analitik kaydedildi."; exit 0; fi
