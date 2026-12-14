@@ -28,6 +28,7 @@ from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
 from src.llm_judge import JudgeLLM
+from src.sources import SOURCE_LABELS, source_label
 from src.plan import (GraphicItem, PlanAct, PlanFact, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan,
                       ShortPlan, SourceRef)
 
@@ -250,10 +251,20 @@ class SeoOut(BaseModel):
 
 
 # ----------------------------- Yardımcılar --------------------------------- #
+def doc_tag(src) -> str:
+    """Belge olgusunun işareti: '[DOK: Investigation of the Pearl Harbor attack … (1946)]'."""
+    if src is None or not getattr(src, "is_document", False):
+        return ""
+    y = (getattr(src, "meta", None) or {}).get("year", "")
+    short = (getattr(src, "meta", None) or {}).get("short") or src.title
+    return f"  [DOK: {short}{f' ({y})' if y and y not in short else ''}]"
+
+
 def facts_block(d: Dossier, with_quotes: bool = False) -> str:
     lines = []
+    srcs = {s.id: s for s in d.sources}
     for f in d.facts:
-        line = f"{f.id} | {f.status} | {f.year or '-'} | {f.claim}"
+        line = f"{f.id} | {f.status} | {f.year or '-'} | {f.claim}{doc_tag(srcs.get(f.source_id))}"
         if with_quotes:
             line += f'  [{f.source_id}: "{f.evidence_quote}"]'
         lines.append(line)
@@ -477,7 +488,8 @@ def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: 
     from src.geo import distance_deg
     facts = {f.id: f for f in d.facts}
     told = " ".join([*(f.claim for f in d.facts), *(s.text for a in acts for s in a.sentences)]).lower()
-    src_title = {s.id: s.title for s in d.sources}
+    src_title = {s.id: f"{SOURCE_LABELS.get(getattr(s, 'kind', 'wikipedia'), 'Wikipedia')} – {s.title}"
+                 for s in d.sources}
     order = [s for a in acts for s in a.sentences]
     pos = {s.id: i for i, s in enumerate(order)}
     used_acts: set[int] = set()
@@ -551,7 +563,7 @@ def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: 
             status = min((facts[f].status for f in fids), key=lambda st: _RANK.get(st, 0))
         srcs = list(dict.fromkeys(src_title[facts[f].source_id] for f in fids if facts[f].source_id in src_title))
         pg = PlanGraphic(kind=g.kind, title=_short(g.title, 36), items=items, fact_ids=fids, status=status,
-                         source=" · ".join(f"Wikipedia – {t}" for t in srcs[:2]),
+                         source=" · ".join(srcs[:2]),
                          connect=g.kind == "map" and g.connect and len(items) > 1)
         # Cümle grafiği okutacak kadar uzun değilse sonraki cümlenin süresini de kaplar (aynı perdede)
         est = s.words * 60 / config.WORDS_PER_MINUTE
@@ -784,6 +796,14 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
         if variant == LEGEND_VARIANT and act_cfg["id"] in (3, 4):
             extra += (" Weigh the legend against the record. Introduce each piece of evidence by what it is, its date "
                       "and where it is documented.")
+        srcs = {s.id: s for s in d.sources}
+        if act_cfg["id"] > 1 and any(doc_tag(srcs.get(f.source_id)) for f in use + reserve):
+            extra += (" FACTS marked [DOK: …] come from an original document of the time (a report, letter, law, "
+                      "contemporary book or newspaper page). When you use one, name the document in the sentence: "
+                      "what it is and its date ('Im Abschlussbericht des Untersuchungsausschusses von 1946 heißt es, "
+                      "…', 'Am 18. April 1912 steht der Name Titanic auf Seite 1 der Staatsbürger-Zeitung.'). Keep "
+                      "the attribution: what a document asserts is its author's statement. Use at least one [DOK] "
+                      "fact in this act if it fits the beats; the viewer sees the document on screen.")
         if act_cfg["id"] < 5:
             ending = (f"END THE ACT WITH THIS REAL QUESTION (the next act answers it at once): "
                       f"{arc_act.closing_question}")
@@ -1819,7 +1839,8 @@ corrected_text = the full corrected text); an empty list if all are correct.
             topic_id=cand.topic_id, language=self.lang.code, collection_id=cand.collection_id,
             working_title=arc.working_title, structure_variant=variant, trend_link=cand.trend_link,
             target_words=target,
-            sources=[SourceRef(id=s.id, title=s.title, url=s.url, lang=s.lang) for s in d.sources],
+            sources=[SourceRef(id=s.id, title=s.title, url=s.url, lang=s.lang, kind=getattr(s, "kind", "wikipedia"),
+                               meta=dict(getattr(s, "meta", None) or {})) for s in d.sources],
             acts=acts,
             facts=plan_facts(acts, d),
             seo=SeoPlan(title=seo.title, description_intro=seo.description_intro, tags=seo.tags[:15],
@@ -1858,7 +1879,7 @@ def searchable_names(d: Dossier) -> list[str]:
     out: list[str] = []
     # ana kişilerin rol açıklaması atılır ('Konrad Kujau (Fälscher)', 'Gerd Heidemann, Reporter' -> ad)
     figures = [re.split(r",| – | - ", re.sub(r"\s*\(.*?\)", "", str(n)))[0] for n in d.key_figures]
-    for n in figures + [s.title for s in d.sources]:
+    for n in figures + [s.title for s in d.sources if getattr(s, "kind", "wikipedia") == "wikipedia"]:
         n = " ".join(n.split())
         if 3 <= len(n) <= 60 and n.casefold() not in {x.casefold() for x in out}:
             out.append(n)
@@ -1902,7 +1923,9 @@ def plan_facts(acts: list[PlanAct], d: Dossier) -> list[PlanFact]:
     """Senaryoda kullanılan olgular (cümlelerin fact_ids'i): medya adımı arşiv görseli bulamadığı kesitte bunları
     kanıt kartına yazar."""
     used = {f for a in acts for s in a.sentences for f in s.fact_ids}
-    return [PlanFact(id=f.id, claim=f.claim, status=f.status, year=f.year or "", source_id=f.source_id)
+    docs = {s.id for s in d.sources if getattr(s, "is_document", False) and s.kind != "newspaper"}
+    return [PlanFact(id=f.id, claim=f.claim, status=f.status, year=f.year or "", source_id=f.source_id,
+                     quote=f.evidence_quote if f.source_id in docs else "")
             for f in d.facts if f.id in used]
 
 
@@ -1926,8 +1949,10 @@ def build_description(plan: ProductionPlan, chapter_starts: list[float] | None =
             m, s = divmod(int(t), 60)
             lines.append(f"{m:02d}:{s:02d} {act.chapter_title or act.name}")
         parts.append("\n".join(lines))
+    # belgeler önce (kanalın vaadi: belgeler ne diyor), sonra Wikipedia maddeleri
+    ordered = [s for s in plan.sources if s.is_document] + [s for s in plan.sources if not s.is_document]
     parts.append(f"{_SOURCES_LABEL.get(plan.language, 'Sources')}:\n" +
-                 "\n".join(f"- {s.title} ({s.lang}.wikipedia.org): {s.url}" for s in plan.sources))
+                 "\n".join(f"- {s.title} ({source_label(s.kind, s.lang)}): {s.url}" for s in ordered))
     parts.append(_DISCLOSURE.get(plan.language, _DISCLOSURE["en"]))
     parts.append(" ".join(plan.seo.hashtags))
     return "\n\n".join(p for p in parts if p)

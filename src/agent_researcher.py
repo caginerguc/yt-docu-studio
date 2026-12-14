@@ -19,7 +19,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src import config, history, sources as src_mod, topic_score
+from src import config, history, primary_sources, sources as src_mod, topic_score
 from src.grounding import quote_supported
 from src.llm import LLM
 
@@ -49,6 +49,8 @@ class Candidate(BaseModel):
     anniversary: str = ""
     # İçeriğe uyan anlatım yapısı (config.STRUCTURES anahtarlarından biri); boşsa yapı koddan seçilir.
     structure: str = ""
+    # Ana olayın günü (GG.AA.YYYY), tek bir güne bağlıysa: o günlerin gazete sayfaları aranır (kaynaklarda doğrulanır)
+    key_date: str = ""
 
 
 class CandidateList(BaseModel):
@@ -93,8 +95,8 @@ class Dossier:
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "candidate": self.candidate.model_dump(),
-            "sources": [{"id": s.id, "lang": s.lang, "title": s.title, "url": s.url, "text": s.text}
-                        for s in self.sources],
+            "sources": [{"id": s.id, "lang": s.lang, "title": s.title, "url": s.url, "text": s.text, "kind": _kind(s),
+                         "meta": getattr(s, "meta", {})} for s in self.sources],
             "facts": [f.model_dump() for f in self.facts],
             "key_figures": self.key_figures, "open_questions": self.open_questions, "hook": self.hook,
         }
@@ -152,6 +154,30 @@ def current_story_reason(facts: list[FactOut], year_now: int | None = None) -> s
     if share >= config.RECENT_SHARE_MAX:
         return f"tarihli olguların %{share * 100:.0f}'i {cut} ve sonrasına ait"
     return None
+
+
+def _kind(s) -> str:
+    return getattr(s, "kind", "wikipedia")
+
+
+def _is_doc(s) -> bool:
+    return _kind(s) in src_mod.DOC_KINDS
+
+
+def prune_documents(srcs: list[src_mod.Source], facts: list[FactOut]) -> list[src_mod.Source]:
+    """Doğrulanmış olgusu olmayan belge kaynakda kalmaz (açıklamadaki kaynak listesine de girmez). Wikipedia
+    kaynakları eskisi gibi kalır. Kaynak kimlikleri art arda yeniden numaralanır, olgular yeni kimliği gösterir."""
+    used = {f.source_id for f in facts}
+    keep = [s for s in srcs if not _is_doc(s) or s.id in used]
+    for s in srcs:
+        if _is_doc(s) and s.id not in used:
+            log.info("Belge kullanılmadı (doğrulanmış olgusu yok): %s: %s", s.kind, s.title)
+    remap = {s.id: f"S{i}" for i, s in enumerate(keep, 1)}
+    for f in facts:
+        f.source_id = remap.get(f.source_id, f.source_id)
+    for s in keep:
+        s.id = remap[s.id]
+    return keep
 
 
 class ResearchAgent:
@@ -247,6 +273,8 @@ reason to pick a weak one.
 structure: the narrative structure that fits THIS story's material best (one key, or an empty string if none fits
 clearly):
 {structures}
+key_date: the date of the story's central event as DD.MM.YYYY if it happened on one documented day (e.g.
+'16.10.1906'); otherwise an empty string. Never guess: the date must be in the Wikipedia articles.
 HISTORY, NOT NEWS: the core events of every candidate ended before {config.now_local().year - config.STORY_MIN_AGE_YEARS}.
 A trending person or event may only lead you to an older, closed chapter. No ongoing investigations, trials,
 accusations or suspicions against living people.
@@ -307,8 +335,25 @@ financial or legal advice; no topic still in current political dispute."""
             s.id = f"S{i}"
         return found
 
+    @staticmethod
+    def _source_head(s: src_mod.Source) -> str:
+        if _is_doc(s):
+            y = s.meta.get("year", "")
+            return (f"=== SOURCE {s.id} | PRIMARY DOCUMENT | {s.title}{f' ({y})' if y else ''} | "
+                    f"{src_mod.source_label(s.kind, s.lang)} ===")
+        return f"=== SOURCE {s.id} | {s.title} ({s.lang}.wikipedia) ==="
+
     def _extract_facts(self, cand: Candidate, srcs: list[src_mod.Source]) -> DossierOut:
-        blocks = "\n\n".join(f"=== SOURCE {s.id} | {s.title} ({s.lang}.wikipedia) ===\n{s.text}" for s in srcs)
+        # gazete sayfası modele verilmez: Fraktur OCR'ından olgu çıkarılmaz, olgusu künyesidir (_newspaper_facts)
+        texts = [s for s in srcs if _kind(s) != "newspaper"]
+        blocks = "\n\n".join(f"{self._source_head(s)}\n{s.text}" for s in texts)
+        doc_rule = ("""
+- PRIMARY DOCUMENT sources are original historical texts (a report, letter, law, telegram, speech, a contemporary
+  book). Extract 1-4 facts from each: what the document itself says, phrased as the document's statement with its
+  date ('Der Abschlussbericht des Untersuchungsausschusses von 1946 hält fest, dass …', 'In der Depesche vom
+  13. Juli 1870 heißt es, …'). Such a claim is belegt (the source is the document itself); never turn a document's
+  assertion into an unattributed fact. evidence_quote is copied from the document in its own language. '[…]' marks a
+  gap between excerpts: never quote across it.""" if any(_is_doc(s) for s in texts) else "")
         legend = (f"\nPOPULAR LEGEND ABOUT THIS TOPIC: {cand.legend}\nIf the sources describe this legend, extract the facts "
                   "that state it (as behauptet: who believes or spread it) and the facts that test it (what the record "
                   "shows).") if cand.legend.strip() else ""
@@ -329,16 +374,40 @@ Rules:
 - status: belegt = the source states it as established fact; behauptet = the source attributes it to someone
   or calls it disputed; spekulativ = the source says possible/unclear/hypothesis.
 - year: the 4-digit year if the fact is dated, else an empty string.
-- Prefer surprising, concrete, checkable details (names, dates, places, numbers, documents) and contradictions.
+- Prefer surprising, concrete, checkable details (names, dates, places, numbers, documents) and contradictions.{doc_rule}
 - key_figures: main people/institutions; open_questions: genuine unresolved questions found in the sources;
   one_line_hook: the most startling documented moment, as one sentence."""
         return self.llm.generate_json(prompt, DossierOut, temperature=0.2, label="facts")
+
+    def _documents(self, cand: Candidate, srcs: list[src_mod.Source]) -> list[src_mod.Source]:
+        """Birincil belgeler (Wikisource, Internet Archive, Zeitungsportal). Bonus: hata ya da sonuç yoksa boş liste."""
+        if not config.PRIMARY_SOURCES:
+            return []
+        day = primary_sources.parse_key_date(cand.key_date)
+        if day and not primary_sources.date_supported(day, [s.text for s in srcs]):
+            log.info("%s: anahtar tarih %s Wikipedia kaynaklarında geçmiyor, gazete araması yapılmıyor.",
+                     cand.topic_id, cand.key_date)
+            day = None
+        try:
+            return primary_sources.find(cand, srcs, src_mod.get_json, src_mod.get_text, day)
+        except Exception as e:  # noqa: BLE001 - belge araması konu seçimini durdurmaz
+            log.warning("Birincil kaynak araması başarısız: %s", " ".join(str(e).split())[:200])
+            return []
+
+    def _newspaper_facts(self, srcs: list[src_mod.Source]) -> list[FactOut]:
+        """Gazete sayfasının tek olgusu künyesidir (gazete, yer, tarih, sayfa, sayfada geçen ad); OCR metni değil."""
+        return [FactOut(id=f"N{i}", claim=primary_sources.newspaper_fact_claim(s, self.lang.code), source_id=s.id,
+                        evidence_quote=s.text, status="belegt", year=s.meta.get("year", ""), on_topic=True)
+                for i, s in enumerate((s for s in srcs if _kind(s) == "newspaper"), 1)]
 
     def build_dossier(self, cand: Candidate) -> Dossier | None:
         srcs = self._gather_sources(cand)
         if len(srcs) < config.MIN_SOURCES_PER_VIDEO:
             log.warning("%s: yalnızca %d kaynak bulundu, atlanıyor.", cand.topic_id, len(srcs))
             return None
+        srcs += self._documents(cand, srcs)
+        for i, s in enumerate(srcs, 1):
+            s.id = f"S{i}"
         out = self._extract_facts(cand, srcs)
         by_id = {s.id: s for s in srcs}
         verified: list[FactOut] = []
@@ -349,6 +418,8 @@ Rules:
             else:
                 log.info("Olgu atıldı (alıntı kaynakta doğrulanamadı): %s", f.id)
         log.info("%s: %d/%d olgu doğrulandı.", cand.topic_id, len(verified), len(out.facts))
+        verified += [f for f in self._newspaper_facts(srcs) if quote_supported(f.evidence_quote,
+                                                                               by_id[f.source_id].shingle_set())]
         off = [f for f in verified if not f.on_topic]
         if off and len(verified) - len(off) >= config.MIN_FACTS_PER_VIDEO:
             verified = [f for f in verified if f.on_topic]
@@ -366,6 +437,13 @@ Rules:
             return None
         for i, f in enumerate(verified, 1):  # kimlikleri art arda yeniden numaralandır
             f.id = f"F{i}"
+        srcs = prune_documents(srcs, verified)
+        docs = [s for s in srcs if _is_doc(s)]
+        if docs:
+            kinds = {s.id: s for s in docs}
+            log.info("%s: belge olguları: %d (%s)", cand.topic_id, sum(1 for f in verified if f.source_id in kinds),
+                     "; ".join(f"{s.kind}: {s.title} -> {sum(1 for f in verified if f.source_id == s.id)} olgu"
+                               for s in docs))
         return Dossier(cand, srcs, verified, out.key_figures, out.open_questions, out.one_line_hook)
 
     # -- ana akış ------------------------------------------------------------ #
@@ -382,6 +460,8 @@ Rules:
                     "language": self.lang.code, "status": "selected",
                     **({"topic_score": sc.as_dict()} if sc else {}),
                     **({"anniversary": cand.anniversary} if cand.anniversary.strip() else {}),
+                    **({"documents": [f"{s.kind}: {s.title}" for s in dossier.sources if _is_doc(s)]}
+                       if any(_is_doc(s) for s in dossier.sources) else {}),
                 })
                 dossier.save()
                 return dossier

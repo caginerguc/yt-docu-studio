@@ -57,8 +57,8 @@ def text(lang: str) -> dict:
 
 
 def exhibit_kind(title: str, lang: str, media: str = "") -> str:
-    if media == "film":
-        return text(lang)["kinds"]["film"]
+    if media in text(lang)["kinds"]:            # 'film', 'paper' (Zeitungsportal sayfası) ...
+        return text(lang)["kinds"][media]
     t = title.lower()
     for key, pat in _KIND_WORDS:
         if re.search(pat, t):

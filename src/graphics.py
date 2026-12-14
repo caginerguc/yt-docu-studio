@@ -233,7 +233,7 @@ def draw_dossier(img: Image.Image, g: PlanGraphic, t: float) -> None:
     cx, cy = W // 2, H // 2 + 50
     card = paper_texture(cw, ch).convert("RGBA")
     cd = ImageDraw.Draw(card)
-    spaced_text(cd, (60, 44), "AKTENNOTIZ", font("mono_bold", 30), INK, 6)
+    spaced_text(cd, (60, 44), (g.label or "AKTENNOTIZ").upper(), font("mono_bold", 30), INK, 6)
     cd.line((60, 92, cw - 60, 92), fill=INK, width=2)
     tf = font("mono", 40)
     lines = wrap(cd, it.text, tf, cw - 140, 6)
