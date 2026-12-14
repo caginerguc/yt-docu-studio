@@ -31,7 +31,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from src import config, history
+from src import config, history, learning
 
 log = logging.getLogger("makrokontext.analytics")
 
@@ -522,7 +522,8 @@ def _group_rows(docs: list[dict], key, label: str) -> list[str]:
     return out
 
 
-def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
+def report_md(store: dict, notes: list[str], last: date, updated: str, advice_lines: list[str] | None = None,
+              learn_lines: list[str] | None = None) -> str:
     vids = store.get("videos") or {}
     gone = store.get("gone") or {}
     docs = sorted((dict(v, id=k) for k, v in vids.items() if v.get("kind") == "doc"),
@@ -539,6 +540,7 @@ def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
         lines.append(f"> {n}")
     if notes:
         lines.append("")
+    lines += list(advice_lines or [])
     lines += ["## Belgeseller", "",
               "| Yayın | Başlık | Süre | Yapı | 7 gün izlenme | Gösterim (7 g) | TO (7 g) | Ort. izlenme % (7 g) | "
               "Ort. süre (7 g) | 30. sn'de izleyen | Yarıda izleyen | 28 gün izlenme | Şu an | Abone +/- |",
@@ -570,8 +572,9 @@ def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
                          f"{_n(r.get('views_now'))} |")
     final = [r for r in docs if (r.get("d7") or {}).get("final")]
     lines += ["", "## Karşılaştırma (yalnızca gözlem)", "",
-              f"7 günü dolmuş belgesel: {len(final)}. Hiçbir ayar bu tablolara göre kendiliğinden değişmez; "
-              f"{config.ANALYTICS_REVIEW_AT} belgesel birikince konu puanı ağırlıkları ve yapılar elle gözden geçirilir. "
+              f"7 günü dolmuş belgesel: {len(final)}. Bu tablolar gözlemdir; bot kendi ayarlarını yalnızca "
+              "\"Botun öğrendikleri\" bölümündeki kurallarla ve en erken "
+              f"{config.LEARNING_MIN_VIDEOS} belgeselden sonra değiştirir. "
               "Az videoyla tek bir şanslı video ortalamayı belirler: aradaki farklar şimdilik ipucu, sonuç değil.", ""]
     if final:
         lines += _group_rows(final, lambda r: r.get("structure") or "–", "Yapı") + [""]
@@ -587,6 +590,7 @@ def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
             lines.append(f"| {_short_title(r.get('title', ''), 40)} | " +
                          ", ".join(f"{SOURCES_TR.get(k, k)} {round(100 * v / tot)} %" for k, v in top) + " |")
         lines.append("")
+    lines += list(learn_lines or [])
     if gone:
         lines += [f"_Silinmiş sayılan {len(gone)} video takip edilmiyor: " +
                   ", ".join(f"{KIND_TR.get(g.get('kind'), g.get('kind') or '?')} {vid}"
@@ -642,7 +646,14 @@ def run(api=None, today: date | None = None) -> tuple[bool, str]:
     updated = datetime.now(ZoneInfo(config.PUBLISH_TZ)).strftime("%d.%m.%Y %H:%M")
     store["updated"] = updated
     store["data_until"] = col.last.isoformat()
-    md = report_md(store, col.notes, col.last, updated)
+    try:   # öğrenen ayarlar (src/learning.py): analitik raporunu asla durdurmaz
+        learned = learning.review(store, today=col.today)
+        learning.save(learned)
+        learn_lines, advice_lines = learning.report_lines(learned), learning.advice(store)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Öğrenen ayarlar güncellenemedi: %s", str(e)[:300])
+        learn_lines, advice_lines = ["## Botun öğrendikleri", "", f"Güncellenemedi: {str(e)[:200]}", ""], []
+    md = report_md(store, col.notes, col.last, updated, advice_lines, learn_lines)
     save_store(store)
     config.ANALYTICS_REPORT.write_text(md, encoding="utf-8")
     for r in sorted((store.get("videos") or {}).items(), key=lambda kv: kv[1].get("published", ""))[-6:]:

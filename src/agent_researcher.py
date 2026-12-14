@@ -19,7 +19,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src import config, history, primary_sources, sources as src_mod, topic_score
+from src import config, history, learning, primary_sources, sources as src_mod, topic_score
 from src.grounding import quote_supported
 from src.llm import LLM
 
@@ -459,6 +459,8 @@ Rules:
                     "date": config.now_local().isoformat(timespec="seconds"),
                     "language": self.lang.code, "status": "selected",
                     **({"topic_score": sc.as_dict()} if sc else {}),
+                    # öğrenen ayarlar: açık / deneme / henüz kapalı (sonradan deneme ile açık karşılaştırılabilsin)
+                    "learning": learning.settings().tag,
                     **({"anniversary": cand.anniversary} if cand.anniversary.strip() else {}),
                     **({"documents": [f"{s.kind}: {s.title}" for s in dossier.sources if _is_doc(s)]}
                        if any(_is_doc(s) for s in dossier.sources) else {}),

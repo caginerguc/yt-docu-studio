@@ -14,6 +14,8 @@ aday için 0-10 arası puanlar hesaplanır; veri gelmezse o ölçüt nötr (5) s
   merak       Araştırmacı modelin merak puanı (viral_score / 10).
 
 Toplam = ağırlıklı ortalama (config.TOPIC_WEIGHTS) x kanıt riski çarpanı (config.TOPIC_RISK_FACTOR).
+Sıra = toplam x öğrenilen seri/yapı çarpanı (src/learning.py; öğrenme açılana kadar 1). Ağırlıklar da öğrenme
+açıkken analitikten öğrenilmiş değerlerdir (başlangıç değerinin yarısı ile iki katı arasında).
 Yaklaşan yıldönümleri ayrıca araştırmacıya sinyal olarak verilir (Wikipedia "Bu gün" akışı).
 """
 from __future__ import annotations
@@ -26,7 +28,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 from urllib.parse import quote
 
-from src import config
+from src import config, learning
 
 log = logging.getLogger("makrokontext.topicscore")
 
@@ -52,12 +54,15 @@ class TopicScore:
     curiosity: float = NEUTRAL
     risk: str = "medium"
     total: float = 0.0
+    factor: float = 1.0          # öğrenilen seri x yapı çarpanı (src/learning.py)
+    rank: float = 0.0            # sıralama: toplam x çarpan
     notes: list[str] = field(default_factory=list)
 
     def compute(self) -> float:
-        w = config.TOPIC_WEIGHTS
+        w = learning.settings().weights()
         base = sum(getattr(self, k) * v for k, v in w.items()) / max(1e-9, sum(w.values()))
         self.total = round(base * config.TOPIC_RISK_FACTOR.get(self.risk, 0.9), 2)
+        self.rank = round(self.total * self.factor, 2)
         return self.total
 
     def as_dict(self) -> dict:
@@ -68,7 +73,9 @@ class TopicScore:
     def line(self) -> str:
         return (f"{self.topic_id}: {self.total:.1f} (ilgi {self.interest:.1f}, kalıcılık {self.persistence:.1f}, "
                 f"görsel {self.images:.1f}, boşluk {self.gap:.1f}, yıldönümü {self.anniversary:.1f}, "
-                f"merak {self.curiosity:.1f}, risk {self.risk})" + (f" [{'; '.join(self.notes)}]" if self.notes else ""))
+                f"merak {self.curiosity:.1f}, risk {self.risk})"
+                + (f" x{self.factor:.2f} = {self.rank:.1f}" if abs(self.factor - 1) >= 0.005 else "")
+                + (f" [{'; '.join(self.notes)}]" if self.notes else ""))
 
 
 # --------------------------------------------------------------------------- #
@@ -302,6 +309,9 @@ def score_candidates(cands: list, get_json: GetJson, anniv: list[dict], gap: Gap
     out: list[tuple[Any, TopicScore]] = []
     for c in cands:
         s = TopicScore(c.topic_id, risk=c.evidence_risk, curiosity=round(max(0, min(100, c.viral_score)) / 10, 2))
+        s.factor, fnote = learning.rank_factor(c)
+        if fnote:
+            s.notes.append(fnote)
         ref = main_ref(c)
         if ref:
             months = pageviews(get_json, ref[0], ref[1], today)
@@ -322,12 +332,12 @@ def score_candidates(cands: list, get_json: GetJson, anniv: list[dict], gap: Gap
         s.compute()
         out.append((c, s))
     if gap and not gap.dead:
-        out.sort(key=lambda cs: -cs[1].total)
+        out.sort(key=lambda cs: -cs[1].rank)
         for c, s in out[:max(0, config.TOPIC_GAP_CANDIDATES)]:
             n = gap.big_german_videos(gap_query(c))
             if n is not None:
                 s.gap = gap_score(n)
                 s.notes.append(f"YouTube: {n} büyük Almanca video")
                 s.compute()
-    out.sort(key=lambda cs: -cs[1].total)
+    out.sort(key=lambda cs: -cs[1].rank)
     return out

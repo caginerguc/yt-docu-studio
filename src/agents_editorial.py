@@ -23,7 +23,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src import config, history, stilbuch
+from src import config, history, learning, stilbuch
 from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
@@ -86,9 +86,19 @@ def predicted_total_s(words: int, wpm: float) -> float:
 
 
 def pick_variant(topic_id: str, banned: set[str] | frozenset = frozenset()) -> str:
-    """Yedek yapı: dört genel yapıdan konu kimliğine göre sabit biri (son videolarda kullanılanlar hariç)."""
+    """Yedek yapı: dört genel yapıdan konu kimliğine göre sabit biri (son videolarda kullanılanlar hariç).
+    Öğrenme açıkken seçim, yapıların öğrenilen çarpanlarıyla ağırlıklıdır (src/learning.py); yine sabit."""
     keys = sorted(k for k in config.GENERAL_STRUCTURES if k not in banned) or sorted(config.GENERAL_STRUCTURES)
-    return keys[zlib.crc32(topic_id.encode()) % len(keys)]
+    h = zlib.crc32(topic_id.encode())
+    weights = learning.structure_weights(keys)
+    if not weights:
+        return keys[h % len(keys)]
+    u = (h % 10007) / 10007 * sum(weights)
+    for k, w in zip(keys, weights):
+        u -= w
+        if u < 0:
+            return k
+    return keys[-1]
 
 
 def choose_variant(d: Dossier, recent: list[str]) -> tuple[str, str]:

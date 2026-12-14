@@ -60,13 +60,22 @@ FONTS_DIR = ASSETS_DIR / "fonts"
 DATA_DIR = ROOT / "data"
 HISTORY_FILE = DATA_DIR / "history.json"
 # Kanal analitiği (src/analytics.py, 'Kanal Analitiği' workflow'u): ham veri ve okunur rapor, depoya kaydedilir.
-# Yalnızca veri toplanır; hiçbir ayar kendiliğinden değişmez (ANALYTICS_REVIEW_AT belgeselden sonra elle bakılır).
+# Ayarlar ancak ANALYTICS_REVIEW_AT belgeselden sonra ve yalnızca öğrenen ayarlar kurallarıyla değişir (aşağıda).
 ANALYTICS_FILE = DATA_DIR / "analytics.json"
 ANALYTICS_REPORT = DATA_DIR / "analytics.md"
 ANALYTICS_LAG_DAYS = _env_int("ANALYTICS_LAG_DAYS", 3)      # YouTube verisi ~2-3 gün gecikmeli (Pasifik günü)
 ANALYTICS_LIVE_DAYS = _env_int("ANALYTICS_LIVE_DAYS", 90)   # "bugüne kadar" toplamı bu yaşa kadar güncellenir
 ANALYTICS_REVIEW_AT = 30
 ANALYTICS_REACH_FALLBACK = _env_bool("ANALYTICS_REACH_FALLBACK", True)   # gösterim/TO için toplu rapor yedeği
+# Öğrenen ayarlar (src/learning.py, 14.12.2026): analitik çalışması konu puanı ağırlıklarını, seri ve yapı
+# çarpanlarını küçük adımlarla günceller (data/learned.json); üretim bunları kullanır. LEARNING_ENABLED=0 (GitHub
+# değişkeni): bot anında başlangıç ayarlarına döner.
+LEARNED_FILE = DATA_DIR / "learned.json"
+LEARNING_ENABLED = _env_bool("LEARNING_ENABLED", True)
+LEARNING_MIN_VIDEOS = ANALYTICS_REVIEW_AT     # 7 günü dolmuş bu kadar belgesel birikmeden hiçbir ayar değişmez
+LEARNING_REVIEW_EVERY = 6                     # değerlendirme her bu kadar yeni belgeselde bir
+LEARNING_MIN_SCORED = 20                      # konu ağırlıkları için konu puanı kayıtlı en az bu kadar belgesel
+LEARNING_EXPLORE = 0.2                        # üretim çalışmalarının bu kadarı bilerek başlangıç ayarlarıyla (deneme)
 
 OUTPUT_DIR = ROOT / "output"
 SCENES_DIR = OUTPUT_DIR / "scenes"

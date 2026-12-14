@@ -124,6 +124,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           UPLOAD_PRIVACY: ${{ inputs.privacy || 'public' }}
+          LEARNING_ENABLED: ${{ vars.LEARNING_ENABLED }}
           PYTHONUNBUFFERED: '1'
         run: |
           ARGS="--lang ${{ inputs.language || 'de' }} --privacy ${{ inputs.privacy || 'public' }}"
