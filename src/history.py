@@ -121,6 +121,15 @@ def writer_yield(lang: str | None = None) -> float:
     return _measured(lambda it: it["words"] / it["word_budget"], 0.5, 1.2, config.WRITER_YIELD, lang)
 
 
+def recent_structures(lang: str | None = None, n: int | None = None) -> list[str]:
+    """Son üretilen/yüklenen videoların anlatım yapıları, eskiden yeniye (kaydı olmayan eski videolar sayılmaz)."""
+    n = n or config.STRUCTURE_REPEAT_WINDOW
+    done = [it for it in load() if it.get("status") in DONE_STATUSES and it.get("structure")
+            and not (lang and it.get("language", lang) != lang)]
+    done.sort(key=lambda it: _date_of(it) or datetime.min)
+    return [str(it["structure"]) for it in done[-n:]] if n > 0 else []
+
+
 def next_case_no(topic_id: str = "") -> int:
     """Açılış kartındaki dosya numarası: kanala yüklenmiş videoların sırası ("AKTE 010" = onuncu video)."""
     return 1 + sum(1 for it in load()
