@@ -46,7 +46,12 @@ RETENTION_POINTS = 20                       # kaydedilen eğri: her %5'te bir no
 SOURCES_TR = {"YT_SEARCH": "YouTube araması", "RELATED_VIDEO": "Önerilen videolar", "SUBSCRIBER": "Göz atma (ana sayfa, abonelikler)",
               "YT_CHANNEL": "Kanal sayfası", "SHORTS": "Shorts akışı", "EXT_URL": "Dış bağlantı", "PLAYLIST": "Oynatma listesi",
               "YT_PLAYLIST_PAGE": "Oynatma listesi sayfası", "NOTIFICATION": "Bildirim", "END_SCREEN": "Bitiş ekranı",
-              "NO_LINK_OTHER": "Doğrudan/bilinmiyor", "YT_OTHER_PAGE": "Diğer YouTube sayfaları", "HASHTAGS": "Hashtag"}
+              "NO_LINK_OTHER": "Doğrudan/bilinmiyor", "YT_OTHER_PAGE": "Diğer YouTube sayfaları", "HASHTAGS": "Hashtag",
+              "SHORTS_CONTENT_LINKS": "Short'taki bağlantı (ilgili video)", "NO_LINK_EMBEDDED": "Yerleştirilmiş oynatıcı",
+              "ANNOTATION": "Kartlar", "CAMPAIGN_CARD": "Kampanya kartı", "ADVERTISING": "Reklam",
+              "PROMOTED": "YouTube tanıtımı", "SOUND_PAGE": "Ses sayfası", "VIDEO_REMIXES": "Remix",
+              "PRODUCT_PAGE": "Ürün sayfası", "LIVE_REDIRECT": "Canlı yayın yönlendirmesi"}
+KIND_TR = {"doc": "belgesel", "short": "Short"}
 
 
 class ApiError(Exception):
@@ -299,12 +304,20 @@ class Collector:
         if not found:
             return []
         info = {v["id"]: v for v in self.api.videos([f["vid"] for f in found])}
+        gone = self.store.setdefault("gone", {})
         out = []
         for f in found:
             v = info.get(f["vid"])
             if v is None:
-                self.notes.append(f"Video bulunamadı (silinmiş olabilir): {f['vid']}")
+                # Silinmiş video: yalnızca ilk görüldüğü çalışmada not düşülür. Kimlik her çalışmada yine sorulur
+                # (50 videoda 1 kota birimi); video geri gelirse listeden çıkar ve normal izlenir.
+                if f["vid"] not in gone:
+                    gone[f["vid"]] = {"kind": f["kind"], "topic_id": f["entry"].get("topic_id", ""),
+                                      "since": self.today.isoformat()}
+                    self.notes.append(f"Video bulunamadı, silinmiş sayıldı ({KIND_TR.get(f['kind'], f['kind'])}, "
+                                      f"{f['entry'].get('topic_id') or '-'}): {f['vid']}. Bundan sonra not düşülmez.")
                 continue
+            gone.pop(f["vid"], None)
             privacy = (v.get("status") or {}).get("privacyStatus")
             pub = pt_day((v.get("snippet") or {}).get("publishedAt", ""))
             if privacy != "public" or pub is None:
@@ -511,6 +524,7 @@ def _group_rows(docs: list[dict], key, label: str) -> list[str]:
 
 def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
     vids = store.get("videos") or {}
+    gone = store.get("gone") or {}
     docs = sorted((dict(v, id=k) for k, v in vids.items() if v.get("kind") == "doc"),
                   key=lambda r: r.get("published", ""), reverse=True)
     shorts = sorted((dict(v, id=k) for k, v in vids.items() if v.get("kind") == "short"),
@@ -535,8 +549,9 @@ def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
         views = _n(d7.get("views")) if d7 else (_n(sf.get("views")) + " *" if sf else "–")
         w = d7 or sf
         lines.append(
-            f"| {r['published'][8:10]}.{r['published'][5:7]}. | [{_short_title(r.get('title', ''))}](https://youtu.be/{r['id']}) | "
-            f"{_mmss(r.get('duration_s'))} | {r.get('structure') or '–'} | {views} | "
+            f"| {r['published'][8:10]}.{r['published'][5:7]}. | [{_short_title(r.get('title', ''))}](https://youtu.be/{r['id']})"
+            f"{' (silindi)' if r['id'] in gone else ''} | {_mmss(r.get('duration_s'))} | "
+            f"{r.get('structure') or '–'} | {views} | "
             f"{imp} | {ctr} | {_pct(w.get('averageViewPercentage'))} | {_mmss(w.get('averageViewDuration'))} | "
             f"{_pct(ret.get('r30'))} | {_pct(ret.get('r_half'))} | {_n(d28.get('views')) if d28 else '–'} | "
             f"{_n(r.get('views_now'))} | +{_n(sf.get('subscribersGained') or 0)}/-{_n(sf.get('subscribersLost') or 0)} |")
@@ -549,7 +564,8 @@ def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
         for r in shorts:
             d7, d28, sf = r.get("d7") or {}, r.get("d28") or {}, r.get("so_far") or {}
             lines.append(f"| {r['published'][8:10]}.{r['published'][5:7]}. | [{_short_title(r.get('title', ''))}]"
-                         f"(https://youtu.be/{r['id']}) | {_n(d7.get('views')) if d7 else (_n(sf.get('views')) + ' *' if sf else '–')} | "
+                         f"(https://youtu.be/{r['id']}){' (silindi)' if r['id'] in gone else ''} | "
+                         f"{_n(d7.get('views')) if d7 else (_n(sf.get('views')) + ' *' if sf else '–')} | "
                          f"{_pct((d7 or sf).get('averageViewPercentage'))} | {_n(d28.get('views')) if d28 else '–'} | "
                          f"{_n(r.get('views_now'))} |")
     final = [r for r in docs if (r.get("d7") or {}).get("final")]
@@ -571,6 +587,10 @@ def report_md(store: dict, notes: list[str], last: date, updated: str) -> str:
             lines.append(f"| {_short_title(r.get('title', ''), 40)} | " +
                          ", ".join(f"{SOURCES_TR.get(k, k)} {round(100 * v / tot)} %" for k, v in top) + " |")
         lines.append("")
+    if gone:
+        lines += [f"_Silinmiş sayılan {len(gone)} video takip edilmiyor: " +
+                  ", ".join(f"{KIND_TR.get(g.get('kind'), g.get('kind') or '?')} {vid}"
+                            for vid, g in sorted(gone.items())) + "._", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 
