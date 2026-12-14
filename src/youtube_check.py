@@ -22,6 +22,7 @@ TOKENINFO_URI = "https://oauth2.googleapis.com/tokeninfo"
 S_UPLOAD = "https://www.googleapis.com/auth/youtube.upload"
 S_YOUTUBE = "https://www.googleapis.com/auth/youtube"
 S_FORCE_SSL = "https://www.googleapis.com/auth/youtube.force-ssl"
+S_ANALYTICS = "https://www.googleapis.com/auth/yt-analytics.readonly"
 TESTING_HINT = ("Google Cloud Console > APIs & Services > OAuth consent screen (Audience) bölümünde yayın durumu "
                 "'Testing' ise refresh token 7 günde bir geçersiz olur: 'Publish app' ile 'In production' yapın, "
                 "sonra get_yt_token.py ile yeni token alıp YT_REFRESH_TOKEN secret'ını güncelleyin.")
@@ -98,6 +99,12 @@ def _scopes(creds, rep: Report) -> set[str]:
         rep.add("warn", "Altyazı yükleme izni yok (youtube.force-ssl)",
                 "Videolar yüklenir ama SRT altyazı eklenemez. Güncel get_yt_token.py ile yeni token alıp "
                 "YT_REFRESH_TOKEN secret'ını güncelleyin.")
+    if S_ANALYTICS in scopes:
+        rep.add("ok", "Analitik toplu rapor izni var (yt-analytics.readonly)")
+    else:
+        rep.add("info", "Analitik toplu rapor izni yok (yt-analytics.readonly)",
+                "İzlenme, izlenme süresi ve izleyici tutma bu izin olmadan da okunur. Gösterim ve tıklama oranı "
+                "Analytics API'den gelmezse bu izin gerekir: güncel get_yt_token.py ile yeni token.")
     return scopes
 
 
@@ -172,6 +179,34 @@ def _recent_uploads(yt, ch: dict, rep: Report, n: int) -> None:
                 "Quota Extension'). Onaylanana kadar videoları YouTube Studio'dan elle public yapabilirsiniz.")
 
 
+def _analytics(creds, rep: Report) -> None:
+    """Kanal analitiği (src/analytics.py) için: YouTube Analytics API açık mı, gösterim ölçülerini veriyor mu."""
+    from datetime import datetime, timedelta
+
+    from src import analytics
+
+    try:
+        api = analytics.YouTubeApis(creds)
+        end = datetime.now(analytics.PT).date() - timedelta(days=config.ANALYTICS_LAG_DAYS)
+        start = end - timedelta(days=27)
+        rows = analytics.rows_of(api.query(metrics="views", startDate=start.isoformat(), endDate=end.isoformat()))
+    except analytics.ApiError as e:
+        rep.add("error", "YouTube Analytics API okunamadı", analytics.explain(e, "YouTube Analytics API"))
+        return
+    except Exception as e:  # noqa: BLE001 - teşhis
+        rep.add("warn", "YouTube Analytics API denenemedi", str(e)[:300])
+        return
+    views = (rows or [{}])[0].get("views", 0)
+    rep.add("ok", f"YouTube Analytics API açık (son 28 gün: {views} izlenme)")
+    try:
+        api.query(metrics=",".join(analytics.REACH), startDate=start.isoformat(), endDate=end.isoformat())
+        rep.add("ok", "Gösterim ve tıklama oranı Analytics API'den okunuyor")
+    except analytics.ApiError as e:
+        rep.add("info", "Gösterim ve tıklama oranı Analytics API'de yok; toplu rapor (Reporting API) kullanılır",
+                f"{str(e)[:200]}. Toplu rapor için Google Cloud'da 'YouTube Reporting API' açık olmalı ve token'da "
+                "yt-analytics.readonly izni olmalı.")
+
+
 def diagnose(recent: int = 5) -> Report:
     rep = Report()
     creds = _refresh(rep)
@@ -184,6 +219,7 @@ def diagnose(recent: int = 5) -> Report:
     ch = _channel(yt, rep)
     if ch is not None:
         _recent_uploads(yt, ch, rep, recent)
+        _analytics(creds, rep)
     rep.add("info", "Denetim (audit) durumu API'den okunamaz",
             "Anlamanın yolu: public yüklenen bir videonun YouTube'da private görünmesi (yukarıdaki liste).")
     return rep

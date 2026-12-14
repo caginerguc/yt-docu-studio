@@ -59,6 +59,14 @@ MUSIC_DIR = ASSETS_DIR / "music"
 FONTS_DIR = ASSETS_DIR / "fonts"
 DATA_DIR = ROOT / "data"
 HISTORY_FILE = DATA_DIR / "history.json"
+# Kanal analitiği (src/analytics.py, 'Kanal Analitiği' workflow'u): ham veri ve okunur rapor, depoya kaydedilir.
+# Yalnızca veri toplanır; hiçbir ayar kendiliğinden değişmez (ANALYTICS_REVIEW_AT belgeselden sonra elle bakılır).
+ANALYTICS_FILE = DATA_DIR / "analytics.json"
+ANALYTICS_REPORT = DATA_DIR / "analytics.md"
+ANALYTICS_LAG_DAYS = _env_int("ANALYTICS_LAG_DAYS", 3)      # YouTube verisi ~2-3 gün gecikmeli (Pasifik günü)
+ANALYTICS_LIVE_DAYS = _env_int("ANALYTICS_LIVE_DAYS", 90)   # "bugüne kadar" toplamı bu yaşa kadar güncellenir
+ANALYTICS_REVIEW_AT = 30
+ANALYTICS_REACH_FALLBACK = _env_bool("ANALYTICS_REACH_FALLBACK", True)   # gösterim/TO için toplu rapor yedeği
 
 OUTPUT_DIR = ROOT / "output"
 SCENES_DIR = OUTPUT_DIR / "scenes"

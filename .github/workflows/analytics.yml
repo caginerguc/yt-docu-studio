@@ -1,0 +1,69 @@
+name: Kanal Analitiği
+
+# Videoların YouTube verisi (izlenme, izlenme süresi, izleyici tutma, trafik kaynakları, gösterim ve tıklama oranı).
+# Yalnızca veri toplar ve rapor yazar: data/analytics.json, data/analytics.md (src/analytics.py). Video üretimini
+# etkilemez, hiçbir ayarı değiştirmez. Rapor çalışmanın özet sayfasında ve depoda data/analytics.md'de.
+on:
+  schedule:
+    # Salı ve Cuma 05:41 UTC: Çarşamba ve Pazar videolarının 7 günlük penceresi YouTube'un ~3 günlük gecikmesiyle
+    # bu günlerde dolar. GitHub zamanlanmış işleri geciktirebilir; önemi yok.
+    - cron: '41 5 * * 2,5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: analytics
+  cancel-in-progress: false
+
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@v4
+
+      - name: Güncel konu hafızası ve analitik verisi
+        run: |
+          git fetch --depth=1 origin main && git checkout FETCH_HEAD -- data/ || echo "::warning::Güncel veri çekilemedi; depodaki sürüm kullanılıyor."
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+
+      - name: Analitiği çek
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          PYTHONUNBUFFERED: '1'
+        run: python analytics_report.py
+
+      - name: Analitiği kaydet
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          [ -f data/analytics.json ] || exit 0
+          cp data/analytics.json "$RUNNER_TEMP/analytics.json"
+          cp data/analytics.md "$RUNNER_TEMP/analytics.md" 2>/dev/null || true
+          # Yalnızca analitik dosyaları main'in EN SON haline eklenir (üretim çalışmasının hafıza kaydıyla çakışmaz).
+          for i in 1 2 3; do
+            git fetch -q --depth=1 origin main
+            git checkout -q -f -B analytics-save FETCH_HEAD
+            cp "$RUNNER_TEMP/analytics.json" data/analytics.json
+            [ -f "$RUNNER_TEMP/analytics.md" ] && cp "$RUNNER_TEMP/analytics.md" data/analytics.md
+            git add data/analytics.json data/analytics.md 2>/dev/null || git add data/analytics.json
+            if git diff --staged --quiet; then echo "Analitikte değişiklik yok."; exit 0; fi
+            git commit -q -m "chore(analytics): kanal analitiği güncellendi [skip ci]"
+            if git push -q origin HEAD:main; then echo "Analitik kaydedildi."; exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::warning::Analitik kaydedilemedi (main üç kez değişti)."

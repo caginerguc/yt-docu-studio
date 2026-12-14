@@ -6,6 +6,9 @@ SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube",
     "https://www.googleapis.com/auth/youtube.force-ssl",   # altyazı (SRT) yükleme için gerekli
+    # Kanal analitiği: gösterim ve tıklama oranının toplu raporu (YouTube Reporting API). İzlenme, izlenme süresi ve
+    # izleyici tutma bu izin olmadan da okunur ('youtube' izni yeterli).
+    "https://www.googleapis.com/auth/yt-analytics.readonly",
 ]
 
 def generate_refresh_token():
