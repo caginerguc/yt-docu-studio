@@ -143,6 +143,36 @@ biri (konu kimliğine göre sabit). **Tekrar sınırı:** son 2 videoda kullanı
 yerine sıradaki seçenek gelir. Açılış ritüeli bundan bağımsızdır, her videoda aynıdır. Kullanılan yapı
 `data/history.json`'a (`structure`) yazılır; logda „yapı=… (gerekçe)“.
 
+## Birincil kaynaklar (14.12.2026)
+
+Kanalın vaadi „belgeler ne diyor“. Araştırmacı Wikipedia kaynaklarını bulduktan sonra belgelerin kendisini de arar
+(`src/primary_sources.py`). **Bonus, kural değil:** belge bulunamazsa konu yalnızca Wikipedia ile üretilir; „belge
+yoksa konuyu at“ kuralı bazı günleri videosuz bırakırdı.
+
+| Kaynak | Ne | Senaryoda | Videoda |
+|---|---|---|---|
+| Wikisource | Wikipedia maddesinin kendi Wikisource bağlantıları: yasa, mektup, konuşma, telgraf. Elle yazıya geçirilmiş metin; „unkorrigiert“ sayfalar alınmaz. En çok `WIKISOURCE_MAX` (2). | Belgeden 1-4 olgu, belgenin sözü olarak ve tarihiyle („In der Depesche vom 13. Juli 1870 heißt es, …“). | ORIGINALZITAT kartı: belgenin özgün cümlesi, damga, belge adı ve yılı. |
+| Internet Archive | Telifsiz kitap ve resmî raporlar (NOT_IN_COPYRIGHT ya da kamu malı lisansı), olay yılının 30 yıl öncesi ile 60 yıl sonrası arası. Yalnızca konunun geçtiği pasajlar (en çok 12.000 karakter). `ARCHIVE_TEXTS_MAX` (1). | Aynı. | ORIGINALZITAT kartı; alıntıda OCR hatası varsa kart yok. |
+| Deutsches Zeitungsportal | Olay günü ve sonraki 3 günün gazete sayfaları (1671-1950, ilk 4 sayfa). Yalnızca kamu malı (PDM) ya da CC0; telifli, lisansı bilinmeyen, CC BY-SA sayfa alınmaz. `NEWSPAPER_MAX` (1). | Tek olgu sayfanın künyesi: „Am 19. Oktober 1906 erwähnte die Zeitung „Großenhainer Tageblatt“ aus Großenhain auf Seite 1: „Hauptmann“.“ | Sayfanın kendisi (BEWEISSTÜCK · ZEITUNG): iki kesitli cümlede önce gazetenin adı ve tarihi, sonra adın geçtiği makale. |
+
+Kurallar:
+- **Fraktur OCR'ından alıntı yok.** Eski gazetelerin OCR metni okunamaz (bozuk sözcük oranı %8,5, sütunlar karışık);
+  modele hiç verilmez, sayfa yalnızca görüntü olarak gösterilir. Internet Archive metni de okunabilirlik süzgecinden
+  geçer (bozuk sözcük en çok %7; İngilizce raporlar ~%1, Almanca kitaplar %3-5).
+- **Aynı alıntı denetimi:** belge olgusunun alıntısı belgede birebir geçmeli (Wikipedia olgularıyla aynı kural).
+  Doğrulanmış olgusu kalmayan belge kaynak listesine girmez.
+- **Gazete araması için tarih:** araştırmacı olayın gününü (`key_date`, GG.AA.YYYY) yazar; tarih Wikipedia
+  kaynaklarında geçmiyorsa gazete aranmaz.
+- **Ekranda:** belge olgusu kullanan ilk cümlenin ilk kesiti belgenin kendisi olur, en çok `DOC_SHOTS_MAX` (3) kesit.
+  Açılış cümleleri ve grafik cümleleri hariç. Bu olgu ayrıca Aktennotiz kartı olmaz. Gazete sayfası kapak görseli
+  olmaz (Fraktur sütunları telefonda okunmaz).
+- **Açıklamada:** belgeler kaynak listesinin başında, yayın yeriyle („de.wikisource.org“, „Internet Archive“,
+  „Deutsches Zeitungsportal“).
+- Logda: „Birincil kaynaklar (…)“ (ne bulundu), „belge olguları“ (kaç olgu doğrulandı), „Belge kesitleri“ (ekranda
+  ne gösterildi). Seçilen konunun belgeleri `data/history.json`'a (`documents`) yazılır.
+- Kapatma: `PRIMARY_SOURCES=0` (hepsi), tek tek `WIKISOURCE_ENABLED=0`, `ARCHIVE_TEXTS_ENABLED=0`,
+  `NEWSPAPER_ENABLED=0`; ekranda gösterme `DOC_SHOTS_MAX=0`.
+
 ## Short
 
 - **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,

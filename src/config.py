@@ -302,6 +302,21 @@ CC_BY_MAX_PER_VIDEO = _env_int("CC_BY_MAX_PER_VIDEO", 12)
 # çok bu kadarı kart olabilir.
 EVIDENCE_CARDS = _env_bool("EVIDENCE_CARDS", True)
 EVIDENCE_CARD_MAX_SHARE = float(_env("EVIDENCE_CARD_MAX_SHARE", "0.3"))
+# Birincil kaynaklar (src/primary_sources.py): Wikipedia'nın yanında belgelerin kendisi. Bonus: bulunamazsa konu
+# yalnızca Wikipedia ile üretilir. Gazete sayfası yalnızca görüntü (Fraktur OCR'ından alıntı yok).
+PRIMARY_SOURCES = _env_bool("PRIMARY_SOURCES", True)
+WIKISOURCE_ENABLED = _env_bool("WIKISOURCE_ENABLED", True)
+WIKISOURCE_MAX = _env_int("WIKISOURCE_MAX", 2)
+ARCHIVE_TEXTS_ENABLED = _env_bool("ARCHIVE_TEXTS_ENABLED", True)
+ARCHIVE_TEXTS_MAX = _env_int("ARCHIVE_TEXTS_MAX", 1)
+NEWSPAPER_ENABLED = _env_bool("NEWSPAPER_ENABLED", True)
+NEWSPAPER_MAX = _env_int("NEWSPAPER_MAX", 1)
+# OCR okunabilirlik süzgeci: sözcük gibi görünen belirteçlerin ve sık işlev sözcüklerinin (der/die/the/of) en az payı
+PRIMARY_MIN_WORDLIKE = 0.75
+PRIMARY_MIN_STOPWORDS = 0.15
+PRIMARY_MAX_ANOMALY = 0.07        # bozuk görünen sözcüklerin en çok payı (OCR: garip simge, ortada büyük harf ...)
+# Videoda belgenin kendisi: belge olgusu kullanan cümlenin ilk kesiti alıntı kartı ya da gazete sayfası olur
+DOC_SHOTS_MAX = _env_int("DOC_SHOTS_MAX", 3)
 WIKI_PAGEVIEW_PROJECTS = ("de.wikipedia", "en.wikipedia")
 
 

@@ -39,6 +39,7 @@ class PlanGraphic(BaseModel):
     span: int = 1                  # 2 = sonraki cümlenin süresini de kaplar
     connect: bool = False          # map: yerler sırayla kesikli çizgiyle bağlanır (rota)
     case_no: int = 0               # renderer doldurur: üst etiket "AKTE 062 · ANLAGE 3"
+    label: str = ""                # dossier kartının başlığı (boşsa "AKTENNOTIZ"; belge alıntısında "ORIGINALZITAT")
 
 
 class PlanSentence(BaseModel):
@@ -69,6 +70,12 @@ class SourceRef(BaseModel):
     title: str
     url: str
     lang: str
+    kind: str = "wikipedia"             # wikipedia | wikisource | archive_text | newspaper (src/primary_sources.py)
+    meta: dict[str, str] = Field(default_factory=dict)   # belge: yıl, kısa ad; gazete: sayfa görüntüsü, ALTO, lisans
+
+    @property
+    def is_document(self) -> bool:
+        return self.kind in ("wikisource", "archive_text", "newspaper")
 
 
 class PlanFact(BaseModel):
@@ -78,6 +85,7 @@ class PlanFact(BaseModel):
     status: str = "belegt"              # belegt | behauptet | spekulativ (kartın damgası)
     year: str = ""
     source_id: str = ""                 # sources[].id
+    quote: str = ""                     # belge olgusu: belgedeki özgün alıntı (alıntı kartında gösterilir)
 
 
 class SeoPlan(BaseModel):

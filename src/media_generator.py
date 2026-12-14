@@ -44,7 +44,7 @@ from urllib.parse import quote, unquote
 import requests
 from PIL import Image
 
-from src import config, stilbuch
+from src import config, primary_sources, stilbuch
 from src.archives import LOC_MAX_ITEMS, Archives, cc_by, plain
 from src.plan import GraphicItem, PlanFact, PlanGraphic, PlanShot, ProductionPlan
 
@@ -370,6 +370,8 @@ class MediaGenerator:
         self.title_rejects: dict[str, list[str]] = {}
         self._card_wait: dict[tuple[str, int], list] = {}   # kanıt kartı kararını bekleyen kesitlerin kalan zinciri
         self.cards = 0
+        self.doc_facts: set[str] = set()    # ekranda belgesiyle gösterilen olgular (ayrıca kanıt kartı olmaz)
+        self.doc_cards = 0                  # alıntı kartı sayısı (ANLAGE numarası kanıt kartlarından önce)
         self._articles: list[dict] | None = None    # kaynak makalelerin görselleri (bir kez çekilir)
         self._article_lock = threading.Lock()
         self._archive_net_fail: Counter = Counter()
@@ -1390,11 +1392,7 @@ class MediaGenerator:
         bölümü olan cümleler kart almaz; grafikte zaten gösterilen ya da karta sığmayan olgu atlanır."""
         if not hasattr(self, "_card_index"):          # ilk çağrıda (iş parçacıkları aynı sonucu üretir)
             sents = self.plan.sentences()
-            acts = getattr(self.plan, "acts", [])
-            first_act = acts[0].act_id if acts else None
-            head = [x for x in sents if x.act_id == first_act]
-            r = stilbuch.ritual_index([x.text for x in head], self.plan.language)
-            opening = {s.id for s in head[:max(3, r + 2)]}
+            opening = self._opening_ids()
             shown = {f for s in sents if s.graphic is not None for f in s.graphic.fact_ids}
             facts = {f.id: f for f in getattr(self.plan, "facts", [])}
             self._card_index = ({s.id: s for s in sents}, facts, opening, shown)
@@ -1404,9 +1402,133 @@ class MediaGenerator:
             return None
         for fid in s.fact_ids:
             f = facts.get(fid)
-            if f and fid not in shown and fid not in exclude and 0 < len(f.claim) <= CARD_MAX_CHARS:
+            if f and fid not in shown and fid not in exclude and fid not in self.doc_facts \
+                    and 0 < len(f.claim) <= CARD_MAX_CHARS:
                 return f
         return None
+
+    def _opening_ids(self) -> set[str]:
+        """Açılış cümleleri (ilk perdenin ilk 3 cümlesi, ritüel daha sonra geliyorsa ritüelden sonraki cümleye kadar):
+        açılış kartı orada, kanıt kartı ve belge kesiti konmaz."""
+        sents = self.plan.sentences()
+        acts = getattr(self.plan, "acts", [])
+        first_act = acts[0].act_id if acts else None
+        head = [x for x in sents if x.act_id == first_act]
+        r = stilbuch.ritual_index([x.text for x in head], self.plan.language)
+        return {s.id for s in head[:max(3, r + 2)]}
+
+    # ================================================================== #
+    # Belgeler (src/primary_sources.py): belge olgusu kullanan cümlenin kesiti belgenin kendisi olur
+    # ================================================================== #
+    def _doc_targets(self) -> list[tuple]:
+        """(cümle, olgu, kaynak): her belge için onu kullanan ilk cümle (açılış ve grafik cümleleri hariç)."""
+        docs = {s.id: s for s in (getattr(self.plan, "sources", None) or []) if getattr(s, "is_document", False)}
+        if not docs:
+            return []
+        facts = {f.id: f for f in getattr(self.plan, "facts", [])}
+        opening = self._opening_ids()
+        out, seen = [], set()
+        for s in self.plan.sentences():
+            if s.graphic is not None or s.id in opening or not s.shots:
+                continue
+            for fid in s.fact_ids:
+                f = facts.get(fid)
+                src = docs.get(f.source_id) if f else None
+                if src is not None and src.id not in seen:
+                    seen.add(src.id)
+                    out.append((s, f, src))
+                    break
+        return out[:max(0, config.DOC_SHOTS_MAX)]
+
+    def _place_documents(self) -> int:
+        placed = 0
+        index = 1 + sum(1 for s in self.plan.sentences() if s.graphic is not None)
+        for s, f, src in self._doc_targets():
+            try:
+                if src.kind == "newspaper":
+                    ok = self._newspaper_shots(s, src)
+                else:
+                    ok = self._quote_card(s, f, src, index)
+                    index += 1 if ok else 0
+                    self.doc_cards += 1 if ok else 0
+            except Exception as e:  # noqa: BLE001 - belge kesiti üretimi durdurmaz; kesit normal zincirle dolar
+                log.warning("Belge kesiti hazırlanamadı (%s, %s): %s", s.id, src.title, e)
+                ok = False
+            if ok:
+                placed += 1
+                self.doc_facts.add(f.id)
+        if placed:
+            log.info("Belge kesitleri: %d (%s)", placed, "; ".join(f"{s.id}: {src.kind}: {src.title}"
+                                                                for s, f, src in self._doc_targets()
+                                                                if f.id in self.doc_facts))
+        return placed
+
+    def _quote_card(self, s, f: PlanFact, src, index: int) -> bool:
+        """Belgenin özgün cümlesi, kanalın kart tasarımıyla: ORIGINALZITAT, alıntı, damga, belge adı ve yılı."""
+        from src import graphics
+        quote_text = " ".join((f.quote or "").split())
+        if not quote_text or any(primary_sources.odd_token(t) for t in quote_text.split()):
+            return False                    # OCR hatası taşıyan alıntı ekrana yazılmaz (kesit normal zincirle dolar)
+        if len(quote_text) > CARD_MAX_CHARS:
+            quote_text = quote_text[:CARD_MAX_CHARS - 1].rsplit(" ", 1)[0] + " …"
+        meta = getattr(src, "meta", None) or {}
+        year = meta.get("year", "")
+        short = " ".join((meta.get("short") or src.title).split())
+        title = short if not year or year in short else f"{short}, {year}"
+        if len(title) > 48:
+            title = title[:47].rsplit(" ", 1)[0] + "…"
+        g = PlanGraphic(kind="dossier", title=title, items=[GraphicItem(key=f.id, text=f"„{quote_text}“")],
+                        fact_ids=[f.id], status=f.status if f.status in graphics.STAMP else "belegt",
+                        source=f"{primary_sources.SOURCE_LABELS.get(src.kind, src.kind)} – {short}"[:110],
+                        index=index, case_no=self.plan.case_no, label="ORIGINALZITAT")
+        vid, img = self.shot_paths(s.id, 1)
+        vid.unlink(missing_ok=True)                 # önceki çalışmadan kalan film kesiti kartın önüne geçmesin
+        img.parent.mkdir(parents=True, exist_ok=True)
+        graphics.frame(g, CARD_T, 1000.0).save(img, "JPEG", quality=92)
+        self._origin(img, "card", quote_text[:120], year, src.url, fact_id=f.id, status=g.status, doc=src.kind)
+        self._count("document_card")
+        return True
+
+    def _newspaper_shots(self, s, src) -> bool:
+        """Gazete sayfası (Deutsches Zeitungsportal, yalnızca PDM/CC0): önce başlık ve tarih, sonra adın geçtiği
+        makale (ALTO koordinatlarından). Görüntü IIIF'ten bölge olarak istenir; metin kullanılmaz."""
+        meta = getattr(src, "meta", None) or {}
+        thumb = meta.get("thumbnail", "")
+        if not thumb or not any(x in meta.get("license", "") for x in primary_sources.FREE_LICENSES):
+            return False
+        terms = meta.get("terms", "").split()
+        xml = None
+        if meta.get("alto"):
+            r = self._get(meta["alto"], "zeitungsportal", timeout=60)
+            xml = r.text if r is not None else None
+        article = primary_sources.alto_region(xml or "", terms)
+        masthead = primary_sources.masthead_region(xml or "")
+        if article is None:
+            regions = [masthead]                     # koordinat da yoksa (None) sayfanın tamamı; renderer 16:9 kırpar
+        elif len(s.shots) >= 2 and masthead is not None:
+            regions = [masthead, article]            # önce gazetenin adı ve tarihi, sonra adın geçtiği makale
+        else:
+            regions = [article]
+        done = 0
+        for idx, region in enumerate(regions, 1):
+            url = primary_sources.iiif_url(thumb, region)
+            if not self._claim(url):
+                continue
+            r = self._get(url, "zeitungsportal", timeout=60)
+            vid, img = self.shot_paths(s.id, idx)
+            if r is None or not self._save_image(r.content, img, MIN_IMAGE_WIDTH):
+                continue
+            vid.unlink(missing_ok=True)
+            provider = meta.get("provider", "")
+            self._origin(img, "archive", meta.get("paper", src.title), meta.get("year", ""), src.url,
+                         source=f"Deutsches Zeitungsportal · {provider}" if provider else "Deutsches Zeitungsportal",
+                         media="paper", doc="newspaper")
+            self._credit(Credit("zeitungsportal", src.title, src.url, "Public Domain Mark"))
+            with self._lock:
+                self.archive_sources[f"zeitungsportal: {provider or '-'}"] += 1
+            self._count("newspaper")
+            done += 1
+        return done > 0
 
     def _evidence_card(self, sentence_id: str, idx: int, fact: PlanFact, index: int) -> bool:
         from src import graphics
@@ -1415,10 +1537,11 @@ class MediaGenerator:
         title = " ".join(((act.chapter_title or act.name) if act else "").split())
         if len(title) > 48:                           # graphics başlığı sığdırmak için yazıyı küçültür (en az 40 px)
             title = title[:47].rsplit(" ", 1)[0] + "…"
-        src = {x.id: x.title for x in self.plan.sources}.get(fact.source_id, "")
+        ref = next((x for x in self.plan.sources if x.id == fact.source_id), None)
+        label = primary_sources.SOURCE_LABELS.get(getattr(ref, "kind", "wikipedia"), "Wikipedia")
         g = PlanGraphic(kind="dossier", title=title, items=[GraphicItem(key=fact.id, text=fact.claim)],
                         fact_ids=[fact.id], status=fact.status if fact.status in graphics.STAMP else "belegt",
-                        source=f"Wikipedia – {src}" if src else "", index=index, case_no=self.plan.case_no)
+                        source=f"{label} – {ref.title}" if ref else "", index=index, case_no=self.plan.case_no)
         _, img = self.shot_paths(sentence_id, idx)
         try:
             # yazı ve damga animasyonu bitmiş kare; bekleme yakınlaşması yok (renderer Ken Burns uygular)
@@ -1439,7 +1562,8 @@ class MediaGenerator:
             return
         order = {s.id: i for i, s in enumerate(self.plan.sentences())}
         cap = int(len(tasks) * config.EVIDENCE_CARD_MAX_SHARE)
-        index = 1 + sum(1 for s in self.plan.sentences() if s.graphic is not None)    # ANLAGE numarası grafiklerden sonra
+        # ANLAGE numarası grafiklerden ve belge alıntı kartlarından sonra
+        index = 1 + sum(1 for s in self.plan.sentences() if s.graphic is not None) + self.doc_cards
         used: set[str] = set()
         last = -10
         rest: list[int] = []
@@ -1499,6 +1623,7 @@ class MediaGenerator:
 
     def prepare_all_visuals(self) -> None:
         self.check_providers()
+        self._place_documents()          # belgeler önce: o kesitler dolu olur, zincir onları atlar ("cached")
         seed0 = int(hashlib.sha1(self.plan.topic_id.encode()).hexdigest()[:6], 16) % 100000
         tasks = []
         n = 0
@@ -1709,7 +1834,9 @@ class MediaGenerator:
         acts = getattr(self.plan, "acts", [])
         opening = {s.id for s in acts[0].sentences[:4]} if acts else set()
         try:
-            got = thumb_pick.pick(self.scenes_dir, dict(self.origins),
+            # gazete sayfası kapak olmaz (Fraktur sütunları telefonda okunmaz)
+            pool = {n: o for n, o in self.origins.items() if o.get("media") != "paper"}
+            got = thumb_pick.pick(self.scenes_dir, pool,
                                   title=getattr(seo, "title", "") or getattr(self.plan, "working_title", ""),
                                   headline=getattr(seo, "thumbnail_text", ""),
                                   tag=getattr(seo, "thumbnail_tag", "") or None, opening=opening,
@@ -1730,8 +1857,8 @@ class MediaGenerator:
         best, area = None, 0
         for name, o in list(self.origins.items()):
             p = self.scenes_dir / name
-            if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or p.suffix != ".jpg" \
-                    or name == "thumb_bg.jpg" or name in getattr(self, "thumb_rejected", ()):
+            if o.get("kind") != "archive" or o.get("media") in ("film", "paper") or o.get("reused") \
+                    or p.suffix != ".jpg" or name == "thumb_bg.jpg" or name in getattr(self, "thumb_rejected", ()):
                 continue
             try:
                 with Image.open(p) as im:

@@ -20,6 +20,19 @@ from src.grounding import shingles
 log = logging.getLogger("makrokontext.sources")
 
 
+# Kaynak türleri: Wikipedia maddesi ve birincil belgeler (src/primary_sources.py)
+SOURCE_LABELS = {"wikipedia": "Wikipedia", "wikisource": "Wikisource", "archive_text": "Internet Archive",
+                 "newspaper": "Deutsches Zeitungsportal"}
+DOC_KINDS = ("wikisource", "archive_text", "newspaper")
+
+
+def source_label(kind: str, lang: str = "") -> str:
+    """Kaynağın yayın yeri: 'de.wikipedia.org', 'de.wikisource.org', 'Internet Archive', 'Deutsches Zeitungsportal'."""
+    if kind in ("wikipedia", "wikisource") and lang:
+        return f"{lang}.{kind}.org"
+    return SOURCE_LABELS.get(kind, kind or "Wikipedia")
+
+
 @dataclass
 class Source:
     id: str
@@ -28,11 +41,17 @@ class Source:
     url: str
     text: str
     _shingles: set[str] | None = field(default=None, repr=False)
+    kind: str = "wikipedia"                               # wikipedia | wikisource | archive_text | newspaper
+    meta: dict[str, str] = field(default_factory=dict)    # belge: yıl, kısa ad, gazete sayfası görüntüsü ...
 
     def shingle_set(self) -> set[str]:
         if self._shingles is None:
             self._shingles = shingles(self.text)
         return self._shingles
+
+    @property
+    def is_document(self) -> bool:
+        return self.kind in DOC_KINDS
 
 
 def user_agent() -> str:
@@ -52,6 +71,33 @@ def get_json(url: str, params: dict[str, Any] | None = None, tries: int = 3, tim
             log.warning("HTTP %s: %s", r.status_code, url)
             return None
         except (requests.RequestException, ValueError) as e:
+            log.warning("İstek hatası (%s): %s", url, str(e)[:120])
+            time.sleep(2 * (2 ** i))
+    return None
+
+
+def get_text(url: str, params: dict[str, Any] | None = None, tries: int = 2, timeout: int = 60,
+             max_bytes: int = 8_000_000) -> str | None:
+    """Metin/HTML indirir (boyut sınırlı; büyük kitap metinleri için). Hata olursa None."""
+    for i in range(tries):
+        try:
+            with requests.get(url, params=params, timeout=timeout, stream=True,
+                              headers={"User-Agent": user_agent()}) as r:
+                if r.status_code in (429, 500, 502, 503, 504):
+                    time.sleep(2 * (2 ** i))
+                    continue
+                if r.status_code != 200:
+                    log.warning("HTTP %s: %s", r.status_code, url)
+                    return None
+                buf = bytearray()
+                for chunk in r.iter_content(1 << 16):
+                    buf += chunk
+                    if len(buf) > max_bytes:
+                        break
+                # charset yoksa requests ISO-8859-1 varsayar; arşiv metinleri UTF-8
+                enc = r.encoding if "charset" in r.headers.get("Content-Type", "").lower() else "utf-8"
+                return bytes(buf[:max_bytes]).decode(enc or "utf-8", errors="replace")
+        except requests.RequestException as e:
             log.warning("İstek hatası (%s): %s", url, str(e)[:120])
             time.sleep(2 * (2 ** i))
     return None
