@@ -44,6 +44,11 @@ SR = 48000
 INTRO_S = 0.8                    # ilk cümleden önce
 OUTRO_S = 4.0                    # son cümleden sonra (müzik + kararma)
 ACT_BREAK_S = 0.9                # yeni perde başında ek nefes
+# Süre alt sınırı güvenlik ağı: anlatım kapanış dahil config.MIN_TOTAL_S'e birkaç saniye yetmiyorsa perde
+# geçişlerine (müzikli nefes) ve son cümleden sonraki kararmaya süre eklenir. Büyük açık metinle kapatılır
+# (agents_editorial.ensure_length); burada en fazla 4 x 4 + 4 = 20 sn.
+MAX_ACT_PAD_S = 4.0
+MAX_TAIL_PAD_S = 4.0
 SHORT_PAUSE_S = 0.35             # pause_before == "short" için ek
 FADE_S = config.CROSSFADE_S      # perde geçişlerinde siyaha kararma/açılma
 KB_ZOOM = 0.12                   # Ken Burns yakınlaşma miktarı
@@ -178,6 +183,9 @@ class VideoRenderer:
         self.chapters: list[tuple[float, str]] = []
         self.timings: list[SentenceTiming] = []
         self.duration = 0.0
+        self.tail_s = OUTRO_S
+        self.pad_s = 0.0
+        self._segs: dict[tuple[str, int], Path] = {}
         self.music_used: list[str] = []
         self.music_paths: list[Path] = []
         self._rng = random.Random(int(hashlib.sha1(plan.topic_id.encode()).hexdigest()[:8], 16))
@@ -185,7 +193,7 @@ class VideoRenderer:
     # ================================================================== #
     # 1) Anlatım segmentleri
     # ================================================================== #
-    def _gap_before(self, s: PlanSentence, first_in_act: bool, first_overall: bool) -> float:
+    def _gap_before(self, s: PlanSentence, first_in_act: bool, first_overall: bool, act_pad: float = 0.0) -> float:
         if first_overall:
             return INTRO_S
         gap = config.SENTENCE_GAP_S
@@ -194,27 +202,37 @@ class VideoRenderer:
         elif s.pause_before == "long":
             gap += config.TWIST_GAP_S
         if first_in_act:
-            gap += ACT_BREAK_S
+            gap += ACT_BREAK_S + act_pad
         return gap
 
-    def build_narration(self) -> Path:
+    def _segment(self, s: PlanSentence, gap: float) -> Path:
+        """Cümle sesi + önündeki sessizlik; bu anlatım kurulumunda aynı boşlukla üretildiyse yeniden kullanılır."""
+        src = config.AUDIO_DIR / f"{s.id}.mp3"
+        if not src.exists():
+            raise RenderError(f"Anlatım sesi eksik: {src.name} (media_generator çalıştı mı?)")
+        key = (s.id, round(gap * 1000))
+        seg = self.work_dir / f"seg_{s.id}_{key[1]}.wav"
+        if key not in self._segs:
+            _run(["ffmpeg", "-y", "-f", "lavfi", "-t", f"{gap:.3f}", "-i", f"anullsrc=r={SR}:cl=mono",
+                  "-i", str(src), "-filter_complex",
+                  f"[1:a]aresample={SR},aformat=channel_layouts=mono,"
+                  "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                  "silenceremove=start_periods=1:start_threshold=-50dB,areverse[v];"
+                  "[0:a][v]concat=n=2:v=0:a=1[a]",
+                  "-map", "[a]", "-c:a", "pcm_s16le", str(seg)], f"segment {s.id}")
+            self._segs[key] = seg
+        return seg
+
+    def _assemble(self, act_pad: float) -> tuple[list[Path], float]:
+        """Cümle segmentleri ve zamanlamaları; dönen süre son cümlenin bitişi."""
+        self.timings, self.chapters = [], []
         segs: list[Path] = []
         t = 0.0
         first_overall = True
         for act in self.plan.acts:
             for i, s in enumerate(act.sentences):
-                src = config.AUDIO_DIR / f"{s.id}.mp3"
-                if not src.exists():
-                    raise RenderError(f"Anlatım sesi eksik: {src.name} (media_generator çalıştı mı?)")
-                gap = self._gap_before(s, i == 0, first_overall)
-                seg = self.work_dir / f"seg_{s.id}.wav"
-                _run(["ffmpeg", "-y", "-f", "lavfi", "-t", f"{gap:.3f}", "-i", f"anullsrc=r={SR}:cl=mono",
-                      "-i", str(src), "-filter_complex",
-                      f"[1:a]aresample={SR},aformat=channel_layouts=mono,"
-                      "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
-                      "silenceremove=start_periods=1:start_threshold=-50dB,areverse[v];"
-                      "[0:a][v]concat=n=2:v=0:a=1[a]",
-                      "-map", "[a]", "-c:a", "pcm_s16le", str(seg)], f"segment {s.id}")
+                gap = self._gap_before(s, i == 0, first_overall, act_pad)
+                seg = self._segment(s, gap)
                 d = probe_duration(seg)
                 if i == 0:
                     self.chapters.append((t, act.chapter_title or act.name))
@@ -222,11 +240,41 @@ class VideoRenderer:
                 t += d
                 segs.append(seg)
                 first_overall = False
+        return segs, t
+
+    @staticmethod
+    def length_padding(speech_end: float, breaks: int, outro_s: float) -> tuple[float, float]:
+        """Kapanış dahil süre config.MIN_TOTAL_S'in altındaysa (perde başına ek, kuyruğa ek) saniye. Yalnızca açık
+        bu eklerle (MAX_ACT_PAD_S, MAX_TAIL_PAD_S) kapanabiliyorsa; daha büyük açıkta tempo boşuna yavaşlatılmaz."""
+        short = config.MIN_TOTAL_S - (speech_end + OUTRO_S + outro_s)
+        if short <= 0 or short > MAX_ACT_PAD_S * breaks + MAX_TAIL_PAD_S:
+            return 0.0, 0.0
+        act_pad = min(MAX_ACT_PAD_S, short / breaks) if breaks else 0.0
+        tail_pad = min(MAX_TAIL_PAD_S, max(0.0, short - act_pad * breaks))
+        return round(act_pad, 2), round(tail_pad, 2)
+
+    def build_narration(self) -> Path:
+        self._segs = {}
+        segs, t = self._assemble(0.0)
+        outro_s = config.OUTRO_LEN_S if config.OUTRO_ENABLED else 0.0
+        breaks = sum(1 for a in self.plan.acts[1:] if a.sentences)
+        act_pad, tail_pad = self.length_padding(t, breaks, outro_s)
+        if act_pad:
+            segs, t = self._assemble(act_pad)
+        if act_pad or tail_pad:
+            log.info("Süre alt sınırı: video %.1f sn kısa kalıyordu; %d perde geçişine +%.1f sn ve sona +%.1f sn nefes "
+                     "eklendi.", act_pad * breaks + tail_pad, breaks, act_pad, tail_pad)
+        self.tail_s = OUTRO_S + tail_pad
+        self.pad_s = act_pad * breaks + tail_pad      # süre kalibrasyonu bunu saymaz (history.video_wpm)
+        total = t + self.tail_s + outro_s
+        if total < config.MIN_TOTAL_S:
+            log.warning("Video alt sınırın altında kalacak: %d:%02d (kapanış dahil; alt sınır %d:%02d).",
+                        *divmod(round(total), 60), *divmod(config.MIN_TOTAL_S, 60))
         tail = self.work_dir / "tail.wav"
-        _run(["ffmpeg", "-y", "-f", "lavfi", "-t", f"{OUTRO_S:.3f}", "-i", f"anullsrc=r={SR}:cl=mono",
+        _run(["ffmpeg", "-y", "-f", "lavfi", "-t", f"{self.tail_s:.3f}", "-i", f"anullsrc=r={SR}:cl=mono",
               "-c:a", "pcm_s16le", str(tail)], "tail")
         segs.append(tail)
-        self.duration = t + OUTRO_S
+        self.duration = t + self.tail_s
 
         lst = self.work_dir / "narration.txt"
         lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in segs), encoding="utf-8")

@@ -177,13 +177,29 @@ TOPIC_BLOCKLIST = (
     "flache erde", "qanon", "holocaust-leugn", "holocaust denial", "great replacement",
 )
 
-TARGET_MINUTES = (7, 10)                                 # bitmiş video süresi (para kazanma açılınca 8+: video ortası reklam)
+# Süre (14.12.2026): video ortası reklam yalnızca 8 dakika ve üzeri videolarda açılabiliyor. Son 5 videonun üçü
+# 8:30'un altındaydı (6:22, 7:34, 8:04). Bitmiş video kapanış dahil en az MIN_TOTAL_S, hedef TARGET_TOTAL_S.
+MIN_TOTAL_S = _env_int("MIN_TOTAL_S", 510)              # 8:30
+TARGET_TOTAL_S = _env_int("TARGET_TOTAL_S", 600)        # 10:00
+TARGET_MINUTES = (8, 10)                                 # araştırmacının konu önerisindeki süre aralığı
+OUTRO_LEN_S = 20.0                                       # kapanış animasyonu (src/outro.py)
 WORDS_PER_MINUTE = 135                                   # konuşma hızı (cümle süresi tahmini; duraklamalar ayrı)
-VIDEO_WPM = 120                                          # bitmiş videoda dakikada kelime, duraklamalar dahil (ölçülen 118-125)
-MIN_VIDEO_WORDS = TARGET_MINUTES[0] * VIDEO_WPM          # 840 kelime ~ 7 dk: senaryo bunun altındaysa uzatılır
-# Yazara verilen kelime bütçesi: yazar genelde bütçenin ~%80'ini yazar, doğrulama ve tekrar temizliği de biraz
-# kısaltır; bu yüzden bütçe ~9-10 dk'lık verilir ki bitmiş video 7-10 dk olsun.
-TARGET_WORDS = (1080, TARGET_MINUTES[1] * VIDEO_WPM)     # (1080, 1200)
+# Bitmiş ana videoda dakikada kelime, duraklamalar dahil. Ölçülen (Aralık 2026): 113,6 / 114,1 / 117,2 / 123,0 /
+# 125,4. Her yüklemede history'ye yazılır; son 5 videonun ortancası kullanılır (history.video_wpm).
+VIDEO_WPM = 117.0
+# Bitmiş senaryonun kelimesi / yazara verilen bütçe. Yazar bütçenin altında yazar, olgu denetimi ve tekrar temizliği
+# biraz daha kısaltır. Ölçülen: 0,69 / 0,71 / 0,79 / 0,79 / 0,85 (history.writer_yield ile güncellenir).
+WRITER_YIELD = 0.79
+LENGTH_MARGIN = 1.06        # olgu denetiminden önceki uzunluk denetimi: sonradan silinecek cümleler için pay
+WORDS_PER_FACT = 55         # bütçe olgu sayısıyla orantılı: az olguyla uzun metin dolgu demek
+
+
+def length_words(wpm: float = VIDEO_WPM, writer_yield: float = WRITER_YIELD) -> tuple[int, int, int]:
+    """(bitmiş senaryoda en az kelime, yazar bütçesi alt sınırı, yazar bütçesi üst sınırı)."""
+    outro = OUTRO_LEN_S if _env_bool("OUTRO_ENABLED", True) else 0.0
+    floor = (MIN_TOTAL_S - outro) / 60 * wpm
+    goal = (TARGET_TOTAL_S - outro) / 60 * wpm
+    return round(floor), round(floor / writer_yield), round(goal / writer_yield)
 
 # 5 perdelik yapı: hedef kelime payı yaklaşık oransaldır.
 ACTS = (

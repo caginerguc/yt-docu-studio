@@ -160,6 +160,28 @@ def quality_gate(plan, media_report: dict) -> list[str]:
     return reasons
 
 
+def video_length(plan, renderer, video: Path) -> dict:
+    """Bitmiş videonun süresi loga yazılır; ölçüm konu hafızasına girer (kelime hedefi bundan kalibre edilir:
+    history.video_wpm, history.writer_yield). Alt sınırın altındaysa Actions özetinde uyarı."""
+    from src.video_renderer import probe_duration
+    try:
+        total = probe_duration(video)
+    except Exception as e:  # noqa: BLE001 - ölçüm yüklemeyi durdurmaz
+        log.warning("Video süresi ölçülemedi: %s", e)
+        total = renderer.duration + (config.OUTRO_LEN_S if config.OUTRO_ENABLED else 0.0)
+    main_s = max(0.0, renderer.duration - getattr(renderer, "pad_s", 0.0))
+    m, s = divmod(round(total), 60)
+    lm, ls = divmod(config.MIN_TOTAL_S, 60)
+    if total < config.MIN_TOTAL_S:
+        log.warning("Video süresi %d:%02d, alt sınır %d:%02d (kapanış dahil).", m, s, lm, ls)
+        print(f"::warning title=Video kısa::{m}:{s:02d} < {lm}:{ls:02d} ({plan.word_count} kelime)", flush=True)
+    else:
+        log.info("Video süresi %d:%02d (kapanış dahil; alt sınır %d:%02d, %d kelime).", m, s, lm, ls,
+                 plan.word_count)
+    return {"words": plan.word_count, "word_budget": plan.target_words, "main_s": round(main_s, 1),
+            "total_s": round(total, 1)}
+
+
 def hold_reasons(plan) -> list[str]:
     """Senaryo zayıf mı? (boşsa yayına uygun) Zamanlanmış çalışmada, günün son saati değilse video üretilmez."""
     reasons = []
@@ -280,6 +302,7 @@ def main() -> int:
         if config.OUTRO_ENABLED:
             from src.outro import attach_outro
             video, outro_problem = attach_outro(video, plan.case_no)
+        length = video_length(plan, renderer, video)
 
         # Açıklama: giriş + bölümler + kaynaklar + (CC BY müzik atfı) + yapay zekâ beyanı + hashtag
         starts = [t for t, _ in renderer.chapters]
@@ -307,7 +330,7 @@ def main() -> int:
 
         # 6) Yükleme
         if not upload:
-            history.set_status(plan.topic_id, "produced")
+            history.set_status(plan.topic_id, "produced", **length)
             log.info("Yükleme kapalı (dry-run). Video: %s", video)
             produce_short(plan, renderer, None)
         else:
@@ -332,7 +355,7 @@ def main() -> int:
             # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
             history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
                                privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
-                               case_no=plan.case_no, **({"gate_reasons": reasons} if gated else {}))
+                               case_no=plan.case_no, **length, **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
             up.set_thumbnail(vid, thumb)
             up.add_captions(vid, renderer.srt_path, plan.language)

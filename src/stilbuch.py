@@ -83,6 +83,11 @@ TITLE_BANNED_DE = (
     "die wahrheit über", "die schockierende wahrheit", "was sie dir", "was man dir", "wird dich", "du wirst",
     "geheimnis gelüftet", "endlich enthüllt", "mysteriös", "unfassbar", "krass", "wahnsinn",
 )
+# Reklam uygunluğu (14.12.2026): YouTube başlığı, kapağı ve açıklamayı da değerlendiriyor. Şiddeti, ölümü ya da
+# vahşeti ayrıntısıyla öne çıkaran sözcükler ambalajda yok; anlatım şiddetten ölçülü, açıklayıcı biçimde söz edebilir.
+# Kelime başından eşleşir: "Blutige" yakalanır, "Blutgeld" yakalanmaz.
+_GRAPHIC_DE = re.compile(r"\b(leiche|blutbad|blutig|gemetzel|abgeschlacht|abschlacht|zerstückel|enthaupt|verstümmel|"
+                         r"folter|ausgeweidet|massengrab|hinricht|kopfschuss|bestialisch|grausam)\w*", re.I)
 _ADDRESS_DE = re.compile(r"\b(du|dich|dir|dein|deine|deinen|deinem|deiner|deines)\b|stell(?:t)? (?:dir|euch) vor|"
                          r"stellen sie sich vor|wusstest du|hast du", re.I)
 # Kanalın yazılı sesi de hitapsız (05.12.2026): ne "du" ne "Sie". Büyük harfli Sie/Ihnen/Ihr ancak cümle başında
@@ -264,6 +269,14 @@ def title_banned(text: str, lang: str = "de") -> str | None:
         return None
     t = " ".join(text.lower().split())
     return next((w for w in TITLE_BANNED_DE if w in t), None)
+
+
+def packaging_graphic(text: str, lang: str = "de") -> str | None:
+    """Başlık, kapak yazısı ve açıklamada reklam uygunluğunu bozan şiddet/vahşet sözcüğü (ilk bulunan)."""
+    if lang != "de":
+        return None
+    m = _GRAPHIC_DE.search(text or "")
+    return m.group(0) if m else None
 
 
 def archive_allowed(corpus: str) -> bool:

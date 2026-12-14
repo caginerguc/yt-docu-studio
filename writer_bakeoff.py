@@ -45,7 +45,7 @@ from pydantic import BaseModel
 from src import config, stilbuch
 from src.agent_researcher import Candidate, Dossier, ResearchAgent, WikiRef
 from src.agents_editorial import (LEGEND_VARIANT, EditorialCrew, drop_repeated_sentences, legend_supported,
-                                  padding_report, pick_variant, renumber)
+                                  padding_report, pick_variant, renumber, word_budget)
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM
 from src.llm_judge import JudgeLLM
@@ -230,7 +230,7 @@ def write_script(model: str, d: Dossier, budget_s: float = MODEL_BUDGET_S) -> di
     judge = JudgeLLM(LLM(models=["gemini-3.5-flash", "gemini-3.1-flash-lite"]), models=CRITIC_MODELS)
     crew = EditorialCrew(llm=w, lang_code="de", judge=judge)  # type: ignore[arg-type]
     variant = LEGEND_VARIANT if legend_supported(d) else pick_variant(d.candidate.topic_id)  # produce() ile aynı
-    target = max(config.TARGET_WORDS[0], min(config.TARGET_WORDS[1], len(d.facts) * 55))
+    target = word_budget(len(d.facts), "de")                     # produce() ile aynı
     res: dict = {"model": model, "variant": variant, "target": target, "ok": False}
     t0 = time.monotonic()
     acts: list[PlanAct] = []

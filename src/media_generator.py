@@ -382,6 +382,7 @@ class MediaGenerator:
         # (BEWEISSTÜCK kartı, KI-ILLUSTRATION, SYMBOLBILD) buradan çizer: output/shots.json
         self.origins: dict[str, dict] = {}
         self.thumb_origin: dict | None = None      # kapak arka planı arşiv kesitindense onun kaynağı (açılış kesiti)
+        self.thumb_rejected: set[str] = set()       # kapak güvenlik denetimine takılan görseller (yedekte de kullanılmaz)
         try:
             self.origins = json.loads(SHOTS_JSON.read_text(encoding="utf-8")) if SHOTS_JSON.exists() else {}
         except (OSError, ValueError):
@@ -1536,7 +1537,8 @@ class MediaGenerator:
                     or self._ai(self.plan.seo.thumbnail_prompt_en, thumb_bg, seed0 + 999,
                                 style=config.THUMB_ART_DIRECTION)
                     or self._stock_photo(q, thumb_bg) or self._wikimedia(q, thumb_bg)):
-                stills = [p for p in (self._existing(t[0], t[1]) for t in tasks) if p is not None and p.suffix == ".jpg"]
+                stills = [p for p in (self._existing(t[0], t[1]) for t in tasks)
+                          if p is not None and p.suffix == ".jpg" and p.name not in self.thumb_rejected]
                 if stills:
                     shutil.copyfile(stills[0], thumb_bg)
                 else:
@@ -1710,7 +1712,8 @@ class MediaGenerator:
             got = thumb_pick.pick(self.scenes_dir, dict(self.origins),
                                   title=getattr(seo, "title", "") or getattr(self.plan, "working_title", ""),
                                   headline=getattr(seo, "thumbnail_text", ""),
-                                  tag=getattr(seo, "thumbnail_tag", "") or None, opening=opening)
+                                  tag=getattr(seo, "thumbnail_tag", "") or None, opening=opening,
+                                  rejected=self.thumb_rejected)
             best = got.path if got else None
         except Exception as e:  # noqa: BLE001 - kapak seçimi üretimi durdurmaz: eski kural (en büyük görsel)
             log.warning("Kapak seçimi başarısız, en büyük arşiv görseli kullanılacak: %s", e)
@@ -1728,7 +1731,7 @@ class MediaGenerator:
         for name, o in list(self.origins.items()):
             p = self.scenes_dir / name
             if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or p.suffix != ".jpg" \
-                    or name == "thumb_bg.jpg":
+                    or name == "thumb_bg.jpg" or name in getattr(self, "thumb_rejected", ()):
                 continue
             try:
                 with Image.open(p) as im:
