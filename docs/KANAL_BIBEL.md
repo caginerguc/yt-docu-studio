@@ -185,7 +185,7 @@ uygulamasında telefondan da açılır) ve çalışmanın özet sayfası. Ham ve
 | Ölçüler | İzlenme, izlenme süresi, ortalama izlenme süresi ve yüzdesi, beğeni, yorum, paylaşım, abone +/-. |
 | İzleyici tutma | Belgesellerde 30. ve 60. saniyede ve videonun yarısında izlemeye devam edenlerin payı (açılışın işe yarayıp yaramadığı burada görünür). |
 | Trafik kaynakları | Arama, önerilen videolar, göz atma, Shorts ... (son 5 belgesel). |
-| Gösterim ve TO | Önce YouTube Analytics API'den; API vermezse toplu rapordan (Reporting API). Toplu rapor yalnızca kurulduğu günden sonrasını verir. |
+| Gösterim ve TO | Önce YouTube Analytics API'den; API vermezse toplu rapordan (Reporting API). Toplu rapor yalnızca kurulduğu günden sonrasını verir. Bu kanalda Analytics API bu ölçüleri vermiyor (14.12.2026 ilk çalışma: „query not supported“), yani gösterim/TO toplu rapordan gelir. |
 | Karşılaştırma | Yapıya, seriye ve birincil kaynak olup olmamasına göre: 7 gün izlenme ortancası, TO, ortalama izlenme yüzdesi, 30. saniye. |
 
 Kurallar:
@@ -197,6 +197,9 @@ Kurallar:
   „YouTube Analytics API“ açık olmalı. Gösterim/TO Analytics API'den gelmezse toplu rapor için „YouTube Reporting
   API“ açık olmalı ve token'da `yt-analytics.readonly` izni olmalı (güncel `get_yt_token.py` ile bir kez yeni token).
   Rapor eksik olanı en üstte yazar; „YouTube API Kontrol“ workflow'u da ikisini denetler.
+- **Silinen videolar:** YouTube'da bulunamayan video yalnızca ilk görüldüğü çalışmada bir kez not edilir, sonra
+  raporun sonunda tek satırda sayılır (`data/analytics.json` > `gone`). Verisi toplanmış bir video sonradan silinirse
+  tabloda „(silindi)“ diye işaretli kalır. Video geri gelirse (ör. yanlışlıkla gizlenmişse) yeniden izlenir.
 - Video üretimini etkilemez: ayrı workflow, yalnızca `data/analytics.json` ve `data/analytics.md` kaydedilir.
 
 ## Short
