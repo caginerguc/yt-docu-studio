@@ -87,6 +87,40 @@ def set_status(topic_id: str, status: str, **extra: Any) -> None:
     save(items)
 
 
+LENGTH_SAMPLES = 5             # süre kalibrasyonu: son kaç videonun ölçümü
+
+
+def _measured(fn, lo: float, hi: float, default: float, lang: str | None = None) -> float:
+    """Son LENGTH_SAMPLES yüklemenin ölçümlerinin ortancası (lo..hi dışındaki ölçümler yok sayılır)."""
+    vals: list[float] = []
+    for it in reversed(load()):
+        if it.get("status") not in DONE_STATUSES or (lang and it.get("language", lang) != lang):
+            continue
+        try:
+            v = float(fn(it))
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):    # eski kayıtlarda ölçüm yok
+            continue
+        if lo <= v <= hi:
+            vals.append(v)
+        if len(vals) >= LENGTH_SAMPLES:
+            break
+    if not vals:
+        return default
+    vals.sort()
+    mid = len(vals) // 2
+    return vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2
+
+
+def video_wpm(lang: str | None = None) -> float:
+    """Bitmiş ana videoda dakikada kelime (duraklamalar dahil), ölçülen son videolardan."""
+    return _measured(lambda it: it["words"] / (it["main_s"] / 60), 90, 150, config.VIDEO_WPM, lang)
+
+
+def writer_yield(lang: str | None = None) -> float:
+    """Bitmiş senaryo kelimesi / yazar bütçesi, ölçülen son videolardan."""
+    return _measured(lambda it: it["words"] / it["word_budget"], 0.5, 1.2, config.WRITER_YIELD, lang)
+
+
 def next_case_no(topic_id: str = "") -> int:
     """Açılış kartındaki dosya numarası: kanala yüklenmiş videoların sırası ("AKTE 010" = onuncu video)."""
     return 1 + sum(1 for it in load()

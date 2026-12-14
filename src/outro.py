@@ -32,7 +32,7 @@ from src import config
 
 log = logging.getLogger("makrokontext.outro")
 
-W, H, FPS, DUR = 1920, 1080, 25, 20.0   # FPS: render_outro() ana videonun fps'ine ayarlar
+W, H, FPS, DUR = 1920, 1080, 25, config.OUTRO_LEN_S   # FPS: render_outro() ana videonun fps'ine ayarlar
 N = int(FPS * DUR)
 
 # Kanal kimligi: kanal ayarlarından (src/config.py, docs/KANAL_BIBEL.md)

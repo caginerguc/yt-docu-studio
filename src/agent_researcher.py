@@ -120,7 +120,11 @@ still be watched in five years. You never pick breaking news, never pick conspir
 anything whose core claim is not backed by published scholarship or archives. Mystery must come from real,
 documented gaps and contradictions, not from invention. The core events of every story ended at least
 {config.STORY_MIN_AGE_YEARS} years ago. Never make an ongoing investigation, trial, accusation or suspicion against
-a living person the subject, however much it is trending: that is news, not history, and unfair to the person."""
+a living person the subject, however much it is trending: that is news, not history, and unfair to the person.
+Never pick a story whose pull is gruesome detail (torture, mutilation, corpses, abuse, the moment of killing)
+rather than a documented question: violence may be part of a story, never its attraction. Never pick a topic that
+amounts to health, financial or legal advice (cures, investment tips, what to do in court): the channel tells
+history, it does not advise."""
 
 # Güncel konu denetimi (kod seviyesinde): araştırmadan sonra olguların yıllarına bakılır
 _ACCUSATION = re.compile(r"verdacht|verdächtig|ermittl|anklage|angeklagt|beschuldig|vorw[uü]rf|vorgeworfen|"
@@ -220,7 +224,9 @@ with a real gap between legend and record (the channel's 'Legende vs. Akte' form
 should have one if the signals allow.
 HISTORY, NOT NEWS: the core events of every candidate ended before {config.now_local().year - config.STORY_MIN_AGE_YEARS}.
 A trending person or event may only lead you to an older, closed chapter. No ongoing investigations, trials,
-accusations or suspicions against living people."""
+accusations or suspicions against living people.
+ADVERTISER-FRIENDLY: no candidate whose draw is gruesome detail (torture, mutilation, corpses, abuse); no health,
+financial or legal advice; no topic still in current political dispute."""
 
         res = self.llm.generate_json(prompt, CandidateList, system=SELECT_SYSTEM, temperature=0.8,
                                      validate=self._validate_candidates, label="shortlist")

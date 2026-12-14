@@ -56,12 +56,47 @@ büyük arşiv fotoğrafı değil, başlığa en uygun ve telefonda en okunaklı
    yazı ve AKTE etiketi üzerindeyken, telefon boyutunda Gemini Flash'a gösterilir. Başlık ve kapak yazısı da
    verilir. Soru: "Hangisi başlığın vaadini bir bakışta anlatıyor?" Seçim ve Türkçe gerekçe loga yazılır
    ("Kapak seçimi (görsel model): …").
-4. **Yedek:** model cevap vermezse kod puanı karar verir. Uygun arşiv görseli yoksa eskisi gibi yapay zekâ (FLUX),
-   stok ya da Wikimedia.
-5. **Kontrol:** adaylar ve seçilen (kırmızı çerçeve) `output/thumbnails/candidates.jpg` panelinde; GitHub Actions
+4. **Güvenlik:** model aynı bakışta her adayı denetler. Gamalı haç, SS rünleri, Nazi bayrağı ve nişanları
+   (§ 86a StGB) ya da ceset, kan, yara, infaz veya şiddet anı gösteren aday kapak olmaz; küçük bir kol bandı ya da
+   bayrak da sayılır. Bu görseller videonun içinde, anlatım eşliğinde kalabilir; kapakta dikkat çekmek için asla.
+   Gösterilen adayların hepsi takılırsa sıradaki 4 aday denenir. Yine güvenli aday yoksa arşiv kapağı yapılmaz ve
+   yedeğe geçilir; takılan görseller yedekte de kullanılmaz. Log: "Kapak güvenlik denetimi: … uygunsuz (…)".
+5. **Yedek:** model cevap vermezse kod puanı karar verir (bu durumda güvenlik denetimi de yapılamaz, logda yazar).
+   Uygun arşiv görseli yoksa eskisi gibi yapay zekâ (FLUX), stok ya da Wikimedia.
+6. **Kontrol:** adaylar ve seçilen (kırmızı çerçeve) `output/thumbnails/candidates.jpg` panelinde; GitHub Actions
    kayıt paketinde (`kayitlar-<n>`) görülebilir.
 
 Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
+
+**Ambalajda reklam uygunluğu:** başlık, kapak yazısı, kapak etiketi, Short kancası ve açıklama girişi şiddeti ya
+da ölümü ayrıntısıyla öne çıkaran sözcük taşımaz (Leiche, Blutbad, blutig, Folter, Hinrichtung, grausam …;
+liste `stilbuch._GRAPHIC_DE`). Olay adıyla ve belgelerin söylediğiyle, ölçülü anılır. Anlatım şiddetten açıklayıcı
+biçimde söz edebilir. Tıklama tuzağı sözcükleri ayrıca yasak (`stilbuch.TITLE_BANNED_DE`).
+
+## Süre
+
+Video ortası reklam yalnızca 8 dakika ve üzeri videolarda açılabiliyor (para kazanma açılınca Studio'da yükleme
+varsayılanlarında bir kez açılmalı). Aralık 2026'daki 5 videonun üçü 8:30'un altındaydı (6:22, 7:34, 8:04).
+
+- **Alt sınır** `MIN_TOTAL_S=510` (8:30, kapanış dahil), **hedef** `TARGET_TOTAL_S=600` (10:00).
+- **Kelime hedefi ölçümden:** her yüklemede kelime sayısı, yazar bütçesi ve ana video süresi konu hafızasına
+  yazılır (`words`, `word_budget`, `main_s`, `total_s`). Son 5 videonun ortancasıyla dakikadaki kelime
+  (`history.video_wpm`, başlangıç 117) ve yazarın bütçeye göre verimi (`history.writer_yield`, başlangıç 0,79)
+  hesaplanır. Bütçe olgu başına 55 kelime, 8:30 ile 10:00 arasında kalacak şekilde sınırlanır.
+- **Uzatma:** senaryo alt sınıra yetmiyorsa gövde bölümleri (2–4) uzatılır, en fazla iki tur. Kanca (1. bölüm)
+  sıkı kalır. Olgu denetiminden önce %6 payla denetlenir. Olgu denetimi, tekrar temizliği, üslup onarımı ve son
+  olgu denetimi cümle sildiyse metin bunlardan sonra paysız yeniden denetlenir; uzatma olursa olgu denetimi
+  yeniden çalışır. Uzatma yalnızca olgulardan yapılır, dolgu istenmez.
+- **Güvenlik ağı (render):** video birkaç saniye kısa kalırsa perde geçişlerine (müzikli nefes) perde başına en
+  çok 4 sn ve sona en çok 4 sn eklenir (toplam en çok 20 sn). Açık daha büyükse hiç eklenmez, tempo boşuna
+  yavaşlamaz. Alt sınırın altında kalan video yine yüklenir; logda ve Actions özetinde "Video kısa" uyarısı çıkar.
+
+## Konu seçimi: yasaklar
+
+Komplo efsaneleri, nefret anlatıları, süren soruşturma ya da yaşayan bir kişi hakkında suçlama zaten yasak. Ek
+olarak (14.12.2026): çekiciliği vahşet ayrıntısı (işkence, sakatlama, ceset, istismar) olan konu; sağlık, finans ya
+da hukuk tavsiyesi niteliğindeki konu; güncel siyasi tartışması süren konu. Şiddet bir hikâyenin parçası olabilir,
+çekiciliği olamaz.
 
 ## Short
 

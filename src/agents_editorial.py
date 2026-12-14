@@ -23,7 +23,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src import config, stilbuch
+from src import config, history, stilbuch
 from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
@@ -56,6 +56,23 @@ STRUCTURE_VARIANTS = {
                "nicht wissen'. The mystery comes from the gap between story and evidence, never from invention.",
 }
 LEGEND_VARIANT = "legende"
+
+
+def length_targets(lang: str | None = None) -> tuple[int, int, int, float]:
+    """(bitmiş senaryoda en az kelime, bütçe alt, bütçe üst, ölçülen kelime/dk): son videoların ölçümünden."""
+    wpm = history.video_wpm(lang)
+    return (*config.length_words(wpm, history.writer_yield(lang)), wpm)
+
+
+def word_budget(n_facts: int, lang: str | None = None) -> int:
+    """Yazara verilen kelime bütçesi: olgu sayısıyla orantılı, video 8:30 ile 10:00 arasında kalacak şekilde."""
+    _, lo, hi, _ = length_targets(lang)
+    return max(lo, min(hi, n_facts * config.WORDS_PER_FACT))
+
+
+def predicted_total_s(words: int, wpm: float) -> float:
+    """Kelime sayısından bitmiş videonun tahmini süresi (kapanış dahil)."""
+    return words / wpm * 60 + (config.OUTRO_LEN_S if config.OUTRO_ENABLED else 0.0)
 
 
 def pick_variant(topic_id: str) -> str:
@@ -242,7 +259,9 @@ hat hatte haben diese dieser dieses diesem diesen sein seine seiner ihre ihrer t
 this was were are is has had have bir ve ile bu bunu için olarak gibi daha çok""".split())
 ACT_MIN_SHARE = 0.7        # bölüm taslağı, kelime bütçesinin en az %70'i olmalı; değilse uzatılması istenir
 ACT_LENGTH_RETRIES = 2     # kısa taslak için en fazla ek deneme (eleştirmen sonrası yeniden yazımda 1)
-MAX_EXTEND_ACTS = 2
+MAX_EXTEND_ACTS = 3
+EXTEND_ACTS = (2, 3, 4)   # uzatma gövdede: kanca (1) sıkı kalır, kapanış (5) zaten en çok dolgulu bölüm
+LENGTH_ROUNDS = 2         # kısa senaryoda en fazla iki uzatma turu
 DUP_OVERLAP = 0.6          # küçük cümlenin içerik köklerinin en az %60'ı öncekiyle aynıysa tekrar sayılır
 FACT_DUP_OVERLAP = 0.35    # olguları önceki bölümlerde anlatılmış cümlede daha düşük örtüşme yeter (başka sözcüklerle tekrar)
 MAX_REPEAT_CUTS = 8        # doğrulayıcının "tekrar" diye kestiği cümle sınırı (fazlası süreyi eritir)
@@ -1211,6 +1230,9 @@ SENTENCES TO FIX:
             banned = stilbuch.title_banned(f"{o.title} {o.hook_text}", self.lang.code)
             if banned:
                 errs.append(f"clickbait word '{banned}' is not allowed")
+            graphic = stilbuch.packaging_graphic(f"{o.title} {o.hook_text}", self.lang.code)
+            if graphic:
+                errs.append(f"graphic word '{graphic}' is not allowed in title or hook_text (advertiser-friendly)")
             dated = _DATED.search(f"{o.title} {o.hook_text}")
             if dated:
                 errs.append(f"time-bound wording '{dated.group(0)}'")
@@ -1425,6 +1447,11 @@ SCRIPT:
             banned = stilbuch.title_banned(f"{o.title} {o.thumbnail_text} {o.shorts_hook}", self.lang.code)
             if banned:
                 errs.append(f"clickbait word '{banned}' is not allowed in title, thumbnail_text or shorts_hook")
+            graphic = stilbuch.packaging_graphic(f"{o.title} {o.thumbnail_text} {o.thumbnail_tag} {o.shorts_hook} "
+                                                 f"{o.description_intro}", self.lang.code)
+            if graphic:
+                errs.append(f"graphic word '{graphic}' is not allowed in title, thumbnail_text, thumbnail_tag, "
+                            "shorts_hook or description_intro (advertiser-friendly packaging): name the event soberly")
             dated = _DATED.search(f"{o.title} {o.thumbnail_text} {o.description_intro}")
             if dated:
                 errs.append(f"time-bound wording '{dated.group(0)}': the packaging must stay timeless")
@@ -1463,6 +1490,9 @@ dunkles Geheimnis, niemand spricht darüber, 'Die Wahrheit über'.
 TASK
 - title: curiosity-driven but FULLY answerable inside the video; no false promise, no ALL-CAPS, no 'SCHOCK' bait;
   max 95 characters. Pattern: concrete subject + open question/tension.
+- Advertiser-friendly packaging: title, thumbnail_text, thumbnail_tag, shorts_hook and description_intro never
+  dwell on violence or death in graphic words (Leiche, Blutbad, Folter, Hinrichtung, grausam ...). Name a violent
+  event soberly by what it was and what the documents say.
 - description_intro: 2-3 sentences, no timestamps, no hashtags.
 - Timeless packaging: the video must still feel current in ten years. No current year, no 'neu', 'aktuell',
   'jetzt', 'gerade', 'this year', 'latest' in title, description_intro or thumbnail_text.
@@ -1584,40 +1614,54 @@ corrected_text = the full corrected text); an empty list if all are correct.
         return fixed
 
     # -- 2b. uzunluk ---------------------------------------------------------- #
-    def ensure_length(self, acts: list[PlanAct], d: Dossier, arc_by_id: dict, target: int, variant: str) -> None:
-        """Senaryo ~7 dakikalık videoya (MIN_VIDEO_WORDS) yetmiyorsa bütçesine göre en kısa kalan bölümleri
-        (en fazla 2) uzatarak yeniden yazar. Doğrulama (fact-check) bundan sonra çalıştığı için eklenen cümleler
-        de denetlenir."""
-        total = sum(len(s.text.split()) for a in acts for s in a.sentences)
-        if total >= config.MIN_VIDEO_WORDS:
-            return
-        log.warning("Senaryo kısa: %d kelime (hedef %d, en az %d); en kısa bölümler uzatılıyor.", total, target,
-                    config.MIN_VIDEO_WORDS)
+    def ensure_length(self, acts: list[PlanAct], d: Dossier, arc_by_id: dict, target: int, variant: str,
+                      floor: int, margin: float = 1.0) -> bool:
+        """Senaryo bitmiş videonun alt sınırına (floor kelime, kapanış dahil 8:30) yetmiyorsa gövde bölümlerini
+        (2-4) bütçe açığı en büyükten başlayarak uzatır; en fazla LENGTH_ROUNDS tur. Olgu denetiminden önce
+        margin payıyla, sonra paysız çağrılır; sonraki çağrıda uzatma olduysa olgu denetimi yeniden çalışır.
+        Bir bölüm uzatıldıysa True."""
+        def words_of(a: PlanAct) -> int:
+            return sum(len(s.text.split()) for s in a.sentences)
+
+        need_total = round(floor * margin)
         budgets = {c["id"]: round(target * c["share"]) for c in config.ACTS}
-
-        def deficit(a: PlanAct) -> float:
-            return 1 - sum(len(s.text.split()) for s in a.sentences) / max(1, budgets[a.act_id])
-
-        for act in sorted(acts, key=deficit, reverse=True)[:MAX_EXTEND_ACTS]:
-            if deficit(act) <= 1 - ACT_MIN_SHARE:
-                continue
-            words = sum(len(s.text.split()) for s in act.sentences)
-            cfg = next(c for c in config.ACTS if c["id"] == act.act_id)
-            fb = (f"- This act has only {words} words but needs about {budgets[act.act_id]}. Extend it with documented "
-                  "detail from FACTS and RESERVE FACTS (never with anything from STORY SO FAR) while keeping its "
-                  "strongest sentences and its ending question.")
-            try:
-                new = self.write_act(cfg, arc_by_id[act.act_id], d, budgets[act.act_id], variant=variant,
-                                     feedback=fb, previous=act.sentences,
-                                     **self.act_context(acts, act.act_id, arc_by_id))
-            except LLMError as e:
-                log.warning("Bölüm %d uzatılamadı, eski hali kalıyor: %s", act.act_id, e)
-                continue
-            if sum(len(s.text.split()) for s in new) > words:
-                act.sentences = new
-                renumber(acts)
-        log.info("Uzunluk düzeltmesi sonrası: %d kelime (hedef %d).",
-                 sum(len(s.text.split()) for a in acts for s in a.sentences), target)
+        changed = False
+        for rnd in range(LENGTH_ROUNDS):
+            total = sum(words_of(a) for a in acts)
+            if total >= need_total:
+                break
+            body = [a for a in acts if a.act_id in EXTEND_ACTS] or list(acts)
+            picks = sorted(body, key=lambda a: words_of(a) / max(1, budgets.get(a.act_id, 1)))[:MAX_EXTEND_ACTS]
+            per_act = -(-(need_total - total) // max(1, len(picks)))      # yukarı yuvarlanmış pay
+            log.warning("Senaryo kısa (tur %d): %d kelime, en az %d gerekiyor (bitmiş video kapanış dahil %d sn); "
+                        "uzatılacak bölümler: %s", rnd + 1, total, need_total, config.MIN_TOTAL_S,
+                        [a.act_id for a in picks])
+            grew = False
+            for act in picks:
+                words = words_of(act)
+                want = max(budgets.get(act.act_id, words), words + per_act + 15)
+                cfg = next(c for c in config.ACTS if c["id"] == act.act_id)
+                fb = (f"- This act has only {words} words but needs about {want}. Extend it with documented detail "
+                      "from FACTS and RESERVE FACTS (context, the people involved, what the documents say, what "
+                      "happened next) and never with anything from STORY SO FAR. Keep its strongest sentences and "
+                      "its ending question. No filler, no repetition.")
+                try:
+                    new = self.write_act(cfg, arc_by_id[act.act_id], d, want, variant=variant,
+                                         feedback=fb, previous=act.sentences,
+                                         **self.act_context(acts, act.act_id, arc_by_id))
+                except LLMError as e:
+                    log.warning("Bölüm %d uzatılamadı, eski hali kalıyor: %s", act.act_id, e)
+                    continue
+                if sum(len(s.text.split()) for s in new) > words:
+                    act.sentences = new
+                    renumber(acts)
+                    grew = changed = True
+            if not grew:
+                break
+        if changed:
+            log.info("Uzunluk düzeltmesi sonrası: %d kelime (en az %d, bütçe %d).",
+                     sum(words_of(a) for a in acts), need_total, target)
+        return changed
 
     def write_draft(self, d: Dossier, arc_by_id: dict[int, ArcAct], variant: str, target: int) -> list[PlanAct]:
         """İlk taslak: bölümler sırayla, her biri öncekilerin tamamını görerek yazılır."""
@@ -1635,8 +1679,10 @@ corrected_text = the full corrected text); an empty list if all are correct.
         variant = LEGEND_VARIANT if legend_supported(d) else pick_variant(cand.topic_id)
         if getattr(cand, "legend", "") and variant != LEGEND_VARIANT:
             log.info("Efsane olgularda yok, normal yapı kullanılıyor: %s", cand.legend)
-        target = max(config.TARGET_WORDS[0], min(config.TARGET_WORDS[1], len(d.facts) * 55))
-        log.info("Üretim: %s | yapı=%s | hedef=%d kelime", cand.topic_id, variant, target)
+        floor, _, _, wpm = length_targets(self.lang.code)
+        target = word_budget(len(d.facts), self.lang.code)
+        log.info("Üretim: %s | yapı=%s | hedef=%d kelime (bitmiş senaryoda en az %d; ölçülen hız %.0f kelime/dk)",
+                 cand.topic_id, variant, target, floor, wpm)
 
         arc = self.plan_arc(d, variant, target)
         arc_by_id = {a.act_id: a for a in arc.acts}
@@ -1687,7 +1733,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         if best is not None:   # en yüksek puanlı sürüm kalır; yeniden yazım kötüleştirdiyse eskisine dönülür
             log.info("Kullanılan senaryo sürümü: genel puan %d", best[0])
             acts, scores = best[1], best[2]
-        self.ensure_length(acts, d, arc_by_id, target, variant)
+        self.ensure_length(acts, d, arc_by_id, target, variant, floor, config.LENGTH_MARGIN)
 
         stats = self.fact_check(acts, d)
         repeats = drop_repeated_sentences(acts)
@@ -1701,6 +1747,16 @@ corrected_text = the full corrected text); an empty list if all are correct.
         self.finalize_style(acts, d)
         final_check = self.recheck_facts(acts, d, checked)
         log.info("Son olgu denetimi (lektorattan sonra): %s", final_check)
+        # Olgu denetimi, tekrar temizliği ve üslup denetimi cümle sildiyse alt sınır yeniden denetlenir (paysız);
+        # uzatılan bölümlerin yeni cümleleri de olgu denetiminden geçer
+        if self.ensure_length(acts, d, arc_by_id, target, variant, floor):
+            again = self.fact_check(acts, d)
+            stats = {**stats, **{k: stats[k] + v if isinstance(v, int) and isinstance(stats.get(k), int) else v
+                                 for k, v in again.items()}}
+            more = drop_repeated_sentences(acts)
+            if more:
+                log.info("Tekrar eden %d cümle çıkarıldı: %s", len(more), more)
+            repeats += more
         if acts and acts[0].act_id == 1:
             fixed = repair_opening(acts[0].sentences, self.lang.code)
             if fixed:
@@ -1762,8 +1818,10 @@ corrected_text = the full corrected text); an empty list if all are correct.
         log.info("Model çağrıları: yazar %d | NIM %d (son model: %s) | NIM->Gemini düşüş %d | Gemini->NIM düşüş %d",
                  getattr(self.llm, "calls", 0), self.judge.calls, self.judge.last_model or "-", self.judge.fallback_calls,
                  getattr(self.llm, "secondary_calls", 0))
-        log.info("Plan hazır: %d kelime, ~%.1f dk, %d kesit, %d cümle", plan.word_count, plan.est_minutes,
-                 plan.shot_count(), len(plan.sentences()))
+        total_s = predicted_total_s(plan.word_count, wpm)
+        log.info("Plan hazır: %d kelime, ~%.1f dk, %d kesit, %d cümle; bitmiş video tahmini %d:%02d (kapanış dahil, "
+                 "alt sınır %d:%02d)", plan.word_count, plan.est_minutes, plan.shot_count(), len(plan.sentences()),
+                 *divmod(round(total_s), 60), *divmod(config.MIN_TOTAL_S, 60))
         return plan
 
 

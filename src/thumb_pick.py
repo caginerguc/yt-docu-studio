@@ -9,6 +9,10 @@ insanların minicik göründüğü geniş bir sokak fotoğrafı da seçilebiliyo
      başlıkla birlikte gösterilir: "Hangisi başlığın vaadini bir bakışta anlatıyor?" Seçim ve gerekçe loga yazılır.
   4. Model cevap vermezse kod puanı karar verir. Adaylar ve seçim output/thumbnails/candidates.jpg panelinde durur
      (kayıt paketinde görülebilir).
+  5. Güvenlik (14.12.2026): model aynı bakışta yasak sembolleri (gamalı haç, SS rünleri, Nazi bayrağı ve nişanları;
+     § 86a StGB) ve ceset, kan, yara, infaz ya da şiddet anını gösteren adayları işaretler; bunlar kapak olmaz.
+     Arşiv belgeselinde, anlatım eşliğinde videonun içinde kalabilirler; kapakta dikkat çekmek için kullanılmaz.
+     Hepsi uygunsuzsa sıradaki adaylar denenir (SAFETY_ROUNDS); yine yoksa çağıran yedeğe geçer.
 """
 from __future__ import annotations
 
@@ -31,6 +35,7 @@ MIN_SIDE = 1280                     # kapak 1280x720: daha küçük görsel büy
 FOCUS = (0.64, 0.40)                # thumbnail.LAYOUTS[0] odak noktası (yüklenen kapak düzeni)
 JUDGE_DEADLINE_S = 240              # görsel model için toplam süre sınırı (yeniden denemeler dahil)
 MIN_SCORE = 0.15                    # bunun altı (belge, simsiyah, dümdüz) modele gösterilmez; hepsi altındaysa en iyisi
+SAFETY_ROUNDS = 2                   # gösterilen adayların hepsi uygunsuzsa sıradaki adaylarla bir tur daha
 
 
 @dataclass
@@ -43,8 +48,10 @@ class Candidate:
 
 
 class ThumbChoice(BaseModel):
-    choice: int
+    choice: int                        # 0: adayların hepsi uygunsuz
     reason: str
+    unsafe: list[int] = []             # yasak sembol / ceset / kan / şiddet anı gösteren adaylar (1 tabanlı)
+    unsafe_reason: str = ""
 
 
 # --------------------------------------------------------------------------- #
@@ -139,8 +146,16 @@ Pick the ONE thumbnail that makes a viewer understand the title's promise at a g
 - strong contrast and a sharp image;
 - avoid documents, maps, text-heavy scans, crowds of tiny figures, empty landscapes and images that do not fit
   the title.
-Return choice (1-{n}) and reason: one short sentence in Turkish naming what the chosen image shows and why it
-wins."""
+
+SAFETY CHECK (do this first, look at every candidate closely, including small details on flags, armbands,
+uniforms, banners, buildings and vehicles). List in unsafe every candidate that shows:
+- a swastika, SS runes, a Nazi flag, the Nazi eagle with swastika or any other Nazi or anti-constitutional symbol
+  (German law § 86a StGB: such symbols must never be used to attract attention on a thumbnail), even if small;
+- a dead body, corpses, blood, wounds, an execution or the moment of violence.
+The chosen thumbnail must NOT be one of them. If every candidate is unsafe, return choice 0.
+Return choice (1-{n}, or 0), reason: one short sentence in Turkish naming what the chosen image shows and why it
+wins, unsafe: the candidate numbers that failed the safety check (empty list if none) and unsafe_reason: one short
+Turkish sentence saying what you saw on them (empty if none)."""
 
 
 def ask_model(images: list[Path], title: str, headline: str, llm=None) -> ThumbChoice | None:
@@ -149,8 +164,16 @@ def ask_model(images: list[Path], title: str, headline: str, llm=None) -> ThumbC
     n = len(images)
 
     def validate(o: ThumbChoice) -> None:
-        if not 1 <= o.choice <= n:
+        o.unsafe = sorted({u for u in o.unsafe})
+        if any(not 1 <= u <= n for u in o.unsafe):
+            raise ValueError(f"unsafe may only list candidate numbers 1-{n}")
+        if o.choice == 0:
+            if len(o.unsafe) != n:
+                raise ValueError("choice 0 is only allowed when every candidate is listed in unsafe")
+        elif not 1 <= o.choice <= n:
             raise ValueError(f"choice must be 1-{n}")
+        elif o.choice in o.unsafe:
+            raise ValueError("the chosen candidate is listed in unsafe: choose a safe one or return 0")
 
     try:
         llm = llm or LLM(models=[config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS], timeout_s=90)
@@ -187,29 +210,50 @@ def contact_sheet(previews: list[Path], cands: list[Candidate], chosen: int, out
 
 # --------------------------------------------------------------------------- #
 def pick(scenes_dir: Path, origins: dict, *, title: str, headline: str, tag: str | None = None,
-         opening: set[str] = frozenset(), subject: str = "", llm=None) -> Candidate | None:
-    """Kapak arka planı için en iyi arşiv görseli (yoksa None: çağıran AI/stok/Wikimedia yedeğine geçer)."""
+         opening: set[str] = frozenset(), subject: str = "", llm=None,
+         rejected: set[str] | None = None) -> Candidate | None:
+    """Kapak arka planı için en iyi arşiv görseli (yoksa ya da hepsi uygunsuzsa None: çağıran AI/stok/Wikimedia
+    yedeğine geçer). Güvenlik denetimine takılan görsellerin adları rejected kümesine eklenir."""
     cands = collect(scenes_dir, origins, opening, subject or f"{title} {headline}")
     if not cands:
         return None
-    top = [c for c in cands if c.score >= MIN_SCORE][:max(1, config.THUMB_JUDGE_CANDIDATES)] or cands[:1]
+    pool = [c for c in cands if c.score >= MIN_SCORE] or cands[:1]
+    size = max(1, config.THUMB_JUDGE_CANDIDATES)
+    top = pool[:size]
     log.info("Kapak adayları (%d arşiv görseli, en iyi %d): %s", len(cands), len(top),
              "; ".join(f"{c.path.name} {c.score:.2f}" + (f" ({', '.join(c.notes)})" if c.notes else "") for c in top))
-    if len(top) == 1 or not config.THUMB_JUDGE:
+    if not config.THUMB_JUDGE:
         return top[0]
     work = config.THUMB_DIR / "candidates"
     work.mkdir(parents=True, exist_ok=True)
-    try:
-        previews = [preview(c, headline, tag, work, k) for k, c in enumerate(top, 1)]
-    except Exception as e:  # noqa: BLE001
-        log.warning("Kapak önizlemeleri üretilemedi, kod puanı kullanılacak: %s", e)
-        return top[0]
-    choice = ask_model(previews, title, headline, llm)
-    idx = choice.choice - 1 if choice else 0
-    if choice:
+    for rnd in range(SAFETY_ROUNDS):
+        top = pool[rnd * size:(rnd + 1) * size]
+        if not top:
+            break
+        try:
+            previews = [preview(c, headline, tag, work, rnd * size + k) for k, c in enumerate(top, 1)]
+        except Exception as e:  # noqa: BLE001
+            log.warning("Kapak önizlemeleri üretilemedi, kod puanı kullanılacak: %s", e)
+            return top[0]
+        choice = ask_model(previews, title, headline, llm)
+        if choice is None:
+            log.info("Kapak seçimi (kod puanı, güvenlik denetimi yapılamadı): %s", top[0].path.name)
+            contact_sheet(previews, top, 0, config.THUMB_DIR / "candidates.jpg")
+            return top[0]
+        if choice.unsafe:
+            if rejected is not None:
+                rejected.update(top[u - 1].path.name for u in choice.unsafe)
+            log.info("Kapak güvenlik denetimi: %s uygunsuz (%s)",
+                     ", ".join(top[u - 1].path.name for u in choice.unsafe),
+                     " ".join(choice.unsafe_reason.split())[:200] or "-")
+        if choice.choice == 0:
+            contact_sheet(previews, top, -1, config.THUMB_DIR / "candidates.jpg")
+            log.warning("Kapak adaylarının hepsi güvenlik denetimine takıldı (tur %d).", rnd + 1)
+            continue
+        idx = choice.choice - 1
         log.info("Kapak seçimi (görsel model): %d. aday %s. Gerekçe: %s", choice.choice, top[idx].path.name,
                  " ".join(choice.reason.split())[:300])
-    else:
-        log.info("Kapak seçimi (kod puanı): %s", top[0].path.name)
-    contact_sheet(previews, top, idx, config.THUMB_DIR / "candidates.jpg")
-    return top[idx]
+        contact_sheet(previews, top, idx, config.THUMB_DIR / "candidates.jpg")
+        return top[idx]
+    log.warning("Güvenli arşiv kapağı bulunamadı; yedek kapak kaynağına geçiliyor.")
+    return None
