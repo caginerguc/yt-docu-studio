@@ -173,6 +173,32 @@ Kurallar:
 - Kapatma: `PRIMARY_SOURCES=0` (hepsi), tek tek `WIKISOURCE_ENABLED=0`, `ARCHIVE_TEXTS_ENABLED=0`,
   `NEWSPAPER_ENABLED=0`; ekranda gösterme `DOC_SHOTS_MAX=0`.
 
+## Analitik (14.12.2026)
+
+YouTube Studio'dan ekran görüntüsü taşıma işini kaldırır. „Kanal Analitiği“ workflow'u Salı ve Cuma (ve elle
+„Run workflow“ ile) videoların verisini çeker (`src/analytics.py`). Rapor: depoda `data/analytics.md` (GitHub
+uygulamasında telefondan da açılır) ve çalışmanın özet sayfası. Ham veri: `data/analytics.json`.
+
+| Ne | Nasıl |
+|---|---|
+| Sabit pencereler | Her video için yayından sonraki ilk 7 ve ilk 28 gün: videolar aynı yaşta karşılaştırılır. Ayrıca bugüne kadarki toplam (yayından 90 gün sonrasına kadar güncellenir) ve anlık izlenme sayacı. |
+| Ölçüler | İzlenme, izlenme süresi, ortalama izlenme süresi ve yüzdesi, beğeni, yorum, paylaşım, abone +/-. |
+| İzleyici tutma | Belgesellerde 30. ve 60. saniyede ve videonun yarısında izlemeye devam edenlerin payı (açılışın işe yarayıp yaramadığı burada görünür). |
+| Trafik kaynakları | Arama, önerilen videolar, göz atma, Shorts ... (son 5 belgesel). |
+| Gösterim ve TO | Önce YouTube Analytics API'den; API vermezse toplu rapordan (Reporting API). Toplu rapor yalnızca kurulduğu günden sonrasını verir. |
+| Karşılaştırma | Yapıya, seriye ve birincil kaynak olup olmamasına göre: 7 gün izlenme ortancası, TO, ortalama izlenme yüzdesi, 30. saniye. |
+
+Kurallar:
+- **Yalnızca veri.** Hiçbir ayar (konu puanı ağırlıkları, yapı seçimi) kendiliğinden değişmez. Haftada 2 videoyla 8-10
+  video gürültüdür; en az 30 belgesel birikince tablolar elle değerlendirilir.
+- **Gecikme:** YouTube verisi ~2-3 gün gecikmeli ve Pasifik saatine göre günlük. 7 günlük pencere yayından ~10 gün
+  sonra dolar; o zamana kadar tabloda bugüne kadarki sayı (*) görünür.
+- **Yetki:** izlenme, süre, tutma ve trafik için mevcut token yeterli (`youtube` izni). Google Cloud projesinde
+  „YouTube Analytics API“ açık olmalı. Gösterim/TO Analytics API'den gelmezse toplu rapor için „YouTube Reporting
+  API“ açık olmalı ve token'da `yt-analytics.readonly` izni olmalı (güncel `get_yt_token.py` ile bir kez yeni token).
+  Rapor eksik olanı en üstte yazar; „YouTube API Kontrol“ workflow'u da ikisini denetler.
+- Video üretimini etkilemez: ayrı workflow, yalnızca `data/analytics.json` ve `data/analytics.md` kaydedilir.
+
 ## Short
 
 - **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,
