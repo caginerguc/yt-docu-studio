@@ -19,7 +19,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src import config, history, sources as src_mod
+from src import config, history, sources as src_mod, topic_score
 from src.grounding import quote_supported
 from src.llm import LLM
 
@@ -45,6 +45,10 @@ class Candidate(BaseModel):
     # Yaygın efsane / herkesin bildiği ama kayıtların çürüttüğü veya karmaşıklaştırdığı versiyon ("Legende vs. Akte").
     # Doluysa senaryo bu yapıyla yazılır (agents_editorial: yapı 'legende'); boşsa normal yapılar.
     legend: str = ""
+    # Konu yaklaşan bir yıldönümüne bağlıysa olayın tarihi (GG.AA.YYYY); konu puanında akışla doğrulanır.
+    anniversary: str = ""
+    # İçeriğe uyan anlatım yapısı (config.STRUCTURES anahtarlarından biri); boşsa yapı koddan seçilir.
+    structure: str = ""
 
 
 class CandidateList(BaseModel):
@@ -154,6 +158,7 @@ class ResearchAgent:
     def __init__(self, llm: LLM | None = None, lang_code: str | None = None):
         self.llm = llm or LLM()
         self.lang = config.get_lang(lang_code)
+        self.scores: dict[str, topic_score.TopicScore] = {}
 
     # -- 1. sinyaller ------------------------------------------------------- #
     def collect_signals(self) -> dict[str, list]:
@@ -161,10 +166,18 @@ class ResearchAgent:
         for project in config.WIKI_PAGEVIEW_PROJECTS:
             for item in src_mod.top_pageviews(project):
                 wiki.append({**item, "project": project})
+        anniv: list[dict] = []
+        if config.TOPIC_SCORING:
+            try:
+                anniv = topic_score.anniversaries(src_mod.get_json, self.lang.code)
+            except Exception as e:  # noqa: BLE001 - yıldönümü sinyali konu seçimini durdurmaz
+                log.warning("Yıldönümü akışı okunamadı: %s", " ".join(str(e).split())[:200])
+            log.info("Yaklaşan yıldönümleri: %d kayıt", len(anniv))
         return {
             "wiki": wiki,
             "trends": src_mod.google_trends_terms(self.lang),
             "news": src_mod.google_news_titles(self.lang),
+            "anniv": anniv,
         }
 
     # -- 2/3. aday seçimi ---------------------------------------------------- #
@@ -185,6 +198,8 @@ class ResearchAgent:
                 problems.append(f"{c.topic_id}: collection_id must be one of {sorted(valid_ids)}")
             if len(c.wiki_refs) < 3:
                 problems.append(f"{c.topic_id}: provide at least 3 wiki_refs (main article + related)")
+            if c.structure.strip() and c.structure.strip() not in config.STRUCTURES:
+                problems.append(f"{c.topic_id}: structure must be one of {sorted(config.STRUCTURES)} or empty")
         if problems:
             raise ValueError("; ".join(problems[:6]))
 
@@ -196,6 +211,8 @@ class ResearchAgent:
         wiki_lines = "\n".join(f"{i + 1}. {w['title']} ({w['project'][:2]}, {w['views']:,} views)"
                                for i, w in enumerate(signals["wiki"][:120])) or "(unavailable)"
         collections = "\n".join(f"- {c['id']}: {c['name']} — {c['brief']}" for c in config.COLLECTIONS)
+        structures = "\n".join(f"- {k}: {v}" for k, v in config.STRUCTURES.items())
+        anniv = topic_score.anniversary_lines(signals.get("anniv") or [], config.ANNIV_PROMPT_LINES)
 
         prompt = f"""OUTPUT LANGUAGE for titles/reasons: {self.lang.name}. Wikipedia titles must be exact, real article titles.
 
@@ -208,6 +225,8 @@ Most-read Wikipedia articles yesterday:
 Search trends: {', '.join(signals['trends'][:25]) or '(unavailable)'}
 Archive/discovery headlines this week:
 {chr(10).join('- ' + t for t in signals['news'][:30]) or '(unavailable)'}
+Upcoming anniversaries (in {config.ANNIV_WINDOW_DAYS[0]}-{config.ANNIV_WINDOW_DAYS[1]} days, when the video will be out):
+{anniv or '(unavailable)'}
 
 ALREADY COVERED (never repeat or paraphrase these):
 {past}
@@ -222,6 +241,12 @@ documented record contradicts or complicates, state it in one sentence (e.g. 'Ei
 otherwise an empty string. Never invent a legend: it must be one that sources describe as widespread. Prefer topics
 with a real gap between legend and record (the channel's 'Legende vs. Akte' format); at least 2 of the 6 candidates
 should have one if the signals allow.
+anniversary: if the candidate's core event is one of the UPCOMING ANNIVERSARIES above, its original date as
+DD.MM.YYYY (e.g. '12.01.1926'); otherwise an empty string. An anniversary is a bonus for a strong story, never a
+reason to pick a weak one.
+structure: the narrative structure that fits THIS story's material best (one key, or an empty string if none fits
+clearly):
+{structures}
 HISTORY, NOT NEWS: the core events of every candidate ended before {config.now_local().year - config.STORY_MIN_AGE_YEARS}.
 A trending person or event may only lead you to an older, closed chapter. No ongoing investigations, trials,
 accusations or suspicions against living people.
@@ -244,8 +269,22 @@ financial or legal advice; no topic still in current political dispute."""
                 continue
             kept.append(c)
         kept.sort(key=lambda c: (_RISK_RANK[c.evidence_risk], -c.viral_score))
+        if config.TOPIC_SCORING and kept:
+            kept = self._score(kept, signals.get("anniv") or [])
         log.info("Kısa liste: %s", [c.topic_id for c in kept])
         return kept
+
+    def _score(self, kept: list[Candidate], anniv: list[dict]) -> list[Candidate]:
+        """Ölçülebilir konu puanıyla sıralama (src/topic_score.py). Hata olursa eski sıra korunur."""
+        try:
+            scored = topic_score.score_candidates(kept, src_mod.get_json, anniv, topic_score.GapChecker.from_uploader())
+        except Exception as e:  # noqa: BLE001 - puanlama konu seçimini durdurmaz
+            log.warning("Konu puanlama başarısız, eski sıra kullanılıyor: %s", " ".join(str(e).split())[:200])
+            return kept
+        for _, sc in scored:
+            log.info("Konu puanı: %s", sc.line())
+        self.scores = {c.topic_id: sc for c, sc in scored}
+        return [c for c, _ in scored]
 
     # -- 4/5. kaynak dosyası ve olgular ------------------------------------- #
     def _gather_sources(self, cand: Candidate) -> list[src_mod.Source]:
@@ -335,11 +374,14 @@ Rules:
             log.info("Aday deneniyor: %s", cand.topic_id)
             dossier = self.build_dossier(cand)
             if dossier:
+                sc = self.scores.get(cand.topic_id)
                 history.add({
                     "topic_id": cand.topic_id, "headline": cand.working_title,
                     "wiki_main": dossier.sources[0].title, "collection": cand.collection_id,
                     "date": config.now_local().isoformat(timespec="seconds"),
                     "language": self.lang.code, "status": "selected",
+                    **({"topic_score": sc.as_dict()} if sc else {}),
+                    **({"anniversary": cand.anniversary} if cand.anniversary.strip() else {}),
                 })
                 dossier.save()
                 return dossier

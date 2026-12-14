@@ -48,6 +48,15 @@ STRUCTURE_VARIANTS = {
     "gegenspieler": "RIVAL VIEWPOINTS: tell the central conflict through two opposing figures; the twist reveals what "
                     "each of them did not know.",
     "rueckwaerts": "REVERSE REVEAL: start with the consequence, then step backwards through the causes to the origin.",
+    # 14.12.2026: araştırmacı içeriğe göre önerir (config.STRUCTURES); karma yedeğinde yoklar
+    "countdown": "COUNTDOWN: the film moves toward one decisive moment. Act 1 names the moment and how much time is "
+                 "left; every act brings it closer, marked by the dates and times the FACTS give ('Drei Tage "
+                 "vorher.', '6. Juni, 4 Uhr.'); Act 3 reaches the moment, Act 4 its immediate consequences. Use only "
+                 "time markers that FACTS contain; never invent an hour or a day.",
+    "objekt": "THE OBJECT: one object, document or find carries the film. Act 1 shows it and the question it poses; "
+              "the acts follow its biography: who made it and why, what happened to it, how it was found or "
+              "re-examined, what it proves and what it cannot prove. Every detail about the object (material, date, "
+              "place of discovery, where it is kept today) comes from FACTS.",
     # Kanalın imza formatı (pilot): araştırmacı yaygın bir efsane bulduysa ve olgular onu anlatıyorsa seçilir
     "legende": "LEGEND VS. RECORD: Act 1 opens the file (place, year) and states the legend everybody knows. Act 2 "
                "tells the legend fairly, as a claim (who believes or spread it), never as fact. Act 3 opens the record "
@@ -75,9 +84,28 @@ def predicted_total_s(words: int, wpm: float) -> float:
     return words / wpm * 60 + (config.OUTRO_LEN_S if config.OUTRO_ENABLED else 0.0)
 
 
-def pick_variant(topic_id: str) -> str:
-    keys = sorted(k for k in STRUCTURE_VARIANTS if k != LEGEND_VARIANT)
+def pick_variant(topic_id: str, banned: set[str] | frozenset = frozenset()) -> str:
+    """Yedek yapı: dört genel yapıdan konu kimliğine göre sabit biri (son videolarda kullanılanlar hariç)."""
+    keys = sorted(k for k in config.GENERAL_STRUCTURES if k not in banned) or sorted(config.GENERAL_STRUCTURES)
     return keys[zlib.crc32(topic_id.encode()) % len(keys)]
+
+
+def choose_variant(d: Dossier, recent: list[str]) -> tuple[str, str]:
+    """Videonun anlatım yapısı ve gerekçesi. Sıra: efsane olgularda geçiyorsa 'legende'; yoksa araştırmacının
+    içeriğe göre önerdiği yapı; yoksa karma yedek. Son STRUCTURE_REPEAT_WINDOW videoda kullanılan yapı seçilmez
+    (kanal art arda aynı kalıpla anlatmasın; açılış ritüeli bundan bağımsız, her videoda aynı)."""
+    banned = set(recent[-config.STRUCTURE_REPEAT_WINDOW:]) if config.STRUCTURE_REPEAT_WINDOW > 0 else set()
+    notes = []
+    if legend_supported(d):
+        if LEGEND_VARIANT not in banned:
+            return LEGEND_VARIANT, "efsane olgularda var"
+        notes.append("efsane var ama 'legende' son videolarda kullanıldı")
+    want = (getattr(d.candidate, "structure", "") or "").strip()
+    if want in STRUCTURE_VARIANTS and want != LEGEND_VARIANT:
+        if want not in banned:
+            return want, "; ".join(notes + ["araştırmacının önerisi"])
+        notes.append(f"önerilen '{want}' son videolarda kullanıldı")
+    return pick_variant(d.candidate.topic_id, banned), "; ".join(notes + ["yedek (karma)"])
 
 
 def legend_supported(d: Dossier) -> bool:
@@ -1676,13 +1704,13 @@ corrected_text = the full corrected text); an empty list if all are correct.
     # -- ana akış -------------------------------------------------------------- #
     def produce(self, d: Dossier) -> ProductionPlan:
         cand = d.candidate
-        variant = LEGEND_VARIANT if legend_supported(d) else pick_variant(cand.topic_id)
-        if getattr(cand, "legend", "") and variant != LEGEND_VARIANT:
+        variant, why = choose_variant(d, history.recent_structures(self.lang.code))
+        if getattr(cand, "legend", "") and not legend_supported(d):
             log.info("Efsane olgularda yok, normal yapı kullanılıyor: %s", cand.legend)
         floor, _, _, wpm = length_targets(self.lang.code)
         target = word_budget(len(d.facts), self.lang.code)
-        log.info("Üretim: %s | yapı=%s | hedef=%d kelime (bitmiş senaryoda en az %d; ölçülen hız %.0f kelime/dk)",
-                 cand.topic_id, variant, target, floor, wpm)
+        log.info("Üretim: %s | yapı=%s (%s) | hedef=%d kelime (bitmiş senaryoda en az %d; ölçülen hız %.0f "
+                 "kelime/dk)", cand.topic_id, variant, why, target, floor, wpm)
 
         arc = self.plan_arc(d, variant, target)
         arc_by_id = {a.act_id: a for a in arc.acts}

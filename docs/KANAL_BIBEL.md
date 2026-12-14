@@ -98,6 +98,51 @@ olarak (14.12.2026): çekiciliği vahşet ayrıntısı (işkence, sakatlama, ces
 da hukuk tavsiyesi niteliğindeki konu; güncel siyasi tartışması süren konu. Şiddet bir hikâyenin parçası olabilir,
 çekiciliği olamaz.
 
+## Konu seçimi: puan (14.12.2026)
+
+Araştırmacının önerdiği adaylar (engel listesi ve geçmiş benzerliğinden sonra) ölçülebilir verilerle sıralanır,
+en iyi 4 aday sırayla denenir (`src/topic_score.py`). Her ölçüt 0-10; veri gelmezse o ölçüt nötr (5) sayılır ve
+konu seçimi durmaz.
+
+| Ölçüt | Ağırlık | Nasıl |
+|---|---|---|
+| İlgi | 0,25 | Ana Wikipedia maddesinin son 12 aylık günlük ortalama okunması (100/gün = 5, 1.000/gün = 7,5). Almanca madde yoksa İngilizce okunmanın beşte biri. |
+| Kalıcılık | 0,20 | En zayıf ayın 12 ay ortalamasına oranı. Tek seferlik haber patlaması düşük puan alır. |
+| Görsel | 0,20 | Wikimedia Commons'ta konu adıyla bulunan dosya sayısı (10 = 3,5; 100 = 6,7; 1.000+ = 10). |
+| Boşluk | 0,15 | YouTube'da son 3 yılda 100 binden fazla izlenmiş Almanca video sayısı: 0 = 10, 1-2 = 7, 3-5 = 4, fazlası = 1. Kota için yalnızca öbür puanlara göre en iyi 3 aday (~300 birim). |
+| Yıldönümü | 0,10 | Konu 14-45 gün sonraki bir yıldönümüne bağlıysa 8, yuvarlaksa (25'in katı) 10, değilse 5. |
+| Merak | 0,10 | Araştırmacı modelin merak puanı. |
+
+Toplam, kanıt riskiyle çarpılır: düşük 1,0, orta 0,9, yüksek 0,75. Logda her aday için bir satır: „Konu puanı:
+…“; seçilen konunun puanı `data/history.json`'a (`topic_score`) yazılır.
+
+- **Yıldönümleri:** Wikipedia „Bu gün“ akışından 14-45 gün sonrası okunur ve araştırmacıya sinyal olarak verilir
+  (önce yuvarlak yıldönümleri; doğum/ölüm yalnızca yuvarlaksa). Yıldönümü güçlü bir hikâyeye bonus, zayıf bir konuyu
+  seçtirmez. Araştırmacının yazdığı tarih akışta yoksa sayılmaz.
+- **Ağırlıklar elle:** otomatik öğrenme yok. YouTube Analytics verisi ~30 videoya ulaşınca ağırlıklar
+  elle gözden geçirilir.
+- Kapatma: `TOPIC_SCORING=0` (eski sıra: kanıt riski, sonra merak), yalnızca YouTube ölçümü: `TOPIC_GAP_ENABLED=0`.
+
+## Anlatım yapısı (14.12.2026)
+
+Beş bölüm her videoda aynı; yapı bölümlerin nasıl anlatılacağını belirler. Araştırmacı her aday için içeriğe uyan
+yapıyı önerir:
+
+| Yapı | Ne zaman |
+|---|---|
+| `ermittlung` | İz süren soruşturma: her bölüm bir soruyu cevaplar, daha büyüğünü açar (örtbas, dolandırıcılık, açıklanamayan olay). |
+| `zeitsprung` | İki zaman: tarihî an ve yıllar sonraki yeniden keşfi (buluntu, arşiv açılışı). |
+| `gegenspieler` | Belgelenmiş iki karşı taraf (kişi, kurum, devlet). |
+| `rueckwaerts` | Bilinen sonuçla açılır, nedenlere geri gider. |
+| `countdown` | Kayıtlar belirleyici bir andan önceki günleri/saatleri tarihliyorsa geri sayım. Yalnızca olgulardaki zaman işaretleri; saat uydurulmaz. |
+| `objekt` | Tek bir nesne, belge ya da buluntu filmi taşır: ne olduğu, kimin yaptığı, başına ne geldiği, neyi kanıtlayıp neyi kanıtlayamadığı. |
+| `legende` | Kanalın imza formatı „Legende vs. Akte“: araştırmacı yaygın bir efsane bulduysa ve olgular onu anlatıyorsa. |
+
+Seçim sırası: efsane olgularda geçiyorsa `legende`; yoksa araştırmacının önerisi; öneri yoksa ilk dört genel yapıdan
+biri (konu kimliğine göre sabit). **Tekrar sınırı:** son 2 videoda kullanılan yapı seçilmez (`legende` dahil);
+yerine sıradaki seçenek gelir. Açılış ritüeli bundan bağımsızdır, her videoda aynıdır. Kullanılan yapı
+`data/history.json`'a (`structure`) yazılır; logda „yapı=… (gerekçe)“.
+
 ## Short
 
 - **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,

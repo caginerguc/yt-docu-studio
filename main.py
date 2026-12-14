@@ -330,7 +330,7 @@ def main() -> int:
 
         # 6) Yükleme
         if not upload:
-            history.set_status(plan.topic_id, "produced", **length)
+            history.set_status(plan.topic_id, "produced", structure=plan.structure_variant, **length)
             log.info("Yükleme kapalı (dry-run). Video: %s", video)
             produce_short(plan, renderer, None)
         else:
@@ -355,7 +355,8 @@ def main() -> int:
             # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
             history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
                                privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
-                               case_no=plan.case_no, **length, **({"gate_reasons": reasons} if gated else {}))
+                               case_no=plan.case_no, structure=plan.structure_variant, **length,
+                               **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
             up.set_thumbnail(vid, thumb)
             up.add_captions(vid, renderer.srt_path, plan.language)

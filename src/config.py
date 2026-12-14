@@ -210,6 +210,25 @@ ACTS = (
     {"id": 5, "name": "Das ungelöste Erbe", "goal": "Çözülmemiş sorular, bugüne yansıma, düşündüren final.",     "share": 0.15},
 )
 
+# Anlatım yapıları (beş bölüm sabit; yapı bölümlerin nasıl anlatılacağını belirler). Araştırmacı her aday için
+# içeriğe uyan yapıyı önerir (bu kısa açıklamalarla); yazarın gördüğü ayrıntılı talimat agents_editorial
+# STRUCTURE_VARIANTS'ta. "legende" burada yok: efsane alanından seçilir (efsane olgularda geçiyorsa).
+STRUCTURES = {
+    "ermittlung": "investigation: a trail of documents and evidence; each act answers one question and opens a "
+                  "bigger one (cases, cover-ups, frauds, unexplained events)",
+    "zeitsprung": "two timelines: the historical moment and its later rediscovery (a find, an archive opening, a "
+                  "re-examination decades later)",
+    "gegenspieler": "rival viewpoints: two documented opponents (people, institutions, nations) whose conflict "
+                    "drives the story",
+    "rueckwaerts": "reverse reveal: open with the well-known consequence, then step back through the causes",
+    "countdown": "countdown: the record dates the days or hours before one decisive moment (a launch, a deadline, "
+                 "an attack, a collapse); only if the facts contain such time markers",
+    "objekt": "the object: one artifact, document or find carries the film (what it is, who made it, what happened "
+              "to it, what it proves and what it cannot prove)",
+}
+GENERAL_STRUCTURES = ("ermittlung", "zeitsprung", "gegenspieler", "rueckwaerts")   # araştırmacı önermezse (karma)
+STRUCTURE_REPEAT_WINDOW = 2       # aynı yapı son bu kadar videoda kullanıldıysa yeniden seçilmez
+
 # Hikâye anlatımı kuralı: anlatıcı belgelenmiş olanı, iddia edileni ve spekülasyonu açıkça ayırır.
 EVIDENCE_LABELS = ("belegt", "behauptet", "spekulativ")
 MIN_SOURCES_PER_VIDEO = 3                                # yazıdan önce toplanması gereken kaynak sayısı
@@ -547,6 +566,18 @@ MAX_CANDIDATES_TRIED = 4
 SKIP_WINDOW_H = 30
 # Kalıcı içerik: ana olaylar en az bu kadar yıl önce bitmiş olmalı (konu seçme talimatı)
 STORY_MIN_AGE_YEARS = 10
+# Konu puanlama (src/topic_score.py): kısa liste ölçülebilir verilerle sıralanır. Kapalıysa eski sıra
+# (kanıt riski, sonra modelin merak puanı). Ağırlıklar toplamı 1 olmak zorunda değil (ağırlıklı ortalama).
+TOPIC_SCORING = _env_bool("TOPIC_SCORING", True)
+TOPIC_WEIGHTS = {"interest": 0.25, "persistence": 0.20, "images": 0.20, "gap": 0.15, "anniversary": 0.10,
+                 "curiosity": 0.10}
+TOPIC_RISK_FACTOR = {"low": 1.0, "medium": 0.9, "high": 0.75}
+# YouTube rekabet ölçümü: yalnızca öbür puanlara göre en iyi bu kadar aday (arama başına 100 kota birimi)
+TOPIC_GAP_ENABLED = _env_bool("TOPIC_GAP_ENABLED", True)
+TOPIC_GAP_CANDIDATES = _env_int("TOPIC_GAP_CANDIDATES", 3)
+# Yıldönümü sinyali: bugünden bu kadar gün sonrası (video hazırlanıp yayımlandığında yıldönümü hâlâ önde olsun)
+ANNIV_WINDOW_DAYS = (14, 45)
+ANNIV_PROMPT_LINES = 40
 # Kod denetimi: son RECENT_FACT_YEARS yıla ait olgular tarihli olguların en az RECENT_SHARE_MAX'i ise
 # ya da yakın tarihli bir olgu süren suçlama/soruşturmadan söz ediyorsa aday elenir
 RECENT_FACT_YEARS = 5
