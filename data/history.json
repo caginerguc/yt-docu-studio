@@ -483,5 +483,51 @@
     "comment_id": "UgxhV_guGRKH-178JMV4AaABAg",
     "short_video_id": "KCMhWO7jD3s",
     "short_publish_at": "2026-12-15T17:00:00Z"
+  },
+  {
+    "topic_id": "metropolis-1927-der-beinahe-ruin-der-ufa",
+    "headline": "Metropolis 1927: Der teuerste Flop der Stummfilmgeschichte und die Machtübernahme der UFA",
+    "wiki_main": "Metropolis (Film)",
+    "collection": "intrigen_und_zusammenbrueche",
+    "date": "2026-12-16T14:39:48+01:00",
+    "language": "de",
+    "status": "uploaded",
+    "topic_score": {
+      "interest": 6.43,
+      "persistence": 7.54,
+      "images": 10.0,
+      "gap": 7.0,
+      "anniversary": 10.0,
+      "curiosity": 8.4,
+      "risk": "low",
+      "total": 8.01,
+      "factor": 1.0,
+      "rank": 8.01,
+      "notes": [
+        "de:Metropolis (Film) ~373/gün",
+        "Commons 2765 dosya",
+        "yıldönümü 10.01.1927 (100 yıl)",
+        "YouTube: 1 büyük Almanca video"
+      ]
+    },
+    "learning": "waiting",
+    "anniversary": "10.01.1927",
+    "documents": [
+      "newspaper: Deutsche allgemeine Zeitung, 11.01.1927, Seite 2"
+    ],
+    "video_id": "5nOUubSuRhw",
+    "url": "https://youtu.be/5nOUubSuRhw",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "intrigen_und_zusammenbrueche",
+    "case_no": 16,
+    "structure": "rueckwaerts",
+    "words": 923,
+    "word_budget": 1209,
+    "main_s": 449.3,
+    "total_s": 469.4,
+    "comment_id": "UgysHrF3qpVnwo5Z5gN4AaABAg",
+    "short_video_id": "6ZvtfY8-S_Q",
+    "short_publish_at": "2026-12-17T17:00:00Z"
   }
 ]
