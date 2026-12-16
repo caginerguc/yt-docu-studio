@@ -12,3 +12,12 @@ Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
 ## Kanal-Bibel
 - Kanal kimliği, outro akışı, YouTube Studio bitiş ekranı yerleşimi ve ses kaynaklarının lisans durumu:
   `docs/KANAL_BIBEL.md`. Koddaki değerler `src/config.py` kanal ayarlarından okunur.
+
+## Karar günlüğü, keşif oturumu ve sağlık alarmı
+- **Değişiklik önermeden önce `docs/GELISTIRME_GUNLUGU.md`'yi oku.** Kanal sahibinin kararları (reddedilen
+  öneriler dahil), büyük güncellemelerin eşiği ve dokunulmazlar orada. Reddedilen bir öneri, orada yazan koşul
+  oluşmadıkça yeniden önerilmez; yeni bir karar alınınca tabloya eklenir.
+- Geliştirme haftalık değil: 2 ayda bir zamanlanmış keşif oturumu yalnızca devrim niteliğindeki gelişmeleri
+  uygular (PR açar, birleştirmez).
+- Sessiz bozulmalar için `src/health.py`: üst üste iki sorunlu üretimde depoda "Sağlık alarmı" issue'su açar.
+  Kanal sahibi böyle bir issue'yu gösterirse önce `data/health.json` ve ilgili çalışma kayıtlarına bak.

@@ -50,6 +50,7 @@ on:
 permissions:
   contents: write
   actions: read     # plan_run: önceki çalışmanın kayıtlarını (plan.json) indirmek için
+  issues: write     # sağlık alarmı (src/health.py): üst üste iki sorunlu üretimde issue açar/kapatır
 
 concurrency:
   group: makrokontext-production
@@ -70,6 +71,8 @@ jobs:
         # zamanlanmış iş tetiklendiği andaki sürümü çeker, hafıza dosyası ise sonradan güncellenmiş olabilir.
         run: |
           git fetch --depth=1 origin main && git checkout FETCH_HEAD -- data/history.json || echo "::warning::Güncel hafıza çekilemedi; depodaki sürüm kullanılıyor."
+          # Sağlık kayıtları da güncel olsun (dosya ilk alarm kaydına kadar main'de yok; yoksa sessizce geçilir)
+          git checkout FETCH_HEAD -- data/health.json 2>/dev/null || true
 
       - name: FFmpeg ve fontlar
         run: |
@@ -109,6 +112,7 @@ jobs:
           echo "#$PLAN_RUN çalışmasının planı kullanılacak."
 
       - name: Belgeseli üret ve yükle
+        id: produce
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
@@ -153,21 +157,39 @@ jobs:
           fi
           exit $code
 
+      - name: Sağlık kontrolü
+        # Sessiz bozulma alarmı (src/health.py): yüklenen video ya da başarısız üretim data/health.json'a
+        # yazılır; üst üste iki üretimde sorun varsa (süre kısa, son çare yazar, kalite kapısı, hata) depoda
+        # "Sağlık alarmı" issue'su açılır, sonraki sorunsuz üretimde kapanır. Atlanan/bekletilen/deneme
+        # çalışmaları sayılmaz. Bu adım işi asla düşürmez.
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCE_OUTCOME: ${{ steps.produce.outcome }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RUN_NO: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python -m src.health
+
       - name: Konu hafızasını kaydet
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          [ -f data/history.json ] || exit 0
-          cp data/history.json "$RUNNER_TEMP/history.json"
-          # Yalnızca hafıza dosyası main'in EN SON haline eklenir. (Eski yöntem, yani eski sürüm üzerinden
+          # Kaydedilen dosyalar: konu hafızası ve sağlık kayıtları (hangisi varsa)
+          files=""
+          for f in history.json health.json; do
+            if [ -f "data/$f" ]; then cp "data/$f" "$RUNNER_TEMP/$f"; files="$files $f"; fi
+          done
+          [ -n "$files" ] || exit 0
+          # Yalnızca hafıza dosyaları main'in EN SON haline eklenir. (Eski yöntem, yani eski sürüm üzerinden
           # 'pull --rebase -X theirs', çalışma sürerken main'e birleştirilen kodu geri alabiliyordu.)
           # Ara sürede main değişip gönderim reddedilirse 3 kez yeniden denenir.
           for i in 1 2 3; do
             git fetch -q --depth=1 origin main
             git checkout -q -f -B memory-save FETCH_HEAD
-            cp "$RUNNER_TEMP/history.json" data/history.json
-            git add data/history.json
+            for f in $files; do cp "$RUNNER_TEMP/$f" "data/$f"; git add "data/$f"; done
             if git diff --staged --quiet; then echo "Hafızada değişiklik yok."; exit 0; fi
             git commit -q -m "chore(memory): konu hafızası güncellendi [skip ci]"
             if git push -q origin HEAD:main; then echo "Hafıza kaydedildi."; exit 0; fi

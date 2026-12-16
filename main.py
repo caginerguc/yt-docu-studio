@@ -24,7 +24,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src import config, history
+from src import config, health, history
 
 log = logging.getLogger("makrokontext.main")
 
@@ -222,16 +222,19 @@ def main() -> int:
     if errors:
         for e in errors:
             log.error("Kritik: %s", e)
+        health.record_run("failed", reason="yapılandırma hatası (eksik anahtar ya da ayar)")
         return 2
     if args.skip_if_done and (history.is_done_today(args.lang)
                               or history.is_done_recently(config.SKIP_WINDOW_H, args.lang)):
         log.info("Bugün / son %d saatte %s dilinde zaten video yüklendi; çıkılıyor.", config.SKIP_WINDOW_H, args.lang)
+        health.record_run("skipped")
         return 0
     if upload:   # token/kanal sorunu 30 dk üretimden sonra değil, en başta yakalansın
         from src.youtube_check import preflight
         problem = preflight()
         if problem:
             log.error("Kritik: YouTube yüklemesi yapılamaz, üretim başlatılmadı: %s", problem)
+            health.record_run("failed", reason="YouTube ön kontrolü başarısız (token ya da kanal)")
             return 2
         log.info("YouTube ön kontrolü tamam (token ve kanal).")
 
@@ -269,6 +272,7 @@ def main() -> int:
                 history.set_status(plan.topic_id, "held", hold_reason="; ".join(weak))
                 log.warning("Senaryo zayıf, video üretilmedi; günün sonraki saatinde yeniden denenecek: %s",
                             "; ".join(weak))
+                health.record_run("held", topic_id=plan.topic_id)
                 return 0
             if weak:
                 log.warning("Senaryo zayıf ama günün son saati: yine de yayınlanıyor (%s).", "; ".join(weak))
@@ -325,12 +329,15 @@ def main() -> int:
             if upload:
                 log.error("Outro kontrolü geçmedi, video YÜKLENMEDİ: %s", outro_problem)
                 history.set_status(plan.topic_id, "failed", error=f"outro: {outro_problem}"[:300])
+                health.record_run("failed", topic_id=plan.topic_id,
+                                  reason="kapanış (outro) kontrolü geçmedi, video yüklenmedi")
                 return 2
             log.warning("Outro kontrolü geçmedi (dry-run, yükleme zaten yok): %s", outro_problem)
 
         # 6) Yükleme
         if not upload:
             history.set_status(plan.topic_id, "produced", structure=plan.structure_variant, **length)
+            health.record_run("produced", topic_id=plan.topic_id)
             log.info("Yükleme kapalı (dry-run). Video: %s", video)
             produce_short(plan, renderer, None)
         else:
@@ -358,6 +365,10 @@ def main() -> int:
                                case_no=plan.case_no, structure=plan.structure_variant, **length,
                                **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
+            # Sağlık alarmı (src/health.py): süre, son çare yazar payı, kalite kapısı
+            health.record_run("uploaded", topic_id=plan.topic_id, video_id=vid,
+                              problems=health.video_problems(length.get("total_s"), plan.critique.get("writer"),
+                                                             gated))
             up.set_thumbnail(vid, thumb)
             up.add_captions(vid, renderer.srt_path, plan.language)
             up.add_to_collection_playlist(vid, plan.collection_id)
@@ -378,8 +389,11 @@ def main() -> int:
         log.exception("Üretim başarısız: %s", e)
         if plan is not None and uploaded:     # video yayında: "failed" yazılırsa yeniden deneme ikinci kez yükler
             history.set_status(plan.topic_id, "uploaded", post_upload_error=str(e)[:300])
-        elif plan is not None:
-            history.set_status(plan.topic_id, "failed", error=str(e)[:300])
+            health.add_problem("yükleme sonrası adımlardan biri hata verdi (kapak, altyazı, liste ya da Short)")
+        else:
+            if plan is not None:
+                history.set_status(plan.topic_id, "failed", error=str(e)[:300])
+            health.record_run("failed", topic_id=getattr(plan, "topic_id", ""), reason="üretim hatası")
         return 1
 
 
