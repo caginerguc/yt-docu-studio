@@ -1,0 +1,19 @@
+{
+ "status": "waiting",
+ "final_docs": 11,
+ "reviews": 0,
+ "reviewed_n": 0,
+ "reviewed_at": "",
+ "weights_rel": {
+  "interest": 1.0,
+  "persistence": 1.0,
+  "images": 1.0,
+  "gap": 1.0,
+  "anniversary": 1.0,
+  "curiosity": 1.0
+ },
+ "weights_info": {},
+ "series": {},
+ "structures": {},
+ "log": []
+}
