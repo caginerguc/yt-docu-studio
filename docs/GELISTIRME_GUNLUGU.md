@@ -1,0 +1,173 @@
+# Geliştirme günlüğü ve keşif oturumu
+
+Bu dosya botun büyük güncellemelerini yöneten kuralları ve kanal sahibinin kararlarını tutar. Bu depoda
+değişiklik önerecek her Claude oturumu (elle açılan ya da zamanlanmış) önce bu dosyayı okur. Kanal sahibinin
+reddettiği bir öneri, aşağıda yazan koşul oluşmadıkça yeniden önerilmez.
+
+Yaklaşım (16.12.2026): Bot bir program gibi düşünülür. Haftalık küçük iyileştirmeler yapılmaz. Yalnızca
+piyasada işi bambaşka bir seviyeye taşıyan bir gelişme çıkarsa ya da çok önemli bir bulgu olursa güncellenir.
+Bunu **keşif oturumu** arar. Arada ortaya çıkan sessiz bozulmaları **sağlık alarmı** yakalar.
+
+## Keşif oturumu
+
+- **Ne zaman:** 2 ayda bir, Şubat, Nisan, Haziran, Ağustos, Ekim ve Aralık ayının 16'sında, Berlin saatiyle
+  sabah. İlk oturum 16.02.2027.
+- **Nasıl:** Claude Code'da zamanlanmış görev olarak çalışır. Görevin ayarı kanal sahibinin Claude hesabındadır,
+  bu depoda değil. Her oturum bu depoyla sıfırdan açılır; hafızası bu dosya ve önceki keşif raporlarıdır.
+- **Yetki:** Araştırır, karar verir, kodu yazar, test eder ve PR açar. PR'ı **asla birleştirmez**; kanal
+  sahibi birleştirir.
+
+### Adımlar
+
+1. **Hazırlık:** `CLAUDE.md`, `docs/KANAL_BIBEL.md` ve bu dosyayı oku. Önceki keşif raporlarını da oku:
+   "Keşif raporu" başlıklı GitHub issue'ları ve bunlara bağlı, birleştirilmeden kapatılmış PR'lar
+   (reddedilmiş öneriler).
+2. **Üretim günü kontrolü:** Bugün Çarşamba ya da Pazar ise (Berlin) üretim günüdür. Deneme üretimi başlatma,
+   çünkü aynı kuyruğu ve aynı Gemini günlük kotasını kullanır. Diğer adımlar yapılabilir.
+3. **Sağlık özeti (son 2 ay):**
+   - Kaynaklar:
+     - `data/health.json`;
+     - `data/history.json` (süre `total_s`, durum);
+     - `run_bot.yml` çalışmalarının sonuçları;
+     - açık ya da kapalı "Sağlık alarmı" issue'ları;
+     - `data/analytics.md` ve `data/learned.json`.
+   - Kalıcı bir bozulma varsa ayrı, küçük bir **bakım PR'ı** önerilebilir. Örnek: kapanmış bir model ya da
+     kaldırılmış bir API yüzünden bir adım hiç çalışmıyorsa. Aşağıdaki kararlar ve dokunulmazlar geçerlidir.
+4. **Araştırma (son 2 ay):**
+   - Ücretsiz metin modelleri (Gemini ücretsiz katmanı, NVIDIA NIM): özellikle Almanca anlatı kalitesi ve
+     günlük kota.
+   - Ücretsiz Almanca seslendirme (TTS).
+   - Lisansı temiz, API'si olan arşiv ve görsel kaynakları.
+   - Görsel ve video araçları: tarihsel görüntüyü yasal ve dürüst biçimde iyileştiren ya da canlandıran
+     araçlar.
+   - YouTube kuralları:
+     - yapay zekâ içerik beyanı;
+     - seri ya da kalıp içerik ("inauthentic / mass-produced") politikası;
+     - telif.
+   - YouTube'un yeni özellikleri: otomatik dublaj, çok dilli ses, Shorts bağlantıları vb.
+   - Belgesel ve anlatım üzerine güçlü kanıtı olan bulgular.
+   - Kendi verimiz: analitik raporu ve öğrenen ayarlar.
+5. **Eşik testi:** Her aday için aşağıdaki "Eşik" bölümüne bak. Şüphede kalırsan geçmemiş say.
+6. **Sonuç:**
+   - **Eşiği geçen yoksa** (beklenen durum budur):
+     - "Keşif raporu: AAAA-AA" başlıklı bir issue aç ve kayıt olarak kapat.
+     - İçeriği:
+       - taranan alanlar;
+       - en güçlü 3–5 aday ve neden eşiği geçmedikleri;
+       - sağlık özeti.
+     - Kod değişmez, PR açılmaz.
+   - **Eşiği geçen varsa** (en fazla bir gelişme):
+     1. **Kanıt:** Mümkünse küçük bir örnek hazırla: ses örneği, tek sahnelik deneme ya da ölçüm.
+     2. **Uygulama:** Kodu ayrı bir dalda yaz. Mevcut testleri ve yeni testleri çalıştır, Kanal-Bibel'i
+        güncelle.
+     3. **Deneme üretimi:** Üretim günü değilse `run_bot.yml`'i o dalda `dry_run=true` ile başlat
+        (YouTube'a yükleme yapmaz). Sonucu PR'a yaz.
+     4. **PR:** Türkçe yaz. İçinde şunlar olsun:
+        - ne değişiyor;
+        - neden eşiği geçiyor;
+        - kanıt;
+        - risk;
+        - nasıl geri alınır.
+
+        Dokunulmazlardan biri değişiyorsa PR'da açıkça **kanal sahibinin kararı** diye işaretle.
+     5. Keşif raporu issue'sunu PR bağlantısıyla açık bırak.
+7. Oturumun son mesajında kısa bir Türkçe özet yaz; kanal sahibinin telefonuna bildirim olarak gider.
+
+### Eşik: neyin "devrim" sayılacağı
+
+**Sayılır (en az biri):**
+- Kanalın çıktısını bir üst seviyeye taşıyan yeni ve ücretsiz bir imkân. Örnekler:
+  - gerçek bir anlatıcıdan ayırt edilemeyen Almanca ses;
+  - lisansı temiz, büyük, yeni bir arşiv;
+  - senaryoyu ölçülebilir biçimde çok daha iyi yazan bir model (yan yana deneme ile);
+  - tarihsel görüntüyü yasal ve inandırıcı biçimde canlandıran bir araç.
+- YouTube'da erişimi ya da geliri ciddi etkileyen bir değişiklik. Örnek: videoyu kendiliğinden başka dillere
+  taşıyan bir özellik.
+- Kendi verimizden güçlü bir bulgu. Koşulları:
+  - en az 30 belgeselle;
+  - gürültünün belirgin üstünde;
+  - öğrenen ayarların kendi sınırları içinde çözemeyeceği kadar büyük.
+
+**Sayılmaz:**
+- bir modelin biraz daha yeni sürümü;
+- küçük prompt ayarları;
+- görsel rötuşlar;
+- "piyasada herkes zaten yapıyor" türünden olağan iyileştirmeler;
+- yalnızca tanıtım metnine dayanan iddialar.
+
+**Zorunlu koşullar (hepsi):**
+- **Ücretsiz:** Ücretli bir yol yalnızca raporda seçenek olarak yazılır, uygulanmaz.
+- **Lisans:** Temiz olmalı ve kaynak gösterme kurallarına uymalı.
+- **Kanal-Bibel'e uyum:** Gerçek arşiv önce gelir. Yapay zekâ görseli son çaredir ve etiketlenir.
+- **Elle iş yok:** Kanal sahibine her videoda elle iş çıkarmamalı (Paket 2 dersi, aşağıda).
+- **Geri alınabilir:** Tek bir ayarla kapatılabilmeli ya da PR geri alınınca eski hale dönmeli.
+- **Kanıt:** Bağımsız bir kaynakla ya da bizim denememizle doğrulanmış olmalı.
+
+### Dokunulmazlar
+
+**Keşif oturumu asla:**
+- gizli anahtarlara, GitHub secrets/variables değerlerine ya da depo ayarlarına dokunmaz;
+- yayın günlerini, saatlerini, gizlilik varsayılanını ya da MacroDroid/token düzenini değiştirmez;
+- ücretli bir servis eklemez;
+- YouTube'daki videoları silmez ya da düzenlemez; yükleme yapan üretim başlatmaz (yalnızca `dry_run`);
+- PR birleştirmez ve `main`'e doğrudan yazmaz;
+- `data/` altındaki bot dosyalarını elle değiştirmez.
+
+**Yalnızca kanal sahibinin açık kararıyla değişir** (PR'da ayrıca işaretlenir):
+- yazar zinciri;
+- anlatıcı sesi;
+- kanal kimliği (ad, outro, görsel dil);
+- kalite kapısı ve bekletme eşikleri;
+- hakem listesi.
+
+## Sağlık alarmı (16.12.2026)
+
+`src/health.py` her üretim çalışmasından sonra çalışır. Atlanan, bekletilen ve deneme çalışmaları sayılmaz.
+
+- **Kayıt:** Yüklenen video ya da başarısız üretim `data/health.json`'a yazılır.
+- **Sorun sayılanlar:**
+  - üretim hatası (hangi aşamada olduğuyla);
+  - süre alt sınırın (8:30) altında;
+  - senaryonun en az yarısını son çare yazar yazmış;
+  - kalite kapısı videoyu gizli yüklemiş;
+  - yükleme sonrası adımlardan biri hata vermiş.
+- **Alarm:** Üst üste iki kayıtta sorun varsa depoda "Sağlık alarmı" başlıklı bir issue açılır ve kanal
+  sahibi etiketlenir. Alarm açıkken en çok 12 saatte bir yorum eklenir. Sorunsuz ilk üretimde issue bir notla
+  kendiliğinden kapanır.
+- **Gizlilik:** Depo herkese açık olduğu için hata metinleri issue'ya yazılmaz; yalnızca sorun adı ve çalışma
+  kaydının bağlantısı yazılır.
+
+## Kanal sahibinin kararları
+
+En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
+
+| Tarih | Karar | Not |
+|---|---|---|
+| 16.12.2026 | Geliştirme haftalık değil. 2 ayda bir keşif yapılır, yalnızca devrim niteliğinde değişiklik uygulanır. | Keşif oturumunun deneme üretimi (yüklemesiz, üretim günü dışında) onaylı. PR'ı kanal sahibi birleştirir. |
+| 16.12.2026 | Sağlık alarmı kuruldu. | Yalnızca haber verir, hiçbir ayarı değiştirmez. |
+| 16.12.2026 | Hakemlerin yedeğini Gemini 3.5 Flash yerine Flash-Lite yapma önerisi **reddedildi**. Mistral Large 4 hakem listesinde **kalır**. | Gerekçe: MacroDroid ile sabah zamanında tetikleme yeterli olabilir. NVIDIA Mistral Large 4'ü 15.12.2026'da kapattı; bot onu 0 sn'de atladığı için zararsız. Yeniden önerilmez. Ancak sağlık alarmı sabah çalışmalarında da aynı zinciri (NIM yanıt vermez → hakem Gemini'ye düşer → kota biter → kısa video) tekrar tekrar gösterirse kanıtla birlikte kanal sahibine sorulabilir. |
+| 16.12.2026 | MacroDroid asıl tetikleyici: Çarşamba ve Pazar 09:10, 13:10, 18:10 (Berlin). | GitHub cron yedek olarak kalır. Fine-grained token: yalnızca bu depo, yalnızca Actions okuma-yazma (16.12.2026'da yenilendi). Kurulum: `run_bot.yml` başındaki not. |
+| 12.2026 | Paket 2 (her videoda 3 kapak ve 3 başlık; Studio'da elle "Test ve karşılaştır") **istenmedi**. | Kanal sahibine her videoda elle iş çıkaran öneriler yapılmaz. |
+| kalıcı | Yazar zinciri kanal sahibinin onayı olmadan değişmez. | |
+| kalıcı | Ücretsiz çözümler tercih edilir. | Örnek: Gemini faturalandırması yalnızca seçenek olarak anlatıldı, açılmadı. |
+| kalıcı | Pexels API anahtarı vermiyor; anahtar istenmez. Pollinations kullanılmaz. | Ayrıntı `CLAUDE.md`'de. Yapay zekâ görseli yalnızca son çare olarak Cloudflare FLUX ile. |
+| kalıcı | Her paket ayrı bir PR'dır, PR'ları kanal sahibi birleştirir. Yükleme yapan test ya da canlı üretim onaysız başlatılmaz. | |
+| kalıcı | Gizli değerler (token, anahtar, client secret) koda, sohbete ya da commit'e yazılmaz. | |
+
+## Yapılanlar (özet)
+
+| PR | Birleşme | İçerik |
+|---|---|---|
+| #39 | 14.12.2026 | Süre alt sınırı 8:30, kapak güvenlik denetimi, ambalajda reklam uygunluğu, yeni konu yasakları |
+| #40 | 14.12.2026 | Konu puanlama ve içerikten anlatım yapısı seçimi |
+| #41 | 14.12.2026 | Birincil kaynaklar: Wikisource, Internet Archive metni, Zeitungsportal sayfası |
+| #42 | 14.12.2026 | Kanal analitiği: YouTube verisini otomatik çeken ayrı workflow |
+| #43 | 14.12.2026 | Analitik: Türkçe trafik etiketleri, silinen videolar |
+| #44 | 14.12.2026 | Öğrenen ayarlar: analitikten konu, seri ve yapı tercihi (30 belgeselden sonra) |
+| — | 16.12.2026 | Sağlık alarmı ve bu günlük |
+
+Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
+
+## Keşif raporları
+
+Raporlar GitHub issue'larında tutulur ("Keşif raporu: AAAA-AA").

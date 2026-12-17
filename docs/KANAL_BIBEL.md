@@ -233,6 +233,14 @@ Emniyet kuralları:
 - **Yapamadıkları:** kod, yazım zinciri, açılış formülü, kapak, yayın günleri ve Studio ayarları. Bunlar için rapordaki
   „Öneriler“ (açılışta 30. saniye, tıklama oranı, Short'tan uzun videoya geçiş, aramadan gelen pay) insan kararıdır.
 
+## Sağlık alarmı ve büyük güncellemeler (16.12.2026)
+- Her üretimden sonra `src/health.py` sonucu `data/health.json`'a yazar. Sorun sayılanlar: üretim hatası,
+  8:30'un altında süre, senaryonun en az yarısını son çare yazarın yazması, kalite kapısının videoyu gizli
+  yüklemesi, yükleme sonrası adım hatası. Üst üste iki sorunda depoda "Sağlık alarmı" issue'su açılır; ilk
+  sorunsuz üretimde kapanır. Atlanan, bekletilen ve deneme çalışmaları sayılmaz.
+- Büyük güncellemeler 2 ayda bir keşif oturumuyla ve yalnızca eşiği geçen gelişmeler için yapılır; kurallar ve
+  kanal sahibinin kararları `docs/GELISTIRME_GUNLUGU.md`'de.
+
 ## Short
 
 - **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,
