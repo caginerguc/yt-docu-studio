@@ -233,6 +233,18 @@ Emniyet kuralları:
 - **Yapamadıkları:** kod, yazım zinciri, açılış formülü, kapak, yayın günleri ve Studio ayarları. Bunlar için rapordaki
   „Öneriler“ (açılışta 30. saniye, tıklama oranı, Short'tan uzun videoya geçiş, aramadan gelen pay) insan kararıdır.
 
+## Kalite bekletmesi: günün en iyi senaryosu (20.12.2026)
+- Zamanlı çalışmada (MacroDroid ya da cron) zayıf senaryo (eleştirmen puanı 5'in altında ya da son çare yazar
+  kullanılmış) günün son saatine kadar bekletilir; elle başlatılan çalışma her zaman yayınlar.
+- Bekletilen senaryo `data/held_plan.json`'a saklanır (`src/held.py`). Aynı gün sonraki deneme yeni senaryosunu
+  yazdıktan sonra ikisini karşılaştırır ve iyisiyle devam eder; son saatte (18:10) günün en iyisi yayınlanır.
+- Karşılaştırma sırası: senaryonun en az yarısını son çare yazar mı yazdı (yazmadıysa iyi), tahmini süre 8:30'a
+  ulaşıyor mu, eleştirmen puanı, kelime sayısı. Puan ikinci planda, çünkü kota bitince eleştirmen de zayıf
+  modele düşüyor.
+- Neden: Gemini 3.5 Flash'ın ücretsiz günlük 20 isteği ilk denemede bitebiliyor (09:00 Berlin'de yenilenir).
+  20.12.2026'da sabahki 1191 kelimelik senaryo bekletildi, 13:10'daki deneme Flash-Lite ile 931 kelime yazdı;
+  eski kuralla akşam yine Flash-Lite senaryosu yayınlanacaktı.
+
 ## Sağlık alarmı ve büyük güncellemeler (16.12.2026)
 - Her üretimden sonra `src/health.py` sonucu `data/health.json`'a yazar. Sorun sayılanlar: üretim hatası,
   8:30'un altında süre, senaryonun en az yarısını son çare yazarın yazması, kalite kapısının videoyu gizli

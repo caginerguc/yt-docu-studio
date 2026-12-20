@@ -71,8 +71,9 @@ jobs:
         # zamanlanmış iş tetiklendiği andaki sürümü çeker, hafıza dosyası ise sonradan güncellenmiş olabilir.
         run: |
           git fetch --depth=1 origin main && git checkout FETCH_HEAD -- data/history.json || echo "::warning::Güncel hafıza çekilemedi; depodaki sürüm kullanılıyor."
-          # Sağlık kayıtları da güncel olsun (dosya ilk alarm kaydına kadar main'de yok; yoksa sessizce geçilir)
+          # Sağlık kayıtları ve günün bekletilen senaryosu da güncel olsun (dosya yoksa sessizce geçilir)
           git checkout FETCH_HEAD -- data/health.json 2>/dev/null || true
+          git checkout FETCH_HEAD -- data/held_plan.json 2>/dev/null || true
 
       - name: FFmpeg ve fontlar
         run: |
@@ -177,9 +178,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # Kaydedilen dosyalar: konu hafızası ve sağlık kayıtları (hangisi varsa)
+          # Kaydedilen dosyalar: konu hafızası, sağlık kayıtları ve günün bekletilen senaryosu (hangisi varsa)
           files=""
-          for f in history.json health.json; do
+          for f in history.json health.json held_plan.json; do
             if [ -f "data/$f" ]; then cp "data/$f" "$RUNNER_TEMP/$f"; files="$files $f"; fi
           done
           [ -n "$files" ] || exit 0
