@@ -73,8 +73,10 @@ Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
 **Düzen** (`src/thumbnail.py`):
 - **Dikey portre** (`THUMB_PORTRAIT=1`): eskiden 16:9'a kırpılınca yüz kesiliyordu (Hugenberg portresinde yalnızca
   bıyık kalıyordu). Şimdi portrenin üst kısmı, yani baş ve omuzlar (`PORTRAIT_TOP`, `PORTRAIT_BAND`), kapağın tam
-  yüksekliğinde sağda durur; genişliğin en çok %60'ı, fazlası yanlardan kırpılır. Arkasında aynı görselin bulanık ve
-  karartılmış hali. Yazı solda, portrenin önüne taşmaz. Yüz tespiti yok: portrelerde baş üst yarıdadır.
+  yüksekliğinde sağda durur; genişliğin en çok %52'si (`PORTRAIT_MAX_W`), fazlası yanlardan kırpılır. Arkasında aynı
+  görselin bulanık ve karartılmış hali. Portreye otomatik kontrast uygulanır (soluk kalem çizimleri okunur). Yazı
+  solda; portrenin zemine karışan sol kenarına biraz taşabilir (`PORTRAIT_TEXT_OVER`), yüze değmez. Yüz tespiti
+  yok: portrelerde baş üst yarıdadır.
 - **Yıl satırı:** kapak yazısının altında, beyaz ve siyah konturlu. Yıl önce olayın yılından (`case_year`), yoksa
   etiketten alınır. Yazının kendisi asla yıl taşımaz.
 - **Etiket:** etiketteki yıl çıkarılır; geriye bir şey kalmazsa „AKTE 016“ (seri numarası) yazılır.
@@ -101,11 +103,15 @@ izlenmesini sağlar. Kanal analitiğinde (22.11–19.12.2026) gösterim başına
   (`stilbuch.TITLE_BANNED_DE`) ve tamamı büyük harfli başlık yasağı sürer.
 - **Kapak yazısı:** başlığı tekrar etmez, yıl taşımaz; ER/SIE/IHN kullanabilir („ALLE WARNTEN IHN“).
 - **Kapak portresi:** merkezdeki kişinin gerçek arşiv portresi. Görselin başlığı kişiyi adlandırmalı; yalnızca
-  aranan sorgu olması yetmez. Kapak denemesinde (20.12.2026) „Fritz Lang“ araması bir gömlek („Hemd, lang …“),
-  „Konrad Adenauer“ araması bir köprü getirdi. Kural (`media_generator.person_name_fits`): kişi adı gibi bir
-  sorguda (2–4 büyük harfli sözcük) adın diğer sözcükleri başlıkta yoksa 4 harfli soyad büyük harfle geçmeli;
-  kapak portresinde adı taşıyan yer ya da kurum („Konrad-Adenauer-Brücke“) kişi sayılmaz. Görsel model de
-  merkezdeki kişiyi bilir: tanınır yüz öne geçer.
+  aranan sorgu olması yetmez. Kapak denemelerinde (20.12.2026) arşiv araması „Fritz Lang“ için iki giysi („Hemd,
+  lang …“, „Lang mouwloos vest“), „Rosa Luxemburg“ için bir gül („Rosa arduennensis“), „Konrad Adenauer“ için bir
+  köprü getirdi. Kural (`media_generator.person_name_fits`): kişi adı gibi bir sorguda (2–4 büyük harfli sözcük)
+  4 harfli ya da daha kısa soyad tek başına yetmez, ad bütün olarak geçmeli („Fritz Lang“, „Lang, Fritz“); bu
+  soyadlar Almanca ve Felemenkçede sıradan sözcüktür (Lang, Kohl, Mann, Bach). Video içi eşleşmede yer ve nesne
+  sorguları bu kuraldan muaf („Berlin Wall“ → „Berliner Mauer“). Kapakta daha sıkı: adın kendisi başlıkta geçmeli
+  ve adı taşıyan yer ya da kurum („Konrad-Adenauer-Brücke“) kişi sayılmaz. Görsel model de merkezdeki kişiyi bilir:
+  tanınır yüz öne geçer. Bilinen sınır: adı taşıyan nesne tiresizse („Rover, Marie Curie“) koddan geçer, onu
+  görsel model eler.
 - **Açıklamada ilgili belgeseller** (`RELATED_VIDEOS=1`): bölümlerden sonra, kaynaklardan önce.
 
   ```

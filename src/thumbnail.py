@@ -38,7 +38,8 @@ PALETTES = (
 ZOOM = 1.12            # nesneyi büyütmek için odak noktasına doğru hafif yakınlaştırma
 PORTRAIT_BAND = 0.56   # portrenin üstten bu kadarı (baş ve omuzlar) kapağın tam yüksekliğine yayılır: yüz büyük görünür
 PORTRAIT_TOP = 0.03    # portrenin üstünden kırpılan pay (görsel yüksekliğine oranla)
-PORTRAIT_MAX_W = 0.60  # portre en çok kapağın bu kadarını kaplar; daha genişse yanlardan eşit kırpılır (yazıya yer)
+PORTRAIT_MAX_W = 0.52  # portre en çok kapağın bu kadarını kaplar; daha genişse yanlardan eşit kırpılır (yazıya yer)
+PORTRAIT_TEXT_OVER = 0.14  # yazı, portrenin zemine karışan sol kenarına bu oranda taşabilir (yazı daha büyük olur)
 # (odak x, odak y, yerleşim, max metin genişliği oranı, max metin yüksekliği oranı)
 LAYOUTS = (
     (0.64, 0.40, "left",   0.62, 0.50),
@@ -105,7 +106,7 @@ def portrait_canvas(img: Image.Image) -> tuple[Image.Image, tuple[float, float],
         keep = round(band.width * maxw / pw)
         off = (band.width - keep) // 2
         band, pw = band.crop((off, 0, off + keep, band.height)), maxw
-    fg = band.resize((pw, ph), Image.Resampling.LANCZOS)
+    fg = ImageOps.autocontrast(band.resize((pw, ph), Image.Resampling.LANCZOS), cutoff=1)   # soluk kalem çizimi
     x, y = W - pw, 0
     mask = np.ones((ph, pw), np.float32)
     edge = max(2, round(pw * 0.24))
@@ -286,7 +287,7 @@ def build_thumbnail(
     base, (fx, fy), free_x = compose_base(img, (fx, fy))
     if free_x < W:                     # portre sağda: yazı solda kalır, yüzün üstüne taşmaz
         layout = "left"
-        w_ratio = min(w_ratio, max(0.40, (free_x - 70) / W))
+        w_ratio = min(w_ratio, max(0.40, (free_x + PORTRAIT_TEXT_OVER * (W - free_x) - 70) / W))
     canvas = _process_base(base, palette, (fx, fy), layout)
 
     text = sanitize_headline(headline)

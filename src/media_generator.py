@@ -341,21 +341,28 @@ def title_matches(query: str, title: str) -> bool:
     return hits >= 1 and (hits / len(q) >= 0.5 or bool(surname and hit(surname)))
 
 
-def person_name_fits(query: str, title: str, places: bool = False) -> bool:
-    """Sorgu kişi adı gibiyse ('Fritz Lang', 'Helmut Kohl') başlık o adı gerçekten taşımalı (20.12.2026 kapak denemesi):
-    ad başlıkta bütün olarak yan yana geçmiyorsa 4 harfli soyad büyük harfle geçmeli ('Hemd, lang, vervaardigd van
-    linnen' ve 'Fritz … lång rock' Fritz Lang değildir; 'Berlin wall 1961' Berlin Wall'dur). places=True (kapakta kişi portresi): adı taşıyan yer
-    ya da kurum da kişi sayılmaz ('Konrad-Adenauer-Brücke', 'Willy-Brandt-Haus'). Kişi adı gibi olmayan sorgu
+def person_name_fits(query: str, title: str, portrait: bool = False) -> bool:
+    """Sorgu kişi adı gibiyse ('Fritz Lang', 'Helmut Kohl') başlık o adı gerçekten taşımalı (20.12.2026 kapak denemesi).
+    4 harfli ya da daha kısa soyad tek başına yetmez, ad bütün olarak geçmeli ('Fritz Lang', 'Lang, Fritz'): Almanca ve
+    Felemenkçede bu soyadlar sıradan sözcüktür ('Hemd, lang …', 'Lang mouwloos vest', 'Stillleben mit Kohl', 'Mann
+    mit Hut'). Yer ve nesne sözcüklü sorgular ('Berlin Wall' -> 'Berliner Mauer', 'Deutsche Bank') kişi sayılmaz.
+    portrait=True (kapakta merkezdeki kişinin portresi; kişi olduğu bilinir): yer/nesne istisnası yok, adı taşıyan
+    yer ya da kurum da kişi sayılmaz ('Konrad-Adenauer-Brücke', 'Willy-Brandt-Haus'). Kişi adı gibi olmayan sorgu
     (küçük harfli sözcük, tek sözcük, tireli ad) her zaman uyar."""
     words = re.findall(r"[^\W\d_]+", query or "")
     if len(words) < 2 or len(words) > 4 or "-" in (query or "") or not all(w[0].isupper() for w in words):
         return True
-    title = title or ""
-    last = words[-1]
-    whole = re.search(r"(?<!\w)" + r"[\W_]+".join(map(re.escape, words)) + r"(?!\w)", title, re.I)
-    if len(last) <= 4 and not whole and not re.search(rf"(?<!\w)({re.escape(last)}|{re.escape(last.upper())})(?!\w)", title):
-        return False
-    return not (places and re.search(rf"(?<!\w){re.escape(last)}-[^\W\d_]", title))
+    names = [_norm(w) for w in words]
+    if not portrait and any(n in _EQUIV for n in names):
+        return True
+    toks = _tokens(title)
+    if len(names[-1]) <= 4:
+        k = len(names)
+        whole = (any(toks[i:i + k] == names for i in range(len(toks))) or "".join(names) in "".join(toks)
+                 or any(toks[i:i + 2] == [names[-1], names[0]] for i in range(len(toks))))
+        if not whole:
+            return False
+    return not (portrait and re.search(rf"(?<!\w){re.escape(words[-1])}-[^\W\d_]", title or ""))
 
 
 def shows_known_person(*texts: str) -> bool:

@@ -96,7 +96,7 @@ def is_person_image(person: str, title: str) -> bool:
     """Görselin adı merkezdeki kişiyi taşıyor mu ('AlfredHugenberg1933', 'Portret van Albert Einstein'); adını taşıyan
     yer/kurum ve küçük harfli sıradan sözcük ('Hemd, lang') sayılmaz."""
     from src.media_generator import person_name_fits
-    return bool(person) and packaging.compact_mentions(person, title) and person_name_fits(person, title, places=True)
+    return bool(person) and packaging.compact_mentions(person, title) and person_name_fits(person, title, portrait=True)
 
 
 def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str, person: str = "") -> list[Candidate]:
