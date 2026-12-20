@@ -529,5 +529,37 @@
     "comment_id": "UgysHrF3qpVnwo5Z5gN4AaABAg",
     "short_video_id": "6ZvtfY8-S_Q",
     "short_publish_at": "2026-12-17T17:00:00Z"
+  },
+  {
+    "topic_id": "paganini-geige-il-cannone-geheimnis",
+    "headline": "Das Geheimnis des Teufelsgeigers: Die Physik hinter Paganinis 'Il Cannone'",
+    "wiki_main": "Niccolò Paganini",
+    "collection": "schatten_genies",
+    "date": "2026-12-20T09:18:56+01:00",
+    "language": "de",
+    "status": "held",
+    "topic_score": {
+      "interest": 5.34,
+      "persistence": 8.0,
+      "images": 10.0,
+      "gap": 7.0,
+      "anniversary": 5.0,
+      "curiosity": 8.0,
+      "risk": "low",
+      "total": 7.29,
+      "factor": 1.0,
+      "rank": 7.29,
+      "notes": [
+        "de:Niccolò Paganini ~137/gün",
+        "Commons 2626 dosya",
+        "YouTube: 1 büyük Almanca video"
+      ]
+    },
+    "learning": "waiting",
+    "documents": [
+      "wikisource: Der Wundermann auf der G-Saite",
+      "wikisource: Erinnerungen an Paganini"
+    ],
+    "hold_reason": "eleştirmen puanı 4 < 5"
   }
 ]
