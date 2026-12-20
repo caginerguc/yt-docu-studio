@@ -9,6 +9,8 @@ Arka planı AI/arşiv görseli sağlar; başlığı, rengi, vinyeti ve ışığ�
   4. Otomatik sığdırılan dev başlık (kalın kontur + gölge, son kelime vurgulu)
   5. Etiket bandı + marka damgası + ince film greni
   6. 3 varyant (renk / yerleşim) — YouTube'a en iyisi yüklenir
+  7. Portre düzeni (20.12.2026): dikey arşiv portresi kırpılmaz; yüz sağda büyük, solda koyu zemin ve yazı.
+     Yazının altında açılış kartının yılı (src/packaging.thumb_year_tag).
 """
 from __future__ import annotations
 
@@ -34,6 +36,8 @@ PALETTES = (
     {"fill": (240, 228, 200), "accent": BRAND_RED, "tint": (230, 180, 120)},   # kağıt beji + kırmızı kutu
 )
 ZOOM = 1.12            # nesneyi büyütmek için odak noktasına doğru hafif yakınlaştırma
+PORTRAIT_SCALE = 1.10  # portre kapak yüksekliğinin bu katı: yüz büyük görünür, alt kenar (göğüs) kırpılır
+PORTRAIT_MAX_W = 0.60  # kareye yakın portre en çok kapağın bu kadarını kaplar (solda yazıya yer kalsın)
 # (odak x, odak y, yerleşim, max metin genişliği oranı, max metin yüksekliği oranı)
 LAYOUTS = (
     (0.64, 0.40, "left",   0.62, 0.50),
@@ -79,6 +83,40 @@ def _cover_resize(img: Image.Image, focus: tuple[float, float]) -> Image.Image:
     left = int(min(max(focus[0] * nw - W / 2, 0), nw - W))
     top = int(min(max(focus[1] * nh - H / 2, 0), nh - H))
     return img.crop((left, top, left + W, top + H))
+
+
+def is_portrait(img: Image.Image) -> bool:
+    """Dikey ya da kareye yakın görsel: 16:9'a kırpılınca yüz kesilir, portre düzeniyle yerleştirilir."""
+    return img.height >= img.width * 0.95
+
+
+def portrait_canvas(img: Image.Image) -> tuple[Image.Image, tuple[float, float], int]:
+    """Portre düzeni: aynı görselin bulanık ve koyu hali zemin; portre sağa yaslı, kapaktan biraz uzun (yüz
+    büyük), sol kenarı zemine yumuşakça karışır. (tuval, yüzün odak noktası, portrenin sol kenarı x)"""
+    img = img.convert("RGB")
+    bg = _cover_resize(img, (0.5, 0.35)).filter(ImageFilter.GaussianBlur(28))
+    bg = ImageEnhance.Brightness(bg).enhance(0.32)
+    ph = round(H * PORTRAIT_SCALE)
+    pw = round(img.width * ph / img.height)
+    if pw > W * PORTRAIT_MAX_W:
+        pw = round(W * PORTRAIT_MAX_W)
+        ph = round(img.height * pw / img.width)
+    fg = img.resize((pw, ph), Image.Resampling.LANCZOS)
+    x, y = W - pw, -round(H * 0.03)
+    mask = np.ones((ph, pw), np.float32)
+    edge = max(2, round(pw * 0.24))
+    mask[:, :edge] *= (np.linspace(0, 1, edge, dtype=np.float32) ** 1.4)[None, :]
+    bg.paste(fg, (x, y), Image.fromarray((mask * 255).astype(np.uint8)))
+    focus = ((x + pw * 0.5) / W, min(0.6, max(0.2, (y + ph * 0.30) / H)))
+    return bg, focus, x
+
+
+def compose_base(img: Image.Image, focus: tuple[float, float]) -> tuple[Image.Image, tuple[float, float], int]:
+    """Kapağın görsel katmanı: portreyse portre düzeni, değilse odak noktasına göre 16:9 kırpma.
+    (görsel, odak, yazı için serbest genişlik x)"""
+    if config.THUMB_PORTRAIT and is_portrait(img):
+        return portrait_canvas(img)
+    return _cover_resize(img, focus), focus, W
 
 
 def procedural_background(seed: int = 0) -> Image.Image:
@@ -234,28 +272,43 @@ def build_thumbnail(
     tag: str | None = None,
     out_path: Path | str | None = None,
     seed: int = 0,
+    year: str | None = None,
 ) -> Path:
     palette = PALETTES[variant % len(PALETTES)]
     fx, fy, layout, w_ratio, h_ratio = LAYOUTS[variant % len(LAYOUTS)]
     font_path = find_font_path()
 
     img = Image.open(bg) if isinstance(bg, (str, Path)) else bg
-    canvas = _process_base(_cover_resize(img, (fx, fy)), palette, (fx, fy), layout)
+    base, (fx, fy), free_x = compose_base(img, (fx, fy))
+    if free_x < W:                     # portre sağda: yazı solda kalır, yüzün üstüne taşmaz
+        layout = "left"
+        w_ratio = min(w_ratio, max(0.40, (free_x - 70) / W))
+    canvas = _process_base(base, palette, (fx, fy), layout)
 
     text = sanitize_headline(headline)
+    year = (year or "").strip()
+    if year:
+        h_ratio = min(h_ratio, 0.46)          # yıl satırı (beyaz, yazının altında) için yer
     max_w, max_h = int(W * w_ratio * 0.94), int(H * h_ratio)          # vurgu kutusunun payı
     lines, size, sw, cap_h, pitch = fit_headline(text, max_w, max_h, font_path)
     font = load_font(size, font_path)
 
     probe = ImageDraw.Draw(canvas)
+    yfont = ygap = yh = None
+    if year:
+        ysize = max(60, min(104, int(size * 0.58)))
+        yfont = load_font(ysize, font_path)
+        ygap = max(14, int(cap_h * 0.22))
+        yh = -yfont.getbbox(year, anchor="ls")[1] + ygap + 6
     block_w = max(int(probe.textlength(ln, font=font)) + 2 * sw for ln in lines)
     block_h = cap_h + (len(lines) - 1) * pitch + 2 * sw
+    total_h = block_h + (yh or 0)
     if layout == "center":
         x0 = (W - block_w) // 2
-        y0 = H - block_h - 64
+        y0 = H - total_h - 64
     else:
         x0 = 52
-        y0 = H - block_h - 64 if variant % 3 == 0 else int((H - block_h) / 2) + 30
+        y0 = H - total_h - 64 if variant % 3 == 0 else int((H - total_h) / 2) + 30
 
     colors = {"fill": palette["fill"] + (255,), "accent": palette["accent"] + (255,), "use_accent": True}
 
@@ -267,6 +320,17 @@ def build_thumbnail(
     draw = ImageDraw.Draw(canvas)
 
     _draw_block(draw, lines, font, sw, cap_h, pitch, x0, y0, "left" if layout == "left" else "center", block_w, colors)
+
+    if year and yfont is not None:
+        ycap = -yfont.getbbox(year, anchor="ls")[1]
+        yy = y0 + block_h + ygap + ycap
+        ysw = max(3, ysize // 16)
+        yw = draw.textlength(year, font=yfont)
+        yx = x0 + sw if layout == "left" else (W - yw) / 2
+        draw.text((yx + 4, yy + 6), year, font=yfont, fill=(0, 0, 0, 200), stroke_width=ysw,
+                  stroke_fill=(0, 0, 0, 200), anchor="ls")
+        draw.text((yx, yy), year, font=yfont, fill=(255, 255, 255, 255), stroke_width=ysw,
+                  stroke_fill=(0, 0, 0, 255), anchor="ls")
 
     # etiket bandı (üst sol)
     if tag:
@@ -296,21 +360,23 @@ def build_thumbnails(
     out_dir: Path | str | None = None,
     variants: int | None = None,
     seed: int = 0,
+    year: str | None = None,
 ) -> list[Path]:
     out_dir = Path(out_dir or config.THUMB_DIR)
     n = variants or config.THUMB_VARIANTS
-    return [build_thumbnail(bg, headline, v, tag, out_dir / f"thumb_v{v + 1}.jpg", seed) for v in range(n)]
+    return [build_thumbnail(bg, headline, v, tag, out_dir / f"thumb_v{v + 1}.jpg", seed, year) for v in range(n)]
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Thumbnail demo / manuel üretim")
     ap.add_argument("--text", default="VERBOTENE AKTE")
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--year", default=None)
     ap.add_argument("--bg", default=None, help="arka plan görseli (yoksa prosedürel demo)")
     ap.add_argument("--out", default=str(config.THUMB_DIR))
     ap.add_argument("--variants", type=int, default=3)
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     background = Image.open(a.bg) if a.bg else procedural_background(7)
-    for p in build_thumbnails(background, a.text, a.tag, a.out, a.variants):
+    for p in build_thumbnails(background, a.text, a.tag, a.out, a.variants, year=a.year):
         print(p)

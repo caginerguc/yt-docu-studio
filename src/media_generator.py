@@ -1942,18 +1942,27 @@ class MediaGenerator:
     def _archive_thumb(self, dst: Path) -> bool:
         """Kapak arka planı: videonun arşiv fotoğraflarından (yatay, en az 1280 px) telefon boyutunda kodla puanlanıp
         görsel modelin başlığa göre seçtiği (src/thumb_pick.py). Eskiden en büyük görsel seçiliyordu."""
-        from src import thumb_pick
+        from src import packaging, thumb_pick
         seo = self.plan.seo
         acts = getattr(self.plan, "acts", [])
         opening = {s.id for s in acts[0].sentences[:4]} if acts else set()
         try:
             # gazete sayfası kapak olmaz (Fraktur sütunları telefonda okunmaz)
             pool = {n: o for n, o in self.origins.items() if o.get("media") != "paper"}
+            person = packaging.plan_central_figure(self.plan) if hasattr(self.plan, "sentences") else ""
+            subjects = {f"{s.id}_shot{k}": sh.archive_subject or sh.archive_query_en
+                        for a in acts for s in a.sentences for k, sh in enumerate(s.shots, 1)}
+            year, tag = packaging.thumb_year_tag(getattr(seo, "thumbnail_tag", ""),
+                                                 getattr(self.plan, "case_year", "") or "",
+                                                 getattr(self.plan, "case_no", 0) or 0)
+            if person:
+                log.info("Kapak: merkezdeki kişi %s (portresi öne çıkar).", person)
             got = thumb_pick.pick(self.scenes_dir, pool,
                                   title=getattr(seo, "title", "") or getattr(self.plan, "working_title", ""),
                                   headline=getattr(seo, "thumbnail_text", ""),
-                                  tag=getattr(seo, "thumbnail_tag", "") or None, opening=opening,
-                                  rejected=self.thumb_rejected)
+                                  tag=tag or None, opening=opening,
+                                  rejected=self.thumb_rejected, person=person, subjects=subjects,
+                                  year=year if config.THUMB_PORTRAIT else None)
             best = got.path if got else None
         except Exception as e:  # noqa: BLE001 - kapak seçimi üretimi durdurmaz: eski kural (en büyük görsel)
             log.warning("Kapak seçimi başarısız, en büyük arşiv görseli kullanılacak: %s", e)
