@@ -328,6 +328,8 @@ def title_matches(query: str, title: str) -> bool:
     q = [w for w in dict.fromkeys(_tokens(query)) if w not in _GENERIC]
     if not q:
         return True
+    if not person_name_fits(query, title):
+        return False
     words = set(_tokens(title))
     flat = "".join(_tokens(title))
     def hit(w: str) -> bool:
@@ -337,6 +339,30 @@ def title_matches(query: str, title: str) -> bool:
     # son anlamlı sözcük çoğunlukla soyadı/yer adıdır: 'Otto Graf Lambsdorff' için 'Lambsdorff' yeterli
     surname = q[-1] if len(q[-1]) >= 5 and not q[-1].isdigit() else ""
     return hits >= 1 and (hits / len(q) >= 0.5 or bool(surname and hit(surname)))
+
+
+def person_name_fits(query: str, title: str, portrait: bool = False) -> bool:
+    """Sorgu kişi adı gibiyse ('Fritz Lang', 'Helmut Kohl') başlık o adı gerçekten taşımalı (20.12.2026 kapak denemesi).
+    4 harfli ya da daha kısa soyad tek başına yetmez, ad bütün olarak geçmeli ('Fritz Lang', 'Lang, Fritz'): Almanca ve
+    Felemenkçede bu soyadlar sıradan sözcüktür ('Hemd, lang …', 'Lang mouwloos vest', 'Stillleben mit Kohl', 'Mann
+    mit Hut'). Yer ve nesne sözcüklü sorgular ('Berlin Wall' -> 'Berliner Mauer', 'Deutsche Bank') kişi sayılmaz.
+    portrait=True (kapakta merkezdeki kişinin portresi; kişi olduğu bilinir): yer/nesne istisnası yok, adı taşıyan
+    yer ya da kurum da kişi sayılmaz ('Konrad-Adenauer-Brücke', 'Willy-Brandt-Haus'). Kişi adı gibi olmayan sorgu
+    (küçük harfli sözcük, tek sözcük, tireli ad) her zaman uyar."""
+    words = re.findall(r"[^\W\d_]+", query or "")
+    if len(words) < 2 or len(words) > 4 or "-" in (query or "") or not all(w[0].isupper() for w in words):
+        return True
+    names = [_norm(w) for w in words]
+    if not portrait and any(n in _EQUIV for n in names):
+        return True
+    toks = _tokens(title)
+    if len(names[-1]) <= 4:
+        k = len(names)
+        whole = (any(toks[i:i + k] == names for i in range(len(toks))) or "".join(names) in "".join(toks)
+                 or any(toks[i:i + 2] == [names[-1], names[0]] for i in range(len(toks))))
+        if not whole:
+            return False
+    return not (portrait and re.search(rf"(?<!\w){re.escape(words[-1])}-[^\W\d_]", title or ""))
 
 
 def shows_known_person(*texts: str) -> bool:
@@ -1942,18 +1968,25 @@ class MediaGenerator:
     def _archive_thumb(self, dst: Path) -> bool:
         """Kapak arka planı: videonun arşiv fotoğraflarından (yatay, en az 1280 px) telefon boyutunda kodla puanlanıp
         görsel modelin başlığa göre seçtiği (src/thumb_pick.py). Eskiden en büyük görsel seçiliyordu."""
-        from src import thumb_pick
+        from src import packaging, thumb_pick
         seo = self.plan.seo
         acts = getattr(self.plan, "acts", [])
         opening = {s.id for s in acts[0].sentences[:4]} if acts else set()
         try:
             # gazete sayfası kapak olmaz (Fraktur sütunları telefonda okunmaz)
             pool = {n: o for n, o in self.origins.items() if o.get("media") != "paper"}
+            person = packaging.plan_central_figure(self.plan) if hasattr(self.plan, "sentences") else ""
+            year, tag = packaging.thumb_year_tag(getattr(seo, "thumbnail_tag", ""),
+                                                 getattr(self.plan, "case_year", "") or "",
+                                                 getattr(self.plan, "case_no", 0) or 0)
+            if person:
+                log.info("Kapak: merkezdeki kişi %s (portresi öne çıkar).", person)
             got = thumb_pick.pick(self.scenes_dir, pool,
                                   title=getattr(seo, "title", "") or getattr(self.plan, "working_title", ""),
                                   headline=getattr(seo, "thumbnail_text", ""),
-                                  tag=getattr(seo, "thumbnail_tag", "") or None, opening=opening,
-                                  rejected=self.thumb_rejected)
+                                  tag=tag or None, opening=opening,
+                                  rejected=self.thumb_rejected, person=person,
+                                  year=year if config.THUMB_PORTRAIT else None)
             best = got.path if got else None
         except Exception as e:  # noqa: BLE001 - kapak seçimi üretimi durdurmaz: eski kural (en büyük görsel)
             log.warning("Kapak seçimi başarısız, en büyük arşiv görseli kullanılacak: %s", e)

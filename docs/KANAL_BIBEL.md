@@ -47,11 +47,13 @@ eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini he
 Kapak tıklamayı belirler: ilk tık gelmezse içerik ne kadar iyi olursa olsun izlenmez. Kapak arka planı artık en
 büyük arşiv fotoğrafı değil, başlığa en uygun ve telefonda en okunaklı olanı (`src/thumb_pick.py`):
 
-1. **Adaylar:** videonun arşiv fotoğraflarından yatay ve en az 1280 px olanlar. Film kareleri, tekrar kullanılan
-   görseller ve dikey görseller alınmaz. Yeni indirme yapılmaz.
+1. **Adaylar:** videonun arşiv fotoğraflarından yatay ve en az 1280 px olanlar. Film kareleri ve tekrar kullanılan
+   görseller alınmaz. Dikey görsel yalnızca merkezdeki kişinin portresiyse ve en az 900 px yüksekse
+   (`THUMB_PORTRAIT_MIN_H`) alınır (bkz. "Ambalaj"). Yeni indirme yapılmaz.
 2. **Kod puanı:** her aday öneri listesindeki boyutta (168x94) ölçülür: karşıtlık, netlik, parlaklık. Belge ve
    harita gibi kâğıt ağırlıklı, çok karanlık ya da çok açık görseller puan kaybeder ve modele gösterilmez.
-   Açılış cümlelerinin ve başlığın konusunun görselleri küçük bir artı alır.
+   Açılış cümlelerinin ve başlığın konusunun görselleri küçük bir artı alır; merkezdeki kişinin görseli daha büyük
+   bir artı alır (logda "merkezdeki kişi").
 3. **Görsel model** (`THUMB_JUDGE=1`): en iyi 4 aday (`THUMB_JUDGE_CANDIDATES`) gerçek kapak düzeniyle, yani
    yazı ve AKTE etiketi üzerindeyken, telefon boyutunda Gemini Flash'a gösterilir. Başlık ve kapak yazısı da
    verilir. Soru: "Hangisi başlığın vaadini bir bakışta anlatıyor?" Seçim ve Türkçe gerekçe loga yazılır
@@ -68,10 +70,62 @@ büyük arşiv fotoğrafı değil, başlığa en uygun ve telefonda en okunaklı
 
 Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
 
+**Düzen** (`src/thumbnail.py`):
+- **Dikey portre** (`THUMB_PORTRAIT=1`): eskiden 16:9'a kırpılınca yüz kesiliyordu (Hugenberg portresinde yalnızca
+  bıyık kalıyordu). Şimdi portrenin üst kısmı, yani baş ve omuzlar (`PORTRAIT_TOP`, `PORTRAIT_BAND`), kapağın tam
+  yüksekliğinde sağda durur; genişliğin en çok %52'si (`PORTRAIT_MAX_W`), fazlası yanlardan kırpılır. Arkasında aynı
+  görselin bulanık ve karartılmış hali. Portreye otomatik kontrast uygulanır (soluk kalem çizimleri okunur). Yazı
+  solda; portrenin zemine karışan sol kenarına biraz taşabilir (`PORTRAIT_TEXT_OVER`), yüze değmez. Yüz tespiti
+  yok: portrelerde baş üst yarıdadır.
+- **Yıl satırı:** kapak yazısının altında, beyaz ve siyah konturlu. Yıl önce olayın yılından (`case_year`), yoksa
+  etiketten alınır. Yazının kendisi asla yıl taşımaz.
+- **Etiket:** etiketteki yıl çıkarılır; geriye bir şey kalmazsa „AKTE 016“ (seri numarası) yazılır.
+- `THUMB_PORTRAIT=0` eski düzene döner: yatay kırpma, yıl etikette.
+
 **Ambalajda reklam uygunluğu:** başlık, kapak yazısı, kapak etiketi, Short kancası ve açıklama girişi şiddeti ya
 da ölümü ayrıntısıyla öne çıkaran sözcük taşımaz (Leiche, Blutbad, blutig, Folter, Hinrichtung, grausam …;
 liste `stilbuch._GRAPHIC_DE`). Olay adıyla ve belgelerin söylediğiyle, ölçülü anılır. Anlatım şiddetten açıklayıcı
 biçimde söz edebilir. Tıklama tuzağı sözcükleri ayrıca yasak (`stilbuch.TITLE_BANNED_DE`).
+
+## Ambalaj: başlık ve ilgili belgeseller (20.12.2026)
+
+Kaynak: YouTube Creators'ın resmî SSS videosu ("The Algorithm and Performance FAQs") ve yardım sayfaları.
+Öneri sistemi izleyicinin tepkisine bakar: sunulduğunda seçilmek (tıklama), izlenme süresi ve oranı, beğeni,
+anketler; ayrıca kişiselleştirme (bu kanaldan ya da konudan ne kadar izlendiği, birlikte izlenen videolar).
+Etiketler "önemli değil"; yükleme sıklığı ve saati uzun vadeli başarıyla ilişkili değil; seriler eski bölümlerin
+izlenmesini sağlar. Kanal analitiğinde (22.11–19.12.2026) gösterim başına tıklama %2,55'ti.
+
+- **Merkezdeki ad** (`src/packaging.py`): anlatımda en çok cümlede geçen kişi (önce kilit kişiler, yoksa aranabilir
+  adlar; en az 3 cümle). Plan'a `central_figure` olarak yazılır. Log: "Merkezdeki ad (başlık ve kapak): …".
+- **Başlık formülü: AD + ÇELİŞKİ.** Merkezdeki ad 1. bölümde geçiyorsa başlık o adı taşımak zorunda (kod denetimi).
+  Kalıplar: „Warum [Ad] [beklenmeyeni yaptı]?“, „[Ad] [A yaptı] – warum dann [B]?“, „Der wahre Grund, warum [Ad] …“.
+  Başta iki noktalı konu etiketi yok; çelişki uydurulmaz, belgelerden gelir. Tıklama tuzağı sözcükleri
+  (`stilbuch.TITLE_BANNED_DE`) ve tamamı büyük harfli başlık yasağı sürer.
+- **Kapak yazısı:** başlığı tekrar etmez, yıl taşımaz; ER/SIE/IHN kullanabilir („ALLE WARNTEN IHN“).
+- **Kapak portresi:** merkezdeki kişinin gerçek arşiv portresi. Görselin başlığı kişiyi adlandırmalı; yalnızca
+  aranan sorgu olması yetmez. Kapak denemelerinde (20.12.2026) arşiv araması „Fritz Lang“ için iki giysi („Hemd,
+  lang …“, „Lang mouwloos vest“), „Rosa Luxemburg“ için bir gül („Rosa arduennensis“), „Konrad Adenauer“ için bir
+  köprü getirdi. Kural (`media_generator.person_name_fits`): kişi adı gibi bir sorguda (2–4 büyük harfli sözcük)
+  4 harfli ya da daha kısa soyad tek başına yetmez, ad bütün olarak geçmeli („Fritz Lang“, „Lang, Fritz“); bu
+  soyadlar Almanca ve Felemenkçede sıradan sözcüktür (Lang, Kohl, Mann, Bach). Video içi eşleşmede yer ve nesne
+  sorguları bu kuraldan muaf („Berlin Wall“ → „Berliner Mauer“). Kapakta daha sıkı: adın kendisi başlıkta geçmeli
+  ve adı taşıyan yer ya da kurum („Konrad-Adenauer-Brücke“) kişi sayılmaz. Görsel model de merkezdeki kişiyi bilir:
+  tanınır yüz öne geçer. Bilinen sınır: adı taşıyan nesne tiresizse („Rover, Marie Curie“) koddan geçer, onu
+  görsel model eler.
+- **Açıklamada ilgili belgeseller** (`RELATED_VIDEOS=1`): bölümlerden sonra, kaynaklardan önce.
+
+  ```
+  Weitere Akten aus dem Archiv:
+  ▸ <başlık>: https://youtu.be/<id>
+  ▸ <başlık>: https://youtu.be/<id>
+  Die ganze Reihe „<seri>“: <oynatma listesi>
+  ```
+
+  Kanalın herkese açık uzun videoları okunur (Short'lar ve işlenmemiş videolar hariç). Puan: ortak konu sözcüğü
+  (kısaltmalar dahil, UFA gibi), aynı seri, yakın yıl (±15) ve izlenme. En çok 2 video; hiçbiri yeterince yakın
+  değilse en çok izlenen tek video. YouTube okunamazsa üretim kayıtlarından seçilir. Seri oynatma listesi yalnızca
+  okunur, yoksa satır yazılmaz. Videoların kendi bölümleri ve sabit yorum sorusu yerinde kalır.
+- **Abone olma çağrısı:** seslendirmede yok (hitapsız anlatım, 05.12.2026). Abone öğesi outro'nun bitiş ekranında.
 
 ## Süre
 

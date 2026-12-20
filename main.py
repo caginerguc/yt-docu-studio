@@ -24,7 +24,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src import config, health, held, history
+from src import config, health, held, history, packaging
 
 log = logging.getLogger("makrokontext.main")
 
@@ -298,7 +298,11 @@ def main() -> int:
         thumb: Path | None = None
         bg = config.SCENES_DIR / "thumb_bg.jpg"
         if bg.exists():
-            thumbs = build_thumbnails(bg, plan.seo.thumbnail_text, plan.seo.thumbnail_tag)
+            # kapak yazısının altında açılış kartının yılı; etikette dosya numarası (src/packaging.py)
+            year, tag = packaging.thumb_year_tag(plan.seo.thumbnail_tag, plan.case_year, plan.case_no)
+            if not config.THUMB_PORTRAIT:
+                year, tag = "", plan.seo.thumbnail_tag
+            thumbs = build_thumbnails(bg, plan.seo.thumbnail_text, tag or None, year=year or None)
             thumb = thumbs[0] if thumbs else None
 
         # 5) Render
@@ -314,9 +318,18 @@ def main() -> int:
             video, outro_problem = attach_outro(video, plan.case_no)
         length = video_length(plan, renderer, video)
 
-        # Açıklama: giriş + bölümler + kaynaklar + (CC BY müzik atfı) + yapay zekâ beyanı + hashtag
+        # Açıklama: giriş + bölümler + ilgili belgeseller + kaynaklar + (CC BY müzik atfı) + yapay zekâ beyanı +
+        # hashtag. İlgili belgeseller YouTube'dan okunur (yalnızca okuma), olmazsa hafıza ve analitik dosyasından.
         starts = [t for t, _ in renderer.chapters]
-        description = build_description(plan, starts if renderer.chapters_path.read_text().strip() else None)
+        try:
+            related = packaging.related_block(plan)
+        except Exception as e:  # noqa: BLE001 - ilgili videolar yüklemeyi durdurmaz
+            log.warning("İlgili belgeseller eklenemedi: %s", e)
+            related = ""
+        if related:
+            log.info("Açıklamaya ilgili belgeseller eklendi:\n%s", related)
+        description = build_description(plan, starts if renderer.chapters_path.read_text().strip() else None,
+                                        related)
         credits = music_credits(renderer.music_paths, plan.language)
         if credits:
             description = description + "\n\n" + credits
@@ -370,6 +383,7 @@ def main() -> int:
             # Yükleme hemen hafızaya yazılır: sonraki adımlardan biri takılır ya da hata verirse işin yeniden
             # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
             history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
+                               title=plan.seo.title,
                                privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
                                case_no=plan.case_no, structure=plan.structure_variant, **length,
                                **({"gate_reasons": reasons} if gated else {}))

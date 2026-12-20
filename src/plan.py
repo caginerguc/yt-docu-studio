@@ -151,6 +151,8 @@ class ProductionPlan(BaseModel):
     case_place: str = ""
     case_year: str = ""
     case_no: int = 0
+    # Filmin merkezindeki ad (src/packaging.py): başlık onunla açılır, kapakta onun portresi öne çıkar
+    central_figure: str = ""
 
     def sentences(self) -> list[PlanSentence]:
         return [s for a in self.acts for s in a.sentences]

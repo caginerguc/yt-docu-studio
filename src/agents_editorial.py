@@ -23,7 +23,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src import config, history, learning, stilbuch
+from src import config, history, learning, packaging, stilbuch
 from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, LLMError
@@ -1488,7 +1488,7 @@ SCRIPT:
         return apply_graphics(res, acts, d, limit)
 
     # -- 6. SEO --------------------------------------------------------------- #
-    def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str) -> SeoOut:
+    def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str, central: str = "") -> SeoOut:
         def validate(o: SeoOut) -> None:
             errs = []
             if not 20 <= len(o.title) <= 95:
@@ -1515,6 +1515,9 @@ SCRIPT:
                 errs.append(f"time-bound wording '{dated.group(0)}': the packaging must stay timeless")
             if opening and not stilbuch.shares_subject(o.title, opening):
                 errs.append("the title must promise what the OPENING (first ~10 seconds) delivers: name its subject")
+            if central_first and not packaging.mentions(central, o.title):
+                errs.append(f"NAME + CONTRADICTION: the title must name the central figure '{central}' "
+                            "(open with the name, then the contradiction the film resolves)")
             invented = _unbacked_numbers(o, acts)
             if invented:
                 errs.append(f"number(s) {', '.join(invented)} in title/thumbnail_text/thumbnail_tag do not occur in "
@@ -1525,8 +1528,11 @@ SCRIPT:
         narration = " ".join(s.text for a in acts for s in a.sentences)
         first = next((a for a in acts if a.act_id == 1), None)
         opening = " ".join(s.text for s in first.sentences[:2]) if first else ""
+        # ad kuralı yalnızca merkezdeki ad 1. perdede de geçiyorsa zorunlu (açılış uyumu kuralıyla çatışmasın)
+        central_first = bool(central and first and any(packaging.mentions(central, s.text) for s in first.sentences))
         prompt = f"""You are the YouTube packaging editor. Output language: {self.lang.name}.
 TOPIC: {arc.working_title}
+CENTRAL FIGURE (the name the narration returns to most often): {central or '-'}
 TWIST FACT: {next((f.claim for f in d.facts if f.id == arc.twist_fact_id), '')}
 OPENING (the first ~10 seconds of the video): {opening or '-'}
 FULL NARRATION OF THE VIDEO (the packaging must be backed by this text):
@@ -1545,9 +1551,18 @@ that only a few sentences cover. The channel's voice is sober and precise: a leg
 best ('Einstein fiel in Mathe durch? Sein Zeugnis von 1896 sagt etwas anderes.'). Never: schockierend, unglaublich,
 dunkles Geheimnis, niemand spricht darüber, 'Die Wahrheit über'.
 
+NAME + CONTRADICTION (channel decision): YouTube shows a video to people and then measures whether they choose
+it. Titles that win in this niche open with a well-known NAME and set it against a CONTRADICTION the film resolves:
+'Warum [Name] [tat das Unerwartete]?', '[Name] [tat A] – warum dann [B]?', 'Der wahre Grund, warum [Name] [...]'.
+The name is the central figure above (a person; if the story has none, the object, place or institution itself).
+The contradiction is the film's main thread and stands in the narration: a decision against the person's own
+interest, a fact against the legend, a result against the plan. Open with the name, not with a topic label and a
+colon ('Metropolis 1927: ...'). Never invent the contradiction: if the narration does not support one, ask the
+film's main question about the name instead.
+
 TASK
 - title: curiosity-driven but FULLY answerable inside the video; no false promise, no ALL-CAPS, no 'SCHOCK' bait;
-  max 95 characters. Pattern: concrete subject + open question/tension.
+  max 95 characters. Formula: NAME + CONTRADICTION (above).
 - Advertiser-friendly packaging: title, thumbnail_text, thumbnail_tag, shorts_hook and description_intro never
   dwell on violence or death in graphic words (Leiche, Blutbad, Folter, Hinrichtung, grausam ...). Name a violent
   event soberly by what it was and what the documents say.
@@ -1558,6 +1573,9 @@ TASK
 - tags: 12-15 niche tags; hashtags: exactly 3 (with #).
 - thumbnail_text: 2-3 short, punchy words, max 20 characters, uppercase, that create a question or tension
   (e.g. 'WER WAR ER?', 'GEKAUFT?', 'WUNDER ODER BETRUG?'). The last word is shown in a red box: make it the key word.
+  The thumbnail shows the central figure's real archive portrait when one exists and the story's year below the
+  words: the words may refer to that person as ER/SIE/IHN ('ALLE WARNTEN IHN', 'ER ZAHLTE TROTZDEM'), never repeat
+  the title and never add a year (the year is printed separately).
 - thumbnail_tag: a short truthful label for the corner banner (e.g. 'AKTE 1943', 'UNGELÖST'); no invented claims.
 - thumbnail_prompt_en: ONE striking image built around a single, instantly recognizable subject (an object, a place
   or a silhouette) in EXTREME CLOSE-UP: the subject fills the right half of the frame, brightly rim-lit with crisp
@@ -1833,7 +1851,10 @@ corrected_text = the full corrected text); an empty list if all are correct.
         mix = self.finalize_shots(acts)
         log.info("Kesit karışımı: %s (hedef %s)", mix, config.SOURCE_MIX)
         graphics = self.plan_graphics(acts, d) if config.GRAPHICS_ENABLED else 0
-        seo = self.build_seo(acts, d, arc, variant)
+        central = packaging.central_figure(key_figure_names(d), [s.text for a in acts for s in a.sentences]) \
+            or packaging.central_figure(searchable_names(d), [s.text for a in acts for s in a.sentences])
+        log.info("Merkezdeki ad (başlık ve kapak): %s", central or "-")
+        seo = self.build_seo(acts, d, arc, variant, central)
         for a, title in zip(acts, seo.chapter_titles):
             a.chapter_title = title
         if acts and acts[-1].act_id == 5:       # kanalın sabit kapanışı
@@ -1859,7 +1880,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
                         music_mood=seo.music_mood, shorts_hook=seo.shorts_hook,
                         discussion_question=seo.discussion_question),
             short=short,
-            case_place=case_place, case_year=case_year,
+            case_place=case_place, case_year=case_year, central_figure=central,
             critique={**scores, "factcheck": stats, "factcheck_final": final_check,
                       "repeats_removed": len(repeats), "proofread_fixed": fixed,
                       "style_fixed": styled, "style": style.as_dict(), "style_errors": style.errors(),
@@ -1884,11 +1905,16 @@ corrected_text = the full corrected text); an empty list if all are correct.
         return plan
 
 
+def key_figure_names(d: Dossier) -> list[str]:
+    """Araştırmanın ana kişi/kurumları, rol açıklaması atılmış ('Konrad Kujau (Fälscher)', 'Gerd Heidemann,
+    Reporter' -> ad)."""
+    return [" ".join(re.split(r",| – | - ", re.sub(r"\s*\(.*?\)", "", str(n)))[0].split()) for n in d.key_figures]
+
+
 def searchable_names(d: Dossier) -> list[str]:
     """Arşivlerde adla aranabilecek konular: araştırmanın ana kişi/kurumları ve kaynak Wikipedia makalelerinin adları."""
     out: list[str] = []
-    # ana kişilerin rol açıklaması atılır ('Konrad Kujau (Fälscher)', 'Gerd Heidemann, Reporter' -> ad)
-    figures = [re.split(r",| – | - ", re.sub(r"\s*\(.*?\)", "", str(n)))[0] for n in d.key_figures]
+    figures = key_figure_names(d)
     for n in figures + [s.title for s in d.sources if getattr(s, "kind", "wikipedia") == "wikipedia"]:
         n = " ".join(n.split())
         if 3 <= len(n) <= 60 and n.casefold() not in {x.casefold() for x in out}:
@@ -1951,7 +1977,7 @@ _DISCLOSURE = {
 _SOURCES_LABEL = {"de": "Quellen", "en": "Sources", "tr": "Kaynaklar"}
 
 
-def build_description(plan: ProductionPlan, chapter_starts: list[float] | None = None) -> str:
+def build_description(plan: ProductionPlan, chapter_starts: list[float] | None = None, related: str = "") -> str:
     parts = [plan.seo.description_intro.strip()]
     if chapter_starts and len(chapter_starts) == len(plan.acts):
         lines = []
@@ -1959,6 +1985,9 @@ def build_description(plan: ProductionPlan, chapter_starts: list[float] | None =
             m, s = divmod(int(t), 60)
             lines.append(f"{m:02d}:{s:02d} {act.chapter_title or act.name}")
         parts.append("\n".join(lines))
+    # kanalın ilgili belgeselleri ve serinin listesi (src/packaging.related_block): izleyici bir sonraki
+    # dosyayı açıklamada bulur ("birlikte izlenen videolar")
+    parts.append(related.strip())
     # belgeler önce (kanalın vaadi: belgeler ne diyor), sonra Wikipedia maddeleri
     ordered = [s for s in plan.sources if s.is_document] + [s for s in plan.sources if not s.is_document]
     parts.append(f"{_SOURCES_LABEL.get(plan.language, 'Sources')}:\n" +

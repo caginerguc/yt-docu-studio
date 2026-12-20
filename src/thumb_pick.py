@@ -13,6 +13,9 @@ insanların minicik göründüğü geniş bir sokak fotoğrafı da seçilebiliyo
      § 86a StGB) ve ceset, kan, yara, infaz ya da şiddet anını gösteren adayları işaretler; bunlar kapak olmaz.
      Arşiv belgeselinde, anlatım eşliğinde videonun içinde kalabilirler; kapakta dikkat çekmek için kullanılmaz.
      Hepsi uygunsuzsa sıradaki adaylar denenir (SAFETY_ROUNDS); yine yoksa çağıran yedeğe geçer.
+  6. Merkezdeki kişi (20.12.2026, src/packaging.py): görselin kendi adı o kişiyi taşıyorsa artı alır; dikey
+     portresi de aday olur (kapakta portre düzeni: yüz sağda, yazı solda). Model o yüzü tercih eder. Adı taşıyan
+     yer ya da kurum ('Konrad-Adenauer-Brücke') kişi sayılmaz.
 """
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from pydantic import BaseModel
 
-from src import config, stilbuch
+from src import config, packaging, stilbuch
 
 log = logging.getLogger("makrokontext.thumbpick")
 
@@ -58,9 +61,9 @@ class ThumbChoice(BaseModel):
 # 1-2) Aday havuzu ve kod puanı
 # --------------------------------------------------------------------------- #
 def _cover(img: Image.Image, w: int, h: int) -> Image.Image:
-    """Kapaktaki kırpma (aynı odak ve yakınlaştırma), istenen boyuta küçültülmüş."""
-    from src.thumbnail import _cover_resize
-    return _cover_resize(img, FOCUS).resize((w, h), Image.Resampling.LANCZOS)
+    """Kapaktaki görsel katmanı (aynı kırpma ya da portre düzeni), istenen boyuta küçültülmüş."""
+    from src.thumbnail import compose_base
+    return compose_base(img, FOCUS)[0].resize((w, h), Image.Resampling.LANCZOS)
 
 
 def measure(img: Image.Image) -> dict[str, float]:
@@ -89,8 +92,16 @@ def code_score(m: dict[str, float]) -> tuple[float, list[str]]:
     return s, notes
 
 
-def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str) -> list[Candidate]:
-    """Videonun arşiv fotoğraflarından kapak adayları (film kareleri, tekrar kullanılanlar, dikey ve küçükler hariç)."""
+def is_person_image(person: str, title: str) -> bool:
+    """Görselin adı merkezdeki kişiyi taşıyor mu ('AlfredHugenberg1933', 'Portret van Albert Einstein'); adını taşıyan
+    yer/kurum ve küçük harfli sıradan sözcük ('Hemd, lang') sayılmaz."""
+    from src.media_generator import person_name_fits
+    return bool(person) and packaging.compact_mentions(person, title) and person_name_fits(person, title, portrait=True)
+
+
+def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str, person: str = "") -> list[Candidate]:
+    """Videonun arşiv fotoğraflarından kapak adayları (film kareleri, tekrar kullanılanlar ve küçükler hariç).
+    Dikey görsel yalnızca merkezdeki kişinin portresiyse (görselin adı onu taşıyor) aday olur."""
     out = []
     words = stilbuch.subject_words(subject)
     for name, o in origins.items():
@@ -98,15 +109,23 @@ def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str) ->
         if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or o.get("opening") \
                 or p.suffix != ".jpg" or name == "thumb_bg.jpg":
             continue
+        who = is_person_image(person, o.get("title") or "")
         try:
             with Image.open(p) as im:
-                if im.width < MIN_SIDE or im.width < im.height:
+                if im.width < im.height:
+                    if not (who and config.THUMB_PORTRAIT and im.height >= config.THUMB_PORTRAIT_MIN_H):
+                        continue
+                elif im.width < MIN_SIDE:
                     continue
                 m = measure(im)
+                upright = im.height >= im.width * 0.95
         except OSError:
             continue
         sid = name.split("_shot")[0]
         score, notes = code_score(m)
+        if who:
+            score += 0.15
+            notes.append("merkezdeki kişi" + (", portre" if upright else ""))
         if sid in opening:
             score += 0.10
             notes.append("açılış cümlesi")
@@ -122,10 +141,10 @@ def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str) ->
 # --------------------------------------------------------------------------- #
 # 3) Görsel model
 # --------------------------------------------------------------------------- #
-def preview(c: Candidate, headline: str, tag: str | None, work: Path, k: int) -> Path:
-    """Adayın gerçek kapak düzeniyle (yazı dahil) telefon boyutundaki hali."""
+def preview(c: Candidate, headline: str, tag: str | None, work: Path, k: int, year: str | None = None) -> Path:
+    """Adayın gerçek kapak düzeniyle (yazı ve yıl dahil) telefon boyutundaki hali."""
     from src.thumbnail import build_thumbnail
-    full = build_thumbnail(c.path, headline, 0, tag, work / f"cand{k}_full.jpg")
+    full = build_thumbnail(c.path, headline, 0, tag, work / f"cand{k}_full.jpg", year=year)
     small = work / f"cand{k}.jpg"
     with Image.open(full) as im:
         im.convert("RGB").resize((VIEW_W, VIEW_H), Image.Resampling.LANCZOS).save(small, quality=88)
@@ -133,13 +152,16 @@ def preview(c: Candidate, headline: str, tag: str | None, work: Path, k: int) ->
     return small
 
 
-def judge_prompt(n: int, title: str, headline: str) -> str:
+def judge_prompt(n: int, title: str, headline: str, person: str = "") -> str:
+    who = (f"""CENTRAL FIGURE: {person}. A clear, recognizable face of this person wins over objects, places and
+other people: viewers in this niche click on a face they know, set against the title's contradiction.
+""" if person else "")
     return f"""You choose the thumbnail of a German history documentary on YouTube (channel 'Vor der Realität',
 sober archive style). The {n} images above are the candidate thumbnails, shown at the size of a phone's home feed,
 with the text that will be printed on them.
 VIDEO TITLE: {title}
 THUMBNAIL TEXT: {headline}
-
+{who}
 Pick the ONE thumbnail that makes a viewer understand the title's promise at a glance and want to click:
 - one clear, recognizable subject that fits the title (the person's face if the title is about a person, the
   object or the place the title names), large enough to read at this size and not hidden by the text;
@@ -158,7 +180,7 @@ wins, unsafe: the candidate numbers that failed the safety check (empty list if 
 Turkish sentence saying what you saw on them (empty if none)."""
 
 
-def ask_model(images: list[Path], title: str, headline: str, llm=None) -> ThumbChoice | None:
+def ask_model(images: list[Path], title: str, headline: str, llm=None, person: str = "") -> ThumbChoice | None:
     """Gemini Flash (görsel girdi) ile seçim. Hata, kota ya da süre aşımında None: kod puanı karar verir."""
     from src.llm import LLM, call_with_deadline
     n = len(images)
@@ -179,7 +201,7 @@ def ask_model(images: list[Path], title: str, headline: str, llm=None) -> ThumbC
         llm = llm or LLM(models=[config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS], timeout_s=90)
         data = [p.read_bytes() for p in images]
         return call_with_deadline(
-            lambda: llm.generate_json(judge_prompt(n, title, headline), ThumbChoice, temperature=0.2,
+            lambda: llm.generate_json(judge_prompt(n, title, headline, person), ThumbChoice, temperature=0.2,
                                       validate=validate, images=data, label="thumb-pick"),
             JUDGE_DEADLINE_S, name="thumb-pick")
     except Exception as e:  # noqa: BLE001 - LLMError, süre aşımı, SDK hatası: kapak seçimi üretimi durdurmaz
@@ -211,10 +233,11 @@ def contact_sheet(previews: list[Path], cands: list[Candidate], chosen: int, out
 # --------------------------------------------------------------------------- #
 def pick(scenes_dir: Path, origins: dict, *, title: str, headline: str, tag: str | None = None,
          opening: set[str] = frozenset(), subject: str = "", llm=None,
-         rejected: set[str] | None = None) -> Candidate | None:
+         rejected: set[str] | None = None, person: str = "", year: str | None = None) -> Candidate | None:
     """Kapak arka planı için en iyi arşiv görseli (yoksa ya da hepsi uygunsuzsa None: çağıran AI/stok/Wikimedia
-    yedeğine geçer). Güvenlik denetimine takılan görsellerin adları rejected kümesine eklenir."""
-    cands = collect(scenes_dir, origins, opening, subject or f"{title} {headline}")
+    yedeğine geçer). Güvenlik denetimine takılan görsellerin adları rejected kümesine eklenir. person: filmin
+    merkezindeki kişi (portresi öne çıkar); year: kapak yazısının altındaki yıl (önizlemede de görünür)."""
+    cands = collect(scenes_dir, origins, opening, subject or f"{title} {headline}", person)
     if not cands:
         return None
     pool = [c for c in cands if c.score >= MIN_SCORE] or cands[:1]
@@ -231,11 +254,11 @@ def pick(scenes_dir: Path, origins: dict, *, title: str, headline: str, tag: str
         if not top:
             break
         try:
-            previews = [preview(c, headline, tag, work, rnd * size + k) for k, c in enumerate(top, 1)]
+            previews = [preview(c, headline, tag, work, rnd * size + k, year) for k, c in enumerate(top, 1)]
         except Exception as e:  # noqa: BLE001
             log.warning("Kapak önizlemeleri üretilemedi, kod puanı kullanılacak: %s", e)
             return top[0]
-        choice = ask_model(previews, title, headline, llm)
+        choice = ask_model(previews, title, headline, llm, person)
         if choice is None:
             log.info("Kapak seçimi (kod puanı, güvenlik denetimi yapılamadı): %s", top[0].path.name)
             contact_sheet(previews, top, 0, config.THUMB_DIR / "candidates.jpg")

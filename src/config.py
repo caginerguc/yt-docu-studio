@@ -349,6 +349,8 @@ SHORTS_MAX_SECONDS = 58
 SHORTS_ENABLED = _env_bool("SHORTS_ENABLED", True)
 # Yüklemeden sonra kanal adına tartışma sorusu yorumu (sabitleme elle: API izin vermiyor)
 POST_DISCUSSION_COMMENT = _env_bool("POST_DISCUSSION_COMMENT", True)
+# Açıklamada kanalın ilgili 1-2 belgeseli ve serinin oynatma listesi (src/packaging.py; 20.12.2026)
+RELATED_VIDEOS = _env_bool("RELATED_VIDEOS", True)
 # Kanalın grafik bölümleri ("Akte" şablonu: zaman çizelgesi, kilit sayı, akte notu, karşılaştırma)
 GRAPHICS_ENABLED = _env_bool("GRAPHICS_ENABLED", True)
 # Ekran imzaları (src/overlays.py): Beleglage damgası, BEWEISSTÜCK kartı, KI-ILLUSTRATION/SYMBOLBILD etiketi,
@@ -467,6 +469,10 @@ THUMB_VARIANTS = _env_int("THUMB_VARIANTS", 3)
 # gerekçe loga yazılır. THUMB_JUDGE=0: yalnızca kod puanı.
 THUMB_JUDGE = _env_bool("THUMB_JUDGE", True)
 THUMB_JUDGE_CANDIDATES = _env_int("THUMB_JUDGE_CANDIDATES", 4)
+# Merkezdeki kişinin dikey arşiv portresi de kapak adayı olur (yüz sağda, yazı solda) ve kapak yazısının altına
+# açılış kartının yılı yazılır (src/packaging.py, 20.12.2026). THUMB_PORTRAIT=0: eski düzen.
+THUMB_PORTRAIT = _env_bool("THUMB_PORTRAIT", True)
+THUMB_PORTRAIT_MIN_H = _env_int("THUMB_PORTRAIT_MIN_H", 900)     # dikey portre en az bu yükseklikte (keskin yüz)
 THUMB_FONT_CANDIDATES = (
     FONTS_DIR / "Anton-Regular.ttf",
     FONTS_DIR / "BebasNeue-Regular.ttf",
