@@ -143,6 +143,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 20.12.2026 | Depo **herkese açık kalır** (şimdilik). | Gizli depoda ücretsiz plan ayda 2.000 Actions dakikası veriyor. Ölçüm (22.11–20.12.2026): son 30 günde ~2.670 dk (geliştirme dahil), yalnızca üretim ~1.000 dk/ay, takılan bir çalışma 145 dk'ya kadar uzayabiliyor. Sınır aşılırsa bot ay sonuna kadar durur. Gizli değerler açık depoda da görünmez (loglarda ***). Koşul: kanal sahibi stratejinin görünmesini sorun ederse, dakikayı düşüren önlemlerle birlikte yeniden konuşulur. |
 | 20.12.2026 | Kanalı bir döneme daraltma (ör. "Deutschland nach 1945" ya da "Kalter Krieg 1945–1967") **ertelendi**, reddedilmedi. | Rakip kanal incelemesinden (Wendepunkt Weltgeschichte) çıkan öneri. Kanal sahibi: "zaman gösterecek". Keşif oturumu kendiliğinden yeniden önermez; analitik (en az 30 belgeselden sonra öğrenen ayarların konu tercihi) bir dönemin belirgin biçimde öne çıktığını gösterirse kanıtla birlikte sorulabilir. |
 | 20.12.2026 | Ambalaj paketi: başlık AD + ÇELİŞKİ, kapakta merkezdeki kişinin gerçek portresi ve olay yılı, açıklamada en çok 2 ilgili belgesel ve seri listesi. | Kanal sahibi istedi (YouTube Creators SSS videosuna göre). „Warst du dabei?“ gibi izleyiciye soru, hitapsız anlatımla çeliştiği için **eklenmedi**. Seslendirmede abone çağrısı da aynı nedenle yok; abone öğesi bitiş ekranında. Short'un "İlgili video" alanı API ile ayarlanamıyor, Studio'da elle seçilir. Ayrıntı: `docs/KANAL_BIBEL.md` "Ambalaj". |
 | 20.12.2026 | Videolarda konunun gerçek dönem görüntüsü (dönem filmi paketi). | Kanal sahibi istedi. Taramada 4 videoda yalnızca 1 film kesiti vardı; film zincirin sonundaydı. Kaynak yalnızca Internet Archive'ın belgesel koleksiyonları. Wikimedia Commons, Europeana ve Library of Congress videoları denendi, **eklenmedi**: Commons çoğunlukla aynı kayıtların düşük çözünürlüklü kopyası, Europeana'da çoğu 1909–1917 Bundesarchiv kaydı ve sayıca az, LoC'de konferans kayıtları. Koşul: Europeana ya da Commons'ta Almanya'nın savaş arası ve sonrası için açık lisanslı film koleksiyonu açılırsa yeniden bakılır. Ayrıntı: `docs/KANAL_BIBEL.md` "Dönem filmi". |
@@ -172,7 +173,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #46 | 20.12.2026 | Kalite bekletmesi: günün en iyi senaryosu saklanır, son saatte o yayınlanır |
 | #47 | 20.12.2026 | Dönem filmi: belgesel koleksiyonları + olay yılı, film dönemindeki konularda film öne alınır, stok kesitlerin yarısında önce dönem filmi |
 | #48 | 20.12.2026 | Ambalaj: ad + çelişki başlığı, gerçek portreli kapak ve yıl, açıklamada ilgili belgeseller |
-| — | — | Ambalaj düzeltmeleri (Metropolis denemesi #84): merkezdeki kişi yalnızca kişi adı, kapakta başlığın yılı, ilgili videolarda tam sözcük, Europeana bağlantısında API anahtarı yok |
+| #49 | 20.12.2026 | Ambalaj düzeltmeleri (Metropolis denemesi #84): merkezdeki kişi yalnızca kişi adı, kapakta başlığın yılı, ilgili videolarda tam sözcük, Europeana bağlantısında API anahtarı yok |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
