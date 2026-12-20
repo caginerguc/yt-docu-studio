@@ -561,5 +561,35 @@
       "wikisource: Erinnerungen an Paganini"
     ],
     "hold_reason": "eleştirmen puanı 4 < 5"
+  },
+  {
+    "topic_id": "charta-77-stb-akten-operation-asanierung",
+    "headline": "Aktion Asanierung: Das geheime Protokoll der StB gegen die Charta 77",
+    "wiki_main": "Charta 77",
+    "collection": "dunkle_korridore",
+    "date": "2026-12-20T13:14:46+01:00",
+    "language": "de",
+    "status": "held",
+    "topic_score": {
+      "interest": 3.7,
+      "persistence": 6.91,
+      "images": 10.0,
+      "gap": 10.0,
+      "anniversary": 10.0,
+      "curiosity": 8.2,
+      "risk": "low",
+      "total": 7.63,
+      "factor": 1.0,
+      "rank": 7.63,
+      "notes": [
+        "de:Charta 77 ~30/gün",
+        "Commons 5259 dosya",
+        "yıldönümü 07.01.1977 (50 yıl)",
+        "YouTube: 0 büyük Almanca video"
+      ]
+    },
+    "learning": "waiting",
+    "anniversary": "07.01.1977",
+    "hold_reason": "eleştirmen puanı 4 < 5; senaryonun bir kısmını son çare yazar yazdı (gemini-3.1-flash-lite)"
   }
 ]
