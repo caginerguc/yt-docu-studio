@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src import config, health, held, history, packaging
+from src.archives import strip_tracking_text
 
 log = logging.getLogger("makrokontext.main")
 
@@ -299,7 +300,8 @@ def main() -> int:
         bg = config.SCENES_DIR / "thumb_bg.jpg"
         if bg.exists():
             # kapak yazısının altında açılış kartının yılı; etikette dosya numarası (src/packaging.py)
-            year, tag = packaging.thumb_year_tag(plan.seo.thumbnail_tag, plan.case_year, plan.case_no)
+            year, tag = packaging.thumb_year_tag(plan.seo.thumbnail_tag, plan.case_year, plan.case_no,
+                                                plan.seo.title)
             if not config.THUMB_PORTRAIT:
                 year, tag = "", plan.seo.thumbnail_tag
             thumbs = build_thumbnails(bg, plan.seo.thumbnail_text, tag or None, year=year or None)
@@ -337,6 +339,7 @@ def main() -> int:
         if images:
             description = description + "\n\n" + images
             log.info("Açıklamaya %d CC BY görsel atfı yazıldı (%d karakter).", len(cc_by_credits()), len(images))
+        description = strip_tracking_text(description)       # bağlantılarda API anahtarı (utm_campaign) kalmasın
         meta = {"title": plan.seo.title, "description": description, "tags": plan.seo.tags,
                 "video": str(video), "thumbnail": str(thumb) if thumb else None,
                 "subtitles": str(renderer.srt_path), "privacy": args.privacy, "topic_id": plan.topic_id}

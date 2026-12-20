@@ -171,7 +171,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #45 | 17.12.2026 | Sağlık alarmı ve bu günlük |
 | #46 | 20.12.2026 | Kalite bekletmesi: günün en iyi senaryosu saklanır, son saatte o yayınlanır |
 | #47 | 20.12.2026 | Dönem filmi: belgesel koleksiyonları + olay yılı, film dönemindeki konularda film öne alınır, stok kesitlerin yarısında önce dönem filmi |
-| — | — | Ambalaj: ad + çelişki başlığı, gerçek portreli kapak ve yıl, açıklamada ilgili belgeseller |
+| #48 | 20.12.2026 | Ambalaj: ad + çelişki başlığı, gerçek portreli kapak ve yıl, açıklamada ilgili belgeseller |
+| — | — | Ambalaj düzeltmeleri (Metropolis denemesi #84): merkezdeki kişi yalnızca kişi adı, kapakta başlığın yılı, ilgili videolarda tam sözcük, Europeana bağlantısında API anahtarı yok |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

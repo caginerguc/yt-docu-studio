@@ -1978,7 +1978,8 @@ class MediaGenerator:
             person = packaging.plan_central_figure(self.plan) if hasattr(self.plan, "sentences") else ""
             year, tag = packaging.thumb_year_tag(getattr(seo, "thumbnail_tag", ""),
                                                  getattr(self.plan, "case_year", "") or "",
-                                                 getattr(self.plan, "case_no", 0) or 0)
+                                                 getattr(self.plan, "case_no", 0) or 0,
+                                                 getattr(seo, "title", "") or "")
             if person:
                 log.info("Kapak: merkezdeki kişi %s (portresi öne çıkar).", person)
             got = thumb_pick.pick(self.scenes_dir, pool,
