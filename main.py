@@ -342,7 +342,10 @@ def main() -> int:
 
         # 6) Yükleme
         if not upload:
-            history.set_status(plan.topic_id, "produced", structure=plan.structure_variant, **length)
+            # plan_run denemesi: yayınlanmış videonun kaydı (durum, süre ölçümü) deneme sonucuyla değişmez
+            if not any(it.get("topic_id") == plan.topic_id and it.get("status") == "uploaded"
+                       for it in history.load()):
+                history.set_status(plan.topic_id, "produced", structure=plan.structure_variant, **length)
             health.record_run("produced", topic_id=plan.topic_id)
             log.info("Yükleme kapalı (dry-run). Video: %s", video)
             produce_short(plan, renderer, None)
