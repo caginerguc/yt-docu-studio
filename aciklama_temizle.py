@@ -1,4 +1,5 @@
 """Geçici (kanal sahibinin onayıyla, 20.12.2026): 3 yayınlanmış videonun açıklamasındaki bağlantılardan izleme
+# ikinci geçiş: güncelleme gecikmeli göründüyse yeniden doğrular (temizse dokunmaz)
 parametrelerini (utm_*) atar. Europeana bu parametreye API anahtarını koyuyordu. Başlık, etiketler ve diğer alanlar
 aynen kalır. Gizli değer yazdırılmaz."""
 import sys
