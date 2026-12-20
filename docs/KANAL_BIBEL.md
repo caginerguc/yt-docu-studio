@@ -77,8 +77,8 @@ Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
   görselin bulanık ve karartılmış hali. Portreye otomatik kontrast uygulanır (soluk kalem çizimleri okunur). Yazı
   solda; portrenin zemine karışan sol kenarına biraz taşabilir (`PORTRAIT_TEXT_OVER`), yüze değmez. Yüz tespiti
   yok: portrelerde baş üst yarıdadır.
-- **Yıl satırı:** kapak yazısının altında, beyaz ve siyah konturlu. Yıl önce olayın yılından (`case_year`), yoksa
-  etiketten alınır. Yazının kendisi asla yıl taşımaz.
+- **Yıl satırı:** kapak yazısının altında, beyaz ve siyah konturlu. Başlıkta yıl varsa o yıl (başlık ve kapak aynı
+  yılı söyler); yoksa olayın yılı (`case_year`), o da yoksa etiketteki yıl. Yazının kendisi asla yıl taşımaz.
 - **Etiket:** etiketteki yıl çıkarılır; geriye bir şey kalmazsa „AKTE 016“ (seri numarası) yazılır.
 - `THUMB_PORTRAIT=0` eski düzene döner: yatay kırpma, yıl etikette.
 
@@ -97,6 +97,8 @@ izlenmesini sağlar. Kanal analitiğinde (22.11–19.12.2026) gösterim başına
 
 - **Merkezdeki ad** (`src/packaging.py`): anlatımda en çok cümlede geçen kişi (önce kilit kişiler, yoksa aranabilir
   adlar; en az 3 cümle). Plan'a `central_figure` olarak yazılır. Log: "Merkezdeki ad (başlık ve kapak): …".
+  Alanı olmayan eski planlarda (plan_run) kesitlerin konu adlarından yalnızca kişi adı gibi olanlar sayılır
+  (`looks_like_person`): Metropolis denemesinde (#84) yedek yol filmin adını merkezdeki kişi sanmıştı.
 - **Başlık formülü: AD + ÇELİŞKİ.** Merkezdeki ad 1. bölümde geçiyorsa başlık o adı taşımak zorunda (kod denetimi).
   Kalıplar: „Warum [Ad] [beklenmeyeni yaptı]?“, „[Ad] [A yaptı] – warum dann [B]?“, „Der wahre Grund, warum [Ad] …“.
   Başta iki noktalı konu etiketi yok; çelişki uydurulmaz, belgelerden gelir. Tıklama tuzağı sözcükleri
@@ -122,7 +124,10 @@ izlenmesini sağlar. Kanal analitiğinde (22.11–19.12.2026) gösterim başına
   ```
 
   Kanalın herkese açık uzun videoları okunur (Short'lar ve işlenmemiş videolar hariç). Puan: ortak konu sözcüğü
-  (kısaltmalar dahil, UFA gibi), aynı seri, yakın yıl (±15) ve izlenme. En çok 2 video; hiçbiri yeterince yakın
+  (kısaltmalar dahil, UFA gibi), aynı seri, yakın yıl (±15) ve izlenme. Sözcükler tam karşılaştırılır (en az 6
+  harflik ön ek de sayılır: Hugenberg ~ Hugenbergs); 5 harflik kök kullanılmaz, çünkü denemede „Harbou“ ile
+  „Harbor“ aynı köke düşüp Metropolis'i Pearl Harbor'a bağladı. Berlin, Deutschland gibi kanalın hemen her
+  konusunda geçen sözcükler tek başına ilgi kurmaz. En çok 2 video; hiçbiri yeterince yakın
   değilse en çok izlenen tek video. YouTube okunamazsa üretim kayıtlarından seçilir. Seri oynatma listesi yalnızca
   okunur, yoksa satır yazılmaz. Videoların kendi bölümleri ve sabit yorum sorusu yerinde kalır.
 - **Abone olma çağrısı:** seslendirmede yok (hitapsız anlatım, 05.12.2026). Abone öğesi outro'nun bitiş ekranında.
@@ -429,7 +434,7 @@ Arşiv kesitlerinde kullanılan görsellerin lisansları ve atıf kuralı:
 | Lisans | Durum | Atıf |
 |---|---|---|
 | Kamu malı, CC0, kurumun "bilinen kısıtlama yok" beyanı | Alınır | Gerekmez; BEWEISSTÜCK kartında kurum adı |
-| CC BY (yalnızca atıf) | Alınır (`CC_BY_IMAGES=1`), videoda en çok `CC_BY_MAX_PER_VIDEO` (12) görsel | Belgesel açıklamasının sonunda "Bildnachweise": eser, yazar, lisans, bağlantı ve lisans metinlerinin adresi. Short açıklaması belgeselin açıklamasına yönlendirir. |
+| CC BY (yalnızca atıf) | Alınır (`CC_BY_IMAGES=1`), videoda en çok `CC_BY_MAX_PER_VIDEO` (12) görsel | Belgesel açıklamasının sonunda "Bildnachweise": eser, yazar, lisans, bağlantı ve lisans metinlerinin adresi. Short açıklaması belgeselin açıklamasına yönlendirir. Bağlantılardan izleme parametreleri (`utm_*`) atılır: Europeana öğe bağlantısına isteği yapan API anahtarını `utm_campaign` olarak ekliyordu (20.12.2026'da bulundu, `archives.strip_tracking`). |
 | CC BY-SA, NC, ND, lisansı belirsiz | Alınmaz | — |
 
 Arşiv kesitinde arama sırası:

@@ -122,6 +122,22 @@ def _strs(v) -> list[str]:
     return [first(v)] if first(v) else []
 
 
+def strip_tracking(url: str) -> str:
+    """Bağlantıdan izleme parametrelerini (utm_*) atar; diğer parametreler kalır."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    if not url or "utm_" not in url:
+        return url
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not k.lower().startswith("utm_")]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+def strip_tracking_text(text: str) -> str:
+    """Metindeki tüm bağlantılardan izleme parametrelerini atar (açıklama yazılmadan önce son güvence)."""
+    return re.sub(r"https?://[^\s<>\"]+", lambda m: strip_tracking(m.group(0)), text or "")
+
+
 def single_year(*texts: str) -> str:
     """Metinde tek bir yıl varsa o yıl; aralık, onyıl ('1960s') veya birden çok yıl varsa boş."""
     txt = " ".join(t for t in texts if t)
@@ -222,7 +238,9 @@ class Archives:
                 license = label
                 author = plain(first(it.get("dcCreator")) or first(it.get("dataProvider")), 60)
             title = first(it.get("title")) or first(it.get("dcTitleLangAware"))
-            page = it.get("guid") or f"https://www.europeana.eu/item{it.get('id', '')}"
+            # Europeana 'guid' bağlantısına istekteki API anahtarını utm_campaign olarak ekler: açıklamaya ve
+            # credits.json'a anahtar girmesin diye izleme parametreleri atılır
+            page = strip_tracking(it.get("guid") or f"https://www.europeana.eu/item{it.get('id', '')}")
             out.append(Item(url=url, title=title, page=page, license=license, provider="europeana",
                             year=single_year(first(it.get("year"))),
                             source=short_source(first(it.get("dataProvider")) or "Europeana"),

@@ -83,25 +83,48 @@ def central_figure(names: list[str], texts: list[str], min_mentions: int = CENTR
     return best
 
 
+_PARTICLES = frozenset({"von", "van", "de", "der", "den", "zu", "di", "da", "du", "la", "le", "del", "y"})
+
+
+def looks_like_person(name: str) -> bool:
+    """Kesit konusu kişi adı gibi mi: 2-4 büyük harfli sözcük (von/van/de serbest), kısaltma ya da yer/nesne sözcüğü
+    yok. 'Metropolis', 'UFA', 'Berliner Mauer', 'Deutsche Bank' kişi değildir (20.12.2026 Metropolis denemesi:
+    eski planda merkezdeki kişi film adı çıkmıştı)."""
+    from src.media_generator import _EQUIV, _norm      # geç içe aktarma: packaging düzenleme aşamasında da yüklenir
+
+    words = re.findall(r"[^\W\d_]+", name_core(name))
+    core = [w for w in words if w.lower() not in _PARTICLES]
+    if not 2 <= len(core) <= 4 or len(words) > 5:
+        return False
+    if not all(w[0].isupper() and not (len(w) > 1 and w.isupper()) for w in core):
+        return False
+    return not any(_norm(w) in _EQUIV for w in core)
+
+
 def plan_central_figure(plan) -> str:
-    """Plandaki merkez ad; eski planlarda (alan yoksa) kesitlerin konu adlarından hesaplanır."""
+    """Plandaki merkez ad; eski planlarda (alan yoksa) kesitlerin kişi adı gibi konu adlarından hesaplanır."""
     got = getattr(plan, "central_figure", "") or ""
     if got:
         return got
     sents = plan.sentences()
-    subjects = [sh.archive_subject for s in sents for sh in s.shots if getattr(sh, "archive_subject", "")]
-    return central_figure(subjects, [s.text for s in sents])
+    subjects = [sh.archive_subject for s in sents for sh in s.shots
+                if getattr(sh, "archive_subject", "") and looks_like_person(sh.archive_subject)]
+    return central_figure(list(dict.fromkeys(subjects)), [s.text for s in sents])
 
 
 # --------------------------------------------------------------------------- #
 # 2) Kapaktaki yıl ve etiket
 # --------------------------------------------------------------------------- #
-def thumb_year_tag(tag: str, case_year: str = "", case_no: int = 0) -> tuple[str, str]:
-    """Kapak yazısının altındaki yıl ve köşe etiketi. Yıl açılış kartının yılıdır ("AKTE 016 · BERLIN · 1933");
-    yoksa etiketteki yıl. Yıl yazının altına taşınınca etiketten çıkar; etikette yalnızca 'AKTE' kalırsa
-    açılış kartındaki dosya numarası yazılır ('AKTE 016')."""
+def thumb_year_tag(tag: str, case_year: str = "", case_no: int = 0, title: str = "") -> tuple[str, str]:
+    """Kapak yazısının altındaki yıl ve köşe etiketi. Başlıkta yıl varsa o (başlık ve kapak aynı yılı söyler:
+    Metropolis denemesinde başlık 1927, kapak 1933 diyordu); yoksa açılış kartının yılı ("AKTE 016 · BERLIN ·
+    1933"); o da yoksa etiketteki yıl. Yıl yazının altına taşınınca etiketten çıkar; etikette yalnızca 'AKTE'
+    kalırsa açılış kartındaki dosya numarası yazılır ('AKTE 016')."""
     tag = " ".join((tag or "").split())
-    year = case_year.strip() if re.fullmatch(r"\d{3,4}", (case_year or "").strip()) else ""
+    in_title = re.search(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", title or "")
+    year = in_title.group(1) if in_title else ""
+    if not year and re.fullmatch(r"\d{3,4}", (case_year or "").strip()):
+        year = case_year.strip()
     in_tag = re.search(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", tag)
     if not year and in_tag:
         year = in_tag.group(1)
@@ -188,14 +211,31 @@ def recorded_videos() -> list[dict]:
 
 
 _ACRONYM_STOP = frozenset({"AKTE", "DER", "DIE", "DAS", "UND", "WIE", "WER", "WAS", "II", "III", "IV", "VI"})
+# Kanalın hemen her konusunda geçen yer ve genel sözcükler: tek başına ilgi kurmaz (Metropolis denemesinde
+# 'Berlin' bir film belgeselini CIA tüneline bağladı)
+_GENERIC_WORDS = frozenset("""berlin berliner deutschland deutsche deutschen deutscher deutsches germany german
+europa europas europe european geschichte history archiv archive dokumentation documentary""".split())
 
 
 def _words(text: str) -> set[str]:
-    """Konu sözcükleri (5 harflik kökler) ve kısaltmalar ('UFA', 'CIA', 'BND', 'DDR'): kısa adlar da eşleşsin."""
-    words = {w for w in stilbuch.subject_words(text) if not w.isdigit()}
+    """Konu sözcükleri (en az 5 harf, tam sözcük) ve kısaltmalar ('UFA', 'CIA', 'BND', 'DDR'): kısa adlar da eşleşsin.
+    Kök kesilmez: 'Harbou' ile 'Harbor' aynı köke düşüyordu (Metropolis denemesi)."""
+    words = {w for w in re.findall(r"[^\W\d_]+", (text or "").lower())
+             if len(w) >= 5 and w not in stilbuch._SUBJECT_STOP and w not in _GENERIC_WORDS}
     words |= {a.lower() for a in re.findall(r"(?<![\w-])[A-ZÄÖÜ]{2,5}(?![a-zäöüß])", text or "")
               if a not in _ACRONYM_STOP}
     return words
+
+
+def _shared(mine: set[str], theirs: set[str]) -> set[str]:
+    """Ortak konu sözcükleri: aynı sözcük ya da en az 6 harflik ön ek ('Hugenberg' ~ 'Hugenbergs',
+    'Babelsberg' ~ 'Babelsberger'); kısaltmalar yalnızca birebir."""
+    out = set()
+    for a in mine:
+        for b in theirs:
+            if a == b or (min(len(a), len(b)) >= 6 and (a.startswith(b) or b.startswith(a))):
+                out.add(min(a, b, key=len))
+    return out
 
 
 def _years(text: str) -> set[int]:
@@ -220,7 +260,7 @@ def pick_related(plan, videos: list[dict], records: list[dict] | None = None, n:
         if rec.get("topic_id") == plan.topic_id:
             continue
         text = " ".join([v.get("title", ""), rec.get("headline", ""), rec.get("wiki_main", "")])
-        shared = mine & _words(text)
+        shared = _shared(mine, _words(text))
         score = 2.0 * min(len(shared), 3)
         if rec.get("collection_id") and rec.get("collection_id") == plan.collection_id:
             score += 2.0
