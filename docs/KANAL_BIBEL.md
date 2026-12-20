@@ -233,6 +233,46 @@ Emniyet kuralları:
 - **Yapamadıkları:** kod, yazım zinciri, açılış formülü, kapak, yayın günleri ve Studio ayarları. Bunlar için rapordaki
   „Öneriler“ (açılışta 30. saniye, tıklama oranı, Short'tan uzun videoya geçiş, aramadan gelen pay) insan kararıdır.
 
+## Dönem filmi (20.12.2026)
+
+Konu film dönemindeyse (olay 1898 ya da sonrası) videoda olayın kendi döneminde çekilmiş gerçek görüntüsü kullanılır.
+Kaynak Internet Archive; ekranda BEWEISSTÜCK kartı (filmin adı, yılı, "Internet Archive", FILM), açıklamada kaynak
+listesi.
+
+- **Konunun yılı:** açılış kartının yılı, yoksa olgularda en sık geçen yıl. Kesitin sorgusunda yıl varsa
+  ("USS Arizona 1941") o kullanılır. Yıl yoksa ya da 1898'den önceyse film aranmaz (Paganini, Nebra).
+- **Nerede aranır:** yalnızca belgesel koleksiyonları: Universal Newsreel (1929–1967), ABD hükümet filmleri
+  (FedFlix / usgovfilms: Ulusal Arşiv), II. Dünya Savaşı arşivi, Prelinger, kamu malı stok görüntü, NASA. Yıl penceresi:
+  olaydan 2 yıl önce ile 5 yıl sonrası. Lisans adresi kamu malı olmayan film alınmaz.
+  Uzun metrajlı filmler ve kullanıcı yüklemeleri aranmaz. Bunlarda Content ID ve AB telif riski var. Örneğin
+  Metropolis (1927) ABD'de kamu malı, Almanya'da 2046'ya kadar korunuyor. Eski aramada Metropolis videosunun (#74)
+  tek film kesiti, 2023'te yüklenmiş bir derlemeden geldi ("The End of Copyright for works from 1927"). Yeni
+  kurallarda böyle bir kayıt alınmaz.
+- **Konuya uyum:** filmin başlığı kesitin konusunu içermeli. Yalnızca açıklamasıyla eşleşen film ancak kısa (en çok
+  6 dk) ve tek haberlik bir kayıtsa alınır. Birkaç haberi bir arada içeren makaradan ("Universal Newsreel Volume 35,
+  Release 2", "News of the Day") rastgele kesilen bölüm başka bir haberi gösterebilir.
+- **Sıra:** film dönemindeki konularda her iki arşiv kesitinden birinde film fotoğraflardan önce denenir (fotoğrafla
+  dönüşümlü). Portre istenen kişi kesitinde fotoğraf önce gelir.
+- **Stok yerine film:** her iki stok kesitinden birinde önce konunun dönem filmi denenir (konu: aynı cümlenin, yoksa
+  perdedeki en yakın arşiv kesitinin konu adı). Bulunursa SYMBOLBILD yerine gerçek görüntü gösterilir. Bulunmazsa
+  stok kalır.
+- **Sınırlar:** videoda en çok 20 film kesiti (`ARCHIVE_FILM_CLIPS_MAX`) ve 10 farklı film (`ARCHIVE_FILM_MAX`).
+  Bir filmden her tam dakikası için bir kesit alınır, en çok 6. Kesitler filmin farklı bölümlerinden gelir; baştaki
+  jenerik ve sondaki bitiş kartı atlanır.
+- **Log:** "Dönem filmi: konunun yılı …" ve "Dönem filmi: N filmden M kesit (K tanesi stok görüntünün yerine)".
+- **Bilinen sınırlar:**
+  - Ulusal Arşiv kopyalarının bir kısmında görüntüye basılı zaman kodu var.
+  - Kamu malı haber filmine de üçüncü kişilerden Content ID talebi gelebilir. Böyle bir talep çoğunlukla gelir
+    talebidir, uyarı (strike) değildir. Studio'da "kamu malı" gerekçesiyle itiraz edilir; kaynak bağlantısı
+    açıklamada.
+- **Neden başka kaynak yok (20.12.2026 taraması):**
+  - Wikimedia Commons'taki dönem videoları büyük ölçüde aynı Ulusal Arşiv ve haber filmi kayıtlarının düşük
+    çözünürlüklü kopyaları. Kalanlar modern videolar.
+  - Europeana'daki açık lisanslı videolar az. Çoğu 1909–1917 Bundesarchiv ve Avusturya kayıtları.
+  - Library of Congress'in video sonuçları çoğunlukla konferans kaydı.
+  - Almanya'nın savaşlar arası ve savaş sonrası olaylarının (1923 enflasyonu, Reichstag yangını, 17 Haziran 1953,
+    Mauerfall) açık lisanslı filmi hiçbir kaynakta bulunamadı. Bu konular fotoğraf ve belgeyle anlatılır.
+
 ## Kalite bekletmesi: günün en iyi senaryosu (20.12.2026)
 - Zamanlı çalışmada (MacroDroid ya da cron) zayıf senaryo (eleştirmen puanı 5'in altında ya da son çare yazar
   kullanılmış) günün son saatine kadar bekletilir; elle başlatılan çalışma her zaman yayınlar.
@@ -342,7 +382,8 @@ Arşiv kesitinde arama sırası:
 1. Konunun kaynak Wikipedia makalelerindeki görseller. Adı ya da açıklaması kesitin konusuyla eşleşmeli.
 2. Müze ve kütüphane arşivleri (Europeana, Library of Congress, Smithsonian, Met).
 3. Wikimedia Commons.
-4. Internet Archive filmi.
+4. Internet Archive dönem filmi (film dönemindeki konularda her iki kesitten birinde 1'den önce denenir; aşağıda
+   "Dönem filmi").
 5. Kanıt kartı.
 6. Makalenin kalan görselleri (kişi kesitlerinde kullanılmaz).
 7. Stok görüntü.

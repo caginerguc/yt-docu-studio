@@ -143,6 +143,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 20.12.2026 | Videolarda konunun gerçek dönem görüntüsü (dönem filmi paketi). | Kanal sahibi istedi. Taramada 4 videoda yalnızca 1 film kesiti vardı; film zincirin sonundaydı. Kaynak yalnızca Internet Archive'ın belgesel koleksiyonları. Wikimedia Commons, Europeana ve Library of Congress videoları denendi, **eklenmedi**: Commons çoğunlukla aynı kayıtların düşük çözünürlüklü kopyası, Europeana'da çoğu 1909–1917 Bundesarchiv kaydı ve sayıca az, LoC'de konferans kayıtları. Koşul: Europeana ya da Commons'ta Almanya'nın savaş arası ve sonrası için açık lisanslı film koleksiyonu açılırsa yeniden bakılır. Ayrıntı: `docs/KANAL_BIBEL.md` "Dönem filmi". |
 | 20.12.2026 | Kalite bekletmesi günün en iyi senaryosunu saklar; son saatte o yayınlanır (`src/held.py`). | Kanal sahibi istedi. Sabahki iyi senaryonun, kota bitince yazılan daha zayıf senaryolar yüzünden kaybolması bir bozulma olarak düzeltildi. |
 | 16.12.2026 | Geliştirme haftalık değil. 2 ayda bir keşif yapılır, yalnızca devrim niteliğinde değişiklik uygulanır. | Keşif oturumunun deneme üretimi (yüklemesiz, üretim günü dışında) onaylı. PR'ı kanal sahibi birleştirir. |
 | 16.12.2026 | Sağlık alarmı kuruldu. | Yalnızca haber verir, hiçbir ayarı değiştirmez. |
@@ -166,7 +167,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #43 | 14.12.2026 | Analitik: Türkçe trafik etiketleri, silinen videolar |
 | #44 | 14.12.2026 | Öğrenen ayarlar: analitikten konu, seri ve yapı tercihi (30 belgeselden sonra) |
 | #45 | 17.12.2026 | Sağlık alarmı ve bu günlük |
-| — | 20.12.2026 | Kalite bekletmesi: günün en iyi senaryosu saklanır, son saatte o yayınlanır |
+| #46 | 20.12.2026 | Kalite bekletmesi: günün en iyi senaryosu saklanır, son saatte o yayınlanır |
+| — | 20.12.2026 | Dönem filmi: belgesel koleksiyonları + olay yılı, film dönemindeki konularda film öne alınır, stok kesitlerin yarısında önce dönem filmi |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

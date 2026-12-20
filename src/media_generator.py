@@ -80,6 +80,19 @@ def probe_video(path: Path) -> tuple[int, int, float]:
         return 0, 0, 0.0
 
 
+def film_uses(dur: float) -> int:
+    """Bir filmden kaç kesit alınır: her tam dakika bir kesit (en az 1, en fazla ARCHIVE_FILM_USES_MAX); kesitler
+    birbirinden ayrı bölümlerden gelir, kısa bir haber filmi tekrar tekrar gösterilmez."""
+    return max(1, min(ARCHIVE_FILM_USES_MAX, int(dur // ARCHIVE_FILM_S_PER_USE)))
+
+
+def clip_start(dur: float, use: int, uses: int) -> float:
+    """use. kesitin başlangıcı: baştaki jenerik/başlık kartları (%10) ve sondaki bitiş kartı (%15) atlanır, kalan
+    bölüm kesit sayısına eşit dilimlere ayrılır ve her kesit kendi diliminin ortasından başlar."""
+    span = max(0.0, dur * 0.85 - ARCHIVE_CLIP_S)
+    return min(dur * 0.10 + span * (use + 0.5) / max(1, uses), max(0.0, dur - ARCHIVE_CLIP_S))
+
+
 def cut_film(src: Path, dst: Path, start: float, length: float, aspect: float) -> bool:
     """Arşiv filminden 1920x1080 sessiz kesit. 4:3 film kırpılmaz: bulanık arka planlı yan boşlukla (pillarbox)
     ortalanır; böylece renderer'ın 16:9 kırpması başları kesmez, Short'un dikey kırpması da filmin içinde kalır."""
@@ -186,17 +199,34 @@ ARTICLE_SOURCES_MAX = 8           # kaynak makale sayısı üst sınırı (her b
 _ARTICLE_SKIP = re.compile(r"logo|icon|flag|wappen|coat[ _]of[ _]arms|emblem|symbol|piktogramm|pictogram|"
                            r"disambig|placeholder|commons-|wiki[ _]letter", re.I)
 PIXABAY_API_KEY = os.environ.get("PIXABAY_API_KEY", "").strip()
-# Internet Archive (archive.org): yalnızca lisans adresi kamu malı olan filmler (Prelinger, haber filmleri, devlet
-# filmleri). Bir film en fazla ARCHIVE_FILM_USES kesitte (her seferinde farklı bölümü), bir videoda en fazla
-# ARCHIVE_FILM_MAX farklı film.
+# Internet Archive (archive.org): yalnızca belgesel koleksiyonlarındaki (_IA_COLLECTIONS) ve lisans adresi kamu malı
+# olan filmler, olayın yılının çevresinde (ARCHIVE_FILM_YEARS). Bir film uzunluğuna göre en fazla
+# ARCHIVE_FILM_USES_MAX kesitte (her seferinde farklı bölümü); bir videoda en fazla ARCHIVE_FILM_MAX farklı film ve
+# ARCHIVE_FILM_CLIPS_MAX film kesiti.
 ARCHIVE_FILM_ENABLED = os.environ.get("ARCHIVE_FILM_ENABLED", "1") != "0"
 ARCHIVE_FILM_MAX = int(os.environ.get("ARCHIVE_FILM_MAX", "10"))
-ARCHIVE_FILM_USES = 3
+ARCHIVE_FILM_CLIPS_MAX = int(os.environ.get("ARCHIVE_FILM_CLIPS_MAX", "20"))
+ARCHIVE_FILM_USES_MAX = 6
+ARCHIVE_FILM_S_PER_USE = 60.0     # filmin her tam dakikası bir kesit (en az 1, en fazla ARCHIVE_FILM_USES_MAX)
 ARCHIVE_FILM_MAX_MB = 150
 ARCHIVE_FILM_MIN_S = 8.0
 ARCHIVE_FILM_MIN_H = 360          # 240p arşiv kopyası 1080p'de çamur gibi görünür
 ARCHIVE_CLIP_S = 14.0             # kesit başına kesilen bölüm (renderer gerekirse döngüye alır)
 _IA_FORMATS = ("h.264", "h.264 ia", "mpeg4", "hires mpeg4")    # '512kb mpeg4' = 320x240: alınmaz
+# Dönem filmi (20.12.2026 taraması): sorgu bu koleksiyonlarla ve yılla sınırlanınca konuya uyan gerçek görüntü çıkar
+# (Pearl Harbor 18, Nürnberg 51, Berlin Duvarı 6 film); sınırsız aramada ilk sıraları uzun metrajlı filmler ve
+# kullanıcı yüklemeleri alır (Content ID ve AB telif riski). Universal Newsreel 1929-67, ABD hükümet filmleri
+# (FedFlix/usgovfilms: Ulusal Arşiv), Prelinger (eğitim/endüstri filmleri), II. Dünya Savaşı arşivi, kamu malı stok
+# görüntü, NASA.
+_IA_COLLECTIONS = ("universal_newsreels", "FedFlix", "usgovfilms", "prelinger", "wwIIarchive", "stock_footage", "nasa")
+FILM_ERA_START = 1898             # bu yıldan önceki olayın filmi yoktur: arama yapılmaz
+# Başlığı konuyu içermeyen (yalnızca açıklamasıyla eşleşen) film ancak kısa, tek haberlik bir kayıtsa alınır: birkaç
+# haberi bir arada içeren makaradan ('Universal Newsreel Volume 35, Release 2', 'News of the Day 1943') ya da uzun
+# filmden rastgele kesilen bölüm başka bir konuyu gösterebilir (20.12.2026 denemesi: Berlin Duvarı yerine tören).
+ARCHIVE_FILM_DESC_MAX_S = 360.0
+_IA_REEL = re.compile(r"\b(?:vol(?:ume)?|release|issue|no|nr|part|reel)\b\.?\s*#?\s*(?:\d+|[ivx]+\b)|#\s*\d+|"
+                      r"news of the day|\bnewsreels?\b|\bdigest\b|\bmagazine\b|\bpictorial\b|\bcompilation\b", re.I)
+ARCHIVE_FILM_YEARS = (-2, 5)      # olay yılının 2 yıl öncesi - 5 yıl sonrası (haber filmleri ve sonraki derlemeler)
 TTS_RATE = os.environ.get("TTS_RATE", "-8%")   # anlatıcı biraz yavaş: belgesel temposu          # arka arkaya bu kadar başarısız AI denemesi -> bu çalışmada AI kapalı
 
 _STOP = {
@@ -317,6 +347,21 @@ def depicts_person(query: str) -> bool:
     return any(w in _PERSON_WORDS for w in _tokens(query))
 
 
+def query_year(text: str) -> int | None:
+    """Sorgudaki ilk yıl ('Berlin Wall 1961' -> 1961); yoksa None."""
+    m = re.search(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)", text or "")
+    return int(m.group(1)) if m else None
+
+
+def era_year(plan) -> int | None:
+    """Konunun yılı: açılış kartının yılı, yoksa olgularda en sık geçen yıl (dönem filmi bu yılın çevresinde aranır)."""
+    y = query_year(str(getattr(plan, "case_year", "") or ""))
+    if y:
+        return y
+    years = Counter(y for f in getattr(plan, "facts", None) or [] if (y := query_year(str(f.year or ""))))
+    return years.most_common(1)[0][0] if years else None
+
+
 @dataclass
 class Credit:
     kind: str       # wikimedia | europeana | loc | ... | pexels_video | pixabay_photo | cloudflare_flux
@@ -380,6 +425,10 @@ class MediaGenerator:
             self.ai_ok = False                     # Pollinations kapalı (varsayılan); AI yalnızca Cloudflare FLUX
         self._ia_lock = threading.Lock()
         self._ia_films: dict[str, dict] = {}      # kimlik -> {"path", "dur", "uses", "title", "year", "url"} | {"bad"}
+        self.film_clips = 0                        # bu videodaki dönem filmi kesitleri (ARCHIVE_FILM_CLIPS_MAX)
+        self.film_for_stock = 0                    # bunların kaçı stok (Symbolbild) kesitinin yerine geçti
+        self.film_year = era_year(plan)            # konunun yılı; FILM_ERA_START'tan önceyse film aranmaz
+        self._film_anchors: dict[str, str] | None = None
         # Kesit dosyası -> kaynak türü (archive | stock | ai | blank), başlık, yıl. Renderer ekrandaki etiketleri
         # (BEWEISSTÜCK kartı, KI-ILLUSTRATION, SYMBOLBILD) buradan çizer: output/shots.json
         self.origins: dict[str, dict] = {}
@@ -861,17 +910,20 @@ class MediaGenerator:
     def _ia_text(v) -> str:
         return " ".join(map(str, v)) if isinstance(v, list) else str(v or "")
 
-    def _ia_search(self, query: str) -> list[dict]:
-        key = ("ia", query.lower())
+    def _ia_search(self, query: str, year: int) -> list[dict]:
+        """Belgesel koleksiyonlarında, olay yılının çevresinde (ARCHIVE_FILM_YEARS) kamu malı filmler."""
+        key = ("ia", f"{query.lower()}|{year}")
         with self._lock:
             if key in self._cache:
                 return self._cache[key]
         terms = [w for w in dict.fromkeys(_tokens(query)) if w not in _GENERIC and not re.fullmatch(r"\d{4}", w)]
         out: list[dict] = []
         docs: list[dict] = []
+        scope = (f"mediatype:(movies) AND collection:({' OR '.join(_IA_COLLECTIONS)}) "
+                 f"AND year:[{year + ARCHIVE_FILM_YEARS[0]} TO {year + ARCHIVE_FILM_YEARS[1]}]")
         # önce tüm anlamlı sözcükler; sonuç yoksa ilk ikisi (çoğunlukla ad/yer: 'agatha christie', 'berlin wall')
         for group in ([terms, terms[:2]] if len(terms) > 2 else [terms] if terms else []):
-            params = [("q", f"({' AND '.join(group)}) AND mediatype:(movies)"), ("rows", "40"), ("output", "json"),
+            params = [("q", f"({' AND '.join(group)}) AND {scope}"), ("rows", "40"), ("output", "json"),
                       ("sort[]", "downloads desc")]
             params += [("fl[]", f) for f in ("identifier", "title", "description", "subject", "licenseurl", "year", "date")]
             r = self._get("https://archive.org/advancedsearch.php", "internet-archive", params=params, timeout=30)
@@ -890,10 +942,12 @@ class MediaGenerator:
                     continue
                 title = self._ia_text(doc.get("title"))
                 about = f"{title} {self._ia_text(doc.get('subject'))} {self._ia_text(doc.get('description'))[:300]}"
-                if not title_matches(query, about) or shows_known_person(title) and not title_matches(query, title):
+                in_title = title_matches(query, title)
+                if not in_title and (not title_matches(query, about) or shows_known_person(title)
+                                     or _IA_REEL.search(title)):
                     continue
                 out.append({"id": str(doc.get("identifier", "")), "title": title, "year": self._ia_year(doc),
-                            "url": f"https://archive.org/details/{doc.get('identifier', '')}"})
+                            "url": f"https://archive.org/details/{doc.get('identifier', '')}", "in_title": in_title})
         with self._lock:
             self._cache[key] = out
         return out
@@ -944,7 +998,7 @@ class MediaGenerator:
                 return None
             self._ia_films[ident] = {"bad": True}       # başarısızsa tekrar denenmesin
             meta = self._ia_pick_file(ident)
-            if not meta:
+            if not meta or not cand.get("in_title", True) and meta["length"] > ARCHIVE_FILM_DESC_MAX_S:
                 return None
             dst = self.scenes_dir / "_films" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', ident)[:80]}.mp4"
             dst.parent.mkdir(parents=True, exist_ok=True)
@@ -971,32 +1025,46 @@ class MediaGenerator:
                 dst.unlink(missing_ok=True)
                 return None
             film = {"path": dst, "dur": dur, "aspect": w / h, "uses": 0, "title": cand["title"],
-                    "year": cand["year"], "url": cand["url"]}
+                    "year": cand["year"], "url": cand["url"], "max_uses": film_uses(dur)}
             self._ia_films[ident] = film
             return film
 
-    def _archive_film(self, query: str, path: Path) -> bool:
-        if not (self.ia_ok and query):
+    def _archive_film(self, query: str, path: Path, instead_of_stock: bool = False) -> bool:
+        """Konuya uyan dönem filminden bir kesit. Yıl sorgudan ('Berlin Wall 1961'), yoksa konunun yılından; film
+        döneminden önceki yıl ya da yılsız konu aranmaz (sınırsız aramada eşleşme gevşek, telif riski yüksek)."""
+        year = query_year(query) or self.film_year
+        if not (self.ia_ok and query and year and FILM_ERA_START <= year <= config.now_local().year):
             return False
-        for cand in self._ia_search(query):
+        with self._ia_lock:
+            if self.film_clips >= ARCHIVE_FILM_CLIPS_MAX:
+                return False
+        for cand in self._ia_search(query, year):
+            if self.film_clips >= ARCHIVE_FILM_CLIPS_MAX:   # sınır dolduysa yeni film indirilmez
+                return False
             film = self._ia_film(cand)
             if film is None:
                 continue
+            if not cand.get("in_title", True) and film["dur"] > ARCHIVE_FILM_DESC_MAX_S:
+                continue        # uzun film yalnızca başlığı konuyu içeriyorsa (kesit başka konuya düşmesin)
             with self._ia_lock:
-                if film["uses"] >= ARCHIVE_FILM_USES or (film["uses"] and film["dur"] < 3 * ARCHIVE_CLIP_S):
+                if film["uses"] >= film["max_uses"] or self.film_clips >= ARCHIVE_FILM_CLIPS_MAX:
                     continue
                 use = film["uses"]
                 film["uses"] += 1
-            # baştaki jenerik/başlık kartları ve sondaki bitiş kartı atlanır; her kullanım filmin başka bölümü
+                self.film_clips += 1
             dur = film["dur"]
-            span = max(0.0, dur * 0.85 - ARCHIVE_CLIP_S)
-            start = min(dur * 0.10 + span * (0.15 + 0.35 * use), max(0.0, dur - ARCHIVE_CLIP_S))
+            start = clip_start(dur, use, film["max_uses"])
             if cut_film(film["path"], path, start, min(ARCHIVE_CLIP_S, dur), film["aspect"]):
                 self._credit(Credit("archive_org", film["title"], film["url"], "Public Domain"))
                 self._origin(path, "archive", film["title"], film["year"], film["url"], media="film",
                              source="Internet Archive")
                 self._count("archive_film")
+                if instead_of_stock:
+                    with self._ia_lock:
+                        self.film_for_stock += 1
                 return True
+            with self._ia_lock:
+                self.film_clips -= 1
         return False
 
     # ================================================================== #
@@ -1334,12 +1402,19 @@ class MediaGenerator:
         # Zincir soldan sağa denenir; etiketler arşiv kesitlerinin dökümü için. (CARD, None) = kanıt kartı noktası:
         # makale görseli, arşiv, Wikimedia ve arşiv filmi bulunamadıysa kart kararı tüm kesitler bitince sırayla verilir.
         # Önce konunun adı (archive_subject: 'Konrad Kujau'), sonra tarif sorgusu: arşivler adla aranabilir.
-        real = [("makale görseli", lambda: self._article_image(topic, img)),
-                ("arşiv", lambda: self._archive_items(archive_q, local_q, img, subject)),
-                ("wikimedia", lambda: self._wikimedia(subject, img)
-                 or (_norm(archive_q) != _norm(subject) and self._wikimedia(archive_q, img))),
-                ("arşiv filmi", lambda: self._archive_film(archive_q or subject, vid)),
-                (CARD, None)]
+        film_qs = [q for q in dict.fromkeys([archive_q, subject]) if q]
+        film = ("arşiv filmi", lambda: any(self._archive_film(q, vid) for q in film_qs))
+        photos = [("makale görseli", lambda: self._article_image(topic, img)),
+                  ("arşiv", lambda: self._archive_items(archive_q, local_q, img, subject)),
+                  ("wikimedia", lambda: self._wikimedia(subject, img)
+                   or (_norm(archive_q) != _norm(subject) and self._wikimedia(archive_q, img)))]
+        # Film döneminde her iki kesitten birinde dönem filmi önce denenir (fotoğraflarla dönüşümlü); kişinin
+        # portresi istenen kesitte fotoğraf önce gelir.
+        film_turn = self._film_turn(n)
+        if film_turn and not (depicts_person(archive_q) or depicts_person(stock_q)):
+            real = [film, *photos, (CARD, None)]
+        else:
+            real = [*photos, film, (CARD, None)]
         if shot.source == "archive_photo" and depicts_person(stock_q):
             # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: kart, siluet veya belge.
             # Eşleşmeyen makale görseli de burada yok (başka bir kişinin fotoğrafı olabilir).
@@ -1358,12 +1433,38 @@ class MediaGenerator:
                      ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
                      ("wikimedia", lambda: self._wikimedia(stock_q, img)),
                      ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
+            # Film döneminde her iki stok kesitinden birinde önce konunun dönem filmi (Symbolbild yerine gerçek
+            # görüntü, BEWEISSTÜCK kartıyla); konu, cümlenin ya da perdedeki en yakın arşiv kesitinin konusu.
+            anchor = self._film_anchor(sentence_id) if film_turn else ""
+            if anchor:
+                chain.insert(0, ("arşiv filmi", lambda: self._archive_film(anchor, vid, instead_of_stock=True)))
         else:
             # AI kesiti bile önce gerçek görüntü dener; yapay zekâ son çare (etiketli)
             chain = [("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
                      ("wikimedia", lambda: self._wikimedia(stock_q, img)),
                      ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
         return self._run_chain(sentence_id, idx, shot.source, chain)
+
+    def _film_turn(self, n: int) -> bool:
+        """Dönem filmi bu kesitte öne alınır mı: konu film döneminde ve kesit sırası çift (dönüşümlü)."""
+        return bool(self.ia_ok and self.film_year and FILM_ERA_START <= self.film_year) and n % 2 == 0
+
+    def _film_anchor(self, sentence_id: str) -> str:
+        """Stok kesitinin yerine aranacak dönem filminin konusu: aynı cümlenin arşiv kesitinin konu adı, yoksa aynı
+        perdede en yakın önceki (yoksa sonraki) cümleninki ('Pearl Harbor'). Stok sorgusu ('rain city night')
+        film bulamaz; konu adı yılla birlikte o olayın haber filmini bulur."""
+        with self._lock:
+            if self._film_anchors is None:
+                anchors: dict[str, str] = {}
+                for act in getattr(self.plan, "acts", None) or []:
+                    subs = [next((sh.archive_subject or sh.archive_query_en for sh in s.shots
+                                  if sh.source == "archive_photo" and (sh.archive_subject or sh.archive_query_en)), "")
+                            for s in act.sentences]
+                    for i, s in enumerate(act.sentences):
+                        prev = next((x for x in reversed(subs[:i]) if x), "")
+                        anchors[s.id] = subs[i] or prev or next((x for x in subs[i + 1:] if x), "")
+                self._film_anchors = anchors
+            return self._film_anchors.get(sentence_id, "")
 
     def _run_chain(self, sentence_id: str, idx: int, source: str, chain: list) -> str:
         for i, (label, step) in enumerate(chain):
@@ -1635,6 +1736,14 @@ class MediaGenerator:
                  "Archive film -> kanıt kartı -> stok -> AI "
                  "son çare: %s)", len(tasks), ", ".join(self.archives.providers()) or "-",
                  "Cloudflare FLUX" if self.cf_ok else ("Pollinations" if self.ai_ok else "kapalı"))
+        if self._film_turn(0):
+            log.info("Dönem filmi: konunun yılı %d; arşiv ve stok kesitlerinin yarısında önce %d-%d arası belgesel "
+                     "filmi denenir (en fazla %d kesit, %d film).", self.film_year,
+                     self.film_year + ARCHIVE_FILM_YEARS[0], self.film_year + ARCHIVE_FILM_YEARS[1],
+                     ARCHIVE_FILM_CLIPS_MAX, ARCHIVE_FILM_MAX)
+        elif self.ia_ok:
+            log.info("Dönem filmi aranmıyor: konunun yılı %s (film dönemi %d'den sonra).",
+                     self.film_year or "bilinmiyor", FILM_ERA_START)
         t0 = time.monotonic()
         status = ["missing"] * len(tasks)
         with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as ex:
@@ -1651,6 +1760,10 @@ class MediaGenerator:
                         missing, len(tasks))
             self._fill_missing(tasks, status)
         log.info("Görsel tedariki bitti (%.0f sn). Dağılım: %s", time.monotonic() - t0, dict(self.stats))
+        if self.film_clips:
+            log.info("Dönem filmi: %d filmden %d kesit (%d tanesi stok görüntünün yerine).",
+                     sum(1 for f in self._ia_films.values() if not f.get("bad")), self.film_clips,
+                     self.film_for_stock)
         self.log_funnel()
         shutil.rmtree(self.scenes_dir / "_films", ignore_errors=True)     # kesitler kesildi; tam filmler yer kaplamasın
 
@@ -1913,6 +2026,9 @@ class MediaGenerator:
             "real_footage_share": round(real / total, 2),
             "archive_share": round(archive / total, 2),
             "archive_films": sum(1 for f in self._ia_films.values() if not f.get("bad")),
+            "archive_film_clips": self.film_clips,
+            "archive_film_for_stock": self.film_for_stock,
+            "film_era_year": self.film_year,
             "archive_sources": dict(self.archive_sources.most_common()),
             "archives": self.archives.providers(),
             "cloudflare_flux": "ok" if self.cf_ok else "kapalı",
