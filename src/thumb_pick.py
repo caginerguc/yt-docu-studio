@@ -13,8 +13,9 @@ insanların minicik göründüğü geniş bir sokak fotoğrafı da seçilebiliyo
      § 86a StGB) ve ceset, kan, yara, infaz ya da şiddet anını gösteren adayları işaretler; bunlar kapak olmaz.
      Arşiv belgeselinde, anlatım eşliğinde videonun içinde kalabilirler; kapakta dikkat çekmek için kullanılmaz.
      Hepsi uygunsuzsa sıradaki adaylar denenir (SAFETY_ROUNDS); yine yoksa çağıran yedeğe geçer.
-  6. Merkezdeki kişi (20.12.2026, src/packaging.py): o kişi için aranmış ya da adını taşıyan görsel artı alır;
-     dikey portresi de aday olur (kapakta portre düzeni: yüz sağda, yazı solda). Model o yüzü tercih eder.
+  6. Merkezdeki kişi (20.12.2026, src/packaging.py): görselin kendi adı o kişiyi taşıyorsa artı alır; dikey
+     portresi de aday olur (kapakta portre düzeni: yüz sağda, yazı solda). Model o yüzü tercih eder. Adı taşıyan
+     yer ya da kurum ('Konrad-Adenauer-Brücke') kişi sayılmaz.
 """
 from __future__ import annotations
 
@@ -91,21 +92,24 @@ def code_score(m: dict[str, float]) -> tuple[float, list[str]]:
     return s, notes
 
 
-def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str, person: str = "",
-            subjects: dict[str, str] | None = None) -> list[Candidate]:
+def is_person_image(person: str, title: str) -> bool:
+    """Görselin adı merkezdeki kişiyi taşıyor mu ('AlfredHugenberg1933', 'Portret van Albert Einstein'); adını taşıyan
+    yer/kurum ve küçük harfli sıradan sözcük ('Hemd, lang') sayılmaz."""
+    from src.media_generator import person_name_fits
+    return bool(person) and packaging.compact_mentions(person, title) and person_name_fits(person, title, places=True)
+
+
+def collect(scenes_dir: Path, origins: dict, opening: set[str], subject: str, person: str = "") -> list[Candidate]:
     """Videonun arşiv fotoğraflarından kapak adayları (film kareleri, tekrar kullanılanlar ve küçükler hariç).
-    Dikey görsel yalnızca merkezdeki kişinin portresiyse aday olur (kesit o kişi için aranmış ya da görselin adı
-    onu taşıyor)."""
+    Dikey görsel yalnızca merkezdeki kişinin portresiyse (görselin adı onu taşıyor) aday olur."""
     out = []
     words = stilbuch.subject_words(subject)
-    subjects = subjects or {}
     for name, o in origins.items():
         p = scenes_dir / name
         if o.get("kind") != "archive" or o.get("media") == "film" or o.get("reused") or o.get("opening") \
                 or p.suffix != ".jpg" or name == "thumb_bg.jpg":
             continue
-        who = bool(person) and (packaging.compact_mentions(person, o.get("title") or "")
-                                or packaging.mentions(person, subjects.get(p.stem, "")))
+        who = is_person_image(person, o.get("title") or "")
         try:
             with Image.open(p) as im:
                 if im.width < im.height:
@@ -229,12 +233,11 @@ def contact_sheet(previews: list[Path], cands: list[Candidate], chosen: int, out
 # --------------------------------------------------------------------------- #
 def pick(scenes_dir: Path, origins: dict, *, title: str, headline: str, tag: str | None = None,
          opening: set[str] = frozenset(), subject: str = "", llm=None,
-         rejected: set[str] | None = None, person: str = "", subjects: dict[str, str] | None = None,
-         year: str | None = None) -> Candidate | None:
+         rejected: set[str] | None = None, person: str = "", year: str | None = None) -> Candidate | None:
     """Kapak arka planı için en iyi arşiv görseli (yoksa ya da hepsi uygunsuzsa None: çağıran AI/stok/Wikimedia
     yedeğine geçer). Güvenlik denetimine takılan görsellerin adları rejected kümesine eklenir. person: filmin
-    merkezindeki kişi (portresi öne çıkar); subjects: kesit dosya adı (uzantısız) -> kesitin aranan konusu."""
-    cands = collect(scenes_dir, origins, opening, subject or f"{title} {headline}", person, subjects)
+    merkezindeki kişi (portresi öne çıkar); year: kapak yazısının altındaki yıl (önizlemede de görünür)."""
+    cands = collect(scenes_dir, origins, opening, subject or f"{title} {headline}", person)
     if not cands:
         return None
     pool = [c for c in cands if c.score >= MIN_SCORE] or cands[:1]

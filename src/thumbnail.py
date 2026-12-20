@@ -36,8 +36,9 @@ PALETTES = (
     {"fill": (240, 228, 200), "accent": BRAND_RED, "tint": (230, 180, 120)},   # kağıt beji + kırmızı kutu
 )
 ZOOM = 1.12            # nesneyi büyütmek için odak noktasına doğru hafif yakınlaştırma
-PORTRAIT_SCALE = 1.10  # portre kapak yüksekliğinin bu katı: yüz büyük görünür, alt kenar (göğüs) kırpılır
+PORTRAIT_SCALE = 1.38  # portre kapak yüksekliğinin bu katı: yüz büyük görünür, alt kısım (göğüs, bel) kırpılır
 PORTRAIT_MAX_W = 0.60  # kareye yakın portre en çok kapağın bu kadarını kaplar (solda yazıya yer kalsın)
+PORTRAIT_TOP = 0.04    # portrenin üstünden kırpılan pay (kapak yüksekliğine oranla): baş üstte kalır
 # (odak x, odak y, yerleşim, max metin genişliği oranı, max metin yüksekliği oranı)
 LAYOUTS = (
     (0.64, 0.40, "left",   0.62, 0.50),
@@ -102,7 +103,7 @@ def portrait_canvas(img: Image.Image) -> tuple[Image.Image, tuple[float, float],
         pw = round(W * PORTRAIT_MAX_W)
         ph = round(img.height * pw / img.width)
     fg = img.resize((pw, ph), Image.Resampling.LANCZOS)
-    x, y = W - pw, -round(H * 0.03)
+    x, y = W - pw, -round(H * PORTRAIT_TOP)
     mask = np.ones((ph, pw), np.float32)
     edge = max(2, round(pw * 0.24))
     mask[:, :edge] *= (np.linspace(0, 1, edge, dtype=np.float32) ** 1.4)[None, :]

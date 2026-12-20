@@ -9,13 +9,14 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, ".")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-from src import config, packaging, thumbnail as T
+from src import config, packaging, thumb_pick as TP, thumbnail as T
 from src.media_generator import MediaGenerator
 from src.plan import PlanAct, PlanSentence, PlanShot, ProductionPlan, SeoPlan, SourceRef
 
 PEOPLE = [("Alfred Hugenberg", "ER ZAHLTE TROTZDEM", "1927"), ("Konrad Adenauer", "ER WAR DAGEGEN?", "1955"),
           ("Fritz Lang", "ALLE WARNTEN IHN", "1927"), ("Niccolò Paganini", "TEUFELSGEIGER?", "1828"),
-          ("Erich Honecker", "ER SAH ES NICHT", "1989"), ("Albert Einstein", "DURCHGEFALLEN?", "1896")]
+          ("Erich Honecker", "ER SAH ES NICHT", "1989"), ("Albert Einstein", "DURCHGEFALLEN?", "1896"),
+          ("Otto von Bismarck", "ER WOLLTE KEINE KOLONIEN", "1884")]
 sents = [PlanSentence(id=f"A1-0{i}", act_id=1, text=f"{n} war hier. {n} tat das. {n} sagte es.", evidence="belegt",
                       shots=[PlanShot(source="archive_photo", archive_query_en=n, archive_subject=n)])
          for i, (n, _, _) in enumerate(PEOPLE)]
@@ -39,7 +40,8 @@ for i, (name, text, year) in enumerate(PEOPLE):
     o = g.origins.get(p.name, {})
     with Image.open(p) as im:
         size = im.size
-    print("PORTRE", name, size, "|", o.get("source") or o.get("kind"), "|", (o.get("title") or "")[:70], "|", o.get("url"))
+    print("PORTRE", name, size, "| kişi:", TP.is_person_image(name, o.get("title") or ""), "|", o.get("source") or o.get("kind"),
+          "|", (o.get("title") or "")[:70], "|", o.get("url"))
     new = T.build_thumbnail(p, text, 0, "AKTE 016", config.THUMB_DIR / f"new{i}.jpg", year=year)
     config.THUMB_PORTRAIT = False
     old = T.build_thumbnail(p, text, 0, f"AKTE {year}", config.THUMB_DIR / f"old{i}.jpg")

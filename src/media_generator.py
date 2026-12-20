@@ -328,6 +328,8 @@ def title_matches(query: str, title: str) -> bool:
     q = [w for w in dict.fromkeys(_tokens(query)) if w not in _GENERIC]
     if not q:
         return True
+    if not person_name_fits(query, title):
+        return False
     words = set(_tokens(title))
     flat = "".join(_tokens(title))
     def hit(w: str) -> bool:
@@ -337,6 +339,23 @@ def title_matches(query: str, title: str) -> bool:
     # son anlamlı sözcük çoğunlukla soyadı/yer adıdır: 'Otto Graf Lambsdorff' için 'Lambsdorff' yeterli
     surname = q[-1] if len(q[-1]) >= 5 and not q[-1].isdigit() else ""
     return hits >= 1 and (hits / len(q) >= 0.5 or bool(surname and hit(surname)))
+
+
+def person_name_fits(query: str, title: str, places: bool = False) -> bool:
+    """Sorgu kişi adı gibiyse ('Fritz Lang', 'Helmut Kohl') başlık o adı gerçekten taşımalı (20.12.2026 kapak denemesi):
+    adın diğer sözcükleri başlıkta yoksa 4 harfli soyad büyük harfle geçmeli ('Hemd, lang, vervaardigd van linnen'
+    Fritz Lang değildir; 'Berlin wall 1961' Berlin Wall'dur). places=True (kapakta kişi portresi): adı taşıyan yer
+    ya da kurum da kişi sayılmaz ('Konrad-Adenauer-Brücke', 'Willy-Brandt-Haus'). Kişi adı gibi olmayan sorgu
+    (küçük harfli sözcük, tek sözcük, tireli ad) her zaman uyar."""
+    words = re.findall(r"[^\W\d_]+", query or "")
+    if len(words) < 2 or len(words) > 4 or "-" in (query or "") or not all(w[0].isupper() for w in words):
+        return True
+    title = title or ""
+    last = words[-1]
+    others = any(re.search(rf"(?<!\w){re.escape(w)}", title, re.I) for w in words[:-1])
+    if len(last) <= 4 and not others and not re.search(rf"(?<!\w){re.escape(last)}(?!\w)", title):
+        return False
+    return not (places and re.search(rf"(?<!\w){re.escape(last)}-[^\W\d_]", title))
 
 
 def shows_known_person(*texts: str) -> bool:
@@ -1950,8 +1969,6 @@ class MediaGenerator:
             # gazete sayfası kapak olmaz (Fraktur sütunları telefonda okunmaz)
             pool = {n: o for n, o in self.origins.items() if o.get("media") != "paper"}
             person = packaging.plan_central_figure(self.plan) if hasattr(self.plan, "sentences") else ""
-            subjects = {f"{s.id}_shot{k}": sh.archive_subject or sh.archive_query_en
-                        for a in acts for s in a.sentences for k, sh in enumerate(s.shots, 1)}
             year, tag = packaging.thumb_year_tag(getattr(seo, "thumbnail_tag", ""),
                                                  getattr(self.plan, "case_year", "") or "",
                                                  getattr(self.plan, "case_no", 0) or 0)
@@ -1961,7 +1978,7 @@ class MediaGenerator:
                                   title=getattr(seo, "title", "") or getattr(self.plan, "working_title", ""),
                                   headline=getattr(seo, "thumbnail_text", ""),
                                   tag=tag or None, opening=opening,
-                                  rejected=self.thumb_rejected, person=person, subjects=subjects,
+                                  rejected=self.thumb_rejected, person=person,
                                   year=year if config.THUMB_PORTRAIT else None)
             best = got.path if got else None
         except Exception as e:  # noqa: BLE001 - kapak seçimi üretimi durdurmaz: eski kural (en büyük görsel)
