@@ -143,9 +143,10 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 20.12.2026 | Kalite bekletmesi günün en iyi senaryosunu saklar; son saatte o yayınlanır (`src/held.py`). | Kanal sahibi istedi. Sabahki iyi senaryonun, kota bitince yazılan daha zayıf senaryolar yüzünden kaybolması bir bozulma olarak düzeltildi. |
 | 16.12.2026 | Geliştirme haftalık değil. 2 ayda bir keşif yapılır, yalnızca devrim niteliğinde değişiklik uygulanır. | Keşif oturumunun deneme üretimi (yüklemesiz, üretim günü dışında) onaylı. PR'ı kanal sahibi birleştirir. |
 | 16.12.2026 | Sağlık alarmı kuruldu. | Yalnızca haber verir, hiçbir ayarı değiştirmez. |
-| 16.12.2026 | Hakemlerin yedeğini Gemini 3.5 Flash yerine Flash-Lite yapma önerisi **reddedildi**. Mistral Large 4 hakem listesinde **kalır**. | Gerekçe: MacroDroid ile sabah zamanında tetikleme yeterli olabilir. NVIDIA Mistral Large 4'ü 15.12.2026'da kapattı; bot onu 0 sn'de atladığı için zararsız. Yeniden önerilmez. Ancak sağlık alarmı sabah çalışmalarında da aynı zinciri (NIM yanıt vermez → hakem Gemini'ye düşer → kota biter → kısa video) tekrar tekrar gösterirse kanıtla birlikte kanal sahibine sorulabilir. |
+| 16.12.2026 | Hakemlerin yedeğini Gemini 3.5 Flash yerine Flash-Lite yapma önerisi **reddedildi**. Mistral Large 4 hakem listesinde **kalır**. | Gerekçe: MacroDroid ile sabah zamanında tetikleme yeterli olabilir. NVIDIA Mistral Large 4'ü 15.12.2026'da kapattı; bot onu 0 sn'de atladığı için zararsız. Yeniden önerilmez. Ancak sağlık alarmı sabah çalışmalarında da aynı zinciri (NIM yanıt vermez → hakem Gemini'ye düşer → kota biter → kısa video) tekrar tekrar gösterirse kanıtla birlikte kanal sahibine sorulabilir. Kanıt kaydı: 20.12.2026 09:10'da da görüldü (nemotron "DEGRADED", GLM boş yanıt; 3.5 Flash kotası 09:44'te bitti, senaryo bekletildi). |
 | 16.12.2026 | MacroDroid asıl tetikleyici: Çarşamba ve Pazar 09:10, 13:10, 18:10 (Berlin). | GitHub cron yedek olarak kalır. Fine-grained token: yalnızca bu depo, yalnızca Actions okuma-yazma (16.12.2026'da yenilendi). Kurulum: `run_bot.yml` başındaki not. |
 | 12.2026 | Paket 2 (her videoda 3 kapak ve 3 başlık; Studio'da elle "Test ve karşılaştır") **istenmedi**. | Kanal sahibine her videoda elle iş çıkaran öneriler yapılmaz. |
 | kalıcı | Yazar zinciri kanal sahibinin onayı olmadan değişmez. | |
@@ -164,7 +165,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #42 | 14.12.2026 | Kanal analitiği: YouTube verisini otomatik çeken ayrı workflow |
 | #43 | 14.12.2026 | Analitik: Türkçe trafik etiketleri, silinen videolar |
 | #44 | 14.12.2026 | Öğrenen ayarlar: analitikten konu, seri ve yapı tercihi (30 belgeselden sonra) |
-| — | 16.12.2026 | Sağlık alarmı ve bu günlük |
+| #45 | 17.12.2026 | Sağlık alarmı ve bu günlük |
+| — | 20.12.2026 | Kalite bekletmesi: günün en iyi senaryosu saklanır, son saatte o yayınlanır |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

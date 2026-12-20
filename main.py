@@ -24,7 +24,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src import config, health, history
+from src import config, health, held, history
 
 log = logging.getLogger("makrokontext.main")
 
@@ -266,9 +266,15 @@ def main() -> int:
             plan.save()
             log.info("Plan: '%s' — %d kelime, ~%.1f dk, %d kesit", plan.seo.title, plan.word_count,
                      plan.est_minutes, plan.shot_count())
-            # Kalite bekletmesi: yalnızca zamanlanmış çalışmada (elle başlatılan çalışma her zaman yayınlar)
-            weak = hold_reasons(plan) if (upload and args.skip_if_done and config.HOLD_ENABLED) else []
+            # Kalite bekletmesi: yalnızca zamanlanmış çalışmada (elle başlatılan çalışma her zaman yayınlar).
+            # Günün daha önce bekletilmiş senaryosu yenisinden iyiyse onunla devam edilir; bekletilen senaryo
+            # saklanır, son saatte günün en iyisi yayınlanır (src/held.py; kota bitince sonraki denemeler zayıf).
+            hold_run = upload and args.skip_if_done and config.HOLD_ENABLED
+            if hold_run:
+                plan = held.pick(plan)
+            weak = hold_reasons(plan) if hold_run else []
             if weak and not is_last_slot():
+                held.save(plan, "; ".join(weak))
                 history.set_status(plan.topic_id, "held", hold_reason="; ".join(weak))
                 log.warning("Senaryo zayıf, video üretilmedi; günün sonraki saatinde yeniden denenecek: %s",
                             "; ".join(weak))
@@ -365,6 +371,7 @@ def main() -> int:
                                case_no=plan.case_no, structure=plan.structure_variant, **length,
                                **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
+            held.release(plan.language)      # günün bekletilen senaryosu artık gerekmiyor
             # Sağlık alarmı (src/health.py): süre, son çare yazar payı, kalite kapısı
             health.record_run("uploaded", topic_id=plan.topic_id, video_id=vid,
                               problems=health.video_problems(length.get("total_s"), plan.critique.get("writer"),
