@@ -13,10 +13,10 @@ from src import config, packaging, thumb_pick as TP, thumbnail as T
 from src.media_generator import MediaGenerator
 from src.plan import PlanAct, PlanSentence, PlanShot, ProductionPlan, SeoPlan, SourceRef
 
-PEOPLE = [("Alfred Hugenberg", "ER ZAHLTE TROTZDEM", "1927"), ("Konrad Adenauer", "ER WAR DAGEGEN?", "1955"),
-          ("Fritz Lang", "ALLE WARNTEN IHN", "1927"), ("Niccolò Paganini", "TEUFELSGEIGER?", "1828"),
-          ("Erich Honecker", "ER SAH ES NICHT", "1989"), ("Albert Einstein", "DURCHGEFALLEN?", "1896"),
-          ("Otto von Bismarck", "ER WOLLTE KEINE KOLONIEN", "1884")]
+PEOPLE = [("Alfred Hugenberg", "ER ZAHLTE TROTZDEM", "1927"), ("Fritz Lang", "ALLE WARNTEN IHN", "1927"),
+          ("Niccolò Paganini", "TEUFELSGEIGER?", "1828"), ("Albert Einstein", "DURCHGEFALLEN?", "1896"),
+          ("Otto von Bismarck", "ER WOLLTE KEINE KOLONIEN", "1884"), ("Rosa Luxemburg", "SIE WARNTE DAVOR", "1919"),
+          ("Willy Brandt", "ER KNIETE NIEDER", "1970"), ("Marie Curie", "ZWEIMAL ABGELEHNT", "1911")]
 sents = [PlanSentence(id=f"A1-0{i}", act_id=1, text=f"{n} war hier. {n} tat das. {n} sagte es.", evidence="belegt",
                       shots=[PlanShot(source="archive_photo", archive_query_en=n, archive_subject=n)])
          for i, (n, _, _) in enumerate(PEOPLE)]
@@ -47,6 +47,12 @@ for i, (name, text, year) in enumerate(PEOPLE):
     old = T.build_thumbnail(p, text, 0, f"AKTE {year}", config.THUMB_DIR / f"old{i}.jpg")
     config.THUMB_PORTRAIT = True
     tiles.append((name, size, new, old))
+    with Image.open(p) as im:                      # yerel ince ayar için küçültülmüş orijinal
+        im = im.convert("RGB")
+        im.thumbnail((1400, 1400))
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=85)
+    print(f"ORIG{i} " + base64.b64encode(b.getvalue()).decode())
 for k, (name, size, new, old) in enumerate(tiles):
     sheet = Image.new("RGB", (1280, 360 + 30), (20, 20, 20))
     d = ImageDraw.Draw(sheet)

@@ -343,8 +343,8 @@ def title_matches(query: str, title: str) -> bool:
 
 def person_name_fits(query: str, title: str, places: bool = False) -> bool:
     """Sorgu kişi adı gibiyse ('Fritz Lang', 'Helmut Kohl') başlık o adı gerçekten taşımalı (20.12.2026 kapak denemesi):
-    adın diğer sözcükleri başlıkta yoksa 4 harfli soyad büyük harfle geçmeli ('Hemd, lang, vervaardigd van linnen'
-    Fritz Lang değildir; 'Berlin wall 1961' Berlin Wall'dur). places=True (kapakta kişi portresi): adı taşıyan yer
+    ad başlıkta bütün olarak yan yana geçmiyorsa 4 harfli soyad büyük harfle geçmeli ('Hemd, lang, vervaardigd van
+    linnen' ve 'Fritz … lång rock' Fritz Lang değildir; 'Berlin wall 1961' Berlin Wall'dur). places=True (kapakta kişi portresi): adı taşıyan yer
     ya da kurum da kişi sayılmaz ('Konrad-Adenauer-Brücke', 'Willy-Brandt-Haus'). Kişi adı gibi olmayan sorgu
     (küçük harfli sözcük, tek sözcük, tireli ad) her zaman uyar."""
     words = re.findall(r"[^\W\d_]+", query or "")
@@ -352,8 +352,8 @@ def person_name_fits(query: str, title: str, places: bool = False) -> bool:
         return True
     title = title or ""
     last = words[-1]
-    others = any(re.search(rf"(?<!\w){re.escape(w)}", title, re.I) for w in words[:-1])
-    if len(last) <= 4 and not others and not re.search(rf"(?<!\w){re.escape(last)}(?!\w)", title):
+    whole = re.search(r"(?<!\w)" + r"[\W_]+".join(map(re.escape, words)) + r"(?!\w)", title, re.I)
+    if len(last) <= 4 and not whole and not re.search(rf"(?<!\w)({re.escape(last)}|{re.escape(last.upper())})(?!\w)", title):
         return False
     return not (places and re.search(rf"(?<!\w){re.escape(last)}-[^\W\d_]", title))
 

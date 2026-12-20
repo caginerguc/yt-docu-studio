@@ -36,9 +36,9 @@ PALETTES = (
     {"fill": (240, 228, 200), "accent": BRAND_RED, "tint": (230, 180, 120)},   # kağıt beji + kırmızı kutu
 )
 ZOOM = 1.12            # nesneyi büyütmek için odak noktasına doğru hafif yakınlaştırma
-PORTRAIT_SCALE = 1.38  # portre kapak yüksekliğinin bu katı: yüz büyük görünür, alt kısım (göğüs, bel) kırpılır
-PORTRAIT_MAX_W = 0.60  # kareye yakın portre en çok kapağın bu kadarını kaplar (solda yazıya yer kalsın)
-PORTRAIT_TOP = 0.04    # portrenin üstünden kırpılan pay (kapak yüksekliğine oranla): baş üstte kalır
+PORTRAIT_BAND = 0.56   # portrenin üstten bu kadarı (baş ve omuzlar) kapağın tam yüksekliğine yayılır: yüz büyük görünür
+PORTRAIT_TOP = 0.03    # portrenin üstünden kırpılan pay (görsel yüksekliğine oranla)
+PORTRAIT_MAX_W = 0.60  # portre en çok kapağın bu kadarını kaplar; daha genişse yanlardan eşit kırpılır (yazıya yer)
 # (odak x, odak y, yerleşim, max metin genişliği oranı, max metin yüksekliği oranı)
 LAYOUTS = (
     (0.64, 0.40, "left",   0.62, 0.50),
@@ -92,23 +92,26 @@ def is_portrait(img: Image.Image) -> bool:
 
 
 def portrait_canvas(img: Image.Image) -> tuple[Image.Image, tuple[float, float], int]:
-    """Portre düzeni: aynı görselin bulanık ve koyu hali zemin; portre sağa yaslı, kapaktan biraz uzun (yüz
-    büyük), sol kenarı zemine yumuşakça karışır. (tuval, yüzün odak noktası, portrenin sol kenarı x)"""
+    """Portre düzeni: aynı görselin bulanık ve koyu hali zemin; portrenin üst kısmı (baş ve omuzlar) kapak
+    yüksekliğinde sağa yaslı, sol kenarı zemine yumuşakça karışır. Yüz tespiti yok: portrelerde baş üst yarıdadır.
+    (tuval, yüzün odak noktası, portrenin sol kenarı x)"""
     img = img.convert("RGB")
     bg = _cover_resize(img, (0.5, 0.35)).filter(ImageFilter.GaussianBlur(28))
     bg = ImageEnhance.Brightness(bg).enhance(0.32)
-    ph = round(H * PORTRAIT_SCALE)
-    pw = round(img.width * ph / img.height)
-    if pw > W * PORTRAIT_MAX_W:
-        pw = round(W * PORTRAIT_MAX_W)
-        ph = round(img.height * pw / img.width)
-    fg = img.resize((pw, ph), Image.Resampling.LANCZOS)
-    x, y = W - pw, -round(H * PORTRAIT_TOP)
+    top = round(img.height * PORTRAIT_TOP)
+    band = img.crop((0, top, img.width, min(img.height, top + round(img.height * PORTRAIT_BAND))))
+    ph, pw, maxw = H, round(band.width * H / band.height), round(W * PORTRAIT_MAX_W)
+    if pw > maxw:                                  # yüz çoğunlukla ortada: yanlardan eşit kırp
+        keep = round(band.width * maxw / pw)
+        off = (band.width - keep) // 2
+        band, pw = band.crop((off, 0, off + keep, band.height)), maxw
+    fg = band.resize((pw, ph), Image.Resampling.LANCZOS)
+    x, y = W - pw, 0
     mask = np.ones((ph, pw), np.float32)
     edge = max(2, round(pw * 0.24))
     mask[:, :edge] *= (np.linspace(0, 1, edge, dtype=np.float32) ** 1.4)[None, :]
     bg.paste(fg, (x, y), Image.fromarray((mask * 255).astype(np.uint8)))
-    focus = ((x + pw * 0.5) / W, min(0.6, max(0.2, (y + ph * 0.30) / H)))
+    focus = ((x + pw * 0.5) / W, 0.42)
     return bg, focus, x
 
 
