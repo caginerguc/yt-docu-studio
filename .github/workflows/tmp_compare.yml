@@ -1,0 +1,24 @@
+name: tmp-compare
+on:
+  push:
+    branches: [claude/friendly-albattani-x5nbm2]
+    paths: ['.github/workflows/tmp_compare.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11', cache: 'pip'}
+      - run: pip -q install -r requirements.txt
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh run download 50600217220 -R "$GITHUB_REPOSITORY" -n kayitlar-78 -D "$RUNNER_TEMP/p"
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
+          PYTHONUNBUFFERED: '1'
+        run: python tmp_compare.py "$RUNNER_TEMP/p/plan.json"
