@@ -145,7 +145,8 @@ def archive_image(s: dict) -> tuple[Image.Image | None, dict]:
             names.append(lead)
         extra += [n for n in imgs if any(k in n.lower() for k in s["keys"])]
     tried: list[str] = []
-    for name in dict.fromkeys(names + extra):
+    small: tuple[int, Image.Image, dict] | None = None      # kapak için küçük ama referans için yeterli görsel
+    for name in dict.fromkeys(n.replace("_", " ") for n in names + extra):
         if len(tried) >= 14:
             break
         if not name.lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff")):
@@ -163,9 +164,11 @@ def archive_image(s: dict) -> tuple[Image.Image | None, dict]:
         if not ok:
             log(f"  {name}: lisans uygun değil ({lic})")
             continue
-        if max(ii.get("width", 0), ii.get("height", 0)) < 900:
+        big = max(ii.get("width", 0), ii.get("height", 0)) >= 900
+        if not big:
             log(f"  {name}: küçük ({ii.get('width')}x{ii.get('height')})")
-            continue
+            if max(ii.get("width", 0), ii.get("height", 0)) < 400 or (small and small[0] >= ii.get("width", 0) * ii.get("height", 0)):
+                continue
         try:
             r = WIKI.get(ii.get("thumburl") or ii["url"], timeout=60)
             r.raise_for_status()
@@ -175,8 +178,14 @@ def archive_image(s: dict) -> tuple[Image.Image | None, dict]:
             log(f"  {name}: indirilemedi ({type(e).__name__})")
             continue
         info = {"file": name, "license": lic, "page": ii.get("descriptionurl", ""), "size": f"{img.width}x{img.height}"}
+        if not big:
+            small = (img.width * img.height, img.convert("RGB"), {**info, "small": True})
+            continue
         log(f"  arşiv görseli: {name} ({lic}, {img.width}x{img.height})")
         return img.convert("RGB"), info
+    if small:
+        log(f"  yalnızca küçük arşiv görseli: {small[2]['file']} ({small[2]['size']}); kapakta bulanık, referans için yeterli")
+        return small[1], small[2]
     return None, {"error": "uygun lisanslı görsel bulunamadı", "tried": tried}
 
 
@@ -343,9 +352,11 @@ def main() -> int:
     txt_models = [m for m in TXT_MODELS if not listed or m in listed]
     log(f"referanslı sıra: {ref_models}\nreferanssız sıra: {txt_models}")
 
+    only = os.environ.get("ONLY", "").strip()
+    subjects = [s for s in SUBJECTS if not only or s["key"] == only]
     covers: dict[str, dict[str, Image.Image]] = {}
     archive: dict[str, Image.Image | None] = {}
-    for s in SUBJECTS:
+    for s in subjects:
         log(f"== {s['name']}")
         rep = REPORT["subjects"].setdefault(s["key"], {"headline": s["headline"], "year": s["year"]})
         cur = current_cover(s["video"])
@@ -363,8 +374,8 @@ def main() -> int:
 
     # Sıra: kota biterse önce her konunun referanslı kapağı ve Paganini'nin tam YZ kapağı elde olsun.
     jobs = [("paganini", "2"), ("paganini", "3"), ("flick", "2"), ("pearl", "2"), ("flick", "3"), ("pearl", "3")]
-    by_key = {s["key"]: s for s in SUBJECTS}
-    for key, kind in jobs:
+    by_key = {s["key"]: s for s in subjects}
+    for key, kind in [j for j in jobs if j[0] in by_key]:
         s, rep = by_key[key], REPORT["subjects"][key]
         log(f"== {s['name']} · {'gerçek görsele dayalı' if kind == '2' else 'tamamen'} YZ")
         if not (config.CF_ACCOUNT_ID and config.CF_API_TOKEN):
@@ -384,9 +395,9 @@ def main() -> int:
         else:
             covers[key][kind] = blank(info.get("error", "üretilemedi"))
 
-    rows = [(f"{s['name']} — {s['headline']}", [covers[s["key"]][k] for k in "0123"]) for s in SUBJECTS]
+    rows = [(f"{s['name']} — {s['headline']}", [covers[s["key"]][k] for k in "0123"]) for s in subjects]
     sheet(rows, OUT / "sheet.jpg")
-    for s in SUBJECTS:
+    for s in subjects:
         for k in "123":
             p = OUT / f"{s['key']}_{k}.jpg"
             if p.exists():

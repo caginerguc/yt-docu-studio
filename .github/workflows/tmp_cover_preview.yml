@@ -26,4 +26,5 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
+          ONLY: flick           # ikinci deneme: Flick, küçük kamu malı fotoğraf referans olarak
         run: python tmp_cover_preview.py
