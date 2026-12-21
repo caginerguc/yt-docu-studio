@@ -9,46 +9,37 @@ permissions:
 jobs:
   kare:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: 86, run: 50805433111}
+          - {n: 84, run: 50665600412}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      N: ${{ matrix.n }}
     steps:
-      - name: Kayıtlar
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Kareler
         run: |
-          set -e
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          gh run download 50805433111 -R "$GITHUB_REPOSITORY" -n video-86 -D v86
-          gh run download 50805433111 -R "$GITHUB_REPOSITORY" -n kayitlar-86 -D k86
-          gh run download 50665600412 -R "$GITHUB_REPOSITORY" -n kayitlar-84 -D k84
-          gh run download 50665600412 -R "$GITHUB_REPOSITORY" -n video-84 -D v84
-          find v86 k86 v84 k84 -type f | head -80
-      - name: Paneller
-        run: |
-          set -e
-          for n in 86 84; do
-            f=$(find v$n -name final_documentary.mp4 | head -1); s=$(find v$n -name short.mp4 | head -1)
-            ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"
-            ffmpeg -v error -y -ss 0 -t 60 -i "$f" -vf "fps=1/2,scale=320:-1,tile=6x5" -frames:v 1 -q:v 5 a_${n}_ilk60.jpg
-            ffmpeg -v error -y -skip_frame nokey -i "$f" -vf "fps=1/8,scale=200:-1,tile=9x9" -frames:v 1 -q:v 5 a_${n}_tum.jpg
-            [ -n "$s" ] && ffmpeg -v error -y -i "$s" -vf "fps=1/3,scale=216:-1,tile=9x2" -frames:v 1 -q:v 5 a_${n}_short.jpg
-            echo "SES $n"; ffmpeg -hide_banner -nostats -i "$f" -vn -af ebur128=framelog=quiet -f null - 2>&1 | grep -E "I:|LRA:|Peak:" || true
-          done
-          f=$(find v86 -name final_documentary.mp4 | head -1)
-          for t in 3 47 130 215 330; do ffmpeg -v error -y -ss $t -i "$f" -frames:v 1 -vf scale=1280:-1 -q:v 4 b_86_$t.jpg; done
-      - name: Metin
-        run: |
-          for n in 86 84; do
-            p=$(find k$n -name plan.json | head -1)
-            python3 - "$p" "$n" <<'PY' || true
-          import json,sys
-          p=json.load(open(sys.argv[1],encoding="utf-8")); n=sys.argv[2]
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick >/dev/null
+          gh run download ${{ matrix.run }} -R "$GITHUB_REPOSITORY" -n video-$N -D v
+          gh run download ${{ matrix.run }} -R "$GITHUB_REPOSITORY" -n kayitlar-$N -D k
+          f=$(find v -name final_documentary.mp4 | head -1)
+          ffmpeg -version | head -1
+          ffprobe -v error -show_entries stream=index,codec_name,start_time,duration,nb_frames,r_frame_rate,avg_frame_rate,time_base -of compact "$f"
+          echo "PTS ilk"; ffprobe -v error -select_streams v -show_entries packet=pts_time,dts_time,flags -of csv=p=0 -read_intervals "%+#6" "$f"
+          echo "PTS 0-600 örnek"; ffprobe -v error -select_streams v -show_entries packet=pts_time,flags -of csv=p=0 "$f" | awk -F, 'NR%1500==1{print NR": "$0} {if($1+0<p+0-1)print "GERI "NR" "p" -> "$1; p=$1}' | head -40
+          mkdir s; dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" | cut -d. -f1)
+          # her kare ayrı aranır (tek tek), 4 paralel
+          (for i in $(seq 0 29); do echo "ilk $i $((i*2+1))"; done; for i in $(seq 0 53); do echo "tum $i $((i*(dur-22)/54+4))"; done) | xargs -P4 -L1 bash -c 'ffmpeg -v error -y -ss $3 -i "$0" -frames:v 1 -vf scale=320:-1 -q:v 5 $(printf "s/%s_%03d.jpg" $1 $2)' "$f"
+          montage s/ilk_*.jpg -tile 6x5 -geometry +2+2 -quality 72 c_${N}_ilk60.jpg
+          montage s/tum_*.jpg -tile 9x6 -geometry 213x120+2+2 -quality 72 c_${N}_tum.jpg
+          python3 - <<'PY' || true
+          import json,glob,os
+          n=os.environ["N"]; p=json.load(open(glob.glob("k/**/plan.json",recursive=True)[0],encoding="utf-8"))
+          print("KEYS",list(p)[:40])
           S=p.get("sentences") or [s for a in p.get("acts",[]) for s in a.get("sentences",[])]
-          for s in S: print("METIN",n,s.get("id"),"|",s.get("text"),"|",s.get("evidence",""))
-          seo=p.get("seo") or {}; print("SEO",n,json.dumps({k:seo.get(k) for k in ("title","description","tags","thumbnail_text","discussion_question","shorts_title","shorts_hook")},ensure_ascii=False))
-          print("CRIT",n,json.dumps(p.get("critique") or {},ensure_ascii=False,default=str)[:3000])
+          for s in S: print("METIN",n,s.get("id"),"|",s.get("text"),"|",s.get("evidence") or s.get("claim_type") or "")
           PY
-          done
-      - name: Aktar
-        if: always()
-        run: |
-          for f in a_*.jpg b_*.jpg; do base64 -w 3000 "$f" > x.b64; t=$(wc -l < x.b64); i=0; while read -r l; do i=$((i+1)); echo "IMGPART $f $i $t $l"; done < x.b64; done
+          for x in c_*.jpg; do base64 -w 3000 "$x" > x.b64; t=$(wc -l < x.b64); i=0; while read -r l; do i=$((i+1)); echo "IMGPART $x $i $t $l"; done < x.b64; done
