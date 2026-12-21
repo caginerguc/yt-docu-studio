@@ -28,8 +28,8 @@ jobs:
           for n in 86 84; do
             f=$(find v$n -name final_documentary.mp4 | head -1); s=$(find v$n -name short.mp4 | head -1)
             ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"
-            ffmpeg -v error -y -ss 0 -t 60 -i "$f" -vf "fps=1/2,scale=384:-1,tile=6x5" -frames:v 1 -q:v 5 a_${n}_ilk60.jpg
-            ffmpeg -v error -y -i "$f" -vf "fps=1/8,scale=256:-1,tile=9x9" -frames:v 1 -q:v 5 a_${n}_tum.jpg
+            ffmpeg -v error -y -ss 0 -t 60 -i "$f" -vf "fps=1/2,scale=320:-1,tile=6x5" -frames:v 1 -q:v 5 a_${n}_ilk60.jpg
+            ffmpeg -v error -y -skip_frame nokey -i "$f" -vf "fps=1/8,scale=200:-1,tile=9x9" -frames:v 1 -q:v 5 a_${n}_tum.jpg
             [ -n "$s" ] && ffmpeg -v error -y -i "$s" -vf "fps=1/3,scale=216:-1,tile=9x2" -frames:v 1 -q:v 5 a_${n}_short.jpg
             echo "SES $n"; ffmpeg -hide_banner -nostats -i "$f" -vn -af ebur128=framelog=quiet -f null - 2>&1 | grep -E "I:|LRA:|Peak:" || true
           done
@@ -39,15 +39,16 @@ jobs:
         run: |
           for n in 86 84; do
             p=$(find k$n -name plan.json | head -1)
-            python3 - "$p" "$n" <<'PY'
+            python3 - "$p" "$n" <<'PY' || true
           import json,sys
           p=json.load(open(sys.argv[1],encoding="utf-8")); n=sys.argv[2]
           S=p.get("sentences") or [s for a in p.get("acts",[]) for s in a.get("sentences",[])]
           for s in S: print("METIN",n,s.get("id"),"|",s.get("text"),"|",s.get("evidence",""))
-          seo=p.get("seo",{}); print("SEO",n,json.dumps({k:seo.get(k) for k in ("title","description","tags","thumbnail_text","discussion_question","shorts_title","shorts_hook")},ensure_ascii=False))
-          print("CRIT",n,json.dumps(p.get("critique",{}),ensure_ascii=False)[:3000])
+          seo=p.get("seo") or {}; print("SEO",n,json.dumps({k:seo.get(k) for k in ("title","description","tags","thumbnail_text","discussion_question","shorts_title","shorts_hook")},ensure_ascii=False))
+          print("CRIT",n,json.dumps(p.get("critique") or {},ensure_ascii=False,default=str)[:3000])
           PY
           done
       - name: Aktar
+        if: always()
         run: |
           for f in a_*.jpg b_*.jpg; do base64 -w 3000 "$f" > x.b64; t=$(wc -l < x.b64); i=0; while read -r l; do i=$((i+1)); echo "IMGPART $f $i $t $l"; done < x.b64; done
