@@ -9,7 +9,6 @@ from src.media_generator import MediaGenerator
 plan = ProductionPlan.load(Path(sys.argv[1]))
 Path("seen").mkdir(exist_ok=True)
 g = MediaGenerator(plan)
-g.cf_ok = False
 Image.new("RGB", (1280, 720)).save(config.SCENES_DIR / "thumb_bg.jpg")
 seen = []
 orig = g.check.verdict
@@ -24,7 +23,7 @@ g.check.verdict = verdict
 t0 = time.monotonic(); g.prepare_all_visuals(); g.write_origins()
 print(f"SURE {time.monotonic() - t0:.0f} sn", flush=True)
 rep = g.report(); rep["image_check"].pop("items")
-print("RAPOR", json.dumps({k: rep[k] for k in ("distribution", "real_footage_share", "archive_share", "reused_or_blank_share", "evidence_card_share", "image_check", "archive_shot_outcomes")}, ensure_ascii=False), flush=True)
+print("RAPOR", json.dumps({k: rep[k] for k in ("distribution", "real_footage_share", "archive_share", "reused_or_blank_share", "evidence_card_share", "ai_share", "image_check", "archive_shot_outcomes")}, ensure_ascii=False), flush=True)
 text = {s.id: s.text for s in plan.sentences()}
 seen.sort(key=lambda x: x[0])
 for i, (s, v, sid, p, t, f) in enumerate(seen): print(f"BAK {i:03d} {s:.2f} {v} | {sid} {p} | {' '.join(t.split())[:60]} | {text[sid][:110]}")

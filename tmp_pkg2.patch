@@ -1,8 +1,8 @@
 diff --git a/src/config.py b/src/config.py
-index 240e424..9f77d64 100644
+index fb668ba..9c6a3c1 100644
 --- a/src/config.py
 +++ b/src/config.py
-@@ -344,6 +344,13 @@ CC_BY_MAX_PER_VIDEO = _env_int("CC_BY_MAX_PER_VIDEO", 12)
+@@ -346,6 +346,14 @@ CC_BY_MAX_PER_VIDEO = _env_int("CC_BY_MAX_PER_VIDEO", 12)
  # çok bu kadarı kart olabilir.
  EVIDENCE_CARDS = _env_bool("EVIDENCE_CARDS", True)
  EVIDENCE_CARD_MAX_SHARE = float(_env("EVIDENCE_CARD_MAX_SHARE", "0.3"))
@@ -13,6 +13,7 @@ index 240e424..9f77d64 100644
 +IMAGE_FIT_STRICT = float(_env("IMAGE_FIT_STRICT", "0.5"))
 +IMAGE_FIT_LOOSE = float(_env("IMAGE_FIT_LOOSE", "0.3"))
 +IMAGE_CHECK_TRIES = _env_int("IMAGE_CHECK_TRIES", 4)      # kesit başına bakılan aday sınırı (arşiv ve stok ayrı)
++IMAGE_REUSE_MAX_SHARE = 0.15                               # boş kalan kesitte komşu görüntü; fazlası yapay zekâ
  # Birincil kaynaklar (src/primary_sources.py): Wikipedia'nın yanında belgelerin kendisi. Bonus: bulunamazsa konu
  # yalnızca Wikipedia ile üretilir. Gazete sayfası yalnızca görüntü (Fraktur OCR'ından alıntı yok).
  PRIMARY_SOURCES = _env_bool("PRIMARY_SOURCES", True)
@@ -190,7 +191,7 @@ index 0000000..989407c
 +        return (f"{n} görüntüye bakıldı: {self.stats[FIT]} uygun, {self.stats[OK]} idare eder, {self.stats[NO]} uymuyor"
 +                + (f"; {self.stats['hata']} kez yanıt alınamadı" if self.stats["hata"] else ""))
 diff --git a/src/media_generator.py b/src/media_generator.py
-index 02ded98..9c7afdd 100644
+index 02ded98..f32a0ac 100644
 --- a/src/media_generator.py
 +++ b/src/media_generator.py
 @@ -39,6 +39,7 @@ from concurrent.futures import ThreadPoolExecutor
@@ -209,7 +210,7 @@ index 02ded98..9c7afdd 100644
  from src.plan import GraphicItem, PlanFact, PlanGraphic, PlanShot, ProductionPlan
  
  log = logging.getLogger("makrokontext.media")
-@@ -434,6 +436,10 @@ class MediaGenerator:
+@@ -434,6 +436,11 @@ class MediaGenerator:
          self.pixabay_ok = bool(PIXABAY_API_KEY)
          self.ia_ok = ARCHIVE_FILM_ENABLED
          self.archives = Archives(self._get_json)
@@ -217,10 +218,11 @@ index 02ded98..9c7afdd 100644
 +        self._tries: Counter = Counter()           # (kesit, arşiv|stok) -> bakılan aday sayısı
 +        self._unfit: set[tuple[str, str]] = set()  # (cümle, kaynak): bu cümlede reddedildi, yeniden indirilmez
 +        self._spare: dict[str, dict] = {}          # kesit -> "idare eder" bulunan en iyi arşiv görseli
++        self._ai_wait: dict[tuple[str, int], Callable[[], bool]] = {}      # denetim açıkken ertelenen yapay zekâ adımı
          self.archive_sources: Counter = Counter()  # kurum -> kesit sayısı (rapor)
          self.cc_by_used = 0                        # CC BY görsel sayısı (açıklamadaki atıf listesi sınırı)
          # Arşiv kesitlerinin (archive_photo) sonunda neyle dolduğu ve başlık filtresine takılan örnekler (rapor)
-@@ -476,6 +482,57 @@ class MediaGenerator:
+@@ -476,6 +483,57 @@ class MediaGenerator:
              self._used.add(key)
              return True
  
@@ -278,7 +280,7 @@ index 02ded98..9c7afdd 100644
      def _count(self, name: str) -> None:
          with self._lock:
              self.stats[name] += 1
-@@ -729,29 +786,33 @@ class MediaGenerator:
+@@ -729,29 +787,33 @@ class MediaGenerator:
                  return True
          return False
  
@@ -324,7 +326,7 @@ index 02ded98..9c7afdd 100644
          if cc:
              self._release_cc_by()
          return False
-@@ -803,7 +864,7 @@ class MediaGenerator:
+@@ -803,7 +865,7 @@ class MediaGenerator:
          for c in self._article_pool():
              if match and not any(title_matches(q, f"{c['title']} {c.get('desc', '')}") for q in qs):
                  continue
@@ -333,7 +335,7 @@ index 02ded98..9c7afdd 100644
                  return True
          return False
  
-@@ -892,7 +953,7 @@ class MediaGenerator:
+@@ -892,7 +954,7 @@ class MediaGenerator:
                          if it.cc_by and not self._reserve_cc_by():
                              self.archives.count(provider, "cc_by_sınırı")
                              continue
@@ -342,7 +344,7 @@ index 02ded98..9c7afdd 100644
                              self.archives.count(provider, "tekrar")
                              if it.cc_by:
                                  self._release_cc_by()
-@@ -908,14 +969,20 @@ class MediaGenerator:
+@@ -908,14 +970,20 @@ class MediaGenerator:
                              if it.cc_by:
                                  self._release_cc_by()
                              continue
@@ -371,7 +373,7 @@ index 02ded98..9c7afdd 100644
                      if items:
                          break           # sonuç vardı ama uymadı: yılsız sorgu aynı sonuçları getirir
          return False
-@@ -1055,6 +1122,14 @@ class MediaGenerator:
+@@ -1055,6 +1123,14 @@ class MediaGenerator:
              self._ia_films[ident] = film
              return film
  
@@ -386,7 +388,7 @@ index 02ded98..9c7afdd 100644
      def _archive_film(self, query: str, path: Path, instead_of_stock: bool = False) -> bool:
          """Konuya uyan dönem filminden bir kesit. Yıl sorgudan ('Berlin Wall 1961'), yoksa konunun yılından; film
          döneminden önceki yıl ya da yılsız konu aranmaz (sınırsız aramada eşleşme gevşek, telif riski yüksek)."""
-@@ -1080,7 +1155,8 @@ class MediaGenerator:
+@@ -1080,7 +1156,8 @@ class MediaGenerator:
                  self.film_clips += 1
              dur = film["dur"]
              start = clip_start(dur, use, film["max_uses"])
@@ -396,7 +398,7 @@ index 02ded98..9c7afdd 100644
                  self._credit(Credit("archive_org", film["title"], film["url"], "Public Domain"))
                  self._origin(path, "archive", film["title"], film["year"], film["url"], media="film",
                               source="Internet Archive")
-@@ -1138,16 +1214,15 @@ class MediaGenerator:
+@@ -1138,16 +1215,15 @@ class MediaGenerator:
              if not files:
                  continue
              best = max(files, key=lambda f: int(f["width"]))
@@ -418,7 +420,7 @@ index 02ded98..9c7afdd 100644
          return False
  
      def _pexels_photo(self, query: str, path: Path) -> bool:
-@@ -1158,15 +1233,14 @@ class MediaGenerator:
+@@ -1158,15 +1234,14 @@ class MediaGenerator:
                  continue
              src = ph.get("src") or {}
              url = src.get("large2x") or src.get("original")
@@ -439,7 +441,7 @@ index 02ded98..9c7afdd 100644
          return False
  
      # ================================================================== #
-@@ -1214,16 +1288,15 @@ class MediaGenerator:
+@@ -1214,16 +1289,15 @@ class MediaGenerator:
              if not files:
                  continue
              best = max(files, key=lambda f: int(f["width"]))
@@ -461,7 +463,7 @@ index 02ded98..9c7afdd 100644
          return False
  
      def _pixabay_photo(self, query: str, path: Path) -> bool:
-@@ -1233,17 +1306,24 @@ class MediaGenerator:
+@@ -1233,17 +1307,24 @@ class MediaGenerator:
              if shows_known_person(ph.get("tags", ""), ph.get("pageURL", "")):
                  continue
              url = ph.get("largeImageURL")
@@ -492,13 +494,15 @@ index 02ded98..9c7afdd 100644
      def _stock_photo(self, query: str, path: Path) -> bool:
          return self._pexels_photo(query, path) or self._pixabay_photo(query, path)
  
-@@ -1441,15 +1521,18 @@ class MediaGenerator:
+@@ -1441,15 +1522,20 @@ class MediaGenerator:
              real = [film, *photos, (CARD, None)]
          else:
              real = [*photos, film, (CARD, None)]
 +        # Denetimde "idare eder" bulunan arşiv görseli: kanıt kartı konamıyorsa stok ve yapay zekâdan önce
 +        spare = ("arşiv (idare eder)", lambda: self._use_spare(img))
-+        card = [(CARD, None)] if self.check.ok else []      # stok kesitinde: denetimden geçen görüntü yoksa kart
++        # Stok kesitinde denetimden geçen görüntü yoksa: önce anlatılan konunun gerçek arşiv görseli, sonra kart
++        card = [("arşiv (konunun kendisi)", lambda: self._topic_archive(sentence_id, img)),
++                (CARD, None)] if self.check.ok else []
          if shot.source == "archive_photo" and depicts_person(stock_q):
              # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: kart, siluet veya belge.
              # Eşleşmeyen makale görseli de burada yok (başka bir kişinin fotoğrafı olabilir).
@@ -513,7 +517,7 @@ index 02ded98..9c7afdd 100644
                  ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
                  ("wikimedia (stok sorgusu)", lambda: stock_q != archive_q and self._wikimedia(stock_q, img)),
                  ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
-@@ -1457,7 +1540,7 @@ class MediaGenerator:
+@@ -1457,7 +1543,7 @@ class MediaGenerator:
              chain = [("stok video", lambda: self._pexels_video(shot.stock_query_en or stock_q, vid)),
                       ("stok video", lambda: self._pixabay_video(shot.stock_query_en or stock_q, vid)),
                       ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
@@ -522,7 +526,7 @@ index 02ded98..9c7afdd 100644
                       ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
              # Film döneminde her iki stok kesitinden birinde önce konunun dönem filmi (Symbolbild yerine gerçek
              # görüntü, BEWEISSTÜCK kartıyla); konu, cümlenin ya da perdedeki en yakın arşiv kesitinin konusu.
-@@ -1467,7 +1550,7 @@ class MediaGenerator:
+@@ -1467,10 +1553,17 @@ class MediaGenerator:
          else:
              # AI kesiti bile önce gerçek görüntü dener; yapay zekâ son çare (etiketli)
              chain = [("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
@@ -531,7 +535,28 @@ index 02ded98..9c7afdd 100644
                       ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
          return self._run_chain(sentence_id, idx, shot.source, chain)
  
-@@ -1681,9 +1764,27 @@ class MediaGenerator:
++    def _topic_archive(self, sentence_id: str, img: Path) -> bool:
++        """Stok sorgusu ("rain city night") denetimden geçen görüntü bulamadıysa: o sırada anlatılan konunun (en yakın
++        arşiv kesitinin konu adı) henüz kullanılmamış gerçek arşiv görseli."""
++        a = self._film_anchor(sentence_id)
++        return bool(a) and (self._article_image((a,), img) or self._archive_items("", "", img, a)
++                            or self._wikimedia(a, img))
++
+     def _film_turn(self, n: int) -> bool:
+         """Dönem filmi bu kesitte öne alınır mı: konu film döneminde ve kesit sırası çift (dönüşümlü)."""
+         return bool(self.ia_ok and self.film_year and FILM_ERA_START <= self.film_year) and n % 2 == 0
+@@ -1500,6 +1593,10 @@ class MediaGenerator:
+                         self._card_wait[(sentence_id, idx)] = chain[i + 1:]
+                     return "card"
+                 continue
++            if self.check.ok and label.startswith("yapay zekâ"):
++                with self._lock:                 # komşu kesitin gerçek görüntüsünden de sonra (_fill_missing)
++                    self._ai_wait[(sentence_id, idx)] = step
++                continue
+             if step():
+                 self._outcome(source, label)
+                 return "ok"
+@@ -1681,9 +1778,27 @@ class MediaGenerator:
          self._count("evidence_card")
          return True
  
@@ -561,7 +586,7 @@ index 02ded98..9c7afdd 100644
          waiting = [k for k, st in enumerate(status) if st == "card"]
          if not waiting:
              return
-@@ -1692,23 +1793,21 @@ class MediaGenerator:
+@@ -1692,23 +1807,21 @@ class MediaGenerator:
          # ANLAGE numarası grafiklerden ve belge alıntı kartlarından sonra
          index = 1 + sum(1 for s in self.plan.sentences() if s.graphic is not None) + self.doc_cards
          used: set[str] = set()
@@ -595,7 +620,7 @@ index 02ded98..9c7afdd 100644
                                       self._card_wait.get((tasks[k][0], tasks[k][1]), [])) for k in rest}
                  for k, f in futs.items():
                      try:
-@@ -1716,7 +1815,7 @@ class MediaGenerator:
+@@ -1716,18 +1829,39 @@ class MediaGenerator:
                      except Exception as e:
                          log.warning("Kesit tedarik hatası (%s_shot%d): %s", tasks[k][0], tasks[k][1], e)
                          status[k] = "missing"
@@ -603,8 +628,53 @@ index 02ded98..9c7afdd 100644
 +        log.info("Kanıt kartı: %d kesit (uygun görüntüsü bulunamayan %d kesitten; sınır %d, ardışık cümlede kart yok, "
                   "olgu başına bir kart).", self.cards, len(waiting), cap)
  
++    def _ai_shots(self, tasks: list[tuple], status: list[str], good: list[tuple[int, Path]]) -> set[int]:
++        """Görsel denetimi açıkken boş kalan kesitlerden hangileri yapay zekâ görseli alır. Önce komşu kesitin gerçek
++        görüntüsü başka kamera hareketiyle sürer (görüntü başına bir kez, toplam kesitlerin en çok
++        IMAGE_REUSE_MAX_SHARE'i, videoya eşit yayılır); yapay zekâ yalnızca geri kalanlar içindir."""
++        miss = [i for i, st in enumerate(status) if st == "missing"]
++        near, used = [], set()
++        for i in miss:
++            p = next((p for g, p in sorted(good, key=lambda g: abs(g[0] - i)) if abs(g - i) <= 2 and p not in used), None)
++            if p is not None:
++                used.add(p)
++                near.append(i)
++        cap = int(len(tasks) * config.IMAGE_REUSE_MAX_SHARE)
++        if len(near) > cap:
++            near = [near[int((k + 0.5) * len(near) / cap)] for k in range(cap)] if cap else []
++        return {i for i in miss if i not in near and (tasks[i][0], tasks[i][1]) in self._ai_wait}
++
      def _fill_missing(self, tasks: list[tuple], status: list[str]) -> None:
-@@ -2026,7 +2125,7 @@ class MediaGenerator:
+         """Eksik kesitleri en yakın başarılı kesitin görüntüsüyle doldurur (boş tuval son çare)."""
+         # kanıt kartı kopyalanmaz: her olgu bir kez gösterilir
+         good = [(i, p) for i, p in ((i, self._existing(t[0], t[1])) for i, t in enumerate(tasks))
+                 if p is not None and (self.origins.get(p.name) or {}).get("kind") != "card"]
+         reuse: Counter = Counter()
++        ai = self._ai_shots(tasks, status, good)
+         for i, t in enumerate(tasks):
+             if status[i] != "missing":
+                 continue
++            if i in ai and self._ai_wait[(t[0], t[1])]():
++                status[i] = "ok"
++                self._outcome(t[2].source, "yapay zekâ")
++                continue
+             vid, img = self.shot_paths(t[0], t[1])
+             pick = None
+             # önce aynı cümle, sonra en yakın kesit; bir görüntü en fazla MAX_REUSE_PER_SOURCE kez
+@@ -1782,9 +1916,10 @@ class MediaGenerator:
+         self._place_cards(tasks, status)
+         missing = status.count("missing")
+         if missing:
+-            log.warning("%d/%d kesit için görüntü bulunamadı; en yakın kesitlerin görüntüleriyle dolduruluyor.",
+-                        missing, len(tasks))
+             self._fill_missing(tasks, status)
++            log.warning("%d/%d kesit için uygun görüntü bulunamadı: %d kesit komşusunun görüntüsüyle, %d kesit yapay "
++                        "zekâ görseliyle dolduruldu.", missing, len(tasks), status.count("missing"),
++                        missing - status.count("missing"))
+         log.info("Görsel tedariki bitti (%.0f sn). Dağılım: %s", time.monotonic() - t0, dict(self.stats))
+         if self.film_clips:
+             log.info("Dönem filmi: %d filmden %d kesit (%d tanesi stok görüntünün yerine).",
+@@ -2026,7 +2161,7 @@ class MediaGenerator:
          return path
  
      FUNNEL_STAGES = ("sorgu", "sonuç", "lisans", "biçim", "boyut", "başlık", "tekrar", "cc_by_sınırı", "indirme",
@@ -613,7 +683,7 @@ index 02ded98..9c7afdd 100644
  
      def funnel(self) -> dict[str, dict[str, int]]:
          """Kaynak başına eleme dökümü: kaç arama, kaç sonuç, hangi aşamada kaçı elendi, kaçı kullanıldı."""
-@@ -2048,6 +2147,8 @@ class MediaGenerator:
+@@ -2048,6 +2183,8 @@ class MediaGenerator:
          if n:
              log.info("Arşiv kesitleri (%d) neyle doldu: %s", n,
                       ", ".join(f"{k} {v}" for k, v in self.shot_outcomes.most_common()))
@@ -622,7 +692,7 @@ index 02ded98..9c7afdd 100644
          if self.cc_by_used:
              log.info("CC BY görsel: %d (atıflar açıklamaya yazılacak; sınır %d)", self.cc_by_used,
                       config.CC_BY_MAX_PER_VIDEO)
-@@ -2078,6 +2179,7 @@ class MediaGenerator:
+@@ -2078,6 +2215,7 @@ class MediaGenerator:
              "evidence_card_share": round(self.stats.get("evidence_card", 0) / total, 2),
              "cc_by_images": self.cc_by_used,
              "archive_funnel": self.funnel(),
