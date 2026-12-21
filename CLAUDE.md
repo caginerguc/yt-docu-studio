@@ -6,8 +6,10 @@ Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
 - **Pexels API anahtarı vermiyor.** Kullanıcıdan Pexels anahtarı yenilemesini ya da yeni anahtar almasını isteme.
   Pexels kodda varsayılan kapalı (`PEXELS_ENABLED=0`); stok görüntü Pixabay'den gelir.
 - **Pollinations kullanılmıyor** (görselleri kanal için zayıf bulundu). Yerine gerçek arşiv görselleri
-  (Europeana, Library of Congress, Wikimedia Commons, Smithsonian, Met, Internet Archive); yapay zekâ görseli
-  yalnızca son çare olarak Cloudflare Workers AI (FLUX).
+  (Europeana, Library of Congress, Wikimedia Commons, Smithsonian, Met, Internet Archive); videonun içinde yapay
+  zekâ görseli yalnızca son çare olarak Cloudflare Workers AI (FLUX).
+- **Kapak istisnası (21.12.2026):** uzun video ve Short KAPAK dosyalarında gerçek görsele dayalı yapay zekâ (yöntem 2),
+  olmazsa tamamen yapay zekâ (yöntem 3); `src/ai_cover.py`. Video içeriği kuralı değişmedi.
 
 ## Kanal-Bibel
 - Kanal kimliği, outro akışı, YouTube Studio bitiş ekranı yerleşimi ve ses kaynaklarının lisans durumu:

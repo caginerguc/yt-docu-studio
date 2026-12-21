@@ -1,0 +1,122 @@
+name: Eski kapakları yenile
+
+# Eski UZUN belgesellerin kapakları (Short'lara dokunulmaz; src/cover_refresh.py).
+#   onizleme : hiçbir şey yüklenmez; "kapak-onizleme-<no>" kaydında eski | yeni panelleri ve plan.json
+#   yukle    : kanal sahibi panelleri gördükten sonra; önizleme çalışmasının DOSYALARININ AYNISI yüklenir
+#              (onizleme_run = önizleme çalışmasının kimliği; videolar boşsa yeni kapağı olan hepsi).
+#              Önce şu anki kapak data/kapak_yedek/<id>.jpg'ye yedeklenir.
+#   geri_al  : yedekteki eski kapak geri yüklenir (videolar gerekli).
+# Üretimle aynı kuyrukta çalışır (aynı anda main'e yazmasınlar). Gemini kotası için üretim günü dışında çalıştır.
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        description: 'İşlem'
+        required: true
+        default: 'onizleme'
+        type: choice
+        options: [onizleme, yukle, geri_al]
+      videolar:
+        description: 'Video kimlikleri, virgülle (boş: hepsi; geri_al için gerekli)'
+        required: false
+        default: ''
+        type: string
+      onizleme_run:
+        description: 'yukle: önizleme çalışmasının kimliği (Actions adresindeki runs/<sayı>)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: makrokontext-production
+  cancel-in-progress: false
+
+jobs:
+  kapak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fontlar
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu-core
+          sudo apt-get install -y -qq fonts-dejavu-extra || echo "::warning::fonts-dejavu-extra kurulamadı."
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Bağımlılıklar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Önizleme kaydını indir
+        if: ${{ inputs.islem == 'yukle' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.onizleme_run }}
+        run: |
+          set -e
+          if ! [[ "$RUN_ID" =~ ^[0-9]+$ ]]; then echo "::error::onizleme_run bir çalışma kimliği olmalı."; exit 1; fi
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -p 'kapak-onizleme-*' -D prev
+          plan=$(find prev -name plan.json | head -1)
+          if [ -z "$plan" ]; then echo "::error::Önizleme kaydında plan.json yok."; exit 1; fi
+          echo "PREV_DIR=$(dirname "$plan")" >> "$GITHUB_ENV"
+
+      - name: Kapaklar
+        env:
+          ISLEM: ${{ inputs.islem }}
+          VIDEOLAR: ${{ inputs.videolar }}
+          RUN_ID: ${{ inputs.onizleme_run }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          case "$ISLEM" in
+            onizleme) python -m src.cover_refresh onizleme --videos "$VIDEOLAR" ;;
+            yukle)    python -m src.cover_refresh yukle --dir "$PREV_DIR" --videos "$VIDEOLAR" --preview-run "$RUN_ID" ;;
+            geri_al)  python -m src.cover_refresh geri_al --videos "$VIDEOLAR" ;;
+          esac
+
+      - name: Yedek ve kaydı kaydet
+        if: ${{ always() && inputs.islem != 'onizleme' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          mkdir -p "$RUNNER_TEMP/k"
+          [ -f data/cover_refresh.json ] && cp data/cover_refresh.json "$RUNNER_TEMP/k/" || exit 0
+          [ -d data/kapak_yedek ] && cp -r data/kapak_yedek "$RUNNER_TEMP/k/" || true
+          for i in 1 2 3; do
+            git fetch -q --depth=1 origin main
+            git checkout -q -f -B cover-save FETCH_HEAD
+            cp "$RUNNER_TEMP/k/cover_refresh.json" data/
+            [ -d "$RUNNER_TEMP/k/kapak_yedek" ] && mkdir -p data/kapak_yedek && cp -n "$RUNNER_TEMP"/k/kapak_yedek/* data/kapak_yedek/ || true
+            git add data/cover_refresh.json data/kapak_yedek 2>/dev/null || git add data/cover_refresh.json
+            if git diff --staged --quiet; then echo "Değişiklik yok."; exit 0; fi
+            git commit -q -m "chore(kapak): eski kapak yedeği ve yenileme kaydı [skip ci]"
+            if git push -q origin HEAD:main; then echo "Kaydedildi."; exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::warning::Kapak kaydı main'e yazılamadı."
+
+      - name: Önizleme kaydı (30 gün)
+        if: ${{ always() && inputs.islem == 'onizleme' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kapak-onizleme-${{ github.run_number }}
+          retention-days: 30
+          if-no-files-found: ignore
+          path: output/cover_refresh/

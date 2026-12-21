@@ -233,6 +233,14 @@ def opening_frame(src: Path, out: Path) -> Path:
     return out
 
 
+def _verify_frame(frame: Path) -> None:
+    with Image.open(frame) as chk:
+        chk.verify()
+    with Image.open(frame) as chk:
+        if chk.size != (SW, SH):
+            raise ValueError(f"kare {chk.size}, beklenen {SW}x{SH}")
+
+
 def short_thumbnail(frame: Path, headline: str, out: Path, year: str = "") -> Path:
     """Dikey Short kapağı: açılış karesi + üstte uzun belgeselin kapak yazısı ve yılı (aynı yazı tipi ve renkler)."""
     from src import thumbnail as T
@@ -590,39 +598,57 @@ class ShortRenderer:
 
     # ------------------------------------------------------------------ #
     def _cover(self) -> tuple[Path | None, Path | None]:
-        """(açılış karesi, Short kapağı). Kapak görseli arşiv kaydı değilse ya da bir şey ters giderse ikisi de None:
-        Short eskisi gibi belgeselin kendi görüntüsüyle açılır, kapağı YouTube seçer."""
+        """(açılış karesi, Short kapağı). Açılış yalnızca gerçek arşiv kapak görseliyle (videonun içi: yapay zekâ
+        yok). Short kapağı, denetimden geçmiş dikey yapay zekâ kapağı varsa ondan (src/ai_cover.py), yoksa açılış
+        karesinden. Biri olmazsa None: Short belgeselin kendi görüntüsüyle açılır, kapağı YouTube seçer."""
         (config.OUTPUT_DIR / "short_thumb.jpg").unlink(missing_ok=True)     # önceki çalıştırmadan kalmasın
         if not (config.SHORT_COVER_OPEN or config.SHORT_THUMB):
             return None, None
+        frame = None
         try:
             src = cover_image()
             if src is None:
-                log.info("Short: kapak görseli seçilmiş bir arşiv kaydı değil; açılış ve kapak YouTube/belgesel karesi.")
-                return None, None
-            frame = opening_frame(src, self.work / "short_open.jpg")
-            with Image.open(frame) as chk:                   # bozuk kare FFmpeg'de hata vermeden takılabiliyor
-                chk.verify()
-            with Image.open(frame) as chk:
-                if chk.size != (SW, SH):
-                    raise ValueError(f"açılış karesi {chk.size}, beklenen {SW}x{SH}")
+                log.info("Short: kapak görseli seçilmiş bir arşiv kaydı değil; açılış belgeselin kendi karesi.")
+            else:
+                frame = opening_frame(src, self.work / "short_open.jpg")
+                _verify_frame(frame)                         # bozuk kare FFmpeg'de hata vermeden takılabiliyor
         except Exception as e:                               # açılış karesi Short'u hiçbir zaman durdurmaz
             log.warning("Short açılış karesi hazırlanamadı (kapak görselsiz açılır): %s", e)
-            return None, None
+            frame = None
         thumb = None
         if config.SHORT_THUMB:
-            try:
-                from src import packaging
-                seo = self.plan.seo
-                year = ""
-                if config.THUMB_PORTRAIT:
-                    year = packaging.thumb_year_tag(seo.thumbnail_tag, self.plan.case_year, self.plan.case_no,
-                                                    seo.title)[0]
-                thumb = short_thumbnail(frame, seo.thumbnail_text or self.short.hook_text,
-                                        config.OUTPUT_DIR / "short_thumb.jpg", year=year)
-            except Exception as e:
-                log.warning("Short kapağı hazırlanamadı (YouTube kendi karesini seçer): %s", e)
+            base = self._ai_canvas() or frame
+            if base is not None:
+                try:
+                    from src import packaging
+                    seo = self.plan.seo
+                    year = ""
+                    if config.THUMB_PORTRAIT:
+                        year = packaging.thumb_year_tag(seo.thumbnail_tag, self.plan.case_year, self.plan.case_no,
+                                                        seo.title)[0]
+                    thumb = short_thumbnail(base, seo.thumbnail_text or self.short.hook_text,
+                                            config.OUTPUT_DIR / "short_thumb.jpg", year=year)
+                except Exception as e:
+                    log.warning("Short kapağı hazırlanamadı (YouTube kendi karesini seçer): %s", e)
         return (frame if config.SHORT_COVER_OPEN else None), thumb
+
+    def _ai_canvas(self) -> Path | None:
+        """Denetimden geçmiş dikey yapay zekâ kapağı (output/thumbnails/ai_cover_v.jpg) SW x SH'ye kırpılmış; yoksa None."""
+        from src import ai_cover
+        src = ai_cover.V_PATH
+        if not (config.COVER_AI and src.exists() and src.stat().st_size > config.MIN_IMAGE_BYTES):
+            return None
+        try:
+            with Image.open(src) as im:
+                im = ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"), (SW, SH), Image.LANCZOS,
+                                  centering=(0.5, 0.6))
+            out = self.work / "short_thumb_bg.jpg"
+            im.save(out, "JPEG", quality=92)
+            _verify_frame(out)
+            return out
+        except Exception as e:  # noqa: BLE001 - kapak yine açılış karesinden
+            log.warning("Dikey yapay zekâ kapağı kullanılamadı (Short kapağı açılış karesinden): %s", e)
+            return None
 
     # ------------------------------------------------------------------ #
     def render(self) -> Path | None:

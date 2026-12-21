@@ -307,6 +307,18 @@ def main() -> int:
         from src.thumbnail import build_thumbnails
         thumb: Path | None = None
         bg = config.SCENES_DIR / "thumb_bg.jpg"
+        # Yapay zekâ kapağı (src/ai_cover.py): yöntem 2 (gerçek görsele dayalı), olmazsa 3; yalnızca kapak dosyaları.
+        # thumb_bg.jpg videonun açılış kesitinde gerçek arşiv olarak kalır. Olmazsa kapak eskisi gibi thumb_bg'den.
+        cover_method = "arşiv" if bg.exists() else ""
+        if config.COVER_AI:
+            try:
+                from src import ai_cover
+                ai = ai_cover.make_for_plan(plan, media.origins,
+                                            vertical=config.SHORTS_ENABLED and config.SHORT_THUMB)
+                if ai.h is not None:
+                    bg, cover_method = ai.h, f"yz{ai.method['h']}"
+            except Exception as e:  # noqa: BLE001 - yapay zekâ kapağı üretimi hiçbir zaman durdurmaz
+                log.warning("Yapay zekâ kapağı hazırlanamadı, kapak arşiv görselinden: %s", e)
         if bg.exists():
             # kapak yazısının altında açılış kartının yılı; etikette dosya numarası (src/packaging.py)
             year, tag = packaging.thumb_year_tag(plan.seo.thumbnail_tag, plan.case_year, plan.case_no,
@@ -398,6 +410,7 @@ def main() -> int:
                                title=plan.seo.title,
                                privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
                                case_no=plan.case_no, structure=plan.structure_variant, **length,
+                               **({"cover": cover_method} if cover_method and thumb else {}),
                                **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
             held.release(plan.language)      # günün bekletilen senaryosu artık gerekmiyor

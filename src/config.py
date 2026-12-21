@@ -370,6 +370,14 @@ SHORT_END_TEXT = _env_bool("SHORT_END_TEXT", True)
 SHORT_COVER_OPEN = _env_bool("SHORT_COVER_OPEN", True)
 SHORT_ARCHIVE_SWAP = _env_bool("SHORT_ARCHIVE_SWAP", True)
 SHORT_THUMB = _env_bool("SHORT_THUMB", True)
+# Yapay zekâ kapağı (21.12.2026, kanal sahibinin kararı: "Yapabiliyorsa 2 yapamıyorsa 3"; src/ai_cover.py).
+# Yalnızca uzun belgeselin ve Short'un KAPAK dosyaları: 2 = kapak seçicinin gerçek arşiv görseline dayalı yapay
+# zekâ (yüz/nesne referanstan), 3 = tamamen yapay zekâ (planın kapak istemi, gerçek kişinin yüzü yok). Videonun içi
+# değişmez (açılış kesiti dahil gerçek arşiv; stok ve yapay zekâ kuralı aynen). Denetimden geçmezse eski kapak kalır.
+COVER_AI = _env_bool("COVER_AI", True)
+COVER_AI_MODELS = _env_list("COVER_AI_MODELS", ["@cf/black-forest-labs/flux-2-dev",
+                                                "@cf/black-forest-labs/flux-2-klein-9b"])
+COVER_AI_STEPS = _env_int("COVER_AI_STEPS", 20)          # FLUX.2 dev adım sayısı (21.12 denemesinde 20 adım ~9 sn)
 GRAPHICS_MAX = _env_int("GRAPHICS_MAX", 3)               # video başına en fazla grafik (perde başına en fazla 1)
 SHORTS_DELAY_DAYS = _env_int("SHORTS_DELAY_DAYS", 1)
 SHORTS_TARGET_S = (28, 50)                               # anlatım süresi; + ~2.6 sn kapanış kartı
