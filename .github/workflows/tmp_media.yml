@@ -1,0 +1,32 @@
+name: tmp-media
+on:
+  push:
+    branches: [claude/friendly-albattani-x5nbm2]
+    paths: ['.github/workflows/tmp_media.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11', cache: 'pip'}
+      - run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core) >/dev/null 2>&1
+          pip -q install -r requirements.txt && git apply tmp_pkg2.patch
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh run download 50600217220 -R "$GITHUB_REPOSITORY" -n kayitlar-78 -D "$RUNNER_TEMP/p"
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+          WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
+          PYTHONUNBUFFERED: '1'
+          PYTHONPATH: .
+        run: |
+          python tmp_media.py "$RUNNER_TEMP/p/plan.json"
+          for x in bak*.jpg son.jpg; do [ -f "$x" ] || continue; base64 -w 3000 "$x" > x.b64; t=$(wc -l < x.b64); i=0; while read -r l; do i=$((i+1)); echo "IMGPART $x $i $t $l"; done < x.b64; done
