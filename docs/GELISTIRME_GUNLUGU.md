@@ -178,6 +178,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #48 | 20.12.2026 | Ambalaj: ad + çelişki başlığı, gerçek portreli kapak ve yıl, açıklamada ilgili belgeseller |
 | #49 | 20.12.2026 | Ambalaj düzeltmeleri (Metropolis denemesi #84): merkezdeki kişi yalnızca kişi adı, kapakta başlığın yılı, ilgili videolarda tam sözcük, Europeana bağlantısında API anahtarı yok |
 | #50 | 21.12.2026 | Short paketi: kapak görseli ve kanca sorusuyla açılış, Short cümlelerinde stok/KI yerine arşiv görseli, dikey Short kapağı; Paganini kaydı yeni Short'a bağlandı |
+| #51 | 21.12.2026 | Yapay zekâ kapağı: gerçek görsele dayalı (yöntem 2), olmazsa tamamen yapay zekâ (yöntem 3); uzun video ve Short kapağı, video içeriği değişmedi. Eski uzun belgesellerin kapaklarını önizle / onaydan sonra yükle / geri al aracı |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
