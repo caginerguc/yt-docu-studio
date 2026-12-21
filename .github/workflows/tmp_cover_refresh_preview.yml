@@ -1,0 +1,55 @@
+name: Gecici eski kapak onizleme
+# GEÇİCİ (21.12.2026): src/cover_refresh.py önizlemesi daldan; hiçbir şey yüklenmez. PR'dan önce kaldırılır.
+on:
+  push:
+    branches: ['claude/friendly-albattani-x5nbm2']
+    paths: ['.github/workflows/tmp_cover_refresh_preview.yml']
+permissions:
+  contents: read
+jobs:
+  onizle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fontlar
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu-core > /dev/null
+          sudo apt-get install -y -qq fonts-dejavu-extra > /dev/null || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -q -r requirements.txt
+      - name: Onizleme (yukleme yok)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python -m src.cover_refresh onizleme
+      - name: Panelleri loga yaz
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, glob, os, json
+          from PIL import Image
+          d = "output/cover_refresh"
+          p = os.path.join(d, "plan.json")
+          if os.path.exists(p):
+              print("== PLAN"); print(open(p, encoding="utf-8").read())
+          for f in sorted(glob.glob(os.path.join(d, "onizleme_*.jpg"))) + sorted(glob.glob(os.path.join(d, "*_new.jpg"))):
+              im = Image.open(f).convert("RGB")
+              if "_new" in f:
+                  im = im.resize((960, 540))
+              out = f + ".log.jpg"
+              im.save(out, "JPEG", quality=82)
+              b = base64.b64encode(open(out, "rb").read()).decode()
+              parts = [b[i:i + 3000] for i in range(0, len(b), 3000)]
+              for i, part in enumerate(parts):
+                  print(f"IMGPART {os.path.basename(f)} {i} {len(parts)} {part}")
+          PY
