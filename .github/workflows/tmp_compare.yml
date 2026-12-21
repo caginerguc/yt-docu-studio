@@ -1,4 +1,4 @@
-name: tmp-compare
+name: tmp-compare   # 2. tur: ek olgu + uzunluk korumalı onarım + denetimler
 on:
   push:
     branches: [claude/friendly-albattani-x5nbm2]

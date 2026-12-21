@@ -3,8 +3,8 @@ import copy, json, logging, re, statistics, sys
 from collections import Counter
 from pathlib import Path
 from src import config, stilbuch, primary_sources as P
-from src.agent_researcher import Candidate, Dossier, FactOut, WikiRef
-from src.agents_editorial import EditorialCrew, word_budget
+from src.agent_researcher import Candidate, Dossier, FactOut, ResearchAgent, WikiRef
+from src.agents_editorial import EditorialCrew, length_targets, word_budget
 from src.grounding import numbers_in, numbers_missing
 from src.llm import LLM, usage_summary
 from src.llm_writer import WriterChain
@@ -31,8 +31,6 @@ cand = Candidate(topic_id="vergleich-paganini", working_title=plan.working_title
                  evergreen_reason="", wiki_refs=[WikiRef(lang=s.lang, title=s.title) for s in plan.sources if s.kind == "wikipedia"],
                  search_queries=[], evidence_risk="low", viral_score=7)
 d = Dossier(cand, srcs, facts, key_figures=["Niccolò Paganini", "Giuseppe Guarneri del Gesù"], hook=plan.seo.shorts_hook)
-target = word_budget(21, "de")      # #78 21 olguyla 1319 kelime bütçesi aldı: aynı bütçe
-log.info("OLGU %d, hedef %d", len(facts), target)
 
 class Main(WriterChain):
     def __init__(self): super().__init__([config.HELIUM, config.HYDROGEN])
@@ -69,17 +67,26 @@ def score(acts, name, n=2):
 
 old = copy.deepcopy(plan.acts)
 stats(old, "MEVCUT"); show(old, "MEVCUT")
+ag = ResearchAgent.__new__(ResearchAgent); ag.llm = judge; ag.lang = config.LANGS["de"]
+extra = ag._more_facts(cand, srcs, facts)
+for i, f in enumerate(extra): f.id = f"F{100 + i}"; print("EKOLGU", f.id, f.status, f.year, f.source_id, "|", f.claim, flush=True)
+facts += extra
+floor = length_targets("de")[0]; target = word_budget(len(facts), "de")
+print(f"OLGU {len(facts)}, hedef {target}, en az {floor}", flush=True)
 variant = plan.structure_variant
 arc = crew.plan_arc(d, variant, target)
 by = {a.act_id: a for a in arc.acts}
 acts = crew.write_draft(d, by, variant, target)
 print("ISTEK taslak:", usage_summary(), "| yazan:", {m: v for m, v in crew.llm.used.items()}, flush=True)
 stats(acts, "YENI-TASLAK"); show(acts, "YENI-TASLAK")
-c = score(acts, "YENI-TASLAK")
-score(old, "MEVCUT")
+c = score(acts, "YENI-TASLAK", 1)
 if c:
-    n = crew.repair_sentences(acts, d, c)
+    n = crew.repair_sentences(acts, d, c, floor)
     print("ONARIM değişiklik:", n, flush=True)
-    stats(acts, "YENI-ONARILMIS"); show(acts, "YENI-ONARILMIS"); score(acts, "YENI-ONARILMIS")
+    stats(acts, "YENI-ONARILMIS"); show(acts, "YENI-ONARILMIS")
+print("UZATMA gerekli mi:", sum(s.words for a in acts for s in a.sentences) < round(floor * config.LENGTH_MARGIN), flush=True)
+checks = crew.verify(acts, d, None, target, variant, 0)
+print("DENETIM", json.dumps({k: v for k, v in checks.items() if k != "style"}, ensure_ascii=False, default=str)[:900], flush=True)
+stats(acts, "YENI-SON"); show(acts, "YENI-SON"); score(acts, "YENI-SON", 2)
 print("PUANLAR", json.dumps(scores), flush=True)
 print("ISTEK toplam:", usage_summary(), "| yazan:", {m: v for m, v in crew.llm.used.items()}, flush=True)
