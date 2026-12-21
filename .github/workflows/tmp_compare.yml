@@ -1,4 +1,4 @@
-name: tmp-compare   # 2. tur: ek olgu + uzunluk korumalı onarım + denetimler
+name: tmp-compare   # kör karşılaştırma
 on:
   push:
     branches: [claude/friendly-albattani-x5nbm2]
@@ -15,10 +15,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11', cache: 'pip'}
       - run: pip -q install -r requirements.txt
-      - env: {GH_TOKEN: '${{ github.token }}'}
-        run: gh run download 50600217220 -R "$GITHUB_REPOSITORY" -n kayitlar-78 -D "$RUNNER_TEMP/p"
       - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           WIKI_CONTACT: ${{ secrets.WIKI_CONTACT }}
           PYTHONUNBUFFERED: '1'
-        run: python tmp_compare.py "$RUNNER_TEMP/p/plan.json"
+        run: python tmp_ab.py
