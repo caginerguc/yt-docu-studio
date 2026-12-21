@@ -214,6 +214,7 @@ jobs:
             output/media_report.json
             output/shots.json
             output/short.json
+            output/short_thumb.jpg
             output/short_debug/
             output/subtitles.srt
             output/thumbnails/

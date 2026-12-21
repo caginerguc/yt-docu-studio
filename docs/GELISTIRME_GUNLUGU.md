@@ -98,7 +98,8 @@ Bunu **keşif oturumu** arar. Arada ortaya çıkan sessiz bozulmaları **sağlı
 **Zorunlu koşullar (hepsi):**
 - **Ücretsiz:** Ücretli bir yol yalnızca raporda seçenek olarak yazılır, uygulanmaz.
 - **Lisans:** Temiz olmalı ve kaynak gösterme kurallarına uymalı.
-- **Kanal-Bibel'e uyum:** Gerçek arşiv önce gelir. Yapay zekâ görseli son çaredir ve etiketlenir.
+- **Kanal-Bibel'e uyum:** Videonun içinde gerçek arşiv önce gelir; yapay zekâ görseli son çaredir ve etiketlenir.
+  Kapak dosyalarında 21.12.2026 kararı geçerli (yöntem 2, olmazsa 3).
 - **Elle iş yok:** Kanal sahibine her videoda elle iş çıkarmamalı (Paket 2 dersi, aşağıda).
 - **Geri alınabilir:** Tek bir ayarla kapatılabilmeli ya da PR geri alınınca eski hale dönmeli.
 - **Kanıt:** Bağımsız bir kaynakla ya da bizim denememizle doğrulanmış olmalı.
@@ -143,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 21.12.2026 | Kapak yöntemi: **gerçek görsele dayalı yapay zekâ (yöntem 2), olmazsa tamamen yapay zekâ (yöntem 3)**. Yalnızca uzun belgeselin ve Short'un kapak dosyaları. Video içeriğinde stok ve yapay zekâ kuralı **değişmedi**: gerçek arşiv önce, yapay zekâ son çare; açılış kesiti gerçek arşiv. Eski uzun belgesellerin kapakları aynı yöntemle, önizlemeyi kanal sahibi onayladıktan sonra yenilenir; Short'lara dokunulmaz. | Kanal sahibi istedi ("Yapabiliyorsa 2 yapamıyorsa 3"). Deneme (Paganini, Flick, Pearl Harbor; her biri 3 tür; Cloudflare FLUX.2 dev, ücretsiz kota): yöntem 2 Paganini'de litografideki yüze sadık kaldı; yöntem 3 Paganini'yi karikatürleştirdi, Flick için ilgisiz bir yüz çizdi. Bu yüzden yöntem 3'te gerçek kişinin yüzü yok (planın kapak istemi: nesne, yer, silüet) ve yaşayan kişinin yüzü hiç üretilmez. Her görsel görsel modelle denetlenir (§ 86a, kan, yazı, bozukluk, referansa benzerlik); denetim yapılamazsa eski arşiv kapağı kalır. Cloudflare'in ücretsiz günlük kotası ~7 görsel: eski kapak yenilemesi birkaç güne yayılır, üretim günlerinde çalışmaz; referans yalnızca kamu malı/CC0 (yenilenen kapakta atıf verilemez). Paganini belgeselinin kapağını kanal sahibi YouTube'da yaptı: yenileme aracı ona dokunmaz. Ayrıntı: `docs/KANAL_BIBEL.md` "Yapay zekâ kapağı". |
 | 21.12.2026 | Short paketi: Short belgeselin kapak görseli ve kanca sorusuyla açılır; Short cümlelerinde stok/KI kesitleri yerine aynı bölümün arşiv görseli; Short'a dikey kapak yüklenmeye çalışılır. | Kanal sahibi istedi: Paganini Short'unun otomatik kapağında yalnızca bir sinek görünüyordu, kanal sahibi Short'u Paganini portresiyle elle yeniden yükledi (IWF4iwaVBfI; bot Short'u nv_KSO9gM-E silindi, kayıt yeni Short'a bağlandı). Uzun belgesel değişmez. Shorts kapağının API ile her yüzeyde gösterildiği doğrulanamadı. Elle kare seçimi önerilmez. |
 | 20.12.2026 | Depo **herkese açık kalır** (şimdilik). | Gizli depoda ücretsiz plan ayda 2.000 Actions dakikası veriyor. Ölçüm (22.11–20.12.2026): son 30 günde ~2.670 dk (geliştirme dahil), yalnızca üretim ~1.000 dk/ay, takılan bir çalışma 145 dk'ya kadar uzayabiliyor. Sınır aşılırsa bot ay sonuna kadar durur. Gizli değerler açık depoda da görünmez (loglarda ***). Koşul: kanal sahibi stratejinin görünmesini sorun ederse, dakikayı düşüren önlemlerle birlikte yeniden konuşulur. |
 | 20.12.2026 | Kanalı bir döneme daraltma (ör. "Deutschland nach 1945" ya da "Kalter Krieg 1945–1967") **ertelendi**, reddedilmedi. | Rakip kanal incelemesinden (Wendepunkt Weltgeschichte) çıkan öneri. Kanal sahibi: "zaman gösterecek". Keşif oturumu kendiliğinden yeniden önermez; analitik (en az 30 belgeselden sonra öğrenen ayarların konu tercihi) bir dönemin belirgin biçimde öne çıktığını gösterirse kanıtla birlikte sorulabilir. |
@@ -156,7 +158,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | 12.2026 | Paket 2 (her videoda 3 kapak ve 3 başlık; Studio'da elle "Test ve karşılaştır") **istenmedi**. | Kanal sahibine her videoda elle iş çıkaran öneriler yapılmaz. |
 | kalıcı | Yazar zinciri kanal sahibinin onayı olmadan değişmez. | |
 | kalıcı | Ücretsiz çözümler tercih edilir. | Örnek: Gemini faturalandırması yalnızca seçenek olarak anlatıldı, açılmadı. |
-| kalıcı | Pexels API anahtarı vermiyor; anahtar istenmez. Pollinations kullanılmaz. | Ayrıntı `CLAUDE.md`'de. Yapay zekâ görseli yalnızca son çare olarak Cloudflare FLUX ile. |
+| kalıcı | Pexels API anahtarı vermiyor; anahtar istenmez. Pollinations kullanılmaz. | Ayrıntı `CLAUDE.md`'de. Videonun içinde yapay zekâ görseli yalnızca son çare olarak Cloudflare FLUX ile; kapak dosyalarında 21.12.2026 kararı (yöntem 2/3). |
 | kalıcı | Her paket ayrı bir PR'dır, PR'ları kanal sahibi birleştirir. Yükleme yapan test ya da canlı üretim onaysız başlatılmaz. | |
 | kalıcı | Gizli değerler (token, anahtar, client secret) koda, sohbete ya da commit'e yazılmaz. | |
 
@@ -176,6 +178,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #48 | 20.12.2026 | Ambalaj: ad + çelişki başlığı, gerçek portreli kapak ve yıl, açıklamada ilgili belgeseller |
 | #49 | 20.12.2026 | Ambalaj düzeltmeleri (Metropolis denemesi #84): merkezdeki kişi yalnızca kişi adı, kapakta başlığın yılı, ilgili videolarda tam sözcük, Europeana bağlantısında API anahtarı yok |
 | #50 | 21.12.2026 | Short paketi: kapak görseli ve kanca sorusuyla açılış, Short cümlelerinde stok/KI yerine arşiv görseli, dikey Short kapağı; Paganini kaydı yeni Short'a bağlandı |
+| #51 | 21.12.2026 | Yapay zekâ kapağı: gerçek görsele dayalı (yöntem 2), olmazsa tamamen yapay zekâ (yöntem 3); uzun video ve Short kapağı, video içeriği değişmedi. Eski uzun belgesellerin kapaklarını önizle / onaydan sonra yükle / geri al aracı |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

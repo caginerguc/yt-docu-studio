@@ -68,7 +68,8 @@ büyük arşiv fotoğrafı değil, başlığa en uygun ve telefonda en okunaklı
 6. **Kontrol:** adaylar ve seçilen (kırmızı çerçeve) `output/thumbnails/candidates.jpg` panelinde; GitHub Actions
    kayıt paketinde (`kayitlar-<n>`) görülebilir.
 
-Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
+Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış). Kapak dosyası artık bu görsele dayalı
+yapay zekâ görseliyle basılır (aşağıda "Yapay zekâ kapağı"); videonun ilk kesiti gerçek arşiv görseli kalır.
 
 **Düzen** (`src/thumbnail.py`):
 - **Dikey portre** (`THUMB_PORTRAIT=1`): eskiden 16:9'a kırpılınca yüz kesiliyordu (Hugenberg portresinde yalnızca
@@ -81,6 +82,56 @@ Seçilen görsel aynı zamanda belgeselin ilk kesitidir (bkz. Açılış).
   yılı söyler); yoksa olayın yılı (`case_year`), o da yoksa etiketteki yıl. Yazının kendisi asla yıl taşımaz.
 - **Etiket:** etiketteki yıl çıkarılır; geriye bir şey kalmazsa „AKTE 016“ (seri numarası) yazılır.
 - `THUMB_PORTRAIT=0` eski düzene döner: yatay kırpma, yıl etikette.
+
+### Yapay zekâ kapağı (21.12.2026)
+
+Kanal sahibinin kararı: "Yapabiliyorsa 2 yapamıyorsa 3", **yalnızca uzun belgeselin ve Short'un kapak dosyaları**
+için (`src/ai_cover.py`, `COVER_AI=1`). Videonun içi değişmez: görüntüde gerçek arşiv önce, stok ve yapay zekâ
+kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
+
+- **Yöntem 2, gerçek görsele dayalı:** kapak seçicinin seçtiği gerçek arşiv görseli (`thumb_bg.jpg`) Cloudflare
+  Workers AI FLUX.2'ye (`COVER_AI_MODELS`: flux-2-dev, yedek flux-2-klein-9b) referans olarak verilir. Ücretsiz
+  günlük kota yalnızca **~7 flux-2-dev görseli** (21.12.2026 denemesinde doldu; ücretsiz planda istek reddedilir,
+  ücret yazılmaz; 00:00 UTC'de yenilenir). Bir üretim en çok 4 görsel kullanır (yatay + dikey, en çok iki tur).
+  - Görsel merkezdeki kişinin portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni; planın
+    kapak isteminden hikâyenin nesnesi (ör. keman) arka planda ya da elde.
+  - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli; insanlar küçük, arkadan ya da silüet.
+- **Yöntem 3, tamamen yapay zekâ:** gerçek görsel yoksa ya da yöntem 2 denetimden geçmezse planın kapak istemi
+  (`thumbnail_prompt_en`: tek nesne, yer ya da silüet). Gerçek kişinin yüzü çizilmez: denemede referanssız model
+  Paganini'yi karikatürleştirdi, Flick için ilgisiz bir yüz çizdi.
+- **Yaşayan kişi:** yaşayan (ya da yaşayıp yaşamadığı Vikipedi'den anlaşılamayan) kişinin yüzü üretilmez; portre
+  modu yerine yöntem 3. Olay 1900'den eskiyse sorgu yapılmaz; değilse de.wikipedia kategorileri (Gestorben …).
+- **Denetim:** her üretim görsel modele (Gemini, referansla birlikte) gösterilir: § 86a sembolleri, kan, ceset,
+  şiddet anı, görselde yazı ya da sayı, bariz yapay zekâ hatası (eriyen yüz, fazla parmak) ve yöntem 2'de referanstaki
+  kişi ya da nesneyle aynı mı. Geçmeyen kullanılmaz. Denetim yapılamazsa (kota, hata) yapay zekâ kapağı da
+  kullanılmaz; kapak eskisi gibi gerçek arşiv görselinden.
+- **Düzen aynı:** yazı, etiket, yıl, renkler `src/thumbnail.py` ile basılır (yapay zekâ görselde yazı yazmaz).
+  Yatay görsel 1024x576, dikey 576x1024 üretilip büyütülür.
+- **Short kapağı:** dikey yapay zekâ görseli denetimden geçtiyse Short kapağı ondan; yoksa açılış karesinden (eskisi
+  gibi).
+- **Kayıt:** log "Kapak görseli: uzun: yöntem 2, Short: yöntem 2"; `history.json` içinde `cover` (`yz2`, `yz3`,
+  `arşiv`); görseller `output/thumbnails/ai_cover.jpg` ve `ai_cover_v.jpg` (kayıt paketinde).
+- **Beyan:** yükleme zaten sentetik medya işaretiyle (`containsSyntheticMedia`) ve açıklamadaki yapay zekâ notuyla
+  gider.
+- `COVER_AI=0` eski kapağa döner.
+
+**Eski kapakları yenileme** (`src/cover_refresh.py`, Actions > "Eski kapakları yenile"): yalnızca herkese açık uzun
+belgeseller, Short'lar hariç. Kanal sahibinin kendi kapağı (Paganini, `KEEP`) ve daha önce yenilenenler atlanır.
+1. `onizleme`: hiçbir şey yüklenmez. Şu anki kapağın yazısı, etiketi ve yılı görsel modelle okunur; kişi videosunda
+   yaşamayan kişinin Vikipedi portresi, olay videosunda kişi olmayan ana maddenin görseli referans olur; aynı
+   yöntem 2/3 ve denetim. En düşük tıklama oranından başlar. Kayıt paketinde (`kapak-onizleme-<no>`) eski | yeni
+   panelleri ve `plan.json`.
+   - Referans yalnızca **kamu malı ya da CC0**: yenilenen kapak açıklamaya atıf eklemez, CC BY atıf ister.
+   - Kişi portresi: de ve en Vikipedi ana görseli, sonra adında kişinin adı geçenler; dikey ya da kareye yakın
+     olmalı, anıt, heykel, büst, mezar, plaket, pul, imza, bina, para atlanır (ilk denemede Zuse'ye anıt, Flick'e
+     yatay mahkeme salonu seçilmişti).
+   - Cloudflare kotası (~7 görsel/gün) dolunca durur, kalanlar sonraki önizlemede: yenileme birkaç güne yayılır.
+   - Üretim günlerinde (Çarşamba, Pazar; Berlin) çalışmaz: kotalar belgesele kalır. En iyi saat UTC 08-10 (öğleden
+     sonra Gemini sık sık 503 veriyor).
+2. `yukle` (kanal sahibi panelleri gördükten sonra; `onizleme_run` = önizleme çalışmasının kimliği, `videolar` ile
+   seçim): önizlemedeki dosyaların aynısı yüklenir. Önce şu anki kapak `data/kapak_yedek/<id>.jpg`'ye yedeklenir
+   (ilk yedek korunur), kayıt `data/cover_refresh.json`.
+3. `geri_al`: yedekteki eski kapak geri yüklenir.
 
 **Ambalajda reklam uygunluğu:** başlık, kapak yazısı, kapak etiketi, Short kancası ve açıklama girişi şiddeti ya
 da ölümü ayrıntısıyla öne çıkaran sözcük taşımaz (Leiche, Blutbad, blutig, Folter, Hinrichtung, grausam …;
@@ -387,8 +438,9 @@ Paganini portresiyle yeniden yükledi.
   - Short'ta zaten görünen görseller, kapak kopyası, gazete sayfası ve film kesitleri yerine konmaz. Arşiv kalmazsa
     kesit olduğu gibi kalır.
   - Sayılar `render.json` içinde: `short_swaps: {archive, kept}`.
-- **Dikey Short kapağı** (`SHORT_THUMB=1`): açılış karesi + üstte uzun belgeselin kapak yazısı (aynı yazı tipi ve
-  sarı/kırmızı) ve başlığın yılı. Dosya `output/short_thumb.jpg`, en çok 2 MB.
+- **Dikey Short kapağı** (`SHORT_THUMB=1`): dikey yapay zekâ kapağı (21.12.2026, "Yapay zekâ kapağı") ya da o yoksa
+  açılış karesi + üstte uzun belgeselin kapak yazısı (aynı yazı tipi ve sarı/kırmızı) ve başlığın yılı. Dosya
+  `output/short_thumb.jpg`, en çok 2 MB. Açılış karesi her durumda gerçek arşiv görselidir.
   - Bot onu Short'a `thumbnails.set` ile yüklemeye çalışır. Sonuç `history.json` içinde `short_thumb` olarak
     tutulur.
   - YouTube'un Shorts kapağını API ile kabul edip her yüzeyde (Shorts akışı, kanal sayfası, arama) gösterip
