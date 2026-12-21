@@ -8,7 +8,8 @@ Akış:
   * main.py her denemenin sonucunu output/run_result.json'a yazar (record_run). Aynı iş içindeki ikinci
     deneme "atlandı" diyerek birinci denemenin sonucunu silmez.
   * İş bitince workflow `python -m src.health` çalıştırır (adım her durumda çalışır, işi düşürmez):
-      - atlanan (o gün zaten yüklendi), bekletilen (zayıf senaryo) ve deneme (dry-run) çalışmaları sayılmaz;
+      - atlanan (o gün zaten yüklendi), bekletilen (zayıf senaryo), yalnızca senaryo yazan (üretimden bir gün
+        önce) ve deneme (dry-run) çalışmaları sayılmaz;
       - yüklenen video ya da başarısız üretim data/health.json'a bir kayıt olarak eklenir;
       - son iki kaydın ikisinde de sorun varsa depoda "Sağlık alarmı" issue'su açılır (sahibi etiketlenir,
         telefona bildirim gelir); alarm zaten açıksa en çok 12 saatte bir yorum eklenir;
@@ -56,7 +57,7 @@ def _read_json(path, default):
 
 
 def record_run(outcome: str, **fields: Any) -> None:
-    """Bu denemenin sonucu: skipped | held | produced | uploaded | failed. Hata yükseltmez.
+    """Bu denemenin sonucu: skipped | held | scripted | script_failed | produced | uploaded | failed. Hata yükseltmez.
 
     "skipped" var olan bir sonucun üzerine yazılmaz: birinci deneme yükleyip sonra hata verirse ikinci deneme
     (--skip-if-done) "o gün zaten yüklendi" diye çıkar; asıl sonuç (yüklendi + sorun) korunmalı."""
@@ -113,7 +114,7 @@ FAIL_REASON = {
 
 def build_record(result: dict | None, step_outcome: str, run_no: str = "", run_url: str = "",
                  now: datetime | None = None) -> dict | None:
-    """Bu çalışmanın kaydı; sayılmayan çalışmalar (atlandı, bekletildi, deneme) için None."""
+    """Bu çalışmanın kaydı; sayılmayan çalışmalar (atlandı, bekletildi, yalnızca senaryo, deneme) için None."""
     result = result if isinstance(result, dict) else {}
     outcome = result.get("outcome")
     base = {"date": (now or config.now_local()).isoformat(timespec="minutes"), "run": str(run_no),
@@ -121,7 +122,8 @@ def build_record(result: dict | None, step_outcome: str, run_no: str = "", run_u
     if outcome == "uploaded":
         return {**base, "kind": "uploaded", "topic_id": result.get("topic_id", ""),
                 "video_id": result.get("video_id", ""), "problems": list(result.get("problems") or [])}
-    if step_outcome == "success":
+    # önceden yazma başarısızsa video etkilenmez (üretim günü yazılır); GitHub başarısız çalışmayı zaten bildirir
+    if step_outcome == "success" or outcome == "script_failed":
         return None
     reason = result.get("reason") if outcome == "failed" else None
     reason = reason or FAIL_REASON.get(step_outcome) or "üretim hata verdi"

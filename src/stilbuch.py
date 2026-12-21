@@ -38,7 +38,8 @@ STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivi
   belegt sentences state the fact plainly (use 'Belegt ist …' at most once per act, for emphasis);
   behauptet sentences MUST name who claims it or carry a hedge ('Laut …', '… soll …', 'Behauptet wird …',
   'Nach eigener Aussage …'); spekulativ sentences MUST sound unresolved ('Unklar bleibt …', 'Ob …, ist nicht
-  belegt.', 'Vermutlich …') or be a question.
+  belegt.', 'Vermutlich …') or be a question. Never open more than two sentences of the film with the same formula
+  ('Unklar bleibt', 'Belegt ist'): vary it ('… ist nicht überliefert', '… geht daraus nicht hervor').
 - Tense: scenes in the historical present ('Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.'),
   analysis, background and later consequences in the past tense. The contrast gives the scene life and the analysis
   distance.
@@ -134,7 +135,8 @@ _MARK_OPEN_DE = ("unklar", "ungeklärt", " offen", "nicht belegt", "nicht bekann
                  "vermutlich", "möglicherweise", "vielleicht", "könnte", "könnten", "dürfte", "wahrscheinlich",
                  " wohl ", "lässt sich nicht", " ob ", "spricht dafür", "deutet", "hypothese", "spekul", "rätsel",
                  "weiß niemand", "wissen wir nicht", "was wir nicht wissen", "keine quelle", "kein beleg",
-                 "nicht gesichert", "umstritten", "strittig")
+                 "nicht gesichert", "umstritten", "strittig", "nicht hervor", "nicht ablesen", "nicht überliefert",
+                 "nicht geklärt", "nicht verzeichnet", "schweigen")
 _MARK_LEGEND_DE = ("heißt es", " gilt ", " galt ", "lange ", "legende", "mythos", "behaupt", " soll ", "angeblich",
                    "erzählt", "verbreitet", "hält sich", "glaub", "populär", "weit verbreitet", "es hieß", "sagt man",
                    "man sagt", "bekannte version", "schulbuch", "überliefert")
@@ -379,7 +381,8 @@ class StyleReport:
         for sid in self.address:
             add(sid, "addresses the viewer with du / 'Stell dir vor': rewrite neutrally")
         for sid in self.no_marker:
-            add(sid, "uncertain claim stated as fact: add who claims it or 'Unklar bleibt' / 'soll' / 'vermutlich'")
+            add(sid, "uncertain claim stated as fact: add who claims it ('Laut …', '… soll …') or say it is open, "
+                     "each time in other words ('ist nicht überliefert', 'geht daraus nicht hervor', 'bleibt offen')")
         for sid in self.no_facts:
             add(sid, "labelled as documented but cites no fact: back it with a FACT or rewrite as a hedged bridge")
         for sid in self.archive:

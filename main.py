@@ -12,6 +12,7 @@
   python main.py --lang de --privacy unlisted
   python main.py --dry-run                       # her şeyi üret, YouTube'a yükleme
   python main.py --plan output/plan.json         # araştırma+senaryoyu atla, var olan planla devam et
+  python main.py --script-only                   # yalnızca senaryoyu yaz ve sonraki üretim günü için sakla
 """
 from __future__ import annotations
 
@@ -209,6 +210,84 @@ def is_last_slot(now: datetime | None = None) -> bool:
     return (now or datetime.now(timezone.utc)).hour >= config.LAST_SLOT_UTC_HOUR
 
 
+def write_script(lang: str):
+    """Araştırma + senaryo (yaklaşık 30 istek). Döner: (plan, araştırma dosyası)."""
+    from src.agent_researcher import ResearchAgent
+    from src.agents_editorial import EditorialCrew
+    from src.llm import LLM
+    from src.llm_writer import WriterChain
+
+    llm = LLM()                            # araştırma, eleştirmen ve yardımcı işler: model işin etiketinden seçilir
+    writer = WriterChain()                 # senaryo: kendi kotası olan yazar modelleri
+    log.info("Yazar: %s", writer.describe())
+    dossier = ResearchAgent(llm, lang).run()
+    plan = EditorialCrew(writer, lang, judge=llm).produce(dossier)
+    plan.save()
+    log.info("Plan: '%s' — %d kelime, ~%.1f dk, %d kesit", plan.seo.title, plan.word_count, plan.est_minutes,
+             plan.shot_count())
+    return plan, dossier
+
+
+def can_repair(h: held.Held) -> bool:
+    return h.dossier is not None and h.repairs < config.HELD_MAX_REPAIRS
+
+
+def repair_script(h: held.Held, lang: str) -> None:
+    """Saklanan zayıf senaryoyu onarır, iyisini saklar. Onarım çalışmazsa eski metin kalır (üretim durmaz)."""
+    from src.agents_editorial import EditorialCrew
+    from src.llm import LLM
+    from src.llm_writer import WriterChain
+
+    log.info("Aynı senaryo onarılıyor (%d/%d): %s", h.repairs + 1, config.HELD_MAX_REPAIRS, held.describe(h.plan))
+    try:
+        h.plan = held.better(h.plan, EditorialCrew(WriterChain(), lang, judge=LLM()).repair(h.plan, h.dossier))
+    except Exception as e:  # noqa: BLE001 - onarım isteğe bağlı: eldeki senaryo kullanılabilir
+        log.warning("Onarım yapılamadı, eldeki senaryo kalıyor: %s", e)
+    h.repairs += 1
+    held.save(h.plan, h.dossier, repairs=h.repairs, failures=h.failures, reason="; ".join(hold_reasons(h.plan)))
+
+
+def prewrite(lang: str) -> int:
+    """Üretimden bir gün önce (Salı, Cumartesi): senaryoyu yazar ve saklar. Hazır senaryo varsa yenisi yazılmaz."""
+    h = held.load(lang)
+    if h is None:
+        plan, dossier = write_script(lang)
+        held.save(plan, dossier, reason="; ".join(hold_reasons(plan)))
+        history.set_status(plan.topic_id, "held", hold_reason="önceden yazıldı, üretim gününü bekliyor")
+    elif hold_reasons(h.plan) and can_repair(h) and h.day != config.today_local_str():
+        repair_script(h, lang)             # önceki üretim gününden kalan zayıf senaryo: bugünün kotasıyla onarılır
+    else:
+        log.info("Hazır senaryo var, yenisi yazılmadı: %s", held.describe(h.plan))
+    health.record_run("scripted")
+    return 0
+
+
+def scheduled_script(lang: str):
+    """Zamanlanmış çalışmanın senaryosu: hazır olan, yoksa yeni yazılan. Zayıfsa AYNI senaryo onarılır; hâlâ zayıfsa,
+    onarım hakkı varsa ve günün son saati değilse sonraki saate bekletilir (None döner)."""
+    h = held.load(lang)
+    if h is None:
+        plan, dossier = write_script(lang)
+        h = held.Held(plan, dossier)
+        # hemen saklanır: üretim yarıda kalırsa yeniden deneme senaryoyu baştan yazmaz
+        held.save(plan, dossier, reason="; ".join(hold_reasons(plan)))
+    else:
+        log.info("Hazır senaryo kullanılıyor (%s): %s", h.day, held.describe(h.plan))
+        if hold_reasons(h.plan) and can_repair(h):
+            repair_script(h, lang)
+        h.plan.save()                      # output/plan.json = kullanılan plan (kayıtlar ve plan_run için)
+    weak = "; ".join(hold_reasons(h.plan))
+    if weak and can_repair(h) and not is_last_slot():
+        history.set_status(h.plan.topic_id, "held", hold_reason=weak)
+        log.warning("Senaryo zayıf, video üretilmedi; günün sonraki saatinde aynı senaryo onarılacak: %s", weak)
+        health.record_run("held", topic_id=h.plan.topic_id)
+        return None
+    if weak:
+        log.warning("Senaryo zayıf ama %s: yayınlanıyor (%s).",
+                    "günün son saati" if can_repair(h) else "onarım hakkı kalmadı", weak)
+    return h.plan
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Vor der Realität otonom belgesel stüdyosu")
     ap.add_argument("--lang", default=config.DEFAULT_LANG, type=str.lower, choices=sorted(config.LANGS))
@@ -218,13 +297,17 @@ def main() -> int:
     ap.add_argument("--skip-if-done", action="store_true",
                     help=f"bugün veya son {config.SKIP_WINDOW_H} saatte bu dilde video yüklendiyse çık")
     ap.add_argument("--plan", default=None, help="var olan plan.json ile devam et (1-2. aşamayı atla)")
+    ap.add_argument("--scheduled", action="store_true",
+                    help="zamanlanmış üretim: hazır senaryoyu kullan, zayıfsa onar ya da sonraki saate beklet")
+    ap.add_argument("--script-only", action="store_true",
+                    help="yalnızca araştırma + senaryo; sonraki üretim günü için saklanır, video üretilmez")
     args = ap.parse_args()
 
     config.ensure_dirs()
     config.setup_logging()
     from src import watchdog
     watchdog.start(config.HANG_DUMP_S)
-    upload = config.UPLOAD_ENABLED and not args.dry_run
+    upload = config.UPLOAD_ENABLED and not args.dry_run and not args.script_only
 
     errors, warnings = config.validate(upload=upload)
     for w in warnings:
@@ -234,6 +317,13 @@ def main() -> int:
             log.error("Kritik: %s", e)
         health.record_run("failed", reason="yapılandırma hatası (eksik anahtar ya da ayar)")
         return 2
+    if args.script_only:
+        try:
+            return prewrite(args.lang)
+        except Exception as e:
+            log.exception("Senaryo önceden yazılamadı: %s", e)
+            health.record_run("script_failed")      # üretim günü senaryo o çalışmada yazılır: alarm sayılmaz
+            return 1
     if args.skip_if_done and (history.is_done_today(args.lang)
                               or history.is_done_recently(config.SKIP_WINDOW_H, args.lang)):
         log.info("Bugün / son %d saatte %s dilinde zaten video yüklendi; çıkılıyor.", config.SKIP_WINDOW_H, args.lang)
@@ -260,38 +350,15 @@ def main() -> int:
             plan = ProductionPlan.load(Path(args.plan))
             log.info("Var olan plan kullanılıyor: %s", plan.working_title)
         else:
-            from src.agent_researcher import ResearchAgent
-            from src.agents_editorial import EditorialCrew
-            from src.llm import LLM
-            from src.llm_judge import JudgeLLM
-            from src.llm_writer import WriterChain
-
             log.info("=== Vor der Realität başladı (dil: %s, gizlilik: %s) ===", args.lang, args.privacy)
-            llm = LLM()
-            judge = JudgeLLM(llm)
-            llm.secondary = judge        # Gemini kesintisinde (503/kota) tüm metin işleri NVIDIA NIM'e düşer
-            dossier = ResearchAgent(llm, args.lang).run()
-            # Senaryo yazar zincirinde (önce Gemini Pro, sonra Flash ve NIM); araştırma ve yardımcı işler eskisi gibi
-            plan = EditorialCrew(WriterChain(), args.lang, judge=judge).produce(dossier)
-            plan.save()
-            log.info("Plan: '%s' — %d kelime, ~%.1f dk, %d kesit", plan.seo.title, plan.word_count,
-                     plan.est_minutes, plan.shot_count())
-            # Kalite bekletmesi: yalnızca zamanlanmış çalışmada (elle başlatılan çalışma her zaman yayınlar).
-            # Günün daha önce bekletilmiş senaryosu yenisinden iyiyse onunla devam edilir; bekletilen senaryo
-            # saklanır, son saatte günün en iyisi yayınlanır (src/held.py; kota bitince sonraki denemeler zayıf).
-            hold_run = upload and args.skip_if_done and config.HOLD_ENABLED
-            if hold_run:
-                plan = held.pick(plan)
-            weak = hold_reasons(plan) if hold_run else []
-            if weak and not is_last_slot():
-                held.save(plan, "; ".join(weak))
-                history.set_status(plan.topic_id, "held", hold_reason="; ".join(weak))
-                log.warning("Senaryo zayıf, video üretilmedi; günün sonraki saatinde yeniden denenecek: %s",
-                            "; ".join(weak))
-                health.record_run("held", topic_id=plan.topic_id)
-                return 0
-            if weak:
-                log.warning("Senaryo zayıf ama günün son saati: yine de yayınlanıyor (%s).", "; ".join(weak))
+            # Hazır senaryo ve kalite bekletmesi yalnızca zamanlanmış çalışmada (src/held.py); elle başlatılan
+            # çalışma her zaman yeni senaryo yazar ve yayınlar.
+            if upload and args.scheduled and config.HOLD_ENABLED:
+                plan = scheduled_script(args.lang)
+                if plan is None:
+                    return 0
+            else:
+                plan, _ = write_script(args.lang)
 
         if not plan.case_no:                 # açılış kartı "AKTE 010": kanalın kaçıncı videosu
             plan.case_no = history.next_case_no(plan.topic_id)
@@ -406,14 +473,16 @@ def main() -> int:
             actual_privacy = getattr(up, "last_privacy", privacy)
             # Yükleme hemen hafızaya yazılır: sonraki adımlardan biri takılır ya da hata verirse işin yeniden
             # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
+            # date = yükleme anı: senaryo bir gün önce yazılmış olabilir, "bugün yüklendi mi" denetimi buna bakar
             history.set_status(plan.topic_id, "uploaded", video_id=vid, url=f"https://youtu.be/{vid}",
+                               date=config.now_local().isoformat(timespec="seconds"),
                                title=plan.seo.title,
                                privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
                                case_no=plan.case_no, structure=plan.structure_variant, **length,
                                **({"cover": cover_method} if cover_method and thumb else {}),
                                **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
-            held.release(plan.language)      # günün bekletilen senaryosu artık gerekmiyor
+            held.release(plan.topic_id)      # saklanan senaryo kullanıldı
             # Sağlık alarmı (src/health.py): süre, son çare yazar payı, kalite kapısı
             health.record_run("uploaded", topic_id=plan.topic_id, video_id=vid,
                               problems=health.video_problems(length.get("total_s"), plan.critique.get("writer"),
@@ -442,6 +511,7 @@ def main() -> int:
         else:
             if plan is not None:
                 history.set_status(plan.topic_id, "failed", error=str(e)[:300])
+                held.note_failure(plan.topic_id)
             health.record_run("failed", topic_id=getattr(plan, "topic_id", ""), reason="üretim hatası")
         return 1
 

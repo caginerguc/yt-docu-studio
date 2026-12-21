@@ -198,7 +198,7 @@ def ask_model(images: list[Path], title: str, headline: str, llm=None, person: s
             raise ValueError("the chosen candidate is listed in unsafe: choose a safe one or return 0")
 
     try:
-        llm = llm or LLM(models=[config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS], timeout_s=90)
+        llm = llm or LLM(timeout_s=90)
         data = [p.read_bytes() for p in images]
         return call_with_deadline(
             lambda: llm.generate_json(judge_prompt(n, title, headline, person), ThumbChoice, temperature=0.2,

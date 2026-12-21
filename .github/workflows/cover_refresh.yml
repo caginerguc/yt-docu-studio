@@ -6,8 +6,8 @@ name: Eski kapakları yenile
 #              (onizleme_run = önizleme çalışmasının kimliği; videolar boşsa yeni kapağı olan hepsi).
 #              Önce şu anki kapak data/kapak_yedek/<id>.jpg'ye yedeklenir.
 #   geri_al  : yedekteki eski kapak geri yüklenir (videolar gerekli).
-# Üretimle aynı kuyrukta çalışır (aynı anda main'e yazmasınlar). onizleme üretim günlerinde (Çarşamba/Pazar)
-# reddedilir: Cloudflare (~7 görsel/gün) ve Gemini kotası belgesele kalsın. En iyi saat UTC 08-10.
+# Üretimle aynı kuyrukta çalışır (aynı anda main'e yazmasınlar). onizleme senaryo ve üretim günlerinde (Salı/Çarşamba,
+# Cumartesi/Pazar) reddedilir: Cloudflare (~7 görsel/gün) ve Gemini kotası belgesele kalsın. En iyi saat UTC 08-10.
 on:
   workflow_dispatch:
     inputs:

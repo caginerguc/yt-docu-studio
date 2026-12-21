@@ -1,21 +1,24 @@
-﻿"""Gemini sarmalayıcı: hız sınırlama, retry/backoff, model yedekleme, şema doğrulama.
+"""Gemini sarmalayıcı: işe göre model seçimi, kota dostu yeniden deneme, hız sınırı, şema doğrulama.
 
-Davranış özeti
-  * 503/429/5xx  -> üstel bekleme ile aynı modelde tekrar dene, tükenirse sıradaki modele geç.
-  * 404 / "model yok" / günlük kota bitti -> modeli çalışma boyunca devre dışı bırak, zinciri kır(ma).
-  * Şema veya doğrulama hatası -> hatayı modele geri bildirerek yeniden iste (aynı model).
-  * Kimlik doğrulama gibi kalıcı hatalar -> döngüye girmeden hemen yükselt.
-  * Tüm Gemini modelleri başarısızsa ve `secondary` (NVIDIA NIM) tanımlıysa istek oraya gider; ardından
-    LLM_PRIMARY_COOLDOWN_S boyunca çağrılar doğrudan NIM'e yönlenir (Gemini kesintisinde dakikalarca beklenmez).
+Ücretsiz katmanda her güçlü modelin günde yalnızca 20 isteği var ve 503 ile dönen istek de haktan düşüyor. Kurallar:
+  * İşin etiketi ("critique", "factcheck", "shots-act2" ...) model sırasını belirler (config.TASK_MODELS); böylece
+    eleştirmen yazarın, küçük işler eleştirmenin hakkını tüketmez.
+  * 503 / zaman aşımı -> aynı model ısrarla denenmez, hemen sıradaki modele geçilir. Hepsi yoğunsa önemli işlerde
+    beklenip bir tur daha denenir; ancak ondan sonra son çare modellere (Flash-Lite) düşülür.
+  * Dakikalık sınır (429) -> Google'ın söylediği süre beklenir, aynı model yeniden denenir.
+  * Günlük kota bitti / model yok (404) -> model bu çalışma boyunca bir daha denenmez (bütün istemciler için ortak).
+  * Şema veya doğrulama hatası -> hata modele geri bildirilir; aynı model en çok 2, bir iş en çok LLM_MAX_REJECTS kez.
+  * Kimlik doğrulama gibi kalıcı hatalar -> döngüye girmeden hemen yükseltilir.
+Kullanılan istekler havuz başına sayılır; usage_summary() çalışmanın sonunda loga yazılır.
 """
 from __future__ import annotations
 
-import json
 import logging
 import random
 import re
 import threading
 import time
+from collections.abc import Iterable, Sequence
 from typing import Any, Callable, TypeVar
 
 from pydantic import BaseModel
@@ -24,6 +27,25 @@ from src import config
 
 log = logging.getLogger("makrokontext.llm")
 T = TypeVar("T", bound=BaseModel)
+
+# Çalışma boyunca ortak durum: aynı kotayı kullanan bütün istemciler (yazar, eleştirmen, kapak ...) birlikte sayılır
+EXHAUSTED: set[str] = set()                    # günlük hakkı biten ya da erişilemeyen kota havuzları
+USAGE: dict[str, dict[str, int]] = {}          # havuz -> {"ok": yanıtlanan, "fail": 503/zaman aşımı/hata}
+_next_ok: dict[str, float] = {}                # havuz -> bir sonraki isteğin en erken anı (monotonic)
+_lock = threading.Lock()
+
+
+def reset_state() -> None:
+    """Ortak durumu sıfırlar (testler ve uzun süren araçlar için)."""
+    EXHAUSTED.clear()
+    USAGE.clear()
+    _next_ok.clear()
+
+
+def usage_summary() -> str:
+    """'gemini-4-helium 11 (2 hatalı), gemini-3.8-flash 6': bu çalışmada harcanan günlük haklar."""
+    return ", ".join(f"{pool} {u['ok'] + u['fail']}" + (f" ({u['fail']} hatalı)" if u["fail"] else "")
+                     for pool, u in sorted(USAGE.items(), key=lambda kv: -sum(kv[1].values()))) or "-"
 
 
 class LLMError(RuntimeError):
@@ -36,6 +58,14 @@ class _EmptyResponse(Exception):
 
 class _Hung(Exception):
     pass
+
+
+class _GiveUp(Exception):
+    """Bu model bu çağrıda bırakıldı; busy: yoğunluk yüzünden (sonraki turda yine denenebilir)."""
+
+    def __init__(self, cause: BaseException, busy: bool):
+        super().__init__(str(cause))
+        self.cause, self.busy = cause, busy
 
 
 def call_with_deadline(fn: Callable[[], Any], seconds: float, name: str = "llm-call") -> Any:
@@ -64,14 +94,12 @@ _DEAD_PAT = re.compile(
     r"shut ?down|retired",
     re.I,
 )
-_RETRY_PAT = re.compile(
-    r"unavailable|overloaded|high demand|resource_exhausted|deadline|timed? ?out|temporarily|internal|disconnected|connection|protocol|reset|eof",
-    re.I,
-)
-_OVERLOAD_PAT = re.compile(r"high demand|overloaded|503|unavailable", re.I)
+_BUSY_PAT = re.compile(r"unavailable|overloaded|high demand|deadline|timed? ?out", re.I)
+_RETRY_PAT = re.compile(r"resource_exhausted|temporarily|internal|disconnected|connection|protocol|reset|eof", re.I)
 _DAILY_PAT = re.compile(r"per ?day|daily|requests_per_day", re.I)
 _ZERO_QUOTA_PAT = re.compile(r"limit: ?0\b")      # ücretsiz katmanda bu modele hiç kota yok
-_RETRY_CODES = {408, 429, 500, 502, 503, 504}
+_RETRY_IN = re.compile(r"retry(?:Delay)?\W{1,6}(?:in )?(\d+(?:\.\d+)?)\s*s", re.I)
+_BUSY_CODES = {408, 500, 502, 503, 504}
 
 
 def _code_of(exc: BaseException) -> int | None:
@@ -83,15 +111,18 @@ def _code_of(exc: BaseException) -> int | None:
 
 
 def classify_error(exc: BaseException) -> str:
-    """'retry' | 'dead' | 'fatal'"""
+    """'busy' (yoğun: sıradaki model) | 'minute' (dakikalık sınır: bekle) | 'retry' (ağ: bir kez daha) |
+    'dead' (günlük kota bitti ya da model yok) | 'fatal'"""
     code, msg = _code_of(exc), str(exc)
     if code == 404:
         return "dead"
     if code == 429:
-        return "dead" if _DAILY_PAT.search(msg) or _ZERO_QUOTA_PAT.search(msg) else "retry"
+        return "dead" if _DAILY_PAT.search(msg) or _ZERO_QUOTA_PAT.search(msg) else "minute"
     if code in (400, 403) and _DEAD_PAT.search(msg):
         return "dead"
-    if code in _RETRY_CODES or _RETRY_PAT.search(msg):
+    if code in _BUSY_CODES or _BUSY_PAT.search(msg):
+        return "busy"
+    if _RETRY_PAT.search(msg):
         return "retry"
     return "fatal"
 
@@ -131,10 +162,12 @@ def _default_config_builder(**kw: Any) -> Any:
 
 
 class LLM:
+    """models verilirse her iş bu sırayla o modellerde çalışır; verilmezse sıra işin etiketinden gelir."""
+
     def __init__(self, client: Any = None, models: list[str] | None = None,
                  config_builder: Callable[..., Any] | None = None, sleep: Callable[[float], None] = time.sleep,
                  timeout_s: float | None = None):
-        # timeout_s: tek çağrının zaman aşımı (Pro yazar uzun düşünür); yoksa LLM_REQUEST_TIMEOUT_S
+        # timeout_s: tek çağrının zaman aşımı; yoksa LLM_REQUEST_TIMEOUT_S
         self.request_timeout_s = float(timeout_s or config.LLM_REQUEST_TIMEOUT_S)
         self.hard_timeout_s = max(float(config.LLM_HARD_TIMEOUT_S), self.request_timeout_s + 60)
         if client is None:
@@ -143,139 +176,164 @@ class LLM:
 
             if not config.GEMINI_API_KEY:
                 raise LLMError("GEMINI_API_KEY eksik.")
-            # Zaman aşımı (ms): yanıt gelmezse 'timed out' hatası -> yeniden deneme / sıradaki model / NIM
+            # Zaman aşımı (ms): yanıt gelmezse 'timed out' hatası -> sıradaki model
             client = genai.Client(api_key=config.GEMINI_API_KEY,
                                   http_options=types.HttpOptions(timeout=int(self.request_timeout_s * 1000)))
         self.client = client
-        chain = models or [config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS]
-        self.models = list(dict.fromkeys(m for m in chain if m))
-        self.dead: set[str] = set()
+        self.models = list(dict.fromkeys(m for m in models or [] if m))
         self._build = config_builder or _default_config_builder
         self._sleep = sleep
-        self._last_call = 0.0
         self.calls = 0
-        # Yedek sağlayıcı: generate_json/generate_text(..., allow_fallback=False) sunan nesne (JudgeLLM)
-        self.secondary: Any = None
-        self.secondary_calls = 0
-        self._primary_down_until = 0.0
+        self.last_model = ""
 
     # ------------------------------------------------------------------ #
-    def _throttle(self) -> None:
-        wait = config.LLM_MIN_INTERVAL_S - (time.monotonic() - self._last_call)
-        if wait > 0:
-            self._sleep(wait)
-        self._last_call = time.monotonic()
+    def chain(self, label: str, avoid: Iterable[str] = ()) -> tuple[list[str], list[str], int]:
+        """(asıl modeller, son çare modeller, tur sayısı). avoid: aynı işi kendi metninde yapmasın diye sona alınır
+        (ör. senaryoyu yazan model onu puanlamasın)."""
+        task = config.task_of(label)
+        models = self.models or [*config.TASK_MODELS[task], *config.LITE_MODELS]
+        bad = {config.quota_pool(m) for m in avoid}
+        strong = [m for m in models if m not in config.LITE_MODELS]
+        strong.sort(key=lambda m: config.quota_pool(m) in bad)            # kararlı sıralama: yalnızca bad sona gider
+        lite = [m for m in models if m in config.LITE_MODELS]
+        return strong, lite, config.TASK_ROUNDS[task]
 
-    def _backoff(self, attempt: int) -> float:
+    def _throttle(self, model: str) -> None:
+        """İstekler arası en az süre, kota havuzu başına ve bütün istemciler için ortak."""
+        pool = config.quota_pool(model)
+        with _lock:
+            now = time.monotonic()
+            start = max(now, _next_ok.get(pool, 0.0))
+            _next_ok[pool] = start + config.min_interval_s(model)
+        if start > now:
+            self._sleep(start - now)
+
+    @staticmethod
+    def _count(model: str, ok: bool) -> None:
+        with _lock:
+            USAGE.setdefault(config.quota_pool(model), {"ok": 0, "fail": 0})["ok" if ok else "fail"] += 1
+
+    @staticmethod
+    def _backoff(attempt: int) -> float:
         return min(config.LLM_BACKOFF_BASE_S * 2 ** (attempt - 1), config.LLM_BACKOFF_MAX_S) + random.uniform(0, 2)
 
-    def _run(self, prompt: str, cfg_kw: dict[str, Any], parse: Callable[[str], Any], label: str,
-             images: list[bytes] | None = None) -> Any:
-        models = [m for m in self.models if m not in self.dead]
-        if not models:
-            raise LLMError("Kullanılabilir model kalmadı (hepsi devre dışı).")
-        last_err: BaseException | None = None
-
-        for model in models:
-            feedback = ""
-            for attempt in range(1, config.LLM_MAX_RETRIES + 1):
-                self._throttle()
-                try:
-                    self.calls += 1
-                    contents, gen_cfg = prompt + feedback, self._build(**cfg_kw)
-                    if images:
-                        contents = [*image_parts(images), contents]
-                    resp = call_with_deadline(
-                        lambda m=model, c=contents, g=gen_cfg: self.client.models.generate_content(
-                            model=m, contents=c, config=g),
-                        self.hard_timeout_s, name=f"gemini-{label}")
-                    text = (getattr(resp, "text", None) or "").strip()
-                    if not text:
-                        raise _EmptyResponse("boş yanıt")
-                except _Hung as e:
-                    last_err = e
-                    log.warning("[%s] %s: %s; sıradaki modele geçiliyor.", label, model, e)
-                    break
-                except _EmptyResponse as e:
-                    last_err = e
-                    log.warning("[%s] %s boş yanıt (deneme %d)", label, model, attempt)
-                    self._sleep(self._backoff(attempt))
+    def _try_model(self, model: str, prompt: str, cfg_kw: dict[str, Any], parse: Callable[[str], Any], label: str,
+                   images: list[bytes] | None, state: dict[str, Any], max_rejects: int) -> Any:
+        """Tek modelde dener; yanıt geçerliyse döndürür, model bırakılacaksa _GiveUp yükseltir."""
+        rejects = waits = net = 0
+        while True:
+            self._throttle(model)
+            self.calls += 1
+            try:
+                # önizleme modelleri yalnızca v1beta'da var (v1: 404, 21.12.2026'da ölçüldü)
+                beta = {"http_options": {"api_version": "v1beta"}} if "preview" in model else {}
+                contents, gen_cfg = prompt + state["feedback"], self._build(**cfg_kw, **beta)
+                if images:
+                    contents = [*image_parts(images), contents]
+                resp = call_with_deadline(
+                    lambda c=contents, g=gen_cfg: self.client.models.generate_content(model=model, contents=c, config=g),
+                    self.hard_timeout_s, name=f"gemini-{label}")
+                text = (getattr(resp, "text", None) or "").strip()
+                if not text:
+                    raise _EmptyResponse("boş yanıt")
+            except (_Hung, _EmptyResponse) as e:
+                self._count(model, False)
+                log.warning("[%s] %s: %s; sıradaki modele geçiliyor.", label, model, e)
+                raise _GiveUp(e, busy=True) from e
+            except Exception as e:  # SDK hataları
+                kind, short = classify_error(e), " ".join(str(e).split())
+                if kind not in ("minute", "dead"):       # 429 ve 404 haktan düşmüyor
+                    self._count(model, False)
+                if kind == "dead":
+                    EXHAUSTED.add(config.quota_pool(model))
+                    log.warning("[%s] %s bu çalışmada bir daha denenmeyecek (günlük kota bitti ya da model yok): %s",
+                                label, model, short[:300])
+                    raise _GiveUp(e, busy=False) from e
+                if kind == "busy":
+                    log.warning("[%s] %s yoğun, hemen sıradaki modele geçiliyor: %s", label, model, short[:140])
+                    raise _GiveUp(e, busy=True) from e
+                if kind == "minute" and waits < 2:
+                    waits += 1
+                    m = _RETRY_IN.search(short)
+                    wait = min(float(m.group(1)) if m else 30.0, 70.0) + 1
+                    log.warning("[%s] %s dakikalık sınırda, %.0f sn bekleniyor.", label, model, wait)
+                    self._sleep(wait)
                     continue
-                except Exception as e:  # SDK hataları
-                    last_err = e
-                    kind = classify_error(e)
-                    if kind == "dead":
-                        self.dead.add(model)
-                        log.warning("[%s] %s devre dışı bırakıldı: %s", label, model, " ".join(str(e).split())[:400])
-                        break
-                    if kind == "retry":
-                        if _OVERLOAD_PAT.search(str(e)) and attempt >= config.LLM_OVERLOAD_RETRIES:
-                            log.warning("[%s] %s aşırı yoğun (%d deneme), sıradaki modele geçiliyor.",
-                                        label, model, attempt)
-                            break
-                        wait = self._backoff(attempt)
-                        log.warning("[%s] %s geçici hata (deneme %d/%d), %.0fs bekleniyor: %s",
-                                    label, model, attempt, config.LLM_MAX_RETRIES, wait, str(e)[:120])
-                        self._sleep(wait)
-                        continue
-                    raise LLMError(f"[{label}] kalıcı hata ({model}): {e}") from e
+                if kind == "retry" and net < 1:
+                    net += 1
+                    wait = self._backoff(net)
+                    log.warning("[%s] %s ağ hatası, %.0f sn sonra bir kez daha: %s", label, model, wait, short[:140])
+                    self._sleep(wait)
+                    continue
+                if kind in ("minute", "retry"):
+                    raise _GiveUp(e, busy=True) from e
+                raise LLMError(f"[{label}] kalıcı hata ({model}): {e}") from e
+            self._count(model, True)
+            try:
+                out = parse(text)
+            except (ValueError, TypeError) as e:  # pydantic.ValidationError ve JSONDecodeError ValueError alt sınıfıdır
+                rejects += 1
+                state["rejects"] += 1
+                state["feedback"] = (
+                    "\n\n[SYSTEM NOTE: a previous answer was rejected: "
+                    f"{str(e)[:700]} Fix every point and return the complete answer again.]"
+                )
+                log.warning("[%s] %s doğrulama reddi (%d.): %s", label, model, rejects, str(e)[:160])
+                if rejects >= max_rejects:
+                    raise _GiveUp(e, busy=False) from e
+                continue
+            self.last_model = model
+            return out
 
+    def _run(self, prompt: str, cfg_kw: dict[str, Any], parse: Callable[[str], Any], label: str,
+             images: list[bytes] | None, main: Sequence[str], last_resort: Sequence[str],
+             waits: Sequence[float]) -> Any:
+        """main: len(waits)+1 tur (her turda her model bir kez, turlar arasında bekleme); sonra last_resort birer kez."""
+        def ready(models: Sequence[str]) -> list[str]:
+            return [m for m in dict.fromkeys(models) if config.quota_pool(m) not in EXHAUSTED]
+
+        if not ready([*main, *last_resort]):
+            raise LLMError(f"[{label}] kullanılabilir model kalmadı (günlük kotalar bitti).")
+        state: dict[str, Any] = {"feedback": "", "rejects": 0}
+        last_err: BaseException | None = None
+        done: set[str] = set()                    # yanıtı reddedilen model sonraki turda yeniden denenmez
+        for rnd in range(len(waits) + 1):
+            busy = False
+            for model in ready(main):
+                if model in done or state["rejects"] >= config.LLM_MAX_REJECTS:
+                    continue
                 try:
-                    return parse(text)
-                except (ValueError, TypeError) as e:  # pydantic.ValidationError ve JSONDecodeError ValueError alt sınıfıdır
-                    last_err = e
-                    feedback = (
-                        "\n\n[SYSTEM NOTE: your previous answer was rejected: "
-                        f"{str(e)[:700]} Fix every point and return the complete answer again.]"
-                    )
-                    log.warning("[%s] %s doğrulama reddi (deneme %d): %s", label, model, attempt, str(e)[:160])
-            else:
-                log.warning("[%s] %s denemeleri tükendi, sıradaki modele geçiliyor.", label, model)
-
+                    return self._try_model(model, prompt, cfg_kw, parse, label, images, state, 2)
+                except _GiveUp as e:
+                    last_err = e.cause
+                    busy |= e.busy
+                    if not e.busy:
+                        done.add(model)
+            if not busy or rnd == len(waits):
+                break
+            log.warning("[%s] asıl modellerin hepsi yoğun; %.0f sn beklenip yeniden denenecek (tur %d/%d).", label,
+                        waits[rnd], rnd + 2, len(waits) + 1)
+            self._sleep(waits[rnd])
+        for model in ready(last_resort):
+            log.warning("[%s] yedek modele düşüldü: %s", label, model)
+            try:
+                return self._try_model(model, prompt, cfg_kw, parse, label, images, state, 3)
+            except _GiveUp as e:
+                last_err = e.cause
         raise LLMError(f"[{label}] tüm modeller/denemeler başarısız. Son hata: {last_err}")
 
     # ------------------------------------------------------------------ #
-    def _dispatch(self, label: str, primary: Callable[[], Any], secondary: Callable[[Any], Any],
-                  use_secondary: bool) -> Any:
-        sec = self.secondary if use_secondary else None
-        if sec is not None and time.monotonic() < self._primary_down_until:
-            log.info("[%s] Gemini az önce yanıt vermedi; doğrudan yedek sağlayıcı (NVIDIA NIM) kullanılıyor.", label)
-            try:
-                self.secondary_calls += 1
-                return secondary(sec)
-            except LLMError as e:
-                log.warning("[%s] yedek sağlayıcı başarısız, Gemini yeniden deneniyor: %s", label, str(e)[:200])
-        try:
-            return primary()
-        except LLMError as e:
-            if sec is None:
-                raise
-            self._primary_down_until = time.monotonic() + config.LLM_PRIMARY_COOLDOWN_S
-            log.warning("[%s] Gemini kullanılamadı, yedek sağlayıcıya (NVIDIA NIM) geçiliyor: %s", label, str(e)[:200])
-            self.secondary_calls += 1
-            try:
-                return secondary(sec)
-            except LLMError as e2:
-                raise LLMError(f"[{label}] Gemini ve yedek sağlayıcı başarısız. Gemini: {e} | NIM: {e2}") from e2
-
-    def generate_text(self, prompt: str, *, system: str | None = None, temperature: float = 0.7,
-                      max_output_tokens: int | None = None, label: str = "text", use_secondary: bool = True) -> str:
-        kw: dict[str, Any] = {"temperature": temperature}
-        if system:
-            kw["system_instruction"] = system
-        if max_output_tokens:
-            kw["max_output_tokens"] = max_output_tokens
-        return self._dispatch(
-            label, lambda: self._run(prompt, kw, lambda t: t, label),
-            lambda sec: sec.generate_text(prompt, system=system, temperature=temperature,
-                                          max_output_tokens=max_output_tokens, label=label, allow_fallback=False),
-            use_secondary)
-
     def generate_json(self, prompt: str, schema: type[T], *, system: str | None = None,
                       temperature: float = 0.5, validate: Callable[[T], None] | None = None,
-                      max_output_tokens: int | None = None, label: str = "json", use_secondary: bool = True,
-                      images: list[bytes] | None = None) -> T:
-        """images: JPEG baytları (görsel girdi). Yedek sağlayıcı (NIM) yalnızca metin aldığı için o zaman kullanılmaz."""
+                      max_output_tokens: int | None = None, label: str = "json",
+                      images: list[bytes] | None = None, avoid: Iterable[str] = (),
+                      main: Sequence[str] | None = None, last_resort: Sequence[str] = (),
+                      waits: Sequence[float] | None = None) -> T:
+        """images: JPEG baytları (görsel girdi). avoid: bu modeller yalnızca başka seçenek kalmazsa kullanılır.
+        main/last_resort/waits: model sırasını çağıran belirler (yazar zinciri); verilmezse işin etiketinden gelir."""
+        if main is None:
+            main, last_resort, rounds = self.chain(label, avoid)
+            waits = config.LLM_ROUND_WAITS_S[:max(0, rounds - 1)]
         kw: dict[str, Any] = {
             "temperature": temperature,
             "response_mime_type": "application/json",
@@ -292,9 +350,4 @@ class LLM:
                 validate(obj)  # ValueError fırlatırsa modele geri bildirim gider
             return obj
 
-        return self._dispatch(
-            label, lambda: self._run(prompt, kw, parse, label, images),
-            lambda sec: sec.generate_json(prompt, schema, system=system, temperature=temperature, validate=validate,
-                                          max_output_tokens=max_output_tokens, label=label, allow_fallback=False),
-            use_secondary and not images)
-
+        return self._run(prompt, kw, parse, label, images, main, last_resort, tuple(waits or ()))

@@ -2,11 +2,11 @@
 
   Mimar        : 5 perdelik anlatı planı (video başına değişen anlatı yapısı, şablon izlenimini kırar)
   Başyazar     : perde perde yazar; her cümle kanıt etiketi (belegt/behauptet/spekulativ/ueberleitung) taşır.
-                 Mimar ve başyazar yazar zincirindedir (src/llm_writer.py: önce Gemini 3.5 Flash); eleştirmen,
-                 doğrulayıcı ve lektor metni yazandan farklı model ailesiyle çalışır (ikinci göz: review_json)
-  Eleştirmen   : acımasız puanlama, zayıf perdeleri geri gönderir (en fazla MAX_REVISIONS tur); BAĞIMSIZ HAKEM
-                 modeliyle (NVIDIA NIM) çalışır, en yüksek puanlı sürümü saklar (rewrite kötüleştirirse geri döner)
-  Doğrulayıcı  : kod (sayı/yıl kaynakta var mı) + LLM (yine bağımsız hakem); desteklenmeyen cümle düzeltilir veya silinir
+                 Mimar ve başyazar yazar zincirindedir (src/llm_writer.py: Gemini 4 Helium); eleştirmen, doğrulayıcı
+                 ve lektor metni yazandan farklı bir modelle çalışır (ikinci göz: review_json)
+  Eleştirmen   : acımasız puanlama; zayıf cümleler tek istekte onarılır ve yeniden puanlanır (en fazla MAX_REVISIONS
+                 tur), en yüksek puanlı sürüm kalır (onarım kötüleştirirse geri dönülür)
+  Doğrulayıcı  : kod (sayı/yıl kaynakta var mı) + LLM (yine başka model); desteklenmeyen cümle düzeltilir veya silinir
   Sinematograf : cümle başına kesit planı (stok video / arşiv fotoğrafı / AI görsel)
   SEO          : başlık, kapak metni, etiketler, kaynak listesi
 """
@@ -19,6 +19,7 @@ import logging
 import os
 import re
 import zlib
+from collections import Counter
 from typing import Literal
 
 from pydantic import BaseModel
@@ -26,8 +27,8 @@ from pydantic import BaseModel
 from src import config, history, learning, packaging, stilbuch
 from src.agent_researcher import Dossier, ResearchAgent
 from src.grounding import numbers_in, numbers_missing
-from src.llm import LLM, LLMError
-from src.llm_judge import JudgeLLM
+from src.llm import LLM, LLMError, usage_summary
+from src.llm_writer import WriterChain
 from src.sources import SOURCE_LABELS, source_label
 from src.plan import (GraphicItem, PlanAct, PlanFact, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan,
                       ShortPlan, SourceRef)
@@ -201,6 +202,18 @@ class Correction(BaseModel):
 
 class ProofreadResult(BaseModel):
     corrections: list[Correction]
+
+
+class SentenceFix(BaseModel):
+    sentence_id: str
+    action: Literal["rewrite", "cut", "insert_after"]
+    text: str
+    evidence: Evidence
+    fact_ids: list[str]
+
+
+class RepairResult(BaseModel):
+    fixes: list[SentenceFix]
 
 
 class ShortOut(BaseModel):
@@ -386,24 +399,45 @@ def repair_opening(sents: list[PlanSentence], lang: str) -> list[str]:
     return done
 
 
+_LEANS_ON = re.compile(r"(?:Dort|Darin|Dabei|Damit|Dadurch|Daraus|Dazu|Danach|Davon|Dies|Diese[mnrs]?|Dessen|Deren)\b")
+
+
+def script_habits(acts: list[PlanAct]) -> dict[str, str]:
+    """Kodla bulunan alışkanlıklar (cümle -> onarım istemindeki İngilizce uyarı): filmde ikiden çok cümleyi açan aynı
+    kalıp ('Unklar bleibt') ve kaynağın 'Quelle' diye anılması."""
+    out: dict[str, str] = {}
+    first: dict[str, int] = {}
+    for a in acts:
+        for s in a.sentences:
+            o = " ".join(s.text.split()[:2])
+            first[o] = first.get(o, 0) + 1
+            if first[o] > 2:
+                out[s.id] = f"'{o} …' already opened {first[o] - 1} sentences of the film -> say it in other words"
+            if re.search(r"\b(?:Primär)?[Qq]uellen?\b", s.text):
+                out[s.id] = "speaks of 'Quelle' -> let the person who saw or wrote it speak, or just tell the fact"
+    return out
+
+
 def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
     """Filmde ikinci kez anlatılan cümleleri siler (ilk geçen kalır). Perde başına en az 3 cümle korunur.
 
     İki kural: (1) sözcükleri büyük ölçüde aynı cümle, (2) yalnızca önceki bölümlerde anlatılmış olgulara dayanıp
     o olguyu anlatan cümleyle belirgin örtüşen cümle: aynı bilginin başka sözcüklerle yeniden anlatılması.
-    Aynı bölüm içinde bir olguya birkaç cümle ayrılması doğaldır; kural (2) yalnızca bölümler arası uygulanır."""
+    Aynı bölüm içinde bir olguya birkaç cümle ayrılması doğaldır; kural (2) yalnızca bölümler arası uygulanır.
+    Sonraki cümle ona dayanıyorsa ('Dort mussten …') cümle kalır: 21.12.2026 denemesinde Berlin'i anan cümle silinince
+    sonraki cümle bir önceki kente (Ferrara) bağlandı."""
     seen: list[set[str]] = []
     told: dict[str, list[set[str]]] = {}         # olgu -> önceki bölümlerde o olguyu anlatan cümlelerin kökleri
     removed: list[str] = []
     for a in acts:
         here: dict[str, list[set[str]]] = {}
-        for s in list(a.sentences):
+        for s, after in zip(list(a.sentences), [*a.sentences[1:], None]):
             st = _content_stems(s.text)
             dup = len(st) >= 4 and any(_overlap(st, p) >= DUP_OVERLAP for p in seen if len(p) >= 4)
             if not dup and s.fact_ids and s.evidence != "ueberleitung" and len(st) >= 3 \
                     and all(f in told for f in s.fact_ids):
                 dup = any(_overlap(st, p) >= FACT_DUP_OVERLAP for f in s.fact_ids for p in told[f] if len(p) >= 3)
-            if dup and len(a.sentences) > 3:
+            if dup and len(a.sentences) > 3 and not (after is not None and _LEANS_ON.match(after.text)):
                 a.sentences.remove(s)
                 removed.append(s.id)
             else:
@@ -608,6 +642,8 @@ NARRATION_RULES = f"""NARRATION RULES
   'dieses Jahr'); name the year instead ('Im Jahr 2023'). 'Bis heute' only for facts that will stay true.
 - Every fact is told ONCE in the whole film. Never restate a fact that an earlier act already told; if needed,
   refer back to it in a few words and move on.
+- A source is told as a person who saw or wrote something ('Lobe erinnert sich …'), never as 'die Quelle', 'die
+  Primärquelle', 'die Schrift beschreibt'. Name the title of a document once in the film, not every time.
 - Every factual statement must come from the FACTS list. Never invent documents, quotes, dates, names or numbers.
   Never invent scene details either (time of day, weather, feelings or thoughts of people).
 - Substance over padding: at least 60% of the sentences must carry a documented fact (belegt or behauptet, with
@@ -642,41 +678,26 @@ _LAST_CHAPTER = {"de": "Was wir nicht wissen", "en": "What we don't know", "tr":
 
 # ----------------------------- Ekip ----------------------------------------- #
 class EditorialCrew:
-    def __init__(self, llm: LLM | None = None, lang_code: str | None = None, judge: JudgeLLM | None = None):
-        self.llm = llm or LLM()
-        # Eleştirmen ve doğrulayıcı yazardan farklı model ailesiyle çalışır (anahtar yoksa Gemini'ye düşer).
-        self.judge = judge or JudgeLLM(self.llm)
-        if getattr(self.llm, "secondary", True) is None:     # Gemini kesintisinde yazım NIM'e düşer
-            self.llm.secondary = self.judge
+    def __init__(self, llm: WriterChain | None = None, lang_code: str | None = None, judge: LLM | None = None):
+        self.llm = llm or WriterChain()
+        # Eleştirmen, doğrulayıcı, sinematograf ve SEO: model işin etiketine göre seçilir (config.TASK_MODELS)
+        self.judge = judge or LLM()
         self.lang = config.get_lang(lang_code)
         self.critic_model = ""
         self.review_model = ""
-        self.reviewer: LLM | None = None      # yazar bir NIM modeliyse ikinci göz (Gemini), ilk gerektiğinde kurulur
+        self._prior_writers: set[str] = set()     # saklanan senaryoyu önceki çalışmada yazan modeller (repair)
         self.system = (f"You are the writing room of {config.CHANNEL_NAME}, a documentary channel in the tradition of Arte, "
                        f"Lemmino and Fern. Output language: {self.lang.name}. Accuracy beats drama.")
 
     def writer_models(self) -> set[str]:
-        """Bu senaryoyu yazan modeller (yazar zinciri kullanılıyorsa)."""
-        return set(getattr(self.llm, "used", {}) or ())
+        """Bu senaryoyu yazan modeller (saklanan senaryoda önceki çalışmanınkiler dahil)."""
+        return self._prior_writers | set(getattr(self.llm, "used", {}) or ())
 
     def review_json(self, prompt: str, schema: type, **kw):
-        """İkinci göz (eleştirmen, doğrulayıcı, lektor) metni yazandan farklı model ailesiyle çalışır.
-        Yazar Gemini ise hakem zinciri (önce Nemotron; üretimde sorunsuz). Yazar bir NIM modeliyse (Gemini o an
-        kullanılamamıştı) önce Gemini 3.5 Flash denenir, olmazsa hakem zinciri. GLM ve Mistral büyük isteklerde
-        (tüm senaryo) karşılaştırmada hep zaman aşımına düştüğü için buraya ayrıca alınmadı."""
-        if any(not m.startswith("gemini") for m in self.writer_models()):
-            try:
-                if self.reviewer is None:
-                    self.reviewer = LLM(models=[config.TEXT_MODEL])
-                out = self.reviewer.generate_json(prompt, schema, system=self.system, use_secondary=False, **kw)
-                self.review_model = config.TEXT_MODEL
-                return out
-            except LLMError as e:
-                log.warning("[%s] ikinci göz Gemini kullanılamadı, hakem zinciriyle devam: %s",
-                            kw.get("label", "review"), str(e)[:200])
-        fb0 = self.judge.fallback_calls
-        out = self.judge.generate_json(prompt, schema, system=self.system, **kw)
-        self.review_model = "gemini (yedek)" if self.judge.fallback_calls > fb0 else self.judge.last_model
+        """İkinci göz (eleştirmen, doğrulayıcı, lektor) metni yazandan farklı bir modelle çalışır: senaryoyu yazan
+        modeller sıranın sonuna alınır."""
+        out = self.judge.generate_json(prompt, schema, system=self.system, avoid=self.writer_models(), **kw)
+        self.review_model = self.judge.last_model
         return out
 
     # -- 1. mimari ----------------------------------------------------------- #
@@ -812,7 +833,8 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
                       "contemporary book or newspaper page). When you use one, name the document in the sentence: "
                       "what it is and its date ('Im Abschlussbericht des Untersuchungsausschusses von 1946 heißt es, "
                       "…', 'Am 18. April 1912 steht der Name Titanic auf Seite 1 der Staatsbürger-Zeitung.'). Keep "
-                      "the attribution: what a document asserts is its author's statement. Use at least one [DOK] "
+                      "the attribution: what a document asserts is its author's statement. Name the document once, then "
+                      "go on with the person who speaks in it. Use at least one [DOK] "
                       "fact in this act if it fits the beats; the viewer sees the document on screen.")
         if act_cfg["id"] < 5:
             ending = (f"END THE ACT WITH THIS REAL QUESTION (the next act answers it at once): "
@@ -970,16 +992,140 @@ openings, stock phrases, rhetorical-question spam, a flat middle section, and a 
 The worst flaw is REPETITION: a sentence that tells the viewer something an earlier sentence already told (even in
 other words) makes viewers leave. Any such repetition caps overall at 6; report each one as an issue whose problem
 names the earlier sentence id.
-List concrete issues (sentence_id, problem, fix); sentence_id must be copied exactly from the script.
+List the 8-20 issues that cost the script the most, worst first (sentence_id, problem, fix); sentence_id must be
+copied exactly from the script. A writer will repair exactly these sentences, so every fix must be concrete: name
+the fact id to use, the sentence to cut, or what the new sentence has to say.
 acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst first); empty list if the script is good."""
         c = self.review_json(prompt, Critique, temperature=0.3, validate=None, label="critique")
         self.critic_model = self.review_model
-        # Reddetmek yerine temizle: farklı model ailesi geçersiz perde/cümle numarası döndürürse ek istek harcanmaz.
+        # Reddetmek yerine temizle: model geçersiz perde/cümle numarası döndürürse ek istek harcanmaz.
         for name in ("hook_score", "pacing_score", "clarity_score", "originality_score", "overall"):
             setattr(c, name, max(1, min(10, int(getattr(c, name)))))
         c.acts_to_rewrite = [a for a in dict.fromkeys(c.acts_to_rewrite) if a in act_ids]
         c.issues = [i for i in c.issues if i.sentence_id in ids]
         return c
+
+    # -- 3b. cümle onarımı ---------------------------------------------------- #
+    def repair_sentences(self, acts: list[PlanAct], d: Dossier, crit: Critique, floor: int = 0) -> int:
+        """Eleştirmenin ve kod denetiminin bulduğu cümleleri yazara TEK istekte düzelttirir (yeniden yaz, çıkar,
+        kullanılmamış bir olguyla yeni cümle ekle). Bölümleri baştan yazdırmak ~4-8 istek harcıyor ve puanı çoğunlukla
+        artırmıyordu (4 çalışmada 5->6, 5->3, 4->4, 4->4). Kaynaksız sayı, geçersiz olgu ya da olgudan güçlü etiket
+        taşıyan öneri uygulanmaz. Metin floor kelimenin altına inmez: 21.12.2026 denemesinde yazar 24 cümle çıkarıp
+        hiç eklemedi (1077 -> 808 kelime); sonra bölümleri uzatmak dolguyu geri getirirdi. Dönüş: değişiklik sayısı."""
+        lang = self.lang.code
+        by_id = {s.id: s for a in acts for s in a.sentences}
+        status = {f.id: f.status for f in d.facts}
+        style = stilbuch.check(acts, lang, d.corpus()).findings()
+        issues = [f"{i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues if i.sentence_id in by_id]
+        issues += [f"{sid}: {'; '.join(m)}" for sid, m in list(style.items())[:15]]
+        issues += [f"{sid}: {m}" for sid, m in list(script_habits(acts).items())[:15]]
+        if not issues and not crit.acts_to_rewrite:
+            return 0
+        told = {f for s in by_id.values() for f in s.fact_ids}
+        unused = [f for f in d.facts if f.id not in told]
+        ritual = stilbuch.RITUAL.get(lang, "")
+        now = sum(s.words for s in by_id.values())
+        need = min(now, round(floor * config.LENGTH_MARGIN))
+
+        def words_after(r: RepairResult) -> int:
+            total = now
+            for x in r.fixes:
+                s = by_id.get(x.sentence_id)
+                if s is not None:
+                    total += (len(x.text.split()) if x.action != "cut" else 0) - (
+                        s.words if x.action != "insert_after" else 0)
+            return total
+
+        asked = False
+
+        def long_enough(r: RepairResult) -> None:            # bir kez geri gönderilir; sonra çıkarma sınırlanır
+            nonlocal asked
+            if not asked and words_after(r) < 0.97 * need:       # birkaç sözcük için istek harcanmaz
+                asked = True
+                raise ValueError(f"your changes shorten the script from {now} to {words_after(r)} words, but it needs at "
+                                 f"least {need}. Cut less, or tell facts that are NOT USED YET with insert_after.")
+
+        prompt = f"""{narration_rules(lang)}
+
+You are repairing a finished documentary script. The chief editor scored it {crit.overall}/10 (hook {crit.hook_score},
+pacing {crit.pacing_score}, clarity {crit.clarity_score}, originality {crit.originality_score}). Do not rewrite the
+film: fix the weak sentences so that the whole reads as if one confident human author had written it in one go.
+
+EDITOR'S ISSUES (worst first):
+{chr(10).join('- ' + x for x in issues) or '-'}
+WEAKEST ACTS (you may also improve other sentences there): {crit.acts_to_rewrite or '-'}
+
+FACTS (id | status | year | claim):
+{facts_block(d)}
+NOT USED YET (the best material for new or replaced sentences): {', '.join(f.id for f in unused) or '-'}
+
+SCRIPT (sentence id [evidence|fact ids|pause] text):
+{script_view(acts)}
+
+Return ONLY the changes, each with the sentence_id it refers to:
+- action 'rewrite': text = the full new sentence (one or two sentences). Vary the sentence openings and rhythm; do
+  not start neighbouring sentences with the same name; use pronouns where the reference is clear.
+- action 'cut': the sentence repeats an earlier one or adds nothing (text empty). When you merge two sentences into
+  one, also cut the second. The sentence after a cut must still refer to the right person and place.
+- action 'insert_after': text = one new sentence after sentence_id that tells a documented fact NOT USED YET.
+LENGTH: the script has {now} words and must have at least {need} after your changes; replace what you cut with facts NOT
+USED YET. {f"Keep '{ritual}' and the" if ritual else "Keep the"} closing
+questions of acts 1-4 in place. evidence and fact_ids describe the NEW text; belegt, behauptet and widerlegt need
+fact_ids, and a label can never be stronger than its weakest fact."""
+        res = self.llm.generate_json(prompt, RepairResult, system=self.system, temperature=0.7, validate=long_enough,
+                                     label="repair")
+        corpus_nums = numbers_in(d.corpus(), min_digits=1)
+        done = {"rewrite": 0, "cut": 0, "insert_after": 0}
+        seen: set[tuple[str, str]] = set()
+        cuts: list[PlanSentence] = []
+        for x in res.fixes:
+            s = by_id.get(x.sentence_id)
+            if s is None or (x.sentence_id, x.action) in seen or stilbuch.is_ritual(s.text, lang) or (
+                    x.action == "cut" and (x.sentence_id, "rewrite") in seen) or (
+                    x.action == "rewrite" and (x.sentence_id, "cut") in seen):
+                continue
+            act = next((a for a in acts if any(t is s for t in a.sentences)), None)
+            if act is None:
+                continue
+            if x.action == "cut":
+                cuts.append(s)
+                seen.add((x.sentence_id, x.action))
+                continue
+            text = clean_sentence(stilbuch.normalize(x.text, lang))
+            fact_ids = [f for f in x.fact_ids if f in status]
+            weakest = min((_RANK[status[f]] for f in fact_ids), default=None)
+            claims = x.evidence in ("belegt", "behauptet", "widerlegt")
+            if not text or not _fits(text) or numbers_missing(text, corpus_nums) or (claims and not fact_ids) or (
+                    weakest is not None and x.evidence in _RANK and _RANK[x.evidence] > weakest):
+                log.info("Onarım önerisi reddedildi (%s, %s): %s", x.sentence_id, x.action, text[:160])
+                continue
+            if x.action == "rewrite":
+                log.info("Onarım %s: %s -> %s", s.id, s.text, text)
+                s.text, s.evidence, s.fact_ids = text, x.evidence, fact_ids
+            else:
+                log.info("Onarım %s sonrasına yeni cümle: %s", s.id, text)
+                pos = next(i for i, t in enumerate(act.sentences) if t is s)
+                act.sentences.insert(pos + 1,
+                                     PlanSentence(id="", act_id=act.act_id, text=text, evidence=x.evidence,
+                                                  fact_ids=fact_ids, pause_before="none"))
+            done[x.action] += 1
+            seen.add((x.sentence_id, x.action))
+        # Çıkarılacaklar en son ve en çok tekrar edenden başlayarak: metin alt sınırda kalırsa en az tekrar edenler durur
+        rest = [s for a in acts for s in a.sentences]
+        stems = {id(s): _content_stems(s.text) for s in rest}
+        rank = {id(s): max((_overlap(stems[id(s)], stems[id(o)]) for o in rest if o is not s), default=0.0) for s in cuts}
+        total = sum(s.words for s in rest)
+        for s in sorted(cuts, key=lambda s: -rank[id(s)]):
+            act = next(a for a in acts if any(t is s for t in a.sentences))
+            closing = act.act_id < 5 and s is act.sentences[-1] and s.text.rstrip().endswith("?")
+            if len(act.sentences) > 3 and not closing and total - s.words >= need:
+                act.sentences = [t for t in act.sentences if t is not s]
+                total -= s.words
+                done["cut"] += 1
+        renumber(acts)
+        log.info("Cümle onarımı: %d yeniden yazıldı, %d/%d çıkarıldı, %d eklendi; %d -> %d kelime (en az %d).",
+                 done["rewrite"], done["cut"], len(cuts), done["insert_after"], now, total, need)
+        return sum(done.values())
 
     # -- 4. doğrulayıcı ------------------------------------------------------- #
     def fact_check(self, acts: list[PlanAct], d: Dossier) -> dict[str, object]:
@@ -1030,7 +1176,7 @@ Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
             res = self.review_json(prompt, FactCheckResult, temperature=0.1, validate=validate, label="factcheck")
-        except LLMError as e:   # hakem de Gemini de çalışmadı: yalnızca kod tabanlı sayı kontrolü uygulanır
+        except LLMError as e:   # hiçbir model çalışmadı: yalnızca kod tabanlı sayı kontrolü uygulanır
             log.warning("LLM olgu denetimi çalışmadı, yalnızca sayı/yıl kontrolü uygulanıyor: %s", e)
             res, llm_check = FactCheckResult(flags=[]), "skipped"
         stats: dict[str, object] = {"flagged": len(set(det) | {f.sentence_id for f in res.flags}),
@@ -1385,7 +1531,6 @@ source finds nothing (2-4 concrete English words describing what can be filmed).
 archive_photo (archive_query_local and archive_subject too), ai_prompt_en only for ai_image; otherwise empty strings. Prefer real records: use ai_image only
 when nothing archival or filmable fits (it is shown with an 'Illustration' label). camera: vary the movement; match the mood (zoom_in for tension,
 pan for reveals). Alternate source types so no more than 2 consecutive shots share a source."""
-        # Sinematograf yazar değil: NIM'de çalışır, Gemini'nin günlük kotası senaryoya kalır (anahtar yoksa Gemini).
         res = self.judge.generate_json(prompt, ActShots, system=self.system, temperature=0.6, validate=validate,
                                        max_output_tokens=16000, label=f"shots-act{act.act_id}")
         by_id = {x.sentence_id: x.shots for x in res.sentences}
@@ -1591,7 +1736,7 @@ TASK
   figures, no emoji, no link, no 'abonnieren'.
 EVERGREEN: the video must still make sense in ten years. Title, description and tags must NOT refer to current
 events, today's news, AI hype or the trend that inspired the topic; package the timeless story itself."""
-        # SEO de NIM'de (Gemini kotası senaryoya kalır). Önce kurallarla iste; olmazsa serbest iste ve kodda düzelt.
+        # Önce kurallarla iste; olmazsa serbest iste ve kodda düzelt.
         try:
             o = self.judge.generate_json(prompt, SeoOut, system=self.system, temperature=0.7,
                                          validate=validate, label="seo")
@@ -1749,6 +1894,82 @@ corrected_text = the full corrected text); an empty list if all are correct.
             renumber(acts)
         return acts
 
+    def revise(self, acts: list[PlanAct], d: Dossier, floor: int = 0) -> tuple[list[PlanAct], dict]:
+        """Eleştirmen puanlar, zayıf cümleler tek istekte onarılır, yeniden puanlanır (MAX_REVISIONS tur). En yüksek
+        puanlı sürüm ve onun puanları döner; onarım kötüleştirdiyse eski metin kalır."""
+        best: tuple[tuple[int, int], list[PlanAct], dict] | None = None
+        rounds = max(1, config.MAX_REVISIONS)
+        for rnd in range(rounds + 1):
+            try:
+                crit = self.critique(acts, d)
+            except LLMError as e:
+                log.warning("Eleştirmen çalışmadı, eldeki en iyi taslakla devam ediliyor: %s", e)
+                break
+            log.info("Eleştirmen turu %d (%s): genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d), %d sorunlu cümle, "
+                     "zayıf bölümler=%s", rnd + 1, self.critic_model or "-", crit.overall, crit.hook_score,
+                     crit.pacing_score, crit.clarity_score, crit.originality_score, len(crit.issues),
+                     crit.acts_to_rewrite)
+            # eşit genel puanda ayrıntı puanları karar verir; onlar da eşitse sorunları giderilmiş olan metin kalır
+            key = (crit.overall, crit.hook_score + crit.pacing_score + crit.clarity_score + crit.originality_score)
+            if best is None or key >= best[0]:
+                best = (key, copy.deepcopy(acts),
+                        {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model})
+            if crit.overall >= CRITIC_PASS or rnd == rounds:
+                break
+            try:
+                if not self.repair_sentences(acts, d, crit, floor):
+                    break
+            except LLMError as e:
+                log.warning("Cümle onarımı yapılamadı, eldeki metinle devam ediliyor: %s", e)
+                break
+        if best is None:
+            return acts, {}
+        log.info("Kullanılan senaryo sürümü: genel puan %d", best[0][0])    # onarım kötüleştirdiyse eskisi
+        return best[1], best[2]
+
+    def verify(self, acts: list[PlanAct], d: Dossier, arc_by_id: dict | None, target: int, variant: str,
+               floor: int) -> dict:
+        """Olgu denetimi, tekrar temizliği, üslup ve yazım düzeltmesi, son olgu denetimi, uzunluk; plan.critique
+        alanlarını döndürür. arc_by_id yoksa (saklanan senaryonun onarımı) bölüm uzatması yapılmaz."""
+        stats = self.fact_check(acts, d)
+        repeats = drop_repeated_sentences(acts)
+        if repeats:
+            log.info("Tekrar eden %d cümle çıkarıldı: %s", len(repeats), repeats)
+        checked = self.text_snapshot(acts)
+        styled = self.style_repair(acts, d)
+        log.info("Üslup onarımı: %d cümle düzeltildi.", styled)
+        fixed = self.proofread(acts, d)
+        log.info("Lektorat: %d cümle düzeltildi.", fixed)
+        self.finalize_style(acts, d)
+        final_check = self.recheck_facts(acts, d, checked)
+        log.info("Son olgu denetimi (lektorattan sonra): %s", final_check)
+        # Olgu denetimi, tekrar temizliği ve üslup denetimi cümle sildiyse alt sınır yeniden denetlenir (paysız);
+        # uzatılan bölümlerin yeni cümleleri de olgu denetiminden geçer
+        if arc_by_id is not None and self.ensure_length(acts, d, arc_by_id, target, variant, floor):
+            again = self.fact_check(acts, d)
+            stats = {**stats, **{k: stats[k] + v if isinstance(v, int) and isinstance(stats.get(k), int) else v
+                                 for k, v in again.items()}}
+            more = drop_repeated_sentences(acts)
+            if more:
+                log.info("Tekrar eden %d cümle çıkarıldı: %s", len(more), more)
+            repeats += more
+        if acts and acts[0].act_id == 1:
+            opened = repair_opening(acts[0].sentences, self.lang.code)
+            if opened:
+                log.info("Açılış son düzende kodla düzeltildi: %s", "; ".join(opened))
+            problems = stilbuch.opening_problems(acts[0].sentences, self.lang.code)
+            if problems:
+                log.warning("Açılış sorunları (son metin): %s", "; ".join(problems))
+        style = self.finalize_style(acts, d)
+        log.info("Üslup denetimi (Stilbuch): %s", style.summary())
+        if style.errors():
+            log.warning("Üslup denetimi hataları: %s", "; ".join(style.errors()))
+        log.info("Dolgu payı (olgusuz cümle): %s", padding_report(acts))
+        return {"factcheck": stats, "factcheck_final": final_check, "repeats_removed": len(repeats),
+                "proofread_fixed": fixed, "style_fixed": styled, "style": style.as_dict(),
+                "style_errors": style.errors(),
+                "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()}}
+
     # -- ana akış -------------------------------------------------------------- #
     def produce(self, d: Dossier) -> ProductionPlan:
         cand = d.candidate
@@ -1765,86 +1986,9 @@ corrected_text = the full corrected text); an empty list if all are correct.
         case_place, case_year = case_header(arc, d)
         acts = self.write_draft(d, arc_by_id, variant, target)
 
-        log.info("NIM ekibi: %s", self.judge.describe())
-        scores: dict = {}
-        best: tuple[int, list[PlanAct], dict] | None = None
-        rounds = max(1, config.MAX_REVISIONS)
-        valid_acts = {a.act_id for a in acts}
-        # rounds kez yeniden yazım + her yazımdan sonra yeniden puanlama (son sürüm de denetlenir)
-        for rnd in range(rounds + 1):
-            try:
-                crit = self.critique(acts, d)
-            except LLMError as e:
-                log.warning("Eleştirmen çalışmadı, eldeki en iyi taslakla devam ediliyor: %s", e)
-                break
-            cur = {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model}
-            targets = [i for i in crit.acts_to_rewrite if i in valid_acts]
-            # Kod denetimi: ağır üslup/dürüstlük ihlali (uydurma arşiv, 'du', olgusuz 'belegt') olan bölüm de yazılır
-            sty = stilbuch.check(acts, self.lang.code, d.corpus())
-            heavy: dict[int, int] = {}
-            for sid in [*sty.archive, *sty.address, *sty.no_facts, *sty.too_long]:
-                heavy[int(sid[1])] = heavy.get(int(sid[1]), 0) + 1
-            targets += [a for a, n in sorted(heavy.items(), key=lambda x: -x[1]) if n >= 3 and a not in targets]
-            log.info("Eleştirmen turu %d: genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d), yeniden yazılacak=%s",
-                     rnd + 1, crit.overall, crit.hook_score, crit.pacing_score, crit.clarity_score,
-                     crit.originality_score, targets)
-            if best is None or crit.overall > best[0]:
-                best = (crit.overall, copy.deepcopy(acts), cur)
-            if crit.overall >= CRITIC_PASS or not targets or rnd == rounds:
-                break
-            style_find = stilbuch.check(acts, self.lang.code, d.corpus()).findings()
-            for act_id in targets[:3]:
-                act = next(a for a in acts if a.act_id == act_id)
-                fb = "\n".join([f"- {i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
-                                 if i.sentence_id.startswith(f"A{act_id}-")] +
-                               [f"- {sid}: {'; '.join(m)}" for sid, m in style_find.items()
-                                if sid.startswith(f"A{act_id}-")][:12])
-                cfg = next(c for c in config.ACTS if c["id"] == act_id)
-                act.sentences = self.write_act(cfg, arc_by_id[act_id], d, round(target * cfg["share"]),
-                                               variant=variant, previous=act.sentences,
-                                               feedback=fb or (crit.issues[0].fix if crit.issues else ""),
-                                               **self.act_context(acts, act_id, arc_by_id))
-                renumber(acts)
-
-        if best is not None:   # en yüksek puanlı sürüm kalır; yeniden yazım kötüleştirdiyse eskisine dönülür
-            log.info("Kullanılan senaryo sürümü: genel puan %d", best[0])
-            acts, scores = best[1], best[2]
+        acts, scores = self.revise(acts, d, floor)
         self.ensure_length(acts, d, arc_by_id, target, variant, floor, config.LENGTH_MARGIN)
-
-        stats = self.fact_check(acts, d)
-        repeats = drop_repeated_sentences(acts)
-        if repeats:
-            log.info("Tekrar eden %d cümle çıkarıldı: %s", len(repeats), repeats)
-        checked = self.text_snapshot(acts)
-        styled = self.style_repair(acts, d)
-        log.info("Üslup onarımı: %d cümle düzeltildi.", styled)
-        fixed = self.proofread(acts, d)
-        log.info("Lektorat: %d cümle düzeltildi.", fixed)
-        self.finalize_style(acts, d)
-        final_check = self.recheck_facts(acts, d, checked)
-        log.info("Son olgu denetimi (lektorattan sonra): %s", final_check)
-        # Olgu denetimi, tekrar temizliği ve üslup denetimi cümle sildiyse alt sınır yeniden denetlenir (paysız);
-        # uzatılan bölümlerin yeni cümleleri de olgu denetiminden geçer
-        if self.ensure_length(acts, d, arc_by_id, target, variant, floor):
-            again = self.fact_check(acts, d)
-            stats = {**stats, **{k: stats[k] + v if isinstance(v, int) and isinstance(stats.get(k), int) else v
-                                 for k, v in again.items()}}
-            more = drop_repeated_sentences(acts)
-            if more:
-                log.info("Tekrar eden %d cümle çıkarıldı: %s", len(more), more)
-            repeats += more
-        if acts and acts[0].act_id == 1:
-            fixed = repair_opening(acts[0].sentences, self.lang.code)
-            if fixed:
-                log.info("Açılış son düzende kodla düzeltildi: %s", "; ".join(fixed))
-            problems = stilbuch.opening_problems(acts[0].sentences, self.lang.code)
-            if problems:
-                log.warning("Açılış sorunları (son metin): %s", "; ".join(problems))
-        style = self.finalize_style(acts, d)
-        log.info("Üslup denetimi (Stilbuch): %s", style.summary())
-        if style.errors():
-            log.warning("Üslup denetimi hataları: %s", "; ".join(style.errors()))
-        log.info("Dolgu payı (olgusuz cümle): %s", padding_report(acts))
+        checks = self.verify(acts, d, arc_by_id, target, variant, floor)
         log.info("Zaman şeridi: %d cümleye yıl atandı.", assign_years(acts, d))
         for a in acts:
             self.direct_act(a, d)
@@ -1881,12 +2025,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
                         discussion_question=seo.discussion_question),
             short=short,
             case_place=case_place, case_year=case_year, central_figure=central,
-            critique={**scores, "factcheck": stats, "factcheck_final": final_check,
-                      "repeats_removed": len(repeats), "proofread_fixed": fixed,
-                      "style_fixed": styled, "style": style.as_dict(), "style_errors": style.errors(),
-                      "packaging_fixed": packed,
-                      "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()},
-                      "source_mix": mix, "graphics": graphics,
+            critique={**scores, **checks, "packaging_fixed": packed, "source_mix": mix, "graphics": graphics,
                       "writer": {m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}},
         )
         plan.recompute()
@@ -1895,14 +2034,58 @@ corrected_text = the full corrected text); an empty list if all are correct.
             log.info("Senaryoyu yazan: %s | eleştirmen: %s | puan: %s",
                      ", ".join(f"{m} ({', '.join(v)})" for m, v in writer.items()) or "-",
                      scores.get("critic_model") or "-", scores.get("overall", "-"))
-        log.info("Model çağrıları: yazar %d | NIM %d (son model: %s) | NIM->Gemini düşüş %d | Gemini->NIM düşüş %d",
-                 getattr(self.llm, "calls", 0), self.judge.calls, self.judge.last_model or "-", self.judge.fallback_calls,
-                 getattr(self.llm, "secondary_calls", 0))
+        log.info("Harcanan günlük haklar (model başına istek): %s", usage_summary())
         total_s = predicted_total_s(plan.word_count, wpm)
         log.info("Plan hazır: %d kelime, ~%.1f dk, %d kesit, %d cümle; bitmiş video tahmini %d:%02d (kapanış dahil, "
                  "alt sınır %d:%02d)", plan.word_count, plan.est_minutes, plan.shot_count(), len(plan.sentences()),
                  *divmod(round(total_s), 60), *divmod(config.MIN_TOTAL_S, 60))
         return plan
+
+    # -- saklanan senaryonun onarımı --------------------------------------------- #
+    def repair(self, plan: ProductionPlan, d: Dossier) -> ProductionPlan:
+        """Zayıf bulunup saklanan senaryoyu (src/held.py) aynı araştırma dosyasıyla onarır; yeni konu yazılmaz.
+        Bitmiş metin yeniden puanlanır, zayıf cümleler düzeltilir, değişen metin aynı denetimlerden geçer; yalnızca
+        değişen cümlelere yeni kesit planlanır. Başlık, kapak ve bölüm adları kalır. ~8-10 istek (yeni senaryo ~30).
+        Onarım işe yaramazsa eski metin döner. Girdi plan değiştirilmez."""
+        self._prior_writers = set(plan.critique.get("writer") or {})
+        old = [s.text for s in plan.sentences()]
+        acts, scores = self.revise(copy.deepcopy(plan.acts), d, length_targets(self.lang.code)[0])
+        if not scores:
+            return plan
+        if [s.text for a in acts for s in a.sentences] == old:       # en iyi sürüm hâlâ eski metin
+            out = plan.model_copy(deep=True)
+            out.critique = {**out.critique, **scores}
+            return out
+        checks = self.verify(acts, d, None, plan.target_words, plan.structure_variant, 0)
+        left = _unbacked_numbers(plan.seo, acts)
+        if left:
+            log.warning("Onarımdan sonra başlık/kapaktaki sayılar metinde geçmiyor (%s); eski senaryo kalıyor.", left)
+            return plan
+        known = set(old)
+        fresh = [s for a in acts for s in a.sentences if s.text not in known or not s.shots]
+        log.info("Onarımda değişen cümle: %d; zaman şeridi: %d cümleye yıl atandı.", len(fresh), assign_years(acts, d))
+        for s in fresh:
+            s.graphic = None
+        if fresh:
+            self.direct_act(PlanAct(act_id=fresh[0].act_id, name="overarbeitete Sätze", sentences=fresh), d)
+        mix = self.finalize_shots(acts)
+        # Short cümle kimlikleriyle tanımlı: cümleleri duruyorsa yeni kimliklerine çevrilir, yoksa yeniden seçilir
+        short = plan.short
+        if short is not None:
+            texts = {s.id: s.text for s in plan.sentences()}
+            now = {s.text: s.id for a in acts for s in a.sentences}
+            ids = [now.get(texts.get(i, "")) for i in short.sentence_ids]
+            short = short.model_copy(update={"sentence_ids": ids}) if ids and all(ids) else \
+                self.pick_short(acts, plan.seo)
+        writers = Counter(plan.critique.get("writer") or {})
+        writers.update({m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()})
+        out = plan.model_copy(deep=True)
+        out.acts, out.facts, out.short = acts, plan_facts(acts, d), short
+        out.critique = {**out.critique, **scores, **checks, "source_mix": mix, "writer": dict(writers)}
+        out.recompute()
+        log.info("Onarılan senaryo: %d -> %d kelime, puan %s -> %s. Harcanan günlük haklar: %s", plan.word_count,
+                 out.word_count, plan.critique.get("overall", "?"), scores.get("overall", "?"), usage_summary())
+        return out
 
 
 def key_figure_names(d: Dossier) -> list[str]:
@@ -2007,11 +2190,9 @@ if __name__ == "__main__":
     a = ap.parse_args()
     config.ensure_dirs()
     config.setup_logging()
-    from src.llm_writer import WriterChain
-
     llm = LLM()
     dossier = Dossier.load(Path(a.dossier)) if a.dossier else ResearchAgent(llm, a.lang).run()
-    result = EditorialCrew(WriterChain(), a.lang, judge=JudgeLLM(llm)).produce(dossier)
+    result = EditorialCrew(WriterChain(), a.lang, judge=llm).produce(dossier)
     out = result.save()
     print(json.dumps({"plan": str(out), "words": result.word_count, "minutes": result.est_minutes,
                       "shots": result.shot_count(), "title": result.seo.title}, ensure_ascii=False, indent=2))

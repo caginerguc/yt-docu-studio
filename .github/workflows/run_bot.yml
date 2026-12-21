@@ -5,8 +5,9 @@ on:
     # Haftada 2 video: Çarşamba ve Pazar. GitHub zamanlanmış işleri saatlerce geciktirebiliyor, bazen hiç
     # başlatmıyor; bu yüzden aynı gün 3 saat: 08:17, 12:17, 16:17 UTC (Berlin kışın 09:17, 13:17, 17:17).
     # İlk başlayan videoyu üretir; diğerleri --skip-if-done ile ~1 dakikada kapanır (son 30 saatte yükleme var).
-    # Kalite bekletmesi: senaryo zayıfsa 08:17 ve 12:17 çalışmaları videoyu üretmez, sonraki saat yeniden dener;
-    # son saat (16 UTC = config.LAST_SLOT_UTC_HOUR) zayıf senaryoyu da yayınlar. Saatleri değiştirirsen onu da değiştir.
+    # Kalite bekletmesi: senaryo zayıfsa 08:17 ve 12:17 çalışmaları videoyu üretmez, sonraki saat AYNI senaryoyu
+    # onarır; son saat (16 UTC = config.LAST_SLOT_UTC_HOUR) zayıf senaryoyu da yayınlar. Saatleri değiştirirsen onu
+    # da değiştir.
     # Ölçüm (04.12.2026): eski tek slot (08:17) hiç 08:17'de başlamadı; GitHub 12 çalışmayı 4-10 saat geciktirdi
     # (başlangıçlar 12:20-18:38 UTC), 2 Aralık'ta hiç başlatmadı. Gemini 503 oranı UTC 08-10 arası en düşük (%13-28),
     # 13, 18 ve 20'de en yüksek (%55-72); gece 00-05 UTC hiç ölçülmedi. Elle tetiklemek için en iyi pencere UTC 08-10
@@ -17,6 +18,11 @@ on:
     #   {"ref":"main","inputs":{"language":"de","privacy":"public","zamanli":"true"}}   -> başarılıysa HTTP 204
     #   Token: fine-grained, yalnızca bu depo, yalnızca "Actions: Read and write".
     - cron: '17 8,12,16 * * 3,0'
+    # Senaryo bir gün önce yazılır (Salı, Cumartesi; main.py --script-only): günlük Gemini hakkı 08:00 UTC'de (Berlin
+    # 09:00) yenilendiği için senaryo bir günün, üretim öbür günün hakkını kullanır. Ayrı bir dış tetikleyici gerekmez:
+    # GitHub saatlerce geciktirse de aynı gece biter; hiç başlatmazsa senaryo eskisi gibi üretim günü yazılır.
+    # İkinci saat yedektir (hazır senaryo varsa ~2 dakikada kapanır). Bu satır aşağıdaki SCRIPT_CRON ile aynı olmalı.
+    - cron: '47 8,13 * * 2,6'
   workflow_dispatch:
     inputs:
       language:
@@ -46,6 +52,11 @@ on:
         required: false
         default: false
         type: boolean
+      senaryo:
+        description: 'Yalnızca sonraki üretim gününün senaryosunu yaz ve sakla (video üretilmez, hazır senaryo varsa yenisi yazılmaz)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -71,7 +82,7 @@ jobs:
         # zamanlanmış iş tetiklendiği andaki sürümü çeker, hafıza dosyası ise sonradan güncellenmiş olabilir.
         run: |
           git fetch --depth=1 origin main && git checkout FETCH_HEAD -- data/history.json || echo "::warning::Güncel hafıza çekilemedi; depodaki sürüm kullanılıyor."
-          # Sağlık kayıtları ve günün bekletilen senaryosu da güncel olsun (dosya yoksa sessizce geçilir)
+          # Sağlık kayıtları ve hazır senaryo da güncel olsun (dosya yoksa sessizce geçilir)
           git checkout FETCH_HEAD -- data/health.json 2>/dev/null || true
           git checkout FETCH_HEAD -- data/held_plan.json 2>/dev/null || true
 
@@ -118,7 +129,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
@@ -131,13 +141,17 @@ jobs:
           UPLOAD_PRIVACY: ${{ inputs.privacy || 'public' }}
           LEARNING_ENABLED: ${{ vars.LEARNING_ENABLED }}
           PYTHONUNBUFFERED: '1'
+          SCRIPT_CRON: '47 8,13 * * 2,6'
         run: |
           ARGS="--lang ${{ inputs.language || 'de' }} --privacy ${{ inputs.privacy || 'public' }}"
           # Zamanlanmış çalıştırmada aynı gün ikinci video üretilmez; elle tetiklemede her zaman üretir.
           # zamanli=true: dış zamanlayıcının (MacroDroid, GitHub API ile) tetiklediği çalışma da zamanlanmış gibi
-          # davranır: o gün yüklendiyse çıkar, zayıf senaryoyu (son saat değilse) bekletir.
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.zamanli }}" = "true" ]; then
-            ARGS="$ARGS --skip-if-done"
+          # davranır: o gün yüklendiyse çıkar, hazır senaryoyu kullanır, zayıfsa onarır ya da (son saat değilse) bekletir.
+          # Senaryo günü (SCRIPT_CRON) ya da senaryo=true: yalnızca senaryo yazılıp data/held_plan.json'a konur.
+          if [ "${{ github.event.schedule }}" = "$SCRIPT_CRON" ] || [ "${{ inputs.senaryo }}" = "true" ]; then
+            ARGS="$ARGS --script-only"
+          elif [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.zamanli }}" = "true" ]; then
+            ARGS="$ARGS --skip-if-done --scheduled"
           fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           # plan_run: araştırma ve senaryo atlanır (yapay zekâ çağrısı yok), yalnızca medya + render + yükleme
@@ -178,7 +192,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # Kaydedilen dosyalar: konu hafızası, sağlık kayıtları ve günün bekletilen senaryosu (hangisi varsa)
+          # Kaydedilen dosyalar: konu hafızası, sağlık kayıtları ve hazır senaryo (hangisi varsa)
           files=""
           for f in history.json health.json held_plan.json; do
             if [ -f "data/$f" ]; then cp "data/$f" "$RUNNER_TEMP/$f"; files="$files $f"; fi

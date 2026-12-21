@@ -192,7 +192,7 @@ varsayılanlarında bir kez açılmalı). Aralık 2026'daki 5 videonun üçü 8:
 - **Kelime hedefi ölçümden:** her yüklemede kelime sayısı, yazar bütçesi ve ana video süresi konu hafızasına
   yazılır (`words`, `word_budget`, `main_s`, `total_s`). Son 5 videonun ortancasıyla dakikadaki kelime
   (`history.video_wpm`, başlangıç 117) ve yazarın bütçeye göre verimi (`history.writer_yield`, başlangıç 0,79)
-  hesaplanır. Bütçe olgu başına 55 kelime, 8:30 ile 10:00 arasında kalacak şekilde sınırlanır.
+  hesaplanır. Bütçe olgu başına 40 kelime (`WORDS_PER_FACT`; 21.12.2026 öncesi 55), 8:30 ile 10:00 arasında kalacak şekilde sınırlanır.
 - **Uzatma:** senaryo alt sınıra yetmiyorsa gövde bölümleri (2–4) uzatılır, en fazla iki tur. Kanca (1. bölüm)
   sıkı kalır. Olgu denetiminden önce %6 payla denetlenir. Olgu denetimi, tekrar temizliği, üslup onarımı ve son
   olgu denetimi cümle sildiyse metin bunlardan sonra paysız yeniden denetlenir; uzatma olursa olgu denetimi
@@ -383,17 +383,64 @@ listesi.
   - Almanya'nın savaşlar arası ve savaş sonrası olaylarının (1923 enflasyonu, Reichstag yangını, 17 Haziran 1953,
     Mauerfall) açık lisanslı filmi hiçbir kaynakta bulunamadı. Bu konular fotoğraf ve belgeyle anlatılır.
 
-## Kalite bekletmesi: günün en iyi senaryosu (20.12.2026)
-- Zamanlı çalışmada (MacroDroid ya da cron) zayıf senaryo (eleştirmen puanı 5'in altında ya da son çare yazar
-  kullanılmış) günün son saatine kadar bekletilir; elle başlatılan çalışma her zaman yayınlar.
-- Bekletilen senaryo `data/held_plan.json`'a saklanır (`src/held.py`). Aynı gün sonraki deneme yeni senaryosunu
-  yazdıktan sonra ikisini karşılaştırır ve iyisiyle devam eder; son saatte (18:10) günün en iyisi yayınlanır.
-- Karşılaştırma sırası: senaryonun en az yarısını son çare yazar mı yazdı (yazmadıysa iyi), tahmini süre 8:30'a
-  ulaşıyor mu, eleştirmen puanı, kelime sayısı. Puan ikinci planda, çünkü kota bitince eleştirmen de zayıf
-  modele düşüyor.
-- Neden: Gemini 3.5 Flash'ın ücretsiz günlük 20 isteği ilk denemede bitebiliyor (09:00 Berlin'de yenilenir).
-  20.12.2026'da sabahki 1191 kelimelik senaryo bekletildi, 13:10'daki deneme Flash-Lite ile 931 kelime yazdı;
-  eski kuralla akşam yine Flash-Lite senaryosu yayınlanacaktı.
+## Senaryo: modeller, kota ve zamanlama (21.12.2026)
+
+Ücretsiz Gemini katmanında her güçlü modelin günde yalnızca 20 isteği var; 503 ("yoğun") ile dönen istek de haktan
+düşer. Haklar her gün 09:00'da (Berlin) yenilenir. Eskiden bütün işler aynı modele gidiyordu: metin zayıf bulununca
+hak yeniden yazmaya harcanıyor, sonraki senaryoyu Flash-Lite yazıyordu (20.12.2026).
+
+**Her işin kendi modeli var** (`src/config.py`, `TASK_MODELS` ve `WRITER_MODELS`):
+
+| İş | Model | Yoğunsa ya da hakkı bittiyse |
+|---|---|---|
+| Senaryoyu yazmak ve onarmak | Gemini 4 Helium | 4 Hydrogen, en son 3.6 Flash, 3.8 Flash |
+| Eleştirmen, üslup ve yazım denetimi | 3.8 Flash | 3.6 Flash, 3 Flash |
+| Konu, olgular, olgu denetimi, başlık | 3.6 Flash | 3.8 Flash, 3 Flash |
+| Kesitler, grafikler, Short seçimi, kapak denetimi | 3.6 Flash | 3.8 Flash, 3 Flash |
+| Küçük işlerde son çare | Flash-Lite (günde 500) | iş atlanır |
+
+- Helium ve Hydrogen başka hiçbir işte kullanılmaz: bütün hakları senaryonundur.
+- Flash-Lite **hiçbir zaman senaryo yazmaz**. Güçlü modellerin hiçbiri yanıt vermezse çalışma sonraki saatte dener.
+- Bir metni yazan model onu puanlamaz.
+- 503'te aynı modelde ısrar edilmez, hemen sıradakine geçilir. Aynı modele iki istek arasında en az 12,5 sn.
+- Her çalışmanın sonunda log: "Harcanan günlük haklar (model başına istek)".
+- NVIDIA modelleri kaldırıldı: hakemler sık sık yanıt vermiyor ya da kapatılıyordu.
+
+**Zamanlama:**
+
+| Gün | Ne olur |
+|---|---|
+| Salı, Cumartesi (~09:47, yedek 14:47) | Yalnızca senaryo yazılır; araştırma dosyasıyla `data/held_plan.json`'a konur. Video yok. |
+| Çarşamba, Pazar (09:10, 13:10, 18:10) | Hazır senaryoyla video üretilir. Hazır senaryo yoksa o çalışmada yazılır. |
+
+Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını kullanır.
+
+**Olgu sayısı** (`FACTS_WANTED=30`, `WORDS_PER_FACT=40`): araştırma 30'dan az doğrulanmış olgu bulursa aynı
+kaynaklardan **bir istekle** yeni olgular istenir; hepsi aynı alıntı denetiminden geçer. Neden: 8:30 için ~1000 kelime
+gerekiyor, 15-24 olgu buna yetmeyince yazar her olguyu iki üç cümleye yayıyordu. Son 9 belgeselde olgu başına 57-62
+kelimede eleştirmen 4 verdi, 35-46 kelimede çoğunlukla 5-6.
+
+**Zayıf senaryo** (eleştirmen puanı 5'in altında):
+- Yeni konuya geçilmez. Aynı senaryonun zayıf cümleleri **tek istekte** düzeltilir: yeniden yaz, tekrar edeni çıkar,
+  kullanılmamış bir olguyla yeni cümle ekle. Kaynaksız sayı ya da olgudan güçlü iddia taşıyan öneri uygulanmaz.
+- Onarım metni 8:30'un altına indiremez: çıkarılanın yerine kullanılmamış olgular gelir. (İlk denemede yazar 24 cümle
+  çıkarıp hiç eklememişti: 1077 → 808 kelime.)
+- Metin yeniden puanlanır; onarım kötüleştirdiyse eski metin kalır. Değişen metin aynı olgu denetiminden geçer.
+- Kod iki alışkanlığı kendisi bulup onarım istemine yazar: filmde ikiden çok cümleyi açan aynı kalıp ("Unklar
+  bleibt …") ve kaynağın "die Quelle / die Primärquelle" diye anılması (konuşan, onu yazan ya da gören kişidir).
+- Tekrar temizliği, sonraki cümle ona dayanıyorsa ("Dort mussten …") cümleyi silmez; yoksa olay yanlış kente bağlanır.
+- Kanıt (21.12.2026, Paganini): eski ve yeni tam metin üç modele sırası değiştirilerek, hangisinin yeni olduğu
+  söylenmeden okutuldu. 15 oyun 15'i yeni metne gitti; ortalama puan 4,7'ye karşı 8,5. Hakemler de Gemini
+  ailesindendir ve tek konu denendi. Yazar metin başına 7 istek harcadı.
+- Üretim gününde her saatte bir onarım, en çok 2. Hâlâ zayıfsa sonraki saate bekletilir; onarım hakkı bitince ya da
+  günün son saatinde (18:10) olduğu gibi yayınlanır: o gün videosuz geçmez.
+- Neden bölümleri baştan yazdırmıyoruz: 4 çalışmada puan 5→6, 5→3, 4→4, 4→4 oldu ve her tur 4–8 istek harcadı.
+
+**Kurallar:** `src/held.py`. Senaryo en çok 5 gün geçerlidir; aynı senaryoyla üretim 3 kez hata verirse atılır; video
+yüklenince metin dosyadan silinir. Elle başlatılan çalışma hazır senaryoya dokunmaz. Depo herkese açık olduğu için
+hazır senaryo yayından bir gün önce depoda görülebilir.
+
+Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 
 ## Sağlık alarmı ve büyük güncellemeler (16.12.2026)
 - Her üretimden sonra `src/health.py` sonucu `data/health.json`'a yazar. Sorun sayılanlar: üretim hatası,
