@@ -149,7 +149,7 @@ TASK_MODELS = {
 # Önemli işler: modellerin hepsi yoğunsa (503) beklenip bir tur daha denenir, ancak sonra Flash-Lite'a düşülür
 TASK_ROUNDS = {"critic": 2, "editor": 1, "facts": 2, "default": 1}
 _TASK_LABELS = {"critique": "critic", "style": "editor", "proofread": "editor", "proofread-packaging": "editor",
-                "shortlist": "facts", "facts": "facts", "factcheck": "facts", "factcheck-final": "facts",
+                "shortlist": "facts", "facts": "facts", "facts-more": "facts", "factcheck": "facts", "factcheck-final": "facts",
                 "seo": "facts", "seo-free": "facts"}
 LLM_ROUND_WAITS_S = (45, 120)                             # turlar arası bekleme
 LLM_MAX_REJECTS = _env_int("LLM_MAX_REJECTS", 4)          # tek işte güçlü modellerden reddedilen yanıt üst sınırı
@@ -233,7 +233,9 @@ VIDEO_WPM = 117.0
 # biraz daha kısaltır. Ölçülen: 0,69 / 0,71 / 0,79 / 0,79 / 0,85 (history.writer_yield ile güncellenir).
 WRITER_YIELD = 0.79
 LENGTH_MARGIN = 1.06        # olgu denetiminden önceki uzunluk denetimi: sonradan silinecek cümleler için pay
-WORDS_PER_FACT = 55         # bütçe olgu sayısıyla orantılı: az olguyla uzun metin dolgu demek
+# Bütçe olgu sayısıyla orantılı: az olguyla uzun metin dolgu demek. Ölçülen (9 belgesel, 06.-20.12.2026): olgu başına
+# 57-62 kelimede eleştirmen puanı 4, 4; 35-46 kelimede 4, 5, 5, 6, 6, 6, 6.
+WORDS_PER_FACT = 40
 
 
 def length_words(wpm: float = VIDEO_WPM, writer_yield: float = WRITER_YIELD) -> tuple[int, int, int]:
@@ -667,6 +669,7 @@ ANNIV_PROMPT_LINES = 40
 RECENT_FACT_YEARS = 5
 RECENT_SHARE_MAX = 0.3
 MIN_FACTS_PER_VIDEO = 12
+FACTS_WANTED = _env_int("FACTS_WANTED", 30)    # daha azsa aynı kaynaklardan bir istekle ek olgu istenir (0: kapalı)
 PAGEVIEW_TOP_N = 100
 MAX_SOURCE_CHARS = 15000
 MAX_REVISIONS = _env_int("MAX_REVISIONS", 1)   # eleştirmenin yazara geri gönderme turu (1: yazar yorulmaz)

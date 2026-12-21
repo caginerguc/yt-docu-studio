@@ -810,7 +810,9 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
                       "contemporary book or newspaper page). When you use one, name the document in the sentence: "
                       "what it is and its date ('Im Abschlussbericht des Untersuchungsausschusses von 1946 heißt es, "
                       "…', 'Am 18. April 1912 steht der Name Titanic auf Seite 1 der Staatsbürger-Zeitung.'). Keep "
-                      "the attribution: what a document asserts is its author's statement. Use at least one [DOK] "
+                      "the attribution: what a document asserts is its author's statement. Name the document once, then "
+                      "go on with the person who speaks in it ('Lobe erinnert sich …'); never write 'die Quelle', "
+                      "'die Primärquelle' or 'das Dokument beschreibt'. Use at least one [DOK] "
                       "fact in this act if it fits the beats; the viewer sees the document on screen.")
         if act_cfg["id"] < 5:
             ending = (f"END THE ACT WITH THIS REAL QUESTION (the next act answers it at once): "
@@ -982,11 +984,12 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
         return c
 
     # -- 3b. cümle onarımı ---------------------------------------------------- #
-    def repair_sentences(self, acts: list[PlanAct], d: Dossier, crit: Critique) -> int:
+    def repair_sentences(self, acts: list[PlanAct], d: Dossier, crit: Critique, floor: int = 0) -> int:
         """Eleştirmenin ve kod denetiminin bulduğu cümleleri yazara TEK istekte düzelttirir (yeniden yaz, çıkar,
         kullanılmamış bir olguyla yeni cümle ekle). Bölümleri baştan yazdırmak ~4-8 istek harcıyor ve puanı çoğunlukla
         artırmıyordu (4 çalışmada 5->6, 5->3, 4->4, 4->4). Kaynaksız sayı, geçersiz olgu ya da olgudan güçlü etiket
-        taşıyan öneri uygulanmaz. Dönüş: uygulanan değişiklik sayısı."""
+        taşıyan öneri uygulanmaz. Metin floor kelimenin altına inmez: 21.12.2026 denemesinde yazar 24 cümle çıkarıp
+        hiç eklemedi (1077 -> 808 kelime); sonra bölümleri uzatmak dolguyu geri getirirdi. Dönüş: değişiklik sayısı."""
         lang = self.lang.code
         by_id = {s.id: s for a in acts for s in a.sentences}
         status = {f.id: f.status for f in d.facts}
@@ -998,6 +1001,27 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
         told = {f for s in by_id.values() for f in s.fact_ids}
         unused = [f for f in d.facts if f.id not in told]
         ritual = stilbuch.RITUAL.get(lang, "")
+        now = sum(s.words for s in by_id.values())
+        need = min(now, round(floor * config.LENGTH_MARGIN))
+
+        def words_after(r: RepairResult) -> int:
+            total = now
+            for x in r.fixes:
+                s = by_id.get(x.sentence_id)
+                if s is not None:
+                    total += (len(x.text.split()) if x.action != "cut" else 0) - (
+                        s.words if x.action != "insert_after" else 0)
+            return total
+
+        asked = False
+
+        def long_enough(r: RepairResult) -> None:            # bir kez geri gönderilir; sonra çıkarma sınırlanır
+            nonlocal asked
+            if not asked and words_after(r) < 0.97 * need:       # birkaç sözcük için istek harcanmaz
+                asked = True
+                raise ValueError(f"your changes shorten the script from {now} to {words_after(r)} words, but it needs at "
+                                 f"least {need}. Cut less, or tell facts that are NOT USED YET with insert_after.")
+
         prompt = f"""{narration_rules(lang)}
 
 You are repairing a finished documentary script. The chief editor scored it {crit.overall}/10 (hook {crit.hook_score},
@@ -1018,28 +1042,31 @@ SCRIPT (sentence id [evidence|fact ids|pause] text):
 Return ONLY the changes, each with the sentence_id it refers to:
 - action 'rewrite': text = the full new sentence (one or two sentences). Vary the sentence openings and rhythm; do
   not start neighbouring sentences with the same name; use pronouns where the reference is clear.
-- action 'cut': the sentence repeats an earlier one or adds nothing (text empty).
+- action 'cut': the sentence repeats an earlier one or adds nothing (text empty). When you merge two sentences into
+  one, also cut the second.
 - action 'insert_after': text = one new sentence after sentence_id that tells a documented fact NOT USED YET.
-Replace what you cut: the script must not become shorter. {f"Keep '{ritual}' and the" if ritual else "Keep the"} closing
+LENGTH: the script has {now} words and must have at least {need} after your changes; replace what you cut with facts NOT
+USED YET. Never write 'die Quelle' or 'die Primärquelle'; let the person who wrote it speak. {f"Keep '{ritual}' and the" if ritual else "Keep the"} closing
 questions of acts 1-4 in place. evidence and fact_ids describe the NEW text; belegt, behauptet and widerlegt need
 fact_ids, and a label can never be stronger than its weakest fact."""
-        res = self.llm.generate_json(prompt, RepairResult, system=self.system, temperature=0.7, label="repair")
+        res = self.llm.generate_json(prompt, RepairResult, system=self.system, temperature=0.7, validate=long_enough,
+                                     label="repair")
         corpus_nums = numbers_in(d.corpus(), min_digits=1)
         done = {"rewrite": 0, "cut": 0, "insert_after": 0}
         seen: set[tuple[str, str]] = set()
+        cuts: list[PlanSentence] = []
         for x in res.fixes:
             s = by_id.get(x.sentence_id)
-            if s is None or (x.sentence_id, x.action) in seen or stilbuch.is_ritual(s.text, lang):
+            if s is None or (x.sentence_id, x.action) in seen or stilbuch.is_ritual(s.text, lang) or (
+                    x.action == "cut" and (x.sentence_id, "rewrite") in seen) or (
+                    x.action == "rewrite" and (x.sentence_id, "cut") in seen):
                 continue
             act = next((a for a in acts if any(t is s for t in a.sentences)), None)
-            if act is None:                                   # aynı yanıtta çıkarılmış cümle
+            if act is None:
                 continue
             if x.action == "cut":
-                closing = act.act_id < 5 and s is act.sentences[-1] and s.text.rstrip().endswith("?")
-                if len(act.sentences) > 3 and not closing:
-                    act.sentences = [t for t in act.sentences if t is not s]
-                    done["cut"] += 1
-                    seen.add((x.sentence_id, x.action))
+                cuts.append(s)
+                seen.add((x.sentence_id, x.action))
                 continue
             text = clean_sentence(stilbuch.normalize(x.text, lang))
             fact_ids = [f for f in x.fact_ids if f in status]
@@ -1060,9 +1087,21 @@ fact_ids, and a label can never be stronger than its weakest fact."""
                                                   fact_ids=fact_ids, pause_before="none"))
             done[x.action] += 1
             seen.add((x.sentence_id, x.action))
+        # Çıkarılacaklar en son ve en çok tekrar edenden başlayarak: metin alt sınırda kalırsa en az tekrar edenler durur
+        rest = [s for a in acts for s in a.sentences]
+        stems = {id(s): _content_stems(s.text) for s in rest}
+        rank = {id(s): max((_overlap(stems[id(s)], stems[id(o)]) for o in rest if o is not s), default=0.0) for s in cuts}
+        total = sum(s.words for s in rest)
+        for s in sorted(cuts, key=lambda s: -rank[id(s)]):
+            act = next(a for a in acts if any(t is s for t in a.sentences))
+            closing = act.act_id < 5 and s is act.sentences[-1] and s.text.rstrip().endswith("?")
+            if len(act.sentences) > 3 and not closing and total - s.words >= need:
+                act.sentences = [t for t in act.sentences if t is not s]
+                total -= s.words
+                done["cut"] += 1
         renumber(acts)
-        log.info("Cümle onarımı: %d yeniden yazıldı, %d çıkarıldı, %d eklendi.", done["rewrite"], done["cut"],
-                 done["insert_after"])
+        log.info("Cümle onarımı: %d yeniden yazıldı, %d/%d çıkarıldı, %d eklendi; %d -> %d kelime (en az %d).",
+                 done["rewrite"], done["cut"], len(cuts), done["insert_after"], now, total, need)
         return sum(done.values())
 
     # -- 4. doğrulayıcı ------------------------------------------------------- #
@@ -1832,7 +1871,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
             renumber(acts)
         return acts
 
-    def revise(self, acts: list[PlanAct], d: Dossier) -> tuple[list[PlanAct], dict]:
+    def revise(self, acts: list[PlanAct], d: Dossier, floor: int = 0) -> tuple[list[PlanAct], dict]:
         """Eleştirmen puanlar, zayıf cümleler tek istekte onarılır, yeniden puanlanır (MAX_REVISIONS tur). En yüksek
         puanlı sürüm ve onun puanları döner; onarım kötüleştirdiyse eski metin kalır."""
         best: tuple[tuple[int, int], list[PlanAct], dict] | None = None
@@ -1855,7 +1894,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
             if crit.overall >= CRITIC_PASS or rnd == rounds:
                 break
             try:
-                if not self.repair_sentences(acts, d, crit):
+                if not self.repair_sentences(acts, d, crit, floor):
                     break
             except LLMError as e:
                 log.warning("Cümle onarımı yapılamadı, eldeki metinle devam ediliyor: %s", e)
@@ -1924,7 +1963,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         case_place, case_year = case_header(arc, d)
         acts = self.write_draft(d, arc_by_id, variant, target)
 
-        acts, scores = self.revise(acts, d)
+        acts, scores = self.revise(acts, d, floor)
         self.ensure_length(acts, d, arc_by_id, target, variant, floor, config.LENGTH_MARGIN)
         checks = self.verify(acts, d, arc_by_id, target, variant, floor)
         log.info("Zaman şeridi: %d cümleye yıl atandı.", assign_years(acts, d))
@@ -1987,7 +2026,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         Onarım işe yaramazsa eski metin döner. Girdi plan değiştirilmez."""
         self._prior_writers = set(plan.critique.get("writer") or {})
         old = [s.text for s in plan.sentences()]
-        acts, scores = self.revise(copy.deepcopy(plan.acts), d)
+        acts, scores = self.revise(copy.deepcopy(plan.acts), d, length_targets(self.lang.code)[0])
         if not scores:
             return plan
         if [s.text for a in acts for s in a.sentences] == old:       # en iyi sürüm hâlâ eski metin
