@@ -612,6 +612,9 @@ dokunmaz.
   eskiden ilk boş kesitler bütün kartları alıyordu.
 - Reddedilen görsel başka bir cümlede yeniden denenebilir.
 - Servis yanıt vermezse üretim durmaz: görsel eskisi gibi denetlenmeden alınır.
+- Ölçüm (21.12.2026, Paganini, 89 kesit): 261 görüntüye bakıldı, 190'ı uymadı. Videoya giren: arşiv %37, kanıt ve
+  belge kartı %12, komşu görüntü %18 (kalite kapısının sınırı %25), gerisi stok. Cloudflare'ın günlük hakkı o gün
+  bittiği için yapay zekâ payı ölçülemedi; aynı boşluklarla 3 kesit (%3) olurdu. Süre 18 dakika (eskiden 17-20).
 - Logda "Görsel denetimi: … görüntüye bakıldı" satırı; her görselin puanı `media_report.json` içinde.
 
 Her çalışmanın logunda "Arşiv eleme dökümü" satırı, kaynak başına kaç kaydın hangi aşamada elendiğini gösterir.
