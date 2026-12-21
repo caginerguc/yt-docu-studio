@@ -426,6 +426,12 @@ kelimede eleştirmen 4 verdi, 35-46 kelimede çoğunlukla 5-6.
 - Onarım metni 8:30'un altına indiremez: çıkarılanın yerine kullanılmamış olgular gelir. (İlk denemede yazar 24 cümle
   çıkarıp hiç eklememişti: 1077 → 808 kelime.)
 - Metin yeniden puanlanır; onarım kötüleştirdiyse eski metin kalır. Değişen metin aynı olgu denetiminden geçer.
+- Kod iki alışkanlığı kendisi bulup onarım istemine yazar: filmde ikiden çok cümleyi açan aynı kalıp ("Unklar
+  bleibt …") ve kaynağın "die Quelle / die Primärquelle" diye anılması (konuşan, onu yazan ya da gören kişidir).
+- Tekrar temizliği, sonraki cümle ona dayanıyorsa ("Dort mussten …") cümleyi silmez; yoksa olay yanlış kente bağlanır.
+- Kanıt (21.12.2026, Paganini): eski ve yeni tam metin üç modele sırası değiştirilerek, hangisinin yeni olduğu
+  söylenmeden okutuldu. 15 oyun 15'i yeni metne gitti; ortalama puan 4,7'ye karşı 8,5. Hakemler de Gemini
+  ailesindendir ve tek konu denendi. Yazar metin başına 7 istek harcadı.
 - Üretim gününde her saatte bir onarım, en çok 2. Hâlâ zayıfsa sonraki saate bekletilir; onarım hakkı bitince ya da
   günün son saatinde (18:10) olduğu gibi yayınlanır: o gün videosuz geçmez.
 - Neden bölümleri baştan yazdırmıyoruz: 4 çalışmada puan 5→6, 5→3, 4→4, 4→4 oldu ve her tur 4–8 istek harcadı.
