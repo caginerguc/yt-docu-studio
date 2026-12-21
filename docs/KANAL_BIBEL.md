@@ -192,7 +192,7 @@ varsayılanlarında bir kez açılmalı). Aralık 2026'daki 5 videonun üçü 8:
 - **Kelime hedefi ölçümden:** her yüklemede kelime sayısı, yazar bütçesi ve ana video süresi konu hafızasına
   yazılır (`words`, `word_budget`, `main_s`, `total_s`). Son 5 videonun ortancasıyla dakikadaki kelime
   (`history.video_wpm`, başlangıç 117) ve yazarın bütçeye göre verimi (`history.writer_yield`, başlangıç 0,79)
-  hesaplanır. Bütçe olgu başına 55 kelime, 8:30 ile 10:00 arasında kalacak şekilde sınırlanır.
+  hesaplanır. Bütçe olgu başına 40 kelime (`WORDS_PER_FACT`; 21.12.2026 öncesi 55), 8:30 ile 10:00 arasında kalacak şekilde sınırlanır.
 - **Uzatma:** senaryo alt sınıra yetmiyorsa gövde bölümleri (2–4) uzatılır, en fazla iki tur. Kanca (1. bölüm)
   sıkı kalır. Olgu denetiminden önce %6 payla denetlenir. Olgu denetimi, tekrar temizliği, üslup onarımı ve son
   olgu denetimi cümle sildiyse metin bunlardan sonra paysız yeniden denetlenir; uzatma olursa olgu denetimi
@@ -415,9 +415,16 @@ hak yeniden yazmaya harcanıyor, sonraki senaryoyu Flash-Lite yazıyordu (20.12.
 
 Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını kullanır.
 
+**Olgu sayısı** (`FACTS_WANTED=30`, `WORDS_PER_FACT=40`): araştırma 30'dan az doğrulanmış olgu bulursa aynı
+kaynaklardan **bir istekle** yeni olgular istenir; hepsi aynı alıntı denetiminden geçer. Neden: 8:30 için ~1000 kelime
+gerekiyor, 15-24 olgu buna yetmeyince yazar her olguyu iki üç cümleye yayıyordu. Son 9 belgeselde olgu başına 57-62
+kelimede eleştirmen 4 verdi, 35-46 kelimede çoğunlukla 5-6.
+
 **Zayıf senaryo** (eleştirmen puanı 5'in altında):
 - Yeni konuya geçilmez. Aynı senaryonun zayıf cümleleri **tek istekte** düzeltilir: yeniden yaz, tekrar edeni çıkar,
   kullanılmamış bir olguyla yeni cümle ekle. Kaynaksız sayı ya da olgudan güçlü iddia taşıyan öneri uygulanmaz.
+- Onarım metni 8:30'un altına indiremez: çıkarılanın yerine kullanılmamış olgular gelir. (İlk denemede yazar 24 cümle
+  çıkarıp hiç eklememişti: 1077 → 808 kelime.)
 - Metin yeniden puanlanır; onarım kötüleştirdiyse eski metin kalır. Değişen metin aynı olgu denetiminden geçer.
 - Üretim gününde her saatte bir onarım, en çok 2. Hâlâ zayıfsa sonraki saate bekletilir; onarım hakkı bitince ya da
   günün son saatinde (18:10) olduğu gibi yayınlanır: o gün videosuz geçmez.
