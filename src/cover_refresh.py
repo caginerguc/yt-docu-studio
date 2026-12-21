@@ -5,10 +5,11 @@ YALNIZCA herkese açık UZUN belgeseller; Short'lara dokunulmaz. Kanal sahibinin
 önce yenilenenler atlanır. Video içeriği değişmez; yalnızca kapak.
 
   onizleme  Hiçbir şey yüklenmez. Her video için: şu anki kapak (i.ytimg) okunur, kapak yazısı / etiket / yıl /
-            merkezdeki kişi görsel modelle çıkarılır; Vikipedi'den gerçek görsel (kamu malı, CC0 ya da CC BY) bulunur;
+            merkezdeki kişi görsel modelle çıkarılır; Vikipedi'den gerçek görsel (yalnızca kamu malı ya da CC0) bulunur;
             src/ai_cover ile yöntem 2, olmazsa 3; aynı kapak düzeniyle (src/thumbnail) yeni kapak basılır.
             Çıktı: output/cover_refresh/ (eski | yeni panelleri, plan.json). En düşük tıklama oranından başlar;
-            Cloudflare kotası biterse kalanlar sonraki gün.
+            Cloudflare'in ücretsiz günlük kotası (~7 FLUX.2 görseli) biterse durur, kalanlar sonraki gün. Üretim
+            günlerinde (Çarşamba/Pazar, Berlin) çalışmaz (--force hariç): kotalar belgesele kalır.
   yukle     Önizlemedeki DOSYALARIN AYNISI yüklenir (kanal sahibi panelleri gördükten sonra; --videos ile seçilenler).
             Önce şu anki kapak data/kapak_yedek/<id>.jpg'ye yedeklenir (ilk yedek korunur), kayıt
             data/cover_refresh.json'a yazılır.
@@ -31,7 +32,6 @@ from PIL import Image, ImageDraw, ImageFont
 from pydantic import BaseModel
 
 from src import ai_cover, config, packaging
-from src.archives import cc_by
 
 log = logging.getLogger("makrokontext.coverrefresh")
 
@@ -185,23 +185,27 @@ WIKI.headers["User-Agent"] = ai_cover.WIKI_UA
 
 
 def license_ok(meta: dict) -> tuple[bool, str]:
-    """src/media_generator._license_ok ile aynı kural: kamu malı / CC0 ya da CC BY (SA/NC/ND değil)."""
+    """Yalnızca kamu malı ya da CC0: yenilenen kapak için videonun açıklamasına atıf eklenmez (CC BY atıf ister)."""
     short = str(meta.get("LicenseShortName", {}).get("value", "")).lower()
     lic = str(meta.get("License", {}).get("value", "")).lower()
-    if ("public domain" in short or "cc0" in short or "cc0" in lic or lic.startswith("pd")
-            or any(a == short or a == lic for a in config.WIKIMEDIA_ALLOWED_LICENSES)):
-        return True, short or lic
-    label = (cc_by(short)[0] or cc_by(lic)[0]) if config.CC_BY_IMAGES else ""
-    return bool(label), label or short or lic
+    ok = ("public domain" in short or "cc0" in short or "cc0" in lic or lic.startswith("pd")
+          or any(a == short or a == lic for a in config.WIKIMEDIA_ALLOWED_LICENSES))
+    return ok, short or lic
 
 
-def article_images(title: str) -> tuple[str, list[str]]:
-    r = WIKI.get("https://de.wikipedia.org/w/api.php", timeout=30, params={
+def article_images(title: str, lang: str = "de") -> tuple[str, list[str]]:
+    r = WIKI.get(f"https://{lang}.wikipedia.org/w/api.php", timeout=30, params={
         "action": "query", "format": "json", "titles": title, "redirects": 1,
         "prop": "pageimages|images", "piprop": "name", "imlimit": 100})
     r.raise_for_status()
     page = next(iter(r.json().get("query", {}).get("pages", {}).values()), {})
     return page.get("pageimage", ""), [i["title"].split(":", 1)[1] for i in page.get("images", [])]
+
+
+# Kişi portresi sayılmayanlar: anıt, heykel, mezar, plaket, pul, imza, bina, para (Zuse denemesinde anıt seçilmişti)
+_NOT_PORTRAIT = re.compile(r"denkmal|statue|skulptur|sculpture|b[üu]ste|bust\b|grab|grave|tomb|memorial|gedenk|"
+                           r"plakette|plaque|tafel|briefmarke|stamp|signatur|signature|unterschrift|haus\b|house|"
+                           r"museum|m[üu]nze|coin|medal|logo|wappen|karte|map", re.I)
 
 
 def commons_info(name: str) -> dict | None:
@@ -213,20 +217,34 @@ def commons_info(name: str) -> dict | None:
     return (page.get("imageinfo") or [None])[0]
 
 
-def find_image(article: str, keys: list[str], lead_only: bool = False) -> tuple[Image.Image | None, dict]:
-    """Maddenin ana görseli, sonra adında anahtar sözcük geçen görselleri; lisansı uygun ve en az REF_MIN_SIDE."""
-    try:
-        lead, imgs = article_images(article)
-    except (requests.RequestException, ValueError) as e:
-        return None, {"error": f"Vikipedi okunamadı ({type(e).__name__})"}
-    names = [lead] if lead else []
-    if not lead_only:
-        names += [n for n in imgs if any(k.lower() in n.lower() for k in keys if k)]
+def find_image(article: str, keys: list[str], person: str = "") -> tuple[Image.Image | None, dict]:
+    """Kamu malı / CC0 ve en az REF_MIN_SIDE. Aday sırası: de ve en ana görseli, sonra de maddesinde adında anahtar
+    sözcük geçenler. person verilirse (kişi modu) yalnızca dikey ya da kareye yakın, anıt/plaket/pul olmayan görsel;
+    ana görsel dışındakilerin adı da o kişiyi taşımalı (Zuse: anıt, Flick: mahkeme salonu seçilmişti)."""
+    from src import thumb_pick
+    names: list[str] = []
+    leads: set[str] = set()
+    imgs: list[str] = []
+    for lang in ("de", "en"):
+        try:
+            lead, found = article_images(article, lang)
+        except (requests.RequestException, ValueError) as e:
+            log.info("%swiki okunamadı (%s): %s", lang, article, type(e).__name__)
+            continue
+        if lead:
+            names.append(lead)
+            leads.add(lead.replace("_", " "))
+        if lang == "de":
+            imgs = found
+    names += [n for n in imgs if any(k.lower() in n.lower() for k in keys if k)]
     tried = []
     for name in dict.fromkeys(n.replace("_", " ") for n in names):
         if len(tried) >= 10:
             break
         if not name.lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff")):
+            continue
+        if person and (_NOT_PORTRAIT.search(name)
+                       or (name not in leads and not thumb_pick.is_person_image(person, name))):
             continue
         tried.append(name)
         try:
@@ -236,7 +254,8 @@ def find_image(article: str, keys: list[str], lead_only: bool = False) -> tuple[
         if not ii:
             continue
         ok, lic = license_ok(ii.get("extmetadata", {}))
-        if not ok or max(ii.get("width", 0), ii.get("height", 0)) < REF_MIN_SIDE:
+        w, h = ii.get("width", 0), ii.get("height", 0)
+        if not ok or max(w, h) < REF_MIN_SIDE or (person and h < 0.9 * w):
             continue
         try:
             r = WIKI.get(ii.get("thumburl") or ii["url"], timeout=60)
@@ -246,7 +265,7 @@ def find_image(article: str, keys: list[str], lead_only: bool = False) -> tuple[
         except (requests.RequestException, OSError, KeyError):
             continue
         return img.convert("RGB"), {"file": name, "license": lic, "url": ii.get("descriptionurl", "")}
-    return None, {"error": "uygun lisanslı görsel yok", "tried": tried}
+    return None, {"error": "uygun görsel yok (kamu malı/CC0" + (", portre" if person else "") + ")", "tried": tried}
 
 
 def subject_for(v: dict, read: OldCover) -> tuple[ai_cover.Subject, dict]:
@@ -260,7 +279,7 @@ def subject_for(v: dict, read: OldCover) -> tuple[ai_cover.Subject, dict]:
         cats = ai_cover.wiki_categories(person)
         state = ai_cover.person_status(person, "", cats) if cats is not None else "unknown"
         if state == "dead" or (state == "unknown" and year.isdigit() and int(year) <= ai_cover.OLD_YEAR):
-            img, info = find_image(person, [person.split()[-1]], lead_only=False)
+            img, info = find_image(person, [person.split()[-1]], person=person)
             if img is not None:
                 s.ref, s.ref_is_person, s.person, s.person_state = img, True, person, "dead"
                 return s, {**info, "mode": "kişi", "person": person}
@@ -342,6 +361,10 @@ def preview(wanted: list[str], limit: int, yt=None, llm=None) -> list[dict]:
     log.info("Kapak önizlemesi: %d uzun belgesel (Short'lar ve kanal sahibinin kapakları hariç).", len(videos))
     entries = []
     for v in videos:
+        if ai_cover._quota_out:
+            log.warning("Cloudflare günlük ücretsiz kotası doldu; kalan videolar sonraki önizlemede (görsel model "
+                        "kotası boşa harcanmasın diye durdu).")
+            break
         vid = v["id"]
         e = {"video_id": vid, "title": v["title"], "ctr": v.get("ctr"), "notes": []}
         entries.append(e)
@@ -368,15 +391,19 @@ def preview(wanted: list[str], limit: int, yt=None, llm=None) -> list[dict]:
         e.update({"file": out.name, "method": res.method["h"], "headline": read.headline, "tag": tag,
                   "year": year, "person": s.person})
         log.info("Yeni kapak: yöntem %s, '%s' %s", res.method["h"], read.headline, year)
-        if ai_cover._quota_out:
-            log.warning("Cloudflare günlük kotası doldu; kalan videolar sonraki önizlemede.")
-            break
     (OUT_DIR / "plan.json").write_text(json.dumps(entries, ensure_ascii=False, indent=1), encoding="utf-8")
     for p in sheets(entries, OUT_DIR):
         log.info("Panel: %s", p.name)
     ok = sum(1 for e in entries if e.get("file"))
     log.info("Önizleme bitti: %d/%d videoda yeni kapak; hiçbir şey yüklenmedi.", ok, len(entries))
     return entries
+
+
+def production_day(now: datetime | None = None) -> bool:
+    """Çarşamba ya da Pazar (Berlin): bot o gün belgesel üretir, kotalar ona kalır."""
+    from zoneinfo import ZoneInfo
+    now = now or datetime.now(timezone.utc)
+    return now.astimezone(ZoneInfo("Europe/Berlin")).weekday() in (2, 6)
 
 
 def _valid_jpeg(p: Path) -> bool:
@@ -451,9 +478,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", default=str(OUT_DIR), help="yukle: önizleme çıktısının klasörü")
     ap.add_argument("--preview-run", default="")
     ap.add_argument("--max", type=int, default=20)
+    ap.add_argument("--force", action="store_true", help="üretim gününde de önizle")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     wanted = [x.strip() for x in re.split(r"[,\s]+", a.videos) if x.strip()]
+    if a.islem == "onizleme" and production_day() and not a.force:
+        log.error("Bugün üretim günü (Çarşamba/Pazar): önizleme Cloudflare ve Gemini kotasını üretimden alır. "
+                  "Başka bir gün çalıştır (ya da --force).")
+        return 3
     if a.islem == "onizleme":
         entries = preview(wanted, a.max)
         return 0 if entries else 1

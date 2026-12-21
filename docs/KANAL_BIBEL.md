@@ -90,7 +90,9 @@ için (`src/ai_cover.py`, `COVER_AI=1`). Videonun içi değişmez: görüntüde 
 kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
 
 - **Yöntem 2, gerçek görsele dayalı:** kapak seçicinin seçtiği gerçek arşiv görseli (`thumb_bg.jpg`) Cloudflare
-  Workers AI FLUX.2'ye (`COVER_AI_MODELS`: flux-2-dev, yedek flux-2-klein-9b; ücretsiz kota) referans olarak verilir.
+  Workers AI FLUX.2'ye (`COVER_AI_MODELS`: flux-2-dev, yedek flux-2-klein-9b) referans olarak verilir. Ücretsiz
+  günlük kota yalnızca **~7 flux-2-dev görseli** (21.12.2026 denemesinde doldu; ücretsiz planda istek reddedilir,
+  ücret yazılmaz; 00:00 UTC'de yenilenir). Bir üretim en çok 4 görsel kullanır (yatay + dikey, en çok iki tur).
   - Görsel merkezdeki kişinin portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni; planın
     kapak isteminden hikâyenin nesnesi (ör. keman) arka planda ya da elde.
   - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli; insanlar küçük, arkadan ya da silüet.
@@ -116,9 +118,16 @@ kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv g�
 **Eski kapakları yenileme** (`src/cover_refresh.py`, Actions > "Eski kapakları yenile"): yalnızca herkese açık uzun
 belgeseller, Short'lar hariç. Kanal sahibinin kendi kapağı (Paganini, `KEEP`) ve daha önce yenilenenler atlanır.
 1. `onizleme`: hiçbir şey yüklenmez. Şu anki kapağın yazısı, etiketi ve yılı görsel modelle okunur; kişi videosunda
-   yaşamayan kişinin Vikipedi portresi, olay videosunda kişi olmayan ana maddenin görseli (kamu malı, CC0, CC BY)
-   referans olur; aynı yöntem 2/3 ve denetim. En düşük tıklama oranından başlar. Kayıt paketinde
-   (`kapak-onizleme-<no>`) eski | yeni panelleri ve `plan.json`. Cloudflare kotası biterse kalanlar ertesi gün.
+   yaşamayan kişinin Vikipedi portresi, olay videosunda kişi olmayan ana maddenin görseli referans olur; aynı
+   yöntem 2/3 ve denetim. En düşük tıklama oranından başlar. Kayıt paketinde (`kapak-onizleme-<no>`) eski | yeni
+   panelleri ve `plan.json`.
+   - Referans yalnızca **kamu malı ya da CC0**: yenilenen kapak açıklamaya atıf eklemez, CC BY atıf ister.
+   - Kişi portresi: de ve en Vikipedi ana görseli, sonra adında kişinin adı geçenler; dikey ya da kareye yakın
+     olmalı, anıt, heykel, büst, mezar, plaket, pul, imza, bina, para atlanır (ilk denemede Zuse'ye anıt, Flick'e
+     yatay mahkeme salonu seçilmişti).
+   - Cloudflare kotası (~7 görsel/gün) dolunca durur, kalanlar sonraki önizlemede: yenileme birkaç güne yayılır.
+   - Üretim günlerinde (Çarşamba, Pazar; Berlin) çalışmaz: kotalar belgesele kalır. En iyi saat UTC 08-10 (öğleden
+     sonra Gemini sık sık 503 veriyor).
 2. `yukle` (kanal sahibi panelleri gördükten sonra; `onizleme_run` = önizleme çalışmasının kimliği, `videolar` ile
    seçim): önizlemedeki dosyaların aynısı yüklenir. Önce şu anki kapak `data/kapak_yedek/<id>.jpg`'ye yedeklenir
    (ilk yedek korunur), kayıt `data/cover_refresh.json`.
