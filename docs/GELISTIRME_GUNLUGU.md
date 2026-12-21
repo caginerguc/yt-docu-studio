@@ -22,8 +22,8 @@ Bunu **keşif oturumu** arar. Arada ortaya çıkan sessiz bozulmaları **sağlı
 1. **Hazırlık:** `CLAUDE.md`, `docs/KANAL_BIBEL.md` ve bu dosyayı oku. Önceki keşif raporlarını da oku:
    "Keşif raporu" başlıklı GitHub issue'ları ve bunlara bağlı, birleştirilmeden kapatılmış PR'lar
    (reddedilmiş öneriler).
-2. **Üretim günü kontrolü:** Bugün Çarşamba ya da Pazar ise (Berlin) üretim günüdür. Deneme üretimi başlatma,
-   çünkü aynı kuyruğu ve aynı Gemini günlük kotasını kullanır. Diğer adımlar yapılabilir.
+2. **Üretim günü kontrolü:** Çarşamba ve Pazar üretim, Salı ve Cumartesi senaryo günüdür (Berlin). Bu günlerde
+   deneme üretimi başlatma, çünkü aynı kuyruğu ve aynı Gemini günlük kotasını kullanır. Diğer adımlar yapılabilir.
 3. **Sağlık özeti (son 2 ay):**
    - Kaynaklar:
      - `data/health.json`;
@@ -34,8 +34,8 @@ Bunu **keşif oturumu** arar. Arada ortaya çıkan sessiz bozulmaları **sağlı
    - Kalıcı bir bozulma varsa ayrı, küçük bir **bakım PR'ı** önerilebilir. Örnek: kapanmış bir model ya da
      kaldırılmış bir API yüzünden bir adım hiç çalışmıyorsa. Aşağıdaki kararlar ve dokunulmazlar geçerlidir.
 4. **Araştırma (son 2 ay):**
-   - Ücretsiz metin modelleri (Gemini ücretsiz katmanı, NVIDIA NIM): özellikle Almanca anlatı kalitesi ve
-     günlük kota.
+   - Ücretsiz metin modelleri (Gemini ücretsiz katmanı ve başka sağlayıcılar): özellikle Almanca anlatı kalitesi
+     ve günlük kota.
    - Ücretsiz Almanca seslendirme (TTS).
    - Lisansı temiz, API'si olan arşiv ve görsel kaynakları.
    - Görsel ve video araçları: tarihsel görüntüyü yasal ve dürüst biçimde iyileştiren ya da canlandıran
@@ -144,6 +144,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 21.12.2026 | **Yazar zinciri ve hakem listesi değişti (kota paketi):** Gemini 4 Helium yazar, 4 Hydrogen yedek yazar; 3.8 Flash eleştirmen; 3.6 Flash olgu denetimi, görsel seçimi ve başlık. Flash-Lite yalnızca küçük işlerde son çare, senaryo yazmaz. NVIDIA modelleri kaldırıldı. | Kanal sahibi onayladı ("İki paketi hazırla"). Ölçüm: güçlü modellerin her birinde günde 20 istek, 503 de haktan düşüyor. Helium aynı Paganini metninde 43 sn'de daha canlı yazdı, o günkü yazar 170–187 sn'de tekdüze. Ayrıntı: `docs/KANAL_BIBEL.md` "Senaryo". |
+| 21.12.2026 | Senaryo üretimden **bir gün önce** (Salı, Cumartesi) yazılır; zayıf senaryoda yeni konuya geçilmez, **aynı metnin zayıf cümleleri onarılır**. | Kanal sahibi onayladı. Bekletme eşiği (puan 5), yayın günleri, 8:30 alt sınırı ve ses değişmedi. 20.12.2026 "günün en iyi senaryosu" kuralının yerine geçti. |
 | 21.12.2026 | Anlatıcı sesi **değişmez** (Google Chirp 3 HD Algenib, 1,2 yarım ton kalın); Gemini 3.8 Flash TTS / Lite TTS'e geçiş **şimdilik reddedildi**. | Üç dinleme örneği sunuldu (şimdiki, 3.8 TTS, 3.8 Lite TTS). Kanal sahibi: şimdiki ses tok ve iyi, risk almaya değmez. Koşul: ücretsiz günlük sınır belirgin biçimde artarsa (kullanıcı bildirimlerine göre ~10 istek/gün) yeniden değerlendirilir. |
 | 21.12.2026 | Belgesel süre alt sınırı **8:30 kalır**; 5 dakikaya indirme önerisi **reddedildi**. | Öneri, az malzemenin uzatıldığı tespitinden (Paganini metni) çıkmıştı. Kanal sahibi: "dk yı değiştirmiycem". Yeniden önerilmez; tekrar sorunu süreyi değiştirmeden çözülür. |
 | 21.12.2026 | Kapak yöntemi: **gerçek görsele dayalı yapay zekâ (yöntem 2), olmazsa tamamen yapay zekâ (yöntem 3)**. Yalnızca uzun belgeselin ve Short'un kapak dosyaları. Video içeriğinde stok ve yapay zekâ kuralı **değişmedi**: gerçek arşiv önce, yapay zekâ son çare; açılış kesiti gerçek arşiv. Eski uzun belgesellerin kapakları aynı yöntemle, önizlemeyi kanal sahibi onayladıktan sonra yenilenir; Short'lara dokunulmaz. | Kanal sahibi istedi ("Yapabiliyorsa 2 yapamıyorsa 3"). Deneme (Paganini, Flick, Pearl Harbor; her biri 3 tür; Cloudflare FLUX.2 dev, ücretsiz kota): yöntem 2 Paganini'de litografideki yüze sadık kaldı; yöntem 3 Paganini'yi karikatürleştirdi, Flick için ilgisiz bir yüz çizdi. Bu yüzden yöntem 3'te gerçek kişinin yüzü yok (planın kapak istemi: nesne, yer, silüet) ve yaşayan kişinin yüzü hiç üretilmez. Her görsel görsel modelle denetlenir (§ 86a, kan, yazı, bozukluk, referansa benzerlik); denetim yapılamazsa eski arşiv kapağı kalır. Cloudflare'in ücretsiz günlük kotası ~7 görsel: eski kapak yenilemesi birkaç güne yayılır, üretim günlerinde çalışmaz; referans yalnızca kamu malı/CC0 (yenilenen kapakta atıf verilemez). Paganini belgeselinin kapağını kanal sahibi YouTube'da yaptı: yenileme aracı ona dokunmaz. Ayrıntı: `docs/KANAL_BIBEL.md` "Yapay zekâ kapağı". |
@@ -152,13 +154,13 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | 20.12.2026 | Kanalı bir döneme daraltma (ör. "Deutschland nach 1945" ya da "Kalter Krieg 1945–1967") **ertelendi**, reddedilmedi. | Rakip kanal incelemesinden (Wendepunkt Weltgeschichte) çıkan öneri. Kanal sahibi: "zaman gösterecek". Keşif oturumu kendiliğinden yeniden önermez; analitik (en az 30 belgeselden sonra öğrenen ayarların konu tercihi) bir dönemin belirgin biçimde öne çıktığını gösterirse kanıtla birlikte sorulabilir. |
 | 20.12.2026 | Ambalaj paketi: başlık AD + ÇELİŞKİ, kapakta merkezdeki kişinin gerçek portresi ve olay yılı, açıklamada en çok 2 ilgili belgesel ve seri listesi. | Kanal sahibi istedi (YouTube Creators SSS videosuna göre). „Warst du dabei?“ gibi izleyiciye soru, hitapsız anlatımla çeliştiği için **eklenmedi**. Seslendirmede abone çağrısı da aynı nedenle yok; abone öğesi bitiş ekranında. Short'un "İlgili video" alanı API ile ayarlanamıyor, Studio'da elle seçilir. Ayrıntı: `docs/KANAL_BIBEL.md` "Ambalaj". |
 | 20.12.2026 | Videolarda konunun gerçek dönem görüntüsü (dönem filmi paketi). | Kanal sahibi istedi. Taramada 4 videoda yalnızca 1 film kesiti vardı; film zincirin sonundaydı. Kaynak yalnızca Internet Archive'ın belgesel koleksiyonları. Wikimedia Commons, Europeana ve Library of Congress videoları denendi, **eklenmedi**: Commons çoğunlukla aynı kayıtların düşük çözünürlüklü kopyası, Europeana'da çoğu 1909–1917 Bundesarchiv kaydı ve sayıca az, LoC'de konferans kayıtları. Koşul: Europeana ya da Commons'ta Almanya'nın savaş arası ve sonrası için açık lisanslı film koleksiyonu açılırsa yeniden bakılır. Ayrıntı: `docs/KANAL_BIBEL.md` "Dönem filmi". |
-| 20.12.2026 | Kalite bekletmesi günün en iyi senaryosunu saklar; son saatte o yayınlanır (`src/held.py`). | Kanal sahibi istedi. Sabahki iyi senaryonun, kota bitince yazılan daha zayıf senaryolar yüzünden kaybolması bir bozulma olarak düzeltildi. |
+| 20.12.2026 | Kalite bekletmesi günün en iyi senaryosunu saklar; son saatte o yayınlanır (`src/held.py`). **21.12.2026'da değişti:** yeni konu yazılmaz, aynı senaryo onarılır. | Kanal sahibi istedi. Sabahki iyi senaryonun, kota bitince yazılan daha zayıf senaryolar yüzünden kaybolması bir bozulma olarak düzeltildi. |
 | 16.12.2026 | Geliştirme haftalık değil. 2 ayda bir keşif yapılır, yalnızca devrim niteliğinde değişiklik uygulanır. | Keşif oturumunun deneme üretimi (yüklemesiz, üretim günü dışında) onaylı. PR'ı kanal sahibi birleştirir. |
 | 16.12.2026 | Sağlık alarmı kuruldu. | Yalnızca haber verir, hiçbir ayarı değiştirmez. |
-| 16.12.2026 | Hakemlerin yedeğini Gemini 3.5 Flash yerine Flash-Lite yapma önerisi **reddedildi**. Mistral Large 4 hakem listesinde **kalır**. | Gerekçe: MacroDroid ile sabah zamanında tetikleme yeterli olabilir. NVIDIA Mistral Large 4'ü 15.12.2026'da kapattı; bot onu 0 sn'de atladığı için zararsız. Yeniden önerilmez. Ancak sağlık alarmı sabah çalışmalarında da aynı zinciri (NIM yanıt vermez → hakem Gemini'ye düşer → kota biter → kısa video) tekrar tekrar gösterirse kanıtla birlikte kanal sahibine sorulabilir. Kanıt kaydı: 20.12.2026 09:10'da da görüldü (nemotron "DEGRADED", GLM boş yanıt; 3.5 Flash kotası 09:44'te bitti, senaryo bekletildi). |
+| 16.12.2026 | Hakemlerin yedeğini Gemini 3.5 Flash yerine Flash-Lite yapma önerisi **reddedildi**. Mistral Large 4 hakem listesinde **kalır**. **21.12.2026'da geçersiz:** NVIDIA modelleri kaldırıldı (kota paketi). | Gerekçe: MacroDroid ile sabah zamanında tetikleme yeterli olabilir. NVIDIA Mistral Large 4'ü 15.12.2026'da kapattı; bot onu 0 sn'de atladığı için zararsız. Yeniden önerilmez. Ancak sağlık alarmı sabah çalışmalarında da aynı zinciri (NIM yanıt vermez → hakem Gemini'ye düşer → kota biter → kısa video) tekrar tekrar gösterirse kanıtla birlikte kanal sahibine sorulabilir. Kanıt kaydı: 20.12.2026 09:10'da da görüldü (nemotron "DEGRADED", GLM boş yanıt; 3.5 Flash kotası 09:44'te bitti, senaryo bekletildi). |
 | 16.12.2026 | MacroDroid asıl tetikleyici: Çarşamba ve Pazar 09:10, 13:10, 18:10 (Berlin). | GitHub cron yedek olarak kalır. Fine-grained token: yalnızca bu depo, yalnızca Actions okuma-yazma (16.12.2026'da yenilendi). Kurulum: `run_bot.yml` başındaki not. |
 | 12.2026 | Paket 2 (her videoda 3 kapak ve 3 başlık; Studio'da elle "Test ve karşılaştır") **istenmedi**. | Kanal sahibine her videoda elle iş çıkaran öneriler yapılmaz. |
-| kalıcı | Yazar zinciri kanal sahibinin onayı olmadan değişmez. | |
+| kalıcı | Yazar zinciri kanal sahibinin onayı olmadan değişmez. | Son değişiklik 21.12.2026 (kota paketi). |
 | kalıcı | Ücretsiz çözümler tercih edilir. | Örnek: Gemini faturalandırması yalnızca seçenek olarak anlatıldı, açılmadı. |
 | kalıcı | Pexels API anahtarı vermiyor; anahtar istenmez. Pollinations kullanılmaz. | Ayrıntı `CLAUDE.md`'de. Videonun içinde yapay zekâ görseli yalnızca son çare olarak Cloudflare FLUX ile; kapak dosyalarında 21.12.2026 kararı (yöntem 2/3). |
 | kalıcı | Her paket ayrı bir PR'dır, PR'ları kanal sahibi birleştirir. Yükleme yapan test ya da canlı üretim onaysız başlatılmaz. | |
@@ -181,6 +183,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #49 | 20.12.2026 | Ambalaj düzeltmeleri (Metropolis denemesi #84): merkezdeki kişi yalnızca kişi adı, kapakta başlığın yılı, ilgili videolarda tam sözcük, Europeana bağlantısında API anahtarı yok |
 | #50 | 21.12.2026 | Short paketi: kapak görseli ve kanca sorusuyla açılış, Short cümlelerinde stok/KI yerine arşiv görseli, dikey Short kapağı; Paganini kaydı yeni Short'a bağlandı |
 | #51 | 21.12.2026 | Yapay zekâ kapağı: gerçek görsele dayalı (yöntem 2), olmazsa tamamen yapay zekâ (yöntem 3); uzun video ve Short kapağı, video içeriği değişmedi. Eski uzun belgesellerin kapaklarını önizle / onaydan sonra yükle / geri al aracı |
+| #52 | – | Kota paketi: işler modellere bölündü (Helium yazar), senaryo bir gün önceden yazılır, zayıf senaryo onarılır, NVIDIA kaldırıldı |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
