@@ -1996,6 +1996,8 @@ class MediaGenerator:
             return False
         shutil.copyfile(best, dst)
         self.thumb_origin = dict(self.origins[best.name])
+        # Short'un açılışı kapağın kaynağını buradan okur (yalnızca seçilmiş arşiv kapağı; tedarik iş parçacıkları bitti)
+        self.origins[dst.name] = {**self.thumb_origin, "thumb": True}
         log.info("Kapak arka planı arşiv görselinden: %s (%s)", best.name, self.origins[best.name].get("source", ""))
         return True
 

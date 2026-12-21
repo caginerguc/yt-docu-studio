@@ -362,6 +362,14 @@ THUMB_FIRST_SHOT = _env_bool("THUMB_FIRST_SHOT", True)
 # Short'un son saniyelerinde seslendirmesiz ekran yazısı: belgeselin kendisine yönlendirir ("İlgili video" bağlantısı
 # Studio'da elle eklenir; API ile ayarlanamaz). Kapatmak için SHORT_END_TEXT=0.
 SHORT_END_TEXT = _env_bool("SHORT_END_TEXT", True)
+# Short paketi (21.12.2026; Studio: Short'ların otomatik kapağında çoğu zaman ilgisiz stok karesi vardı):
+# SHORT_COVER_OPEN: Short, belgeselin kapak görseliyle (yalnızca gerçek arşiv kaydıysa) ve kanca sorusuyla açılır.
+# SHORT_ARCHIVE_SWAP: Short'a giren cümlelerdeki stok/KI/boş kesitler yerine aynı bölümün arşiv görseli (uzun video
+#   değişmez). SHORT_THUMB: Short'a dikey kapak (kapak görseli + kapak yazısı) yüklenmeye çalışılır; YouTube kabul
+#   etmezse yalnızca uyarı yazılır.
+SHORT_COVER_OPEN = _env_bool("SHORT_COVER_OPEN", True)
+SHORT_ARCHIVE_SWAP = _env_bool("SHORT_ARCHIVE_SWAP", True)
+SHORT_THUMB = _env_bool("SHORT_THUMB", True)
 GRAPHICS_MAX = _env_int("GRAPHICS_MAX", 3)               # video başına en fazla grafik (perde başına en fazla 1)
 SHORTS_DELAY_DAYS = _env_int("SHORTS_DELAY_DAYS", 1)
 SHORTS_TARGET_S = (28, 50)                               # anlatım süresi; + ~2.6 sn kapanış kartı

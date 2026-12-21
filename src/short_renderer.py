@@ -11,6 +11,9 @@ Görünüm
   * son cümle boyunca üstte seslendirmesiz yönlendirme: "▶ Die ganze Akte: verlinktes Video" (SHORT_END_TEXT)
   * sonda kapanış kartı: "Die ganze Akte ▶ verlinktes Video" + belgeselin adı (Studio'da "İlgili video" bağlantısı
     elle eklenir; SHORT_END_TEXT=0 ise eski metin: "Die ganze Doku ▶ auf dem Kanal")
+  * Short paketi (21.12.2026): ilk OPEN_S saniye belgeselin kapak görseli (yalnızca seçilmiş gerçek arşiv kaydıysa)
+    kırpılmadan ekranda, kanca sorusu üstünde (SHORT_COVER_OPEN); aynı kareden kapak yazılı dikey Short kapağı
+    (SHORT_THUMB, main.py yükler). Short cümlelerindeki stok/KI kesitlerinin yerine arşiv görseli: video_renderer.
 """
 from __future__ import annotations
 
@@ -23,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 from src import config
 from src.plan import ProductionPlan, ShortPlan
@@ -63,6 +67,10 @@ _LINK_TEXT = {
 }
 LINK_LEAD_S = 0.4               # son cümlenin konuşması başladıktan bu kadar sonra yönlendirme yazısı görünür
 LINK_MIN_S = 2.0                # son cümle bundan kısaysa yazı ondan önceki cümlede başlar
+OPEN_S = HOOK_S                 # kapak görseli kanca yazısıyla birlikte ekranda kalır
+OPEN_FADE_S = 0.4               # sonra belgeselin görüntüsüne yumuşak geçiş
+OPEN_MAX_H = 1240               # dikey portre bandın altına uzayabilir: yüz üstte, Shorts arayüz yazıları altta
+THUMB_TEXT_TOP, THUMB_TEXT_H = 150, 290    # Short kapağında kapak yazısının alanı (görselin üstü, kanca yerine)
 
 
 @dataclass
@@ -186,6 +194,77 @@ def _duck_gain(active: np.ndarray, n: int) -> np.ndarray:
     hop = int(SR * FRAME_S)
     centers = (np.arange(len(g)) + 0.5) * hop
     return np.interp(np.arange(n, dtype=np.float32), centers, g).astype(np.float32)
+
+
+def cover_image(origins: dict | None = None) -> Path | None:
+    """Short'un açılışı ve kapağı için belgeselin kapak görseli: yalnızca kapak seçicinin seçtiği gerçek arşiv kaydıysa.
+    KI görseli, stok, kanıt kartı, gazete sayfası, film karesi ya da yedek kopya Short'u açmaz (YouTube'un kendi
+    seçtiği kare kalır)."""
+    bg = config.SCENES_DIR / "thumb_bg.jpg"
+    if origins is None:
+        try:
+            origins = json.loads((config.OUTPUT_DIR / "shots.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            origins = {}
+    o = origins.get(bg.name) or {}
+    if not o.get("thumb") or o.get("kind") != "archive" or o.get("media") in ("film", "paper"):
+        return None
+    if not bg.exists() or bg.stat().st_size <= config.MIN_IMAGE_BYTES:
+        return None
+    return bg
+
+
+def opening_frame(src: Path, out: Path) -> Path:
+    """Dikey açılış karesi (SW x SH): arkada görselin bulanık, karartılmış hali; önde görselin tamamı (kırpılmaz, baş
+    kesilmez). Yatay görsel Short'un görüntü bandına (FG_Y) ortalanır; dikey portre bandın altına uzar."""
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+    w, h = im.size
+    s = max(SW / w, SH / h)
+    bg = im.resize((max(SW, round(w * s)), max(SH, round(h * s))), Image.BILINEAR)
+    left, top = (bg.width - SW) // 2, (bg.height - SH) // 2
+    bg = bg.crop((left, top, left + SW, top + SH)).filter(ImageFilter.GaussianBlur(40))
+    bg = ImageEnhance.Brightness(bg).enhance(0.5)
+    box_h = FG_H if w / h >= SW / FG_H else OPEN_MAX_H
+    k = min(SW / w, box_h / h)
+    fg = im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+    bg.paste(fg, ((SW - fg.width) // 2, FG_Y + max(0, (FG_H - fg.height) // 2)))
+    bg.save(out, "JPEG", quality=92)
+    return out
+
+
+def short_thumbnail(frame: Path, headline: str, out: Path, year: str = "") -> Path:
+    """Dikey Short kapağı: açılış karesi + üstte uzun belgeselin kapak yazısı ve yılı (aynı yazı tipi ve renkler)."""
+    from src import thumbnail as T
+    img = Image.open(frame).convert("RGBA")
+    text = T.sanitize_headline(headline or "")
+    font_path = T.find_font_path()
+    year = (year or "").strip()
+    text_h = THUMB_TEXT_H - (80 if year else 0)
+    lines, size, sw, cap_h, pitch = T.fit_headline(text, SW - 160, text_h, font_path, max_lines=2)
+    font = T.load_font(size, font_path)
+    block_h = cap_h + (len(lines) - 1) * pitch + 2 * sw
+    y0 = THUMB_TEXT_TOP + max(0, (text_h - block_h) // 2)
+    colors = {"fill": T.PALETTES[0]["fill"] + (255,), "accent": T.PALETTES[0]["accent"] + (255,), "use_accent": True}
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    T._draw_block(ImageDraw.Draw(shadow), lines, font, sw, cap_h, pitch, 80, y0, "center", SW - 160, colors,
+                  dx=7, dy=10, shadow=True)
+    img = Image.alpha_composite(img, shadow.filter(ImageFilter.GaussianBlur(9)))
+    draw = ImageDraw.Draw(img)
+    T._draw_block(draw, lines, font, sw, cap_h, pitch, 80, y0, "center", SW - 160, colors)
+    if year:
+        yfont = T.load_font(84, font_path)
+        yw = draw.textlength(year, font=yfont)
+        yy = y0 + block_h + 22 - yfont.getbbox(year, anchor="ls")[1]
+        draw.text(((SW - yw) / 2, yy), year, font=yfont, fill=(255, 255, 255, 255), stroke_width=5,
+                  stroke_fill=(0, 0, 0, 255), anchor="ls")
+    final = img.convert("RGB")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for q in (90, 85, 80, 72, 64):                  # YouTube kapak sınırı (2 MB)
+        final.save(out, "JPEG", quality=q, optimize=True, progressive=True)
+        if out.stat().st_size <= config.THUMB_MAX_BYTES:
+            break
+    return out
 
 
 class ShortRenderer:
@@ -402,18 +481,27 @@ class ShortRenderer:
         return raw, out
 
     # ------------------------------------------------------------------ #
-    def _compose(self, v_in: Path, audio: Path, ass: Path, total: float) -> None:
-        """Görüntü kurgusu; ses hazır dosyadan olduğu gibi eklenir (FFmpeg'de ses filtresi yok)."""
+    def _compose(self, v_in: Path, audio: Path, ass: Path, total: float, opening: Path | None = None) -> None:
+        """Görüntü kurgusu; ses hazır dosyadan olduğu gibi eklenir (FFmpeg'de ses filtresi yok). opening: ilk OPEN_S
+        saniye tüm ekranı kaplayan kapak karesi (yazılar onun da üstünde)."""
         end_at = total - END_CARD_S
+        inputs = ["-i", str(v_in), "-i", str(audio)]
         fc = [
             f"[0:v]tpad=stop_mode=clone:stop_duration={END_CARD_S},split=2[b][f]",
             f"[b]scale=-2:{SH},crop={SW}:{SH},gblur=sigma=40,eq=brightness=-0.12:saturation=0.7[bg]",
             f"[f]scale=-2:{FG_H},crop={SW}:{FG_H}[fg]",
-            f"[bg][fg]overlay=0:{FG_Y},drawbox=x=0:y=0:w=iw:h=ih:color=black@0.62:t=fill:"
-            f"enable='gte(t,{end_at:.3f})',subtitles=filename={ass.name},format=yuv420p[v]",
         ]
+        base = f"[bg][fg]overlay=0:{FG_Y}"
+        if opening is not None:
+            inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{OPEN_S:.3f}", "-i", str(opening)]
+            fc += [f"{base}[base]",
+                   f"[2:v]scale={SW}:{SH},setsar=1,format=rgba,"
+                   f"fade=t=out:st={OPEN_S - OPEN_FADE_S:.3f}:d={OPEN_FADE_S:.3f}:alpha=1[op]"]
+            base = "[base][op]overlay=0:0:eof_action=pass:format=auto"
+        fc.append(f"{base},drawbox=x=0:y=0:w=iw:h=ih:color=black@0.62:t=fill:"
+                  f"enable='gte(t,{end_at:.3f})',subtitles=filename={ass.name},format=yuv420p[v]")
         tmp = self.out.with_suffix(".part.mp4")
-        _run(["ffmpeg", "-y", "-i", str(v_in), "-i", str(audio), "-filter_complex", ";".join(fc),
+        _run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(fc),
               "-map", "[v]", "-map", "1:a", "-t", f"{total:.3f}", *X264, "-c:a", "aac", "-b:a", "192k",
               "-movflags", "+faststart", str(tmp.resolve())], "short kurgu", cwd=self.work,
              timeout=COMPOSE_TIMEOUT_S)
@@ -501,6 +589,42 @@ class ShortRenderer:
             log.warning("Short teşhis dosyaları kaydedilemedi: %s", e)
 
     # ------------------------------------------------------------------ #
+    def _cover(self) -> tuple[Path | None, Path | None]:
+        """(açılış karesi, Short kapağı). Kapak görseli arşiv kaydı değilse ya da bir şey ters giderse ikisi de None:
+        Short eskisi gibi belgeselin kendi görüntüsüyle açılır, kapağı YouTube seçer."""
+        (config.OUTPUT_DIR / "short_thumb.jpg").unlink(missing_ok=True)     # önceki çalıştırmadan kalmasın
+        if not (config.SHORT_COVER_OPEN or config.SHORT_THUMB):
+            return None, None
+        try:
+            src = cover_image()
+            if src is None:
+                log.info("Short: kapak görseli seçilmiş bir arşiv kaydı değil; açılış ve kapak YouTube/belgesel karesi.")
+                return None, None
+            frame = opening_frame(src, self.work / "short_open.jpg")
+            with Image.open(frame) as chk:                   # bozuk kare FFmpeg'de hata vermeden takılabiliyor
+                chk.verify()
+            with Image.open(frame) as chk:
+                if chk.size != (SW, SH):
+                    raise ValueError(f"açılış karesi {chk.size}, beklenen {SW}x{SH}")
+        except Exception as e:                               # açılış karesi Short'u hiçbir zaman durdurmaz
+            log.warning("Short açılış karesi hazırlanamadı (kapak görselsiz açılır): %s", e)
+            return None, None
+        thumb = None
+        if config.SHORT_THUMB:
+            try:
+                from src import packaging
+                seo = self.plan.seo
+                year = ""
+                if config.THUMB_PORTRAIT:
+                    year = packaging.thumb_year_tag(seo.thumbnail_tag, self.plan.case_year, self.plan.case_no,
+                                                    seo.title)[0]
+                thumb = short_thumbnail(frame, seo.thumbnail_text or self.short.hook_text,
+                                        config.OUTPUT_DIR / "short_thumb.jpg", year=year)
+            except Exception as e:
+                log.warning("Short kapağı hazırlanamadı (YouTube kendi karesini seçer): %s", e)
+        return (frame if config.SHORT_COVER_OPEN else None), thumb
+
+    # ------------------------------------------------------------------ #
     def render(self) -> Path | None:
         segs = self.segments()
         if not segs:
@@ -512,11 +636,20 @@ class ShortRenderer:
             total = w.getnframes() / w.getframerate() + END_CARD_S
         ass = self._ass(segs, total)
         music = self._music_bed(total)
+        opening, thumb = self._cover()
         raw = mix = None
         try:
             raw, mix = self._mix(a_in, music, total)
             audio = self.check_audio(segs, total, a_in, music, mix)   # sorun varsa RenderError -> Short yüklenmez
-            self._compose(v_in, mix, ass, total)
+            try:
+                self._compose(v_in, mix, ass, total, opening)
+            except RenderError as e:
+                if opening is None:
+                    raise
+                log.warning("Short kapak açılışıyla kurgulanamadı, açılışsız yeniden deneniyor: %s",
+                            str(e).splitlines()[0])
+                opening = None
+                self._compose(v_in, mix, ass, total)
             audio.update(self.check_final(total))
         except RenderError as e:
             self._save_debug([self.out if self.out.exists() else None, a_in, music, raw, mix], str(e))
@@ -525,10 +658,12 @@ class ShortRenderer:
             audio["documentary_narration_gaps"] = narr_gaps
         real = probe_duration(self.out)
         meta = {"duration_s": round(real, 2), "sentences": [s.sid for s in segs], "hook_text": self.short.hook_text,
-                "title": self.short.title, "fps": FPS, "size": f"{SW}x{SH}", "audio_check": audio}
+                "title": self.short.title, "fps": FPS, "size": f"{SW}x{SH}", "audio_check": audio,
+                "cover_open": opening is not None, "thumbnail": thumb.name if thumb else ""}
         (config.OUTPUT_DIR / "short.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
                                                       encoding="utf-8")
-        log.info("Short hazır: %s (%.1f sn, %d cümle)", self.out.name, real, len(segs))
+        log.info("Short hazır: %s (%.1f sn, %d cümle%s%s)", self.out.name, real, len(segs),
+                 ", kapak görseliyle açılıyor" if opening is not None else "", ", dikey kapak hazır" if thumb else "")
         return self.out
 
 

@@ -366,6 +366,36 @@ listesi.
   olarak belgesel elle seçilmeli. Yazı bu bağlantıyı gösterir; bağlantı yoksa yanıltıcı olur. Belgesel ve Short
   herkese açık olmalı (gizli videoya bağlantı izleyiciye görünmez).
 
+### Short görüntüsü ve kapağı (21.12.2026)
+
+Sebep: kanaldaki 12 Short'un YouTube'un seçtiği kapaklarında çoğu zaman ilgisiz stok karesi vardı (peluş kurbağa,
+iş insanları, laboratuvar önlükleri). Paganini Short'unda yalnızca bir sinek görünüyordu; kanal sahibi Short'u
+Paganini portresiyle yeniden yükledi.
+
+- **Kapakla açılış** (`SHORT_COVER_OPEN=1`): ilk 3,2 sn belgeselin kapak görseli ekranı kaplar, kanca sorusu
+  üstündedir; sonra 0,4 sn'de belgeselin görüntüsüne geçer.
+  - Görsel kırpılmaz. Yatay görsel görüntü bandına ortalanır. Dikey portre bandın altına uzar: yüz üstte, Shorts
+    yazıları altta kalır. Arkada aynı görselin bulanık, karartılmış hali.
+  - Yalnızca kapak seçicinin seçtiği gerçek arşiv kaydı açar (`shots.json` içinde `thumb_bg.jpg`, `thumb: true`).
+    KI görseli, stok, kanıt kartı, gazete sayfası, film karesi ya da yedek kopya açmaz; o zaman Short eskisi gibi
+    başlar.
+  - Açılış karesi bozuksa ya da kurgu hata verirse Short açılışsız yeniden kurgulanır; Short hiçbir zaman bu yüzden
+    düşmez.
+- **Short'ta stok yerine arşiv** (`SHORT_ARCHIVE_SWAP=1`): Short'a giren cümlelerde (ve kuyruk payı için sonraki
+  cümlede) stok, KI ve boş kesitlerin yerine aynı bölümün en yakın arşiv görseli gelir. Uzun belgesel değişmez.
+  - Aynı bölümde yoksa en yakın başka bölümden alınır. Her arşiv görseli Short'ta bir kez görünür.
+  - Short'ta zaten görünen görseller, kapak kopyası, gazete sayfası ve film kesitleri yerine konmaz. Arşiv kalmazsa
+    kesit olduğu gibi kalır.
+  - Sayılar `render.json` içinde: `short_swaps: {archive, kept}`.
+- **Dikey Short kapağı** (`SHORT_THUMB=1`): açılış karesi + üstte uzun belgeselin kapak yazısı (aynı yazı tipi ve
+  sarı/kırmızı) ve başlığın yılı. Dosya `output/short_thumb.jpg`, en çok 2 MB.
+  - Bot onu Short'a `thumbnails.set` ile yüklemeye çalışır. Sonuç `history.json` içinde `short_thumb` olarak
+    tutulur.
+  - YouTube'un Shorts kapağını API ile kabul edip her yüzeyde (Shorts akışı, kanal sayfası, arama) gösterip
+    göstermediği yardım sayfasından doğrulanamadı; ilk üretimin logu gösterecek. Reddedilirse yalnızca uyarı yazılır
+    ve YouTube kendi karesini seçer. Kapakla açılış bu durumda da ilk kareyi doğru yapar.
+  - Kanal sahibinden her Short için uygulamada elle kare seçmesi beklenmez.
+
 ## Outro
 
 Kanalın kapanış animasyonu, aynı zamanda YouTube bitiş ekranının zemini.

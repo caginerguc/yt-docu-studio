@@ -613,20 +613,74 @@ class VideoRenderer:
         tmp.replace(job.out)
         return job.out
 
+    def _swap_pool(self, origins: dict) -> list[tuple[int, int, Path]]:
+        """Short'ta stok/KI kesitinin yerine konabilecek arşiv durağanları: (cümle sırası, bölüm, dosya). Film karesi,
+        gazete sayfası, başka kesitin kopyası ve kapak kopyası (Short zaten kapakla açılır) dışarıda kalır."""
+        k_of = {tm.sentence.id: k for k, tm in enumerate(self.timings)}
+        cover_url = (origins.get("thumb_bg.jpg") or {}).get("url")
+        pool = []
+        for name, o in sorted(origins.items()):
+            if o.get("kind") != "archive" or o.get("media") in ("film", "paper") or o.get("reused") \
+                    or o.get("opening") or o.get("thumb") or not name.endswith(".jpg"):
+                continue
+            if cover_url and o.get("url") == cover_url:
+                continue
+            k = k_of.get(name.rsplit("_shot", 1)[0])
+            p = config.SCENES_DIR / name
+            if k is None or not p.exists() or p.stat().st_size <= config.MIN_IMAGE_BYTES:
+                continue
+            pool.append((k, self.timings[k].sentence.act_id, p))
+        return pool
+
     def _clean_twins(self, jobs: list[ShotJob]) -> dict[int, ShotJob]:
-        """Short belgeselin görüntüsünden 9:16 kırpılır: kenardaki imzalar orada yarım kalırdı. Short'a giren
-        cümlelerin (ve kuyruk payı için sonraki cümlenin) imzalı klipleri ayrıca imzasız da üretilir."""
+        """Short belgeselin görüntüsünden 9:16 kırpılır. Short'a giren cümlelerin (ve kuyruk payı için sonraki cümlenin)
+        klipleri için Short'a özel ikizler üretilir; uzun video değişmez:
+          * imzalı klip -> imzasız ikiz (kenardaki imzalar 9:16'da yarım kalırdı)
+          * stok/KI/boş kesit -> aynı bölümün en yakın arşiv görseli (SHORT_ARCHIVE_SWAP; Studio 21.12.2026: Short'un
+            otomatik kapağında ilgisiz stok karesi çıkıyordu). Yerine konacak arşiv yoksa kesit olduğu gibi kalır."""
         if not (self.plan.short and self.plan.short.sentence_ids):
             return {}
         ids = set(self.plan.short.sentence_ids)
         ks = {k for k, tm in enumerate(self.timings) if tm.sentence.id in ids}
         ks |= {k + 1 for k in ks}
-        twins = {}
+        origins = self._origins() if config.SHORT_ARCHIVE_SWAP else {}
+        pool = self._swap_pool(origins) if origins else []
+        used = {j.src.name for j in jobs if j.k in ks}           # Short'ta zaten görünen görseller tekrar edilmez
+        twins: dict[int, ShotJob] = {}
+        swapped = missing = 0
         for i, j in enumerate(jobs):
-            if j.overlays and j.k in ks:
+            if j.k not in ks or j.graphic is not None:
+                if j.overlays and j.k in ks:
+                    stem = j.out.stem.rsplit("_ov", 1)[0]
+                    twins[i] = ShotJob(j.key + "_clean", j.src, j.is_video, j.frames, j.camera, j.fade_in,
+                                       j.fade_out, j.out.with_name(f"{stem}.mp4"), j.graphic, j.k, j.t_abs)
+                continue
+            kind = (origins.get(j.src.name) or {}).get("kind") or ("blank" if j.src.name == "black.jpg" else None)
+            if origins and kind in ("stock", "ai", "blank"):
+                act = self.timings[j.k].sentence.act_id
+                free = [c for c in pool if c[2].name not in used]
+                free.sort(key=lambda c: (c[1] != act, abs(c[0] - j.k), c[2].name))
+                if free:
+                    alt = free[0][2]
+                    used.add(alt.name)
+                    cam = "zoom_in" if j.camera not in ("zoom_in", "zoom_out", "pan_left_to_right",
+                                                        "pan_right_to_left") else j.camera
+                    h = hashlib.sha1(f"{alt.name}|{alt.stat().st_size}|{j.frames}|{cam}|{j.fade_in}|{j.fade_out}|sw1"
+                                     .encode()).hexdigest()[:10]
+                    twins[i] = ShotJob(j.key + "_short", alt, False, j.frames, cam, j.fade_in, j.fade_out,
+                                       self.clips_dir / f"{j.key}_short_{h}.mp4", None, j.k, j.t_abs)
+                    swapped += 1
+                    log.info("Short: %s kesiti (%s) yerine arşiv görseli %s", j.key, kind, alt.name)
+                    continue
+                missing += 1
+            if j.overlays:
                 stem = j.out.stem.rsplit("_ov", 1)[0]
                 twins[i] = ShotJob(j.key + "_clean", j.src, j.is_video, j.frames, j.camera, j.fade_in, j.fade_out,
                                    j.out.with_name(f"{stem}.mp4"), j.graphic, j.k, j.t_abs)
+        self.short_swaps = {"archive": swapped, "kept": missing}
+        if swapped or missing:
+            log.info("Short görüntüsü: %d stok/KI kesiti yerine aynı bölümden arşiv görseli%s.", swapped,
+                     f", {missing} kesit için arşiv kalmadı (olduğu gibi)" if missing else "")
         return twins
 
     def render_clips(self, jobs: list[ShotJob]) -> list[Path]:
@@ -762,13 +816,13 @@ class VideoRenderer:
         twins = self._clean_twins(jobs)
         outs = self.render_clips(jobs + list(twins.values()))
         clips = outs[:len(jobs)]
-        if any(j.overlays for j in jobs):
+        if twins:
             video = self.concat_video(clips, "video_signed.mp4")
-            clean = list(clips)                     # Short'un kestiği kopya: Short cümlelerinde imzasız klipler
+            clean = list(clips)                     # Short'un kestiği kopya: Short cümlelerinde Short'a özel ikizler
             for n, i in enumerate(twins):
                 clean[i] = outs[len(jobs) + n]
             self.concat_video(clean, "video_only.mp4")
-        else:
+        else:                                       # ikiz yok: Short'un kestiği bölgelerde iki kopya aynı olurdu
             video = self.concat_video(clips)
         audio = self.mix_audio(narration)
         tmp = self.final_video.with_suffix(".part.mp4")
@@ -784,6 +838,7 @@ class VideoRenderer:
         meta = {"duration_s": round(real, 2), "shots": len(jobs), "video_shots": len(jobs) - stills - graphics,
                 "still_shots": stills, "graphics": graphics, "music": self.music_used,
                 "signed_clips": sum(1 for j in jobs if j.overlays),
+                "short_swaps": getattr(self, "short_swaps", {}),
                 "render_minutes": round((time.monotonic() - t0) / 60, 1)}
         (config.OUTPUT_DIR / "render.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
                                                        encoding="utf-8")

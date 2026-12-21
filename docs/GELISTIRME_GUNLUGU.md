@@ -143,6 +143,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 21.12.2026 | Short paketi: Short belgeselin kapak görseli ve kanca sorusuyla açılır; Short cümlelerinde stok/KI kesitleri yerine aynı bölümün arşiv görseli; Short'a dikey kapak yüklenmeye çalışılır. | Kanal sahibi istedi: Paganini Short'unun otomatik kapağında yalnızca bir sinek görünüyordu, kanal sahibi Short'u Paganini portresiyle elle yeniden yükledi (IWF4iwaVBfI; bot Short'u nv_KSO9gM-E silindi, kayıt yeni Short'a bağlandı). Uzun belgesel değişmez. Shorts kapağının API ile her yüzeyde gösterildiği doğrulanamadı. Elle kare seçimi önerilmez. |
 | 20.12.2026 | Depo **herkese açık kalır** (şimdilik). | Gizli depoda ücretsiz plan ayda 2.000 Actions dakikası veriyor. Ölçüm (22.11–20.12.2026): son 30 günde ~2.670 dk (geliştirme dahil), yalnızca üretim ~1.000 dk/ay, takılan bir çalışma 145 dk'ya kadar uzayabiliyor. Sınır aşılırsa bot ay sonuna kadar durur. Gizli değerler açık depoda da görünmez (loglarda ***). Koşul: kanal sahibi stratejinin görünmesini sorun ederse, dakikayı düşüren önlemlerle birlikte yeniden konuşulur. |
 | 20.12.2026 | Kanalı bir döneme daraltma (ör. "Deutschland nach 1945" ya da "Kalter Krieg 1945–1967") **ertelendi**, reddedilmedi. | Rakip kanal incelemesinden (Wendepunkt Weltgeschichte) çıkan öneri. Kanal sahibi: "zaman gösterecek". Keşif oturumu kendiliğinden yeniden önermez; analitik (en az 30 belgeselden sonra öğrenen ayarların konu tercihi) bir dönemin belirgin biçimde öne çıktığını gösterirse kanıtla birlikte sorulabilir. |
 | 20.12.2026 | Ambalaj paketi: başlık AD + ÇELİŞKİ, kapakta merkezdeki kişinin gerçek portresi ve olay yılı, açıklamada en çok 2 ilgili belgesel ve seri listesi. | Kanal sahibi istedi (YouTube Creators SSS videosuna göre). „Warst du dabei?“ gibi izleyiciye soru, hitapsız anlatımla çeliştiği için **eklenmedi**. Seslendirmede abone çağrısı da aynı nedenle yok; abone öğesi bitiş ekranında. Short'un "İlgili video" alanı API ile ayarlanamıyor, Studio'da elle seçilir. Ayrıntı: `docs/KANAL_BIBEL.md` "Ambalaj". |
@@ -174,6 +175,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #47 | 20.12.2026 | Dönem filmi: belgesel koleksiyonları + olay yılı, film dönemindeki konularda film öne alınır, stok kesitlerin yarısında önce dönem filmi |
 | #48 | 20.12.2026 | Ambalaj: ad + çelişki başlığı, gerçek portreli kapak ve yıl, açıklamada ilgili belgeseller |
 | #49 | 20.12.2026 | Ambalaj düzeltmeleri (Metropolis denemesi #84): merkezdeki kişi yalnızca kişi adı, kapakta başlığın yılı, ilgili videolarda tam sözcük, Europeana bağlantısında API anahtarı yok |
+| — | 21.12.2026 | Short paketi: kapak görseli ve kanca sorusuyla açılış, Short cümlelerinde stok/KI yerine arşiv görseli, dikey Short kapağı; Paganini kaydı yeni Short'a bağlandı |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
