@@ -399,24 +399,45 @@ def repair_opening(sents: list[PlanSentence], lang: str) -> list[str]:
     return done
 
 
+_LEANS_ON = re.compile(r"(?:Dort|Darin|Dabei|Damit|Dadurch|Daraus|Dazu|Danach|Davon|Dies|Diese[mnrs]?|Dessen|Deren)\b")
+
+
+def script_habits(acts: list[PlanAct]) -> dict[str, str]:
+    """Kodla bulunan alışkanlıklar (cümle -> onarım istemindeki İngilizce uyarı): filmde ikiden çok cümleyi açan aynı
+    kalıp ('Unklar bleibt') ve kaynağın 'Quelle' diye anılması."""
+    out: dict[str, str] = {}
+    first: dict[str, int] = {}
+    for a in acts:
+        for s in a.sentences:
+            o = " ".join(s.text.split()[:2])
+            first[o] = first.get(o, 0) + 1
+            if first[o] > 2:
+                out[s.id] = f"'{o} …' already opened {first[o] - 1} sentences of the film -> say it in other words"
+            if re.search(r"\b(?:Primär)?[Qq]uellen?\b", s.text):
+                out[s.id] = "speaks of 'Quelle' -> let the person who saw or wrote it speak, or just tell the fact"
+    return out
+
+
 def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
     """Filmde ikinci kez anlatılan cümleleri siler (ilk geçen kalır). Perde başına en az 3 cümle korunur.
 
     İki kural: (1) sözcükleri büyük ölçüde aynı cümle, (2) yalnızca önceki bölümlerde anlatılmış olgulara dayanıp
     o olguyu anlatan cümleyle belirgin örtüşen cümle: aynı bilginin başka sözcüklerle yeniden anlatılması.
-    Aynı bölüm içinde bir olguya birkaç cümle ayrılması doğaldır; kural (2) yalnızca bölümler arası uygulanır."""
+    Aynı bölüm içinde bir olguya birkaç cümle ayrılması doğaldır; kural (2) yalnızca bölümler arası uygulanır.
+    Sonraki cümle ona dayanıyorsa ('Dort mussten …') cümle kalır: 21.12.2026 denemesinde Berlin'i anan cümle silinince
+    sonraki cümle bir önceki kente (Ferrara) bağlandı."""
     seen: list[set[str]] = []
     told: dict[str, list[set[str]]] = {}         # olgu -> önceki bölümlerde o olguyu anlatan cümlelerin kökleri
     removed: list[str] = []
     for a in acts:
         here: dict[str, list[set[str]]] = {}
-        for s in list(a.sentences):
+        for s, after in zip(list(a.sentences), [*a.sentences[1:], None]):
             st = _content_stems(s.text)
             dup = len(st) >= 4 and any(_overlap(st, p) >= DUP_OVERLAP for p in seen if len(p) >= 4)
             if not dup and s.fact_ids and s.evidence != "ueberleitung" and len(st) >= 3 \
                     and all(f in told for f in s.fact_ids):
                 dup = any(_overlap(st, p) >= FACT_DUP_OVERLAP for f in s.fact_ids for p in told[f] if len(p) >= 3)
-            if dup and len(a.sentences) > 3:
+            if dup and len(a.sentences) > 3 and not (after is not None and _LEANS_ON.match(after.text)):
                 a.sentences.remove(s)
                 removed.append(s.id)
             else:
@@ -621,6 +642,8 @@ NARRATION_RULES = f"""NARRATION RULES
   'dieses Jahr'); name the year instead ('Im Jahr 2023'). 'Bis heute' only for facts that will stay true.
 - Every fact is told ONCE in the whole film. Never restate a fact that an earlier act already told; if needed,
   refer back to it in a few words and move on.
+- A source is told as a person who saw or wrote something ('Lobe erinnert sich …'), never as 'die Quelle', 'die
+  Primärquelle', 'die Schrift beschreibt'. Name the title of a document once in the film, not every time.
 - Every factual statement must come from the FACTS list. Never invent documents, quotes, dates, names or numbers.
   Never invent scene details either (time of day, weather, feelings or thoughts of people).
 - Substance over padding: at least 60% of the sentences must carry a documented fact (belegt or behauptet, with
@@ -811,8 +834,7 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
                       "what it is and its date ('Im Abschlussbericht des Untersuchungsausschusses von 1946 heißt es, "
                       "…', 'Am 18. April 1912 steht der Name Titanic auf Seite 1 der Staatsbürger-Zeitung.'). Keep "
                       "the attribution: what a document asserts is its author's statement. Name the document once, then "
-                      "go on with the person who speaks in it ('Lobe erinnert sich …'); never write 'die Quelle', "
-                      "'die Primärquelle' or 'das Dokument beschreibt'. Use at least one [DOK] "
+                      "go on with the person who speaks in it. Use at least one [DOK] "
                       "fact in this act if it fits the beats; the viewer sees the document on screen.")
         if act_cfg["id"] < 5:
             ending = (f"END THE ACT WITH THIS REAL QUESTION (the next act answers it at once): "
@@ -996,6 +1018,7 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
         style = stilbuch.check(acts, lang, d.corpus()).findings()
         issues = [f"{i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues if i.sentence_id in by_id]
         issues += [f"{sid}: {'; '.join(m)}" for sid, m in list(style.items())[:15]]
+        issues += [f"{sid}: {m}" for sid, m in list(script_habits(acts).items())[:15]]
         if not issues and not crit.acts_to_rewrite:
             return 0
         told = {f for s in by_id.values() for f in s.fact_ids}
@@ -1043,10 +1066,10 @@ Return ONLY the changes, each with the sentence_id it refers to:
 - action 'rewrite': text = the full new sentence (one or two sentences). Vary the sentence openings and rhythm; do
   not start neighbouring sentences with the same name; use pronouns where the reference is clear.
 - action 'cut': the sentence repeats an earlier one or adds nothing (text empty). When you merge two sentences into
-  one, also cut the second.
+  one, also cut the second. The sentence after a cut must still refer to the right person and place.
 - action 'insert_after': text = one new sentence after sentence_id that tells a documented fact NOT USED YET.
 LENGTH: the script has {now} words and must have at least {need} after your changes; replace what you cut with facts NOT
-USED YET. Never write 'die Quelle' or 'die Primärquelle'; let the person who wrote it speak. {f"Keep '{ritual}' and the" if ritual else "Keep the"} closing
+USED YET. {f"Keep '{ritual}' and the" if ritual else "Keep the"} closing
 questions of acts 1-4 in place. evidence and fact_ids describe the NEW text; belegt, behauptet and widerlegt need
 fact_ids, and a label can never be stronger than its weakest fact."""
         res = self.llm.generate_json(prompt, RepairResult, system=self.system, temperature=0.7, validate=long_enough,

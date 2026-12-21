@@ -225,7 +225,9 @@ class LLM:
             self._throttle(model)
             self.calls += 1
             try:
-                contents, gen_cfg = prompt + state["feedback"], self._build(**cfg_kw)
+                # önizleme modelleri yalnızca v1beta'da var (v1: 404, 21.12.2026'da ölçüldü)
+                beta = {"http_options": {"api_version": "v1beta"}} if "preview" in model else {}
+                contents, gen_cfg = prompt + state["feedback"], self._build(**cfg_kw, **beta)
                 if images:
                     contents = [*image_parts(images), contents]
                 resp = call_with_deadline(
