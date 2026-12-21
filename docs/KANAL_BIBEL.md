@@ -588,5 +588,34 @@ Kurallar:
 - Ardışık iki cümlede kart olmaz ve her olgu bir kez gösterilir.
 - Kartlar toplam kesitlerin en çok `EVIDENCE_CARD_MAX_SHARE` (%30) kadarı olabilir.
 
+### Görsel denetimi (21.12.2026)
+
+Eskiden görseller yalnızca başlık ve etiketle eşleştiriliyordu, resmin kendisine kimse bakmıyordu: Paganini
+denemesinde bilgisayar faresi, civciv ve ofis fotoğrafları çıktı. Artık her arşiv, film ve stok görüntüsü videoya
+girmeden önce, üstünde söylenen cümleyle birlikte Gemini Decision 2'ye gösterilir (`src/image_check.py`,
+`IMAGE_CHECK=1`). Model yalnızca puan verir; ücretsiz hakkı günde 10.000 istektir ve senaryo modellerinin hakkına
+dokunmaz.
+
+| Puan (0-1) | Karar | Arşiv kesitinde | Stok kesitinde |
+|---|---|---|---|
+| `IMAGE_FIT_STRICT` (0,5) ve üstü | uygun | Kullanılır | Kullanılır |
+| `IMAGE_FIT_LOOSE` (0,3) ve üstü | idare eder | Yedekte kalır: önce daha iyi aday, sonra kanıt kartı denenir | Kullanılır |
+| altı | uymuyor | Kullanılmaz, sıradaki aday denenir | Kullanılmaz, sıradaki aday denenir |
+
+- Kesit başına en çok `IMAGE_CHECK_TRIES` (4) arşiv ve 4 stok adayına bakılır.
+- Arşiv kesitinde hiçbiri uymazsa: kanıt kartı, "idare eder" bulunan arşiv görseli, stok fotoğraf.
+- Stok kesitinde hiçbiri uymazsa: o sırada anlatılan konunun kendi arşiv görseli, sonra kanıt kartı.
+- Yine boş kalan kesitte komşu kesitin gerçek görüntüsü başka kamera hareketiyle sürer (görüntü başına bir kez,
+  kesitlerin en çok %15'i: `IMAGE_REUSE_MAX_SHARE`). Yapay zekâ görseli ancak bundan sonra, kalan boşluklara girer.
+- Denetlenmeyenler: kendi grafiklerimiz, kanıt ve belge kartları, gazete sayfaları, yapay zekâ görselleri, kapaklar.
+- Kartların %30 sınırı ve "ardışık iki cümlede kart olmaz" kuralı aynıdır. Kartlar artık videoya eşit yayılır;
+  eskiden ilk boş kesitler bütün kartları alıyordu.
+- Reddedilen görsel başka bir cümlede yeniden denenebilir.
+- Servis yanıt vermezse üretim durmaz: görsel eskisi gibi denetlenmeden alınır.
+- Ölçüm (21.12.2026, Paganini, 89 kesit): 261 görüntüye bakıldı, 190'ı uymadı. Videoya giren: arşiv %37, kanıt ve
+  belge kartı %12, komşu görüntü %18 (kalite kapısının sınırı %25), gerisi stok. Cloudflare'ın günlük hakkı o gün
+  bittiği için yapay zekâ payı ölçülemedi; aynı boşluklarla 3 kesit (%3) olurdu. Süre 18 dakika (eskiden 17-20).
+- Logda "Görsel denetimi: … görüntüye bakıldı" satırı; her görselin puanı `media_report.json` içinde.
+
 Her çalışmanın logunda "Arşiv eleme dökümü" satırı, kaynak başına kaç kaydın hangi aşamada elendiğini gösterir.
 "Arşiv kesitleri … neyle doldu" satırı da arşiv kesitlerinin nereye gittiğini gösterir.
