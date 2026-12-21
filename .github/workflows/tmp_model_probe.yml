@@ -1,0 +1,26 @@
+name: Geçici model sınaması
+
+# Geçici: hangi model adı gerçekte hangi modele gidiyor (modelVersion)? Model başına tek küçük istek; video yok.
+on:
+  push:
+    branches: ['claude/friendly-albattani-x5nbm2']
+    paths: ['.github/workflows/tmp_model_probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Sorgu
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          for m in gemini-3.5-flash gemini-3.7-flash gemini-4-helium gemini-helium gemini-4-hydrogen; do
+            ( curl -s -m 60 -H "x-goog-api-key: $GEMINI_API_KEY" -H 'Content-Type: application/json' \
+                -d '{"contents":[{"parts":[{"text":"Antworte nur mit OK."}]}]}' \
+                "https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent" > "$m.json"
+              echo "SONUC $m -> $(jq -r '.modelVersion // ((.error.code|tostring) + " " + .error.status) // "yanıt yok"' "$m.json")" ) &
+          done; wait
