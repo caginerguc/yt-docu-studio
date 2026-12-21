@@ -126,7 +126,16 @@ def produce_short(plan, renderer, long_video_id: str | None, schedule: bool = Tr
         sid = up.upload_video(path, VideoMeta(f"{short.title} #Shorts"[:100], description,
                                               [*plan.seo.tags[:10], "Shorts"], plan.language, "private",
                                               publish_at=publish_at))
-        history.set_status(plan.topic_id, "uploaded", short_video_id=sid, short_publish_at=publish_at)
+        short_thumb = config.OUTPUT_DIR / "short_thumb.jpg"
+        thumb_ok = None
+        if config.SHORT_THUMB and short_thumb.exists():
+            # Shorts'ta API ile kapak her yüzeyde gösterilmeyebilir; reddedilirse YouTube kendi karesini kullanır
+            thumb_ok = up.set_thumbnail(sid, short_thumb)
+            if not thumb_ok:
+                log.warning("Short kapağı yüklenemedi; YouTube kendi seçtiği kareyi gösterir (Short açılışı yine kapak "
+                            "görseliyle).")
+        history.set_status(plan.topic_id, "uploaded", short_video_id=sid, short_publish_at=publish_at,
+                           **({"short_thumb": thumb_ok} if thumb_ok is not None else {}))
         if not schedule:
             log.warning("Short yüklendi ama PRIVATE ve yayın tarihsiz (belgesel public değil): https://youtu.be/%s",
                         sid)
