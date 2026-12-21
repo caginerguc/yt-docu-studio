@@ -346,6 +346,14 @@ CC_BY_MAX_PER_VIDEO = _env_int("CC_BY_MAX_PER_VIDEO", 12)
 # çok bu kadarı kart olabilir.
 EVIDENCE_CARDS = _env_bool("EVIDENCE_CARDS", True)
 EVIDENCE_CARD_MAX_SHARE = float(_env("EVIDENCE_CARD_MAX_SHARE", "0.3"))
+# Görsel denetimi (src/image_check.py): arşiv ve stok görüntüsü videoya girmeden önce cümleyle karşılaştırılır.
+# Puan 0-1; STRICT ve üstü hemen kullanılır, LOOSE'un altı hiç kullanılmaz.
+IMAGE_CHECK = _env_bool("IMAGE_CHECK", True)
+IMAGE_CHECK_MODEL = _env("IMAGE_CHECK_MODEL", "gemini-decision-2")
+IMAGE_FIT_STRICT = float(_env("IMAGE_FIT_STRICT", "0.5"))
+IMAGE_FIT_LOOSE = float(_env("IMAGE_FIT_LOOSE", "0.3"))
+IMAGE_CHECK_TRIES = _env_int("IMAGE_CHECK_TRIES", 4)      # kesit başına bakılan aday sınırı (arşiv ve stok ayrı)
+IMAGE_REUSE_MAX_SHARE = 0.15                               # boş kalan kesitte komşu görüntü; fazlası yapay zekâ
 # Birincil kaynaklar (src/primary_sources.py): Wikipedia'nın yanında belgelerin kendisi. Bonus: bulunamazsa konu
 # yalnızca Wikipedia ile üretilir. Gazete sayfası yalnızca görüntü (Fraktur OCR'ından alıntı yok).
 PRIMARY_SOURCES = _env_bool("PRIMARY_SOURCES", True)

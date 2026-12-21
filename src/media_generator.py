@@ -39,6 +39,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from typing import Callable
 from urllib.parse import quote, unquote
 
 import requests
@@ -46,6 +47,7 @@ from PIL import Image
 
 from src import config, primary_sources, stilbuch
 from src.archives import LOC_MAX_ITEMS, Archives, cc_by, plain
+from src.image_check import FIT, NO, OK, SKIP, ImageCheck
 from src.plan import GraphicItem, PlanFact, PlanGraphic, PlanShot, ProductionPlan
 
 log = logging.getLogger("makrokontext.media")
@@ -434,6 +436,11 @@ class MediaGenerator:
         self.pixabay_ok = bool(PIXABAY_API_KEY)
         self.ia_ok = ARCHIVE_FILM_ENABLED
         self.archives = Archives(self._get_json)
+        self.check = ImageCheck(plan)              # görüntü cümleye uyuyor mu (src/image_check.py)
+        self._tries: Counter = Counter()           # (kesit, arşiv|stok) -> bakılan aday sayısı
+        self._unfit: set[tuple[str, str]] = set()  # (cümle, kaynak): bu cümlede reddedildi, yeniden indirilmez
+        self._spare: dict[str, dict] = {}          # kesit -> "idare eder" bulunan en iyi arşiv görseli
+        self._ai_wait: dict[tuple[str, int], Callable[[], bool]] = {}      # denetim açıkken ertelenen yapay zekâ adımı
         self.archive_sources: Counter = Counter()  # kurum -> kesit sayısı (rapor)
         self.cc_by_used = 0                        # CC BY görsel sayısı (açıklamadaki atıf listesi sınırı)
         # Arşiv kesitlerinin (archive_photo) sonunda neyle dolduğu ve başlık filtresine takılan örnekler (rapor)
@@ -475,6 +482,57 @@ class MediaGenerator:
                 return False
             self._used.add(key)
             return True
+
+    def _candidate(self, key: str, path: Path, kind: str) -> bool:
+        """Aday indirilsin mi: başka kesitte kullanılmadı, bu cümlede reddedilmedi, kesitin deneme hakkı bitmedi."""
+        sid = path.name.split("_shot")[0]
+        if (sid, key) in self._unfit or self._tries[(path.stem, kind)] >= config.IMAGE_CHECK_TRIES:
+            return False
+        return self._claim(key)
+
+    def _accept(self, key: str, path: Path, kind: str, provider: str, title: str, commit: Callable[[Path], None],
+                cc_by: bool = False) -> bool:
+        """İndirilen görüntüyü denetler; uygunsa commit(path) (atıf, köken, sayaç) çağrılır. Değilse dosya silinir ve
+        kaynak başka cümleler için serbest kalır. Arşivde "idare eder" bulunan en iyi aday yedekte tutulur; stokta
+        ve kanıt kartından sonra denenen eşleşmesiz makale görselinde "idare eder" yeterlidir."""
+        verdict, score = self.check.verdict(path.name.split("_shot")[0], path, title, provider)
+        if verdict in (SKIP, FIT) or (verdict == OK and kind != "archive"):
+            commit(path)
+            return True
+        self.archives.count(provider, "uymuyor")
+        with self._lock:
+            self._tries[(path.stem, kind)] += 1
+            self._unfit.add((path.name.split("_shot")[0], key))
+            self._used.discard(key)
+            old = self._spare.get(path.stem)
+            keep = verdict == OK and (old is None or score > old["score"])
+            if keep:
+                file = self.scenes_dir / f"_spare_{path.name}"
+                if old:
+                    old["file"].unlink(missing_ok=True)
+                path.replace(file)
+                self._spare[path.stem] = {"score": score, "file": file, "key": key, "commit": commit, "cc_by": cc_by}
+        if not keep:
+            path.unlink(missing_ok=True)
+        return False
+
+    def _use_spare(self, img: Path) -> bool:
+        """Kesit için "idare eder" bulunan en iyi arşiv görüntüsü (daha iyisi ve kanıt kartı yoksa)."""
+        sp = self._spare.pop(img.stem, None)
+        if not sp:
+            return False
+        if sp["cc_by"] and not self._reserve_cc_by():
+            sp["file"].unlink(missing_ok=True)
+            return False
+        if not self._claim(sp["key"]):
+            sp["file"].unlink(missing_ok=True)
+            if sp["cc_by"]:
+                self._release_cc_by()
+            return False
+        path = img.with_suffix(sp["file"].suffix)
+        sp["file"].replace(path)
+        sp["commit"](path)
+        return True
 
     def _count(self, name: str) -> None:
         with self._lock:
@@ -729,29 +787,33 @@ class MediaGenerator:
                 return True
         return False
 
-    def _take_wiki(self, c: dict, path: Path, provider: str) -> bool:
+    def _take_wiki(self, c: dict, path: Path, provider: str, kind: str = "archive") -> bool:
         """Wikimedia/Wikipedia adayını indirir ve kaydeder (CC BY sınırı, tekrar kontrolü, atıf, BEWEISSTÜCK)."""
         cc = "author" in c
         if cc and not self._reserve_cc_by():
             self.archives.count(provider, "cc_by_sınırı")
             return False
-        if not self._claim(c["url"]):
+        if not self._candidate(c["url"], path, kind):
             self.archives.count(provider, "tekrar")
             if cc:
                 self._release_cc_by()
             return False
         img = self._wiki_download(c["url"])
         if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
-            self._credit(Credit("wikimedia", c["title"], c["page"], c["license"], c.get("author", ""),
-                                c.get("license_url", "")))
-            src = c.get("source") or "Wikimedia Commons"
-            self._origin(path, "archive", c["title"], c.get("year", ""), c["page"], source=src)
-            self._count("archive_photo")
-            self.archives.count(provider, "kabul")
-            with self._lock:
-                self.archive_sources[f"{provider}: {src}"] += 1
-            return True
-        self.archives.count(provider, "indirme")
+            def commit(p: Path) -> None:
+                self._credit(Credit("wikimedia", c["title"], c["page"], c["license"], c.get("author", ""),
+                                    c.get("license_url", "")))
+                src = c.get("source") or "Wikimedia Commons"
+                self._origin(p, "archive", c["title"], c.get("year", ""), c["page"], source=src)
+                self._count("archive_photo")
+                self.archives.count(provider, "kabul")
+                with self._lock:
+                    self.archive_sources[f"{provider}: {src}"] += 1
+
+            if self._accept(c["url"], path, kind, provider, f"{c['title']} {c.get('desc', '')}", commit, cc):
+                return True
+        else:
+            self.archives.count(provider, "indirme")
         if cc:
             self._release_cc_by()
         return False
@@ -803,7 +865,7 @@ class MediaGenerator:
         for c in self._article_pool():
             if match and not any(title_matches(q, f"{c['title']} {c.get('desc', '')}") for q in qs):
                 continue
-            if self._take_wiki(c, path, "wikipedia"):
+            if self._take_wiki(c, path, "wikipedia", "archive" if match else "article"):
                 return True
         return False
 
@@ -892,7 +954,7 @@ class MediaGenerator:
                         if it.cc_by and not self._reserve_cc_by():
                             self.archives.count(provider, "cc_by_sınırı")
                             continue
-                        if not self._claim(it.url):
+                        if not self._candidate(it.url, path, "archive"):
                             self.archives.count(provider, "tekrar")
                             if it.cc_by:
                                 self._release_cc_by()
@@ -908,14 +970,20 @@ class MediaGenerator:
                             if it.cc_by:
                                 self._release_cc_by()
                             continue
-                        self._credit(Credit(provider, it.title[:120], it.page, it.license[:80] or "Public Domain",
-                                            it.author, it.license_url))
-                        self._origin(path, "archive", it.title, it.year, it.page, source=it.source)
-                        self._count("archive_photo")
-                        self.archives.count(provider, "kabul")
-                        with self._lock:
-                            self.archive_sources[f"{provider}: {it.source}"] += 1
-                        return True
+
+                        def commit(p: Path, it=it, provider=provider) -> None:
+                            self._credit(Credit(provider, it.title[:120], it.page, it.license[:80] or "Public Domain",
+                                                it.author, it.license_url))
+                            self._origin(p, "archive", it.title, it.year, it.page, source=it.source)
+                            self._count("archive_photo")
+                            self.archives.count(provider, "kabul")
+                            with self._lock:
+                                self.archive_sources[f"{provider}: {it.source}"] += 1
+
+                        if self._accept(it.url, path, "archive", provider, it.title, commit, bool(it.cc_by)):
+                            return True
+                        if it.cc_by:
+                            self._release_cc_by()
                     if items:
                         break           # sonuç vardı ama uymadı: yılsız sorgu aynı sonuçları getirir
         return False
@@ -1055,6 +1123,14 @@ class MediaGenerator:
             self._ia_films[ident] = film
             return film
 
+    def _film_fits(self, film: dict, use: int, path: Path) -> bool:
+        """Film konuya ve yıla göre seçildi; burada yalnızca ilgisiz kesit (jenerik, boş kare) elenir."""
+        v, _ = self.check.verdict(path.name.split("_shot")[0], path, film["title"], "archive_org")
+        if v == NO:
+            path.unlink(missing_ok=True)
+            self.archives.count("archive_org", "uymuyor")
+        return v != NO
+
     def _archive_film(self, query: str, path: Path, instead_of_stock: bool = False) -> bool:
         """Konuya uyan dönem filminden bir kesit. Yıl sorgudan ('Berlin Wall 1961'), yoksa konunun yılından; film
         döneminden önceki yıl ya da yılsız konu aranmaz (sınırsız aramada eşleşme gevşek, telif riski yüksek)."""
@@ -1080,7 +1156,8 @@ class MediaGenerator:
                 self.film_clips += 1
             dur = film["dur"]
             start = clip_start(dur, use, film["max_uses"])
-            if cut_film(film["path"], path, start, min(ARCHIVE_CLIP_S, dur), film["aspect"]):
+            if cut_film(film["path"], path, start, min(ARCHIVE_CLIP_S, dur), film["aspect"]) and self._film_fits(
+                    film, use, path):
                 self._credit(Credit("archive_org", film["title"], film["url"], "Public Domain"))
                 self._origin(path, "archive", film["title"], film["year"], film["url"], media="film",
                              source="Internet Archive")
@@ -1138,16 +1215,15 @@ class MediaGenerator:
             if not files:
                 continue
             best = max(files, key=lambda f: int(f["width"]))
-            if not self._claim(f"pexels-video-{v.get('id')}"):
+            if not self._candidate(f"pexels-video-{v.get('id')}", path, "stock"):
                 continue
             data = self._get(best["link"], "pexels-dosya", timeout=120)
             if data and len(data.content) > 100_000:
                 path.write_bytes(data.content)
-                self._credit(Credit("pexels_video", (v.get("user") or {}).get("name", "Pexels"),
-                                    v.get("url", ""), "Pexels License"))
-                self._origin(path, "stock", "Pexels", url=v.get("url", ""))
-                self._count("stock_video")
-                return True
+                if self._accept_stock(f"pexels-video-{v.get('id')}", path, "stock_video", Credit(
+                        "pexels_video", (v.get("user") or {}).get("name", "Pexels"), v.get("url", ""),
+                        "Pexels License"), ""):
+                    return True
         return False
 
     def _pexels_photo(self, query: str, path: Path) -> bool:
@@ -1158,15 +1234,14 @@ class MediaGenerator:
                 continue
             src = ph.get("src") or {}
             url = src.get("large2x") or src.get("original")
-            if not url or not self._claim(f"pexels-photo-{ph.get('id')}"):
+            if not url or not self._candidate(f"pexels-photo-{ph.get('id')}", path, "stock"):
                 continue
             img = self._get(url, "pexels-dosya", timeout=30)
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
-                self._credit(Credit("pexels_photo", ph.get("photographer", "Pexels"), ph.get("url", ""),
-                                    "Pexels License"))
-                self._origin(path, "stock", "Pexels", url=ph.get("url", ""))
-                self._count("stock_photo")
-                return True
+                if self._accept_stock(f"pexels-photo-{ph.get('id')}", path, "stock_photo", Credit(
+                        "pexels_photo", ph.get("photographer", "Pexels"), ph.get("url", ""), "Pexels License"),
+                        ph.get("alt", "")):
+                    return True
         return False
 
     # ================================================================== #
@@ -1214,16 +1289,15 @@ class MediaGenerator:
             if not files:
                 continue
             best = max(files, key=lambda f: int(f["width"]))
-            if not self._claim(f"pixabay-video-{v.get('id')}"):
+            if not self._candidate(f"pixabay-video-{v.get('id')}", path, "stock"):
                 continue
             data = self._get(best["url"], "pixabay-dosya", timeout=120)
             if data and len(data.content) > 100_000:
                 path.write_bytes(data.content)
-                self._credit(Credit("pixabay_video", v.get("user", "Pixabay"), v.get("pageURL", ""),
-                                    "Pixabay Content License"))
-                self._origin(path, "stock", "Pixabay", url=v.get("pageURL", ""))
-                self._count("stock_video")
-                return True
+                if self._accept_stock(f"pixabay-video-{v.get('id')}", path, "stock_video", Credit(
+                        "pixabay_video", v.get("user", "Pixabay"), v.get("pageURL", ""), "Pixabay Content License"),
+                        v.get("tags", "")):
+                    return True
         return False
 
     def _pixabay_photo(self, query: str, path: Path) -> bool:
@@ -1233,16 +1307,23 @@ class MediaGenerator:
             if shows_known_person(ph.get("tags", ""), ph.get("pageURL", "")):
                 continue
             url = ph.get("largeImageURL")
-            if not url or not self._claim(f"pixabay-photo-{ph.get('id')}"):
+            if not url or not self._candidate(f"pixabay-photo-{ph.get('id')}", path, "stock"):
                 continue
             img = self._get(url, "pixabay-dosya", timeout=30)
             if img and self._save_image(img.content, path, MIN_IMAGE_WIDTH):
-                self._credit(Credit("pixabay_photo", ph.get("user", "Pixabay"), ph.get("pageURL", ""),
-                                    "Pixabay Content License"))
-                self._origin(path, "stock", "Pixabay", url=ph.get("pageURL", ""))
-                self._count("stock_photo")
-                return True
+                if self._accept_stock(f"pixabay-photo-{ph.get('id')}", path, "stock_photo", Credit(
+                        "pixabay_photo", ph.get("user", "Pixabay"), ph.get("pageURL", ""), "Pixabay Content License"),
+                        ph.get("tags", "")):
+                    return True
         return False
+
+    def _accept_stock(self, key: str, path: Path, stat: str, credit: Credit, tags: str) -> bool:
+        def commit(p: Path) -> None:
+            self._credit(credit)
+            self._origin(p, "stock", "Pexels" if credit.kind.startswith("pexels") else "Pixabay", url=credit.url)
+            self._count(stat)
+
+        return self._accept(key, path, "stock", credit.kind.split("_")[0], tags, commit)
 
     def _stock_photo(self, query: str, path: Path) -> bool:
         return self._pexels_photo(query, path) or self._pixabay_photo(query, path)
@@ -1441,15 +1522,20 @@ class MediaGenerator:
             real = [film, *photos, (CARD, None)]
         else:
             real = [*photos, film, (CARD, None)]
+        # Denetimde "idare eder" bulunan arşiv görseli: kanıt kartı konamıyorsa stok ve yapay zekâdan önce
+        spare = ("arşiv (idare eder)", lambda: self._use_spare(img))
+        # Stok kesitinde denetimden geçen görüntü yoksa: önce anlatılan konunun gerçek arşiv görseli, sonra kart
+        card = [("arşiv (konunun kendisi)", lambda: self._topic_archive(sentence_id, img)),
+                (CARD, None)] if self.check.ok else []
         if shot.source == "archive_photo" and depicts_person(stock_q):
             # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: kart, siluet veya belge.
             # Eşleşmeyen makale görseli de burada yok (başka bir kişinin fotoğrafı olabilir).
             chain = real + [
-                ("yapay zekâ (siluet)", lambda: self._ai(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed)),
+                spare, ("yapay zekâ (siluet)", lambda: self._ai(shot.ai_prompt_en or NEUTRAL_PERSON_AI, img, seed)),
                 ("stok fotoğraf (nötr)", lambda: self._stock_photo(NEUTRAL_ARCHIVE_STOCK, img))]
         elif shot.source == "archive_photo":
             chain = real + [
-                ("makale görseli (eşleşmesiz)", lambda: self._article_image((), img, match=False)),
+                spare, ("makale görseli (eşleşmesiz)", lambda: self._article_image((), img, match=False)),
                 ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
                 ("wikimedia (stok sorgusu)", lambda: stock_q != archive_q and self._wikimedia(stock_q, img)),
                 ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
@@ -1457,7 +1543,7 @@ class MediaGenerator:
             chain = [("stok video", lambda: self._pexels_video(shot.stock_query_en or stock_q, vid)),
                      ("stok video", lambda: self._pixabay_video(shot.stock_query_en or stock_q, vid)),
                      ("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
-                     ("wikimedia", lambda: self._wikimedia(stock_q, img)),
+                     ("wikimedia", lambda: self._wikimedia(stock_q, img)), *card, spare,
                      ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
             # Film döneminde her iki stok kesitinden birinde önce konunun dönem filmi (Symbolbild yerine gerçek
             # görüntü, BEWEISSTÜCK kartıyla); konu, cümlenin ya da perdedeki en yakın arşiv kesitinin konusu.
@@ -1467,9 +1553,16 @@ class MediaGenerator:
         else:
             # AI kesiti bile önce gerçek görüntü dener; yapay zekâ son çare (etiketli)
             chain = [("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
-                     ("wikimedia", lambda: self._wikimedia(stock_q, img)),
+                     ("wikimedia", lambda: self._wikimedia(stock_q, img)), *card, spare,
                      ("yapay zekâ", lambda: self._ai(ai_prompt, img, seed))]
         return self._run_chain(sentence_id, idx, shot.source, chain)
+
+    def _topic_archive(self, sentence_id: str, img: Path) -> bool:
+        """Stok sorgusu ("rain city night") denetimden geçen görüntü bulamadıysa: o sırada anlatılan konunun (en yakın
+        arşiv kesitinin konu adı) henüz kullanılmamış gerçek arşiv görseli."""
+        a = self._film_anchor(sentence_id)
+        return bool(a) and (self._article_image((a,), img) or self._archive_items("", "", img, a)
+                            or self._wikimedia(a, img))
 
     def _film_turn(self, n: int) -> bool:
         """Dönem filmi bu kesitte öne alınır mı: konu film döneminde ve kesit sırası çift (dönüşümlü)."""
@@ -1499,6 +1592,10 @@ class MediaGenerator:
                     with self._lock:
                         self._card_wait[(sentence_id, idx)] = chain[i + 1:]
                     return "card"
+                continue
+            if self.check.ok and label.startswith("yapay zekâ"):
+                with self._lock:                 # komşu kesitin gerçek görüntüsünden de sonra (_fill_missing)
+                    self._ai_wait[(sentence_id, idx)] = step
                 continue
             if step():
                 self._outcome(source, label)
@@ -1681,9 +1778,27 @@ class MediaGenerator:
         self._count("evidence_card")
         return True
 
+    def _choose_cards(self, tasks: list[tuple], waiting: list[int], order: dict[str, int], cap: int) -> list[int]:
+        """Bekleyen kesitlerden hangileri kart olur: önce arşiv, sonra stok kesitleri; ardışık iki cümlede kart yok,
+        olgu başına bir kart. Uygun kesit sınırdan çoksa kartlar video boyunca eşit dağıtılır (başta yığılmaz)."""
+        chosen: list[int] = []
+        used: set[str] = set()
+        places: list[int] = []
+        for k in sorted(waiting, key=lambda k: (tasks[k][2].source != "archive_photo", k)):
+            si = order.get(tasks[k][0], -10)
+            fact = self._card_fact(tasks[k][0], used)
+            if fact is not None and all(abs(si - p) >= 2 for p in places):
+                chosen.append(k)
+                used.add(fact.id)
+                places.append(si)
+        chosen.sort()
+        if cap <= 0:
+            return []
+        return [chosen[int((i + 0.5) * len(chosen) / cap)] for i in range(cap)] if len(chosen) > cap else chosen
+
     def _place_cards(self, tasks: list[tuple], status: list[str]) -> None:
-        """Arşiv kaydı bulunamayan kesitler: sırayla kanıt kartı ya da zincirin devamı (stok, yapay zekâ).
-        Kart sınırları: olgu başına bir kart, ardışık iki cümlede kart yok, toplam kesitlerin EVIDENCE_CARD_MAX_SHARE'i."""
+        """Uygun görüntüsü bulunamayan kesitler: kanıt kartı ya da zincirin devamı (yedek arşiv görseli, stok, yapay
+        zekâ). Kartlar toplam kesitlerin en çok EVIDENCE_CARD_MAX_SHARE'i."""
         waiting = [k for k, st in enumerate(status) if st == "card"]
         if not waiting:
             return
@@ -1692,23 +1807,21 @@ class MediaGenerator:
         # ANLAGE numarası grafiklerden ve belge alıntı kartlarından sonra
         index = 1 + sum(1 for s in self.plan.sentences() if s.graphic is not None) + self.doc_cards
         used: set[str] = set()
-        last = -10
-        rest: list[int] = []
-        for k in waiting:
-            sid, idx = tasks[k][0], tasks[k][1]
-            si = order.get(sid, -10)
-            fact = self._card_fact(sid, used)
-            if fact is not None and self.cards < cap and si - last >= 2 and self._evidence_card(sid, idx, fact, index):
+        for k in self._choose_cards(tasks, waiting, order, cap):
+            fact = self._card_fact(tasks[k][0], used)
+            if fact is not None and self._evidence_card(tasks[k][0], tasks[k][1], fact, index):
                 used.add(fact.id)
-                last, index = si, index + 1
+                index += 1
                 self.cards += 1
                 status[k] = "ok"
-                self._outcome("archive_photo", CARD)
-            else:
-                rest.append(k)
+                self._outcome(tasks[k][2].source, CARD)
+                spare = self._spare.pop(self.shot_paths(tasks[k][0], tasks[k][1])[1].stem, None)
+                if spare:
+                    spare["file"].unlink(missing_ok=True)
+        rest = [k for k in waiting if status[k] == "card"]
         if rest:
             with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as ex:
-                futs = {k: ex.submit(self._run_chain, tasks[k][0], tasks[k][1], "archive_photo",
+                futs = {k: ex.submit(self._run_chain, tasks[k][0], tasks[k][1], tasks[k][2].source,
                                      self._card_wait.get((tasks[k][0], tasks[k][1]), [])) for k in rest}
                 for k, f in futs.items():
                     try:
@@ -1716,8 +1829,24 @@ class MediaGenerator:
                     except Exception as e:
                         log.warning("Kesit tedarik hatası (%s_shot%d): %s", tasks[k][0], tasks[k][1], e)
                         status[k] = "missing"
-        log.info("Kanıt kartı: %d kesit (arşiv kaydı bulunamayan %d kesitten; sınır %d, ardışık cümlede kart yok, "
+        log.info("Kanıt kartı: %d kesit (uygun görüntüsü bulunamayan %d kesitten; sınır %d, ardışık cümlede kart yok, "
                  "olgu başına bir kart).", self.cards, len(waiting), cap)
+
+    def _ai_shots(self, tasks: list[tuple], status: list[str], good: list[tuple[int, Path]]) -> set[int]:
+        """Görsel denetimi açıkken boş kalan kesitlerden hangileri yapay zekâ görseli alır. Önce komşu kesitin gerçek
+        görüntüsü başka kamera hareketiyle sürer (görüntü başına bir kez, toplam kesitlerin en çok
+        IMAGE_REUSE_MAX_SHARE'i, videoya eşit yayılır); yapay zekâ yalnızca geri kalanlar içindir."""
+        miss = [i for i, st in enumerate(status) if st == "missing"]
+        near, used = [], set()
+        for i in miss:
+            p = next((p for g, p in sorted(good, key=lambda g: abs(g[0] - i)) if abs(g - i) <= 2 and p not in used), None)
+            if p is not None:
+                used.add(p)
+                near.append(i)
+        cap = int(len(tasks) * config.IMAGE_REUSE_MAX_SHARE)
+        if len(near) > cap:
+            near = [near[int((k + 0.5) * len(near) / cap)] for k in range(cap)] if cap else []
+        return {i for i in miss if i not in near and (tasks[i][0], tasks[i][1]) in self._ai_wait}
 
     def _fill_missing(self, tasks: list[tuple], status: list[str]) -> None:
         """Eksik kesitleri en yakın başarılı kesitin görüntüsüyle doldurur (boş tuval son çare)."""
@@ -1725,8 +1854,13 @@ class MediaGenerator:
         good = [(i, p) for i, p in ((i, self._existing(t[0], t[1])) for i, t in enumerate(tasks))
                 if p is not None and (self.origins.get(p.name) or {}).get("kind") != "card"]
         reuse: Counter = Counter()
+        ai = self._ai_shots(tasks, status, good)
         for i, t in enumerate(tasks):
             if status[i] != "missing":
+                continue
+            if i in ai and self._ai_wait[(t[0], t[1])]():
+                status[i] = "ok"
+                self._outcome(t[2].source, "yapay zekâ")
                 continue
             vid, img = self.shot_paths(t[0], t[1])
             pick = None
@@ -1782,9 +1916,10 @@ class MediaGenerator:
         self._place_cards(tasks, status)
         missing = status.count("missing")
         if missing:
-            log.warning("%d/%d kesit için görüntü bulunamadı; en yakın kesitlerin görüntüleriyle dolduruluyor.",
-                        missing, len(tasks))
             self._fill_missing(tasks, status)
+            log.warning("%d/%d kesit için uygun görüntü bulunamadı: %d kesit komşusunun görüntüsüyle, %d kesit yapay "
+                        "zekâ görseliyle dolduruldu.", missing, len(tasks), status.count("missing"),
+                        missing - status.count("missing"))
         log.info("Görsel tedariki bitti (%.0f sn). Dağılım: %s", time.monotonic() - t0, dict(self.stats))
         if self.film_clips:
             log.info("Dönem filmi: %d filmden %d kesit (%d tanesi stok görüntünün yerine).",
@@ -2026,7 +2161,7 @@ class MediaGenerator:
         return path
 
     FUNNEL_STAGES = ("sorgu", "sonuç", "lisans", "biçim", "boyut", "başlık", "tekrar", "cc_by_sınırı", "indirme",
-                     "kabul")
+                     "uymuyor", "kabul")
 
     def funnel(self) -> dict[str, dict[str, int]]:
         """Kaynak başına eleme dökümü: kaç arama, kaç sonuç, hangi aşamada kaçı elendi, kaçı kullanıldı."""
@@ -2048,6 +2183,8 @@ class MediaGenerator:
         if n:
             log.info("Arşiv kesitleri (%d) neyle doldu: %s", n,
                      ", ".join(f"{k} {v}" for k, v in self.shot_outcomes.most_common()))
+        if self.check.stats:
+            log.info("Görsel denetimi: %s", self.check.summary())
         if self.cc_by_used:
             log.info("CC BY görsel: %d (atıflar açıklamaya yazılacak; sınır %d)", self.cc_by_used,
                      config.CC_BY_MAX_PER_VIDEO)
@@ -2078,6 +2215,7 @@ class MediaGenerator:
             "evidence_card_share": round(self.stats.get("evidence_card", 0) / total, 2),
             "cc_by_images": self.cc_by_used,
             "archive_funnel": self.funnel(),
+            "image_check": {**dict(self.check.stats), "active": self.check.ok, "items": self.check.log},
             "archive_shot_outcomes": dict(self.shot_outcomes.most_common()),
             "title_rejects": self.title_rejects,
         }
