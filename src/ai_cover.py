@@ -265,7 +265,7 @@ def check(images: list[Image.Image], ref: Image.Image | None, person: str, title
 
     data = ([jpeg(ref)] if ref is not None else []) + [jpeg(i) for i in images]
     try:
-        llm = llm or LLM(models=[config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS], timeout_s=90)
+        llm = llm or LLM(timeout_s=90)
         got = call_with_deadline(
             lambda: llm.generate_json(check_prompt(k, ref is not None, person, title), CoverVerdict,
                                       temperature=0.1, validate=validate, images=data, label="ai-cover-check"),

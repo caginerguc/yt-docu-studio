@@ -129,38 +129,63 @@ TELEGRAM_CHAT_ID = _env("TELEGRAM_CHAT_ID")
 # --------------------------------------------------------------------------- #
 # LLM (metin) — model adları .env'den değiştirilebilir
 # --------------------------------------------------------------------------- #
-TEXT_MODEL = _env("TEXT_MODEL", "gemini-3.5-flash")
-TEXT_FALLBACK_MODELS = _env_list(
-    "TEXT_FALLBACK_MODELS", ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
-)
-LLM_MAX_RETRIES = _env_int("LLM_MAX_RETRIES", 5)
-LLM_BACKOFF_BASE_S = _env_int("LLM_BACKOFF_BASE_S", 6)   # 6, 12, 24, 48 ...
+# Gemini'nin ücretsiz katmanında kota MODEL BAŞINA günlüktür ve 09:00 Berlin'de (kışın 08:00 UTC) yenilenir. Güçlü
+# modellerin her birinde günde 20, Flash-Lite'larda 500 istek var; 503 ile dönen istek de haktan düşüyor
+# (ölçüm 21.12.2026). Bu yüzden işler modellere bölünür: metni bir model yazar, başka biri puanlar, üçüncüsü olguları
+# denetler ve görselleri planlar; hiçbiri öbürünün hakkını yemez (21.12.2026, kota paketi; ayrıntı KANAL_BIBEL).
+HELIUM, HYDROGEN = "gemini-4-helium", "gemini-4-hydrogen"
+FLASH_38, FLASH_36, FLASH_3 = "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash-preview"
+# Son çare: yalnızca küçük işler (senaryoyu asla yazmaz)
+LITE_MODELS = _env_list("LITE_MODELS", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])
+# Aynı kotayı paylaşan adlar: eski ad yeni modele yönleniyor (yanıttaki modelVersion ile doğrulandı)
+_QUOTA_POOLS = {"gemini-3.5-flash": FLASH_36, "gemini-3.7-flash": FLASH_38, "gemini-helium": HELIUM}
+# Yazar dışındaki işlerin model sırası (src/llm.py etikete göre seçer); hepsi dolarsa LITE_MODELS
+TASK_MODELS = {
+    "critic": _env_list("CRITIC_MODELS", [FLASH_38, FLASH_36, FLASH_3]),          # senaryoyu puanlar
+    "editor": _env_list("EDITOR_MODELS", [FLASH_38, FLASH_36, FLASH_3]),          # üslup ve yazım düzeltmesi
+    "facts": _env_list("FACT_MODELS", [FLASH_36, FLASH_38, FLASH_3]),             # konu, olgu, olgu denetimi, başlık
+    "default": _env_list("TASK_MODELS_DEFAULT", [FLASH_36, FLASH_38, FLASH_3]),   # kesitler, grafik, Short, kapak
+}
+# Önemli işler: modellerin hepsi yoğunsa (503) beklenip bir tur daha denenir, ancak sonra Flash-Lite'a düşülür
+TASK_ROUNDS = {"critic": 2, "editor": 1, "facts": 2, "default": 1}
+_TASK_LABELS = {"critique": "critic", "style": "editor", "proofread": "editor", "proofread-packaging": "editor",
+                "shortlist": "facts", "facts": "facts", "factcheck": "facts", "factcheck-final": "facts",
+                "seo": "facts", "seo-free": "facts"}
+LLM_ROUND_WAITS_S = (45, 120)                             # turlar arası bekleme
+LLM_MAX_REJECTS = _env_int("LLM_MAX_REJECTS", 4)          # tek işte güçlü modellerden reddedilen yanıt üst sınırı
+LLM_BACKOFF_BASE_S = _env_int("LLM_BACKOFF_BASE_S", 6)
 LLM_BACKOFF_MAX_S = 60
-# 503 "high demand": aynı modelde bu kadar denemeden sonra sıradaki modele geç (5 deneme ~3 dk bekletiyordu)
-LLM_OVERLOAD_RETRIES = _env_int("LLM_OVERLOAD_RETRIES", 3)
-# Gemini tamamen yanıt vermezse bu süre boyunca çağrılar doğrudan yedek sağlayıcıya (NVIDIA NIM) gider
-LLM_PRIMARY_COOLDOWN_S = _env_int("LLM_PRIMARY_COOLDOWN_S", 600)
-# Gemini isteği bu sürede yanıt vermezse hata sayılır ve yeniden denenir (yoksa bağlantı saatlerce askıda kalabiliyor)
+# Dakikalık sınır: güçlü modellerde 5, Flash-Lite'ta 15 istek/dk. Aralık model başına, bütün iş için ortak sayılır.
+LLM_MIN_INTERVAL_S = float(_env("LLM_MIN_INTERVAL_S", "12.5"))
+LLM_LITE_INTERVAL_S = float(_env("LLM_LITE_INTERVAL_S", "4.2"))
+# Gemini isteği bu sürede yanıt vermezse hata sayılır ve sıradaki modele geçilir (yoksa bağlantı saatlerce askıda kalabiliyor)
 LLM_REQUEST_TIMEOUT_S = _env_int("LLM_REQUEST_TIMEOUT_S", 240)
 # Kütüphanenin kendi zaman aşımı işlemezse de Gemini çağrısı bu sürede kesilir (29.11: bir istek 2 sa 20 dk takıldı)
 LLM_HARD_TIMEOUT_S = _env_int("LLM_HARD_TIMEOUT_S", 300)
 # Bu kadar süre hiç log yazılmazsa tüm iş parçacıklarının yığını loga basılır (nerede takıldığı görünsün)
 HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
-# Senaryo yazarı (anlatı planı + bölümler) öncelik sırası; ayrıntı src/llm_writer.py. Gemini dışındakiler NVIDIA NIM.
-# 'gemini-pro' = API anahtarının erişebildiği en yeni Gemini Pro modeli; çalışma başında model listesinden bulunur.
-# Haftada 2 videoda Pro'nun günlük kotası senaryoya yetiyor (06.12.2026); kota ya da erişim yoksa Flash yazar.
-WRITER_MODELS = _env_list("WRITER_MODELS", [
-    "gemini-pro", "gemini-3.5-flash", "nvidia/nemotron-3-ultra-550b-a55b", "gemini-3.1-flash-lite",
-])
-# Pro modeller yazmadan önce uzun düşünür: tek çağrının zaman aşımı (Flash ve yardımcı işler LLM_REQUEST_TIMEOUT_S)
-WRITER_PRO_TIMEOUT_S = _env_int("WRITER_PRO_TIMEOUT_S", 600)
-WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 900)          # NIM yazar isteği toplam tavanı (Nemotron ~2-3 dk sürüyor);
-#                                                               takılma ayrıca JUDGE_STALL_S (120 sn veri yok) ile yakalanır
-WRITER_NIM_BUDGET_S = _env_int("WRITER_NIM_BUDGET_S", 3600)   # NIM yazar modeli başına toplam süre; aşılırsa sıradaki
-# NIM yazar çağrısının belirteç sınırı (düşünme + cevap). 07.12.2026: Nemotron Ultra 1. bölüm için 13.844 belirteç
-# düşündü (16000 sınırına çok yakın); karşılaştırmada 6 NIM modelinin hepsi bu sınırda boş yanıt verdi. Model büyük
-# sınırı reddederse 16000'e inilir (llm_judge.SAFE_MAX_TOKENS).
-WRITER_NIM_MAX_TOKENS = _env_int("WRITER_NIM_MAX_TOKENS", 32000)
+# Senaryo yazarı (anlatı planı + bölümler); ayrıntı src/llm_writer.py. İlk WRITER_MAIN_COUNT model asıl yazarlar:
+# ikisi de yoğunsa beklenip yeniden denenir. Sonrakiler yalnızca asıl yazarlar o çağrıda hiç yanıt vermezse yazar.
+# Flash-Lite listede yok: zayıf metin yazdırmaktansa senaryo sonraki saate kalır.
+WRITER_MODELS = _env_list("WRITER_MODELS", [HELIUM, HYDROGEN, FLASH_36, FLASH_38])
+WRITER_MAIN_COUNT = _env_int("WRITER_MAIN_COUNT", 2)
+WRITER_ROUND_WAITS_S = (60, 180)                          # asıl yazarların turları arası bekleme (3 tur)
+WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 300)
+WRITER_REST_S = _env_int("WRITER_REST_S", 600)            # 3 tur boşa çıktıysa bu süre boyunca yalnızca 1 tur denenir
+
+
+def quota_pool(model: str) -> str:
+    """Modelin günlük kotasının adı (aynı kotayı paylaşan adlar tek havuz sayılır)."""
+    model = model.removeprefix("models/")
+    return _QUOTA_POOLS.get(model, model)
+
+
+def min_interval_s(model: str) -> float:
+    return LLM_LITE_INTERVAL_S if "flash-lite" in model else LLM_MIN_INTERVAL_S
+
+
+def task_of(label: str) -> str:
+    return _TASK_LABELS.get(label, "default")
 
 
 # --------------------------------------------------------------------------- #
@@ -533,11 +558,16 @@ QUALITY_GATE = _env_bool("QUALITY_GATE", True)
 PUBLIC_MIN_SCORE = int(_env("PUBLIC_MIN_SCORE", "4"))            # eleştirmen genel puanı (0-10); zayıf 5 bekletmede
 PUBLIC_MAX_AI_SHARE = float(_env("PUBLIC_MAX_AI_SHARE", "0.40"))  # hedef %20; iki katı = sağlayıcılar çökmüş
 # Kalite bekletmesi: zamanlanmış çalışmada senaryo zayıfsa (eleştirmen puanı HOLD_MIN_SCORE altında ya da bir kısmını
-# son çare yazar yazdıysa) video üretilmez, günün sonraki saatinde yeniden denenir. Günün son saatinde
-# (LAST_SLOT_UTC_HOUR, run_bot.yml'deki son cron saati) zayıf senaryo da yayınlanır: o gün videosuz geçmez.
+# son çare model yazdıysa) yeni konuya geçilmez, AYNI senaryonun zayıf cümleleri düzeltilir (src/held.py). Senaryo Salı
+# ve Cumartesi önceden yazılır (run_bot.yml, --script-only); üretim günü taze kotayla en çok HELD_MAX_REPAIRS onarım
+# yapılır, her saatte bir. Günün son saatinde (LAST_SLOT_UTC_HOUR, run_bot.yml'deki son cron saati) ya da onarım hakkı
+# bitince senaryo olduğu gibi yayınlanır: o gün videosuz geçmez.
 HOLD_ENABLED = _env_bool("HOLD_ENABLED", True)
 HOLD_MIN_SCORE = _env_int("HOLD_MIN_SCORE", 5)   # eleştirmen sert: "ortalama 5"; geçmiş puanlar 4-6
-WEAK_WRITERS = _env_list("WEAK_WRITERS", ["gemini-3.1-flash-lite"])
+HELD_MAX_REPAIRS = _env_int("HELD_MAX_REPAIRS", 2)
+HELD_MAX_AGE_DAYS = _env_int("HELD_MAX_AGE_DAYS", 5)      # kullanılmayan senaryo sonraki üretim gününe de kalır
+HELD_MAX_FAILURES = _env_int("HELD_MAX_FAILURES", 3)      # aynı senaryoyla üretim bu kadar hata verirse senaryo atılır
+WEAK_WRITERS = _env_list("WEAK_WRITERS", LITE_MODELS)
 LAST_SLOT_UTC_HOUR = _env_int("LAST_SLOT_UTC_HOUR", 16)
 PUBLIC_MAX_WEAK_VISUALS = float(_env("PUBLIC_MAX_WEAK_VISUALS", "0.25"))  # tekrar/boş kesit payı üst sınırı
 YT_CATEGORY_ID = _env("YT_CATEGORY_ID", "27")            # 27 = Education
@@ -637,7 +667,6 @@ ANNIV_PROMPT_LINES = 40
 RECENT_FACT_YEARS = 5
 RECENT_SHARE_MAX = 0.3
 MIN_FACTS_PER_VIDEO = 12
-LLM_MIN_INTERVAL_S = 4.0
 PAGEVIEW_TOP_N = 100
 MAX_SOURCE_CHARS = 15000
 MAX_REVISIONS = _env_int("MAX_REVISIONS", 1)   # eleştirmenin yazara geri gönderme turu (1: yazar yorulmaz)

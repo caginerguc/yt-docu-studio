@@ -90,22 +90,27 @@ class Dossier:
     def corpus(self) -> str:
         return "\n".join(s.text for s in self.sources)
 
-    def save(self, path: Path | None = None) -> Path:
-        path = Path(path or (config.CACHE_DIR / "dossier.json"))
-        path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
+    def to_dict(self) -> dict:
+        return {
             "candidate": self.candidate.model_dump(),
             "sources": [{"id": s.id, "lang": s.lang, "title": s.title, "url": s.url, "text": s.text, "kind": _kind(s),
                          "meta": getattr(s, "meta", {})} for s in self.sources],
             "facts": [f.model_dump() for f in self.facts],
             "key_figures": self.key_figures, "open_questions": self.open_questions, "hook": self.hook,
         }
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def save(self, path: Path | None = None) -> Path:
+        path = Path(path or (config.CACHE_DIR / "dossier.json"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
         return path
 
     @classmethod
     def load(cls, path: Path) -> "Dossier":
-        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Dossier":
         return cls(
             candidate=Candidate.model_validate(d["candidate"]),
             sources=[src_mod.Source(**s) for s in d["sources"]],

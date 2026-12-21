@@ -1,28 +1,31 @@
-"""Günün bekletilen en iyi senaryosu (20.12.2026).
+"""Hazır senaryo dosyası: önceden yazılan ve zayıf olduğu için bekletilen senaryo (20.12.2026, kota paketi 21.12.2026).
 
-Sorun: Zamanlı çalışmada zayıf senaryo bekletilir ve günün sonraki saatinde yeni bir senaryo yazılır. Ama
-Gemini 3.5 Flash'ın ücretsiz günlük hakkı (20 istek) ilk denemede biterse sonraki denemeleri son çare yazar
-(Flash-Lite) yazar: sonraki senaryo daha kötü olur ve son saatte bu kötüsü yayınlanırdı. 20.12.2026'da sabah
-ana yazarın 1191 kelimelik senaryosu (puan 4) bekletildi; 13:10'da Flash-Lite 931 kelime yazdı (puan 4, 7:53).
+Sorun: Güçlü modellerin ücretsiz günlük hakkı 20 istek. Zayıf bulunan senaryonun yerine aynı gün yeni bir konu
+yazılınca hak bitiyor, sonraki senaryoyu daha zayıf model yazıyordu (20.12.2026: sabah 1191 kelime, puan 4;
+13:10'da Flash-Lite 931 kelime, puan 4).
 
 Kural:
-  * Bekletilen senaryo data/held_plan.json'a yazılır; workflow onu konu hafızasıyla birlikte main'e kaydeder.
-  * Aynı gün (Berlin) ve aynı dildeki sonraki zamanlı çalışma yeni senaryosunu yazdıktan sonra ikisini
-    karşılaştırır ve iyisiyle devam eder: iyisi hâlâ zayıfsa ve son saat değilse onu saklayıp bekletir; son
-    saatte iyisini yayınlar. Böylece günün en iyi senaryosu hiçbir zaman çöpe gitmez.
+  * Senaryo üretim gününden bir gün önce (Salı, Cumartesi) yazılıp data/held_plan.json'a konur (main.py --script-only).
+    Üretim günü o senaryoyla başlanır; dosya yoksa ya da eskiyse senaryo eskisi gibi o çalışmada yazılır.
+  * Senaryo zayıfsa yeni konu yazılmaz: araştırma dosyası da saklandığı için AYNI senaryonun zayıf cümleleri taze
+    kotayla onarılır (EditorialCrew.repair), en çok HELD_MAX_REPAIRS kez, her saatte bir. Onarım ancak daha iyiyse
+    kullanılır (quality_key); hak bitince ya da günün son saatinde senaryo olduğu gibi yayınlanır.
+  * Yazılan her senaryo hemen saklanır: üretim yarıda kalırsa yeniden deneme senaryoyu baştan yazmaz. Aynı senaryoyla
+    HELD_MAX_FAILURES hata olursa senaryo atılır (hata metinden kaynaklanıyor olabilir).
   * Karşılaştırma sırası (quality_key):
-      1. senaryonun yarısından azını son çare yazar mı yazdı (evetse iyi);
+      1. senaryonun yarısından azını son çare model mi yazdı (evetse iyi);
       2. tahmini süre alt sınıra (8:30) ulaşıyor mu;
       3. eleştirmen puanı;
       4. kelime sayısı.
-    Puan bilerek ikinci planda: kota bitince eleştirmen de zayıf modele düşüyor ve puanı güvenilmez oluyor.
-  * Eski günden ya da başka dilden kalan kayıt yok sayılır. Elle başlatılan çalışma bu dosyayı kullanmaz.
-    Video yüklenince kayıt "kullanıldı" işaretine çevrilir (senaryo metni dosyadan silinir).
+  * Video yüklenince kayıt "kullanıldı" işaretine çevrilir (metinler dosyadan silinir). HELD_MAX_AGE_DAYS'ten eski ya
+    da başka dildeki kayıt yok sayılır. Elle başlatılan çalışma bu dosyayı ne okur ne değiştirir.
 """
 from __future__ import annotations
 
 import json
 import logging
+from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from src import config, history
@@ -30,7 +33,17 @@ from src import config, history
 log = logging.getLogger("makrokontext.held")
 
 HELD_FILE = config.DATA_DIR / "held_plan.json"
-WEAK_SHARE = 0.5          # sağlık alarmıyla aynı eşik: son çare yazarın payı bu orana ulaşırsa senaryo zayıf
+WEAK_SHARE = 0.5          # sağlık alarmıyla aynı eşik: son çare modelin payı bu orana ulaşırsa senaryo zayıf
+
+
+@dataclass
+class Held:
+    """Saklanan senaryo, araştırma dosyası (onarım için; eski kayıtlarda yok) ve sayaçlar."""
+    plan: Any
+    dossier: Any = None
+    repairs: int = 0
+    failures: int = 0
+    day: str = ""                  # saklandığı gün (Berlin)
 
 
 def weak_share(plan) -> float:
@@ -57,10 +70,8 @@ def quality_key(plan) -> tuple:
 def describe(plan) -> str:
     m, s = divmod(round(predicted_s(plan)), 60)
     counts = plan.critique.get("writer") or {}
-    total = sum(n for n in counts.values() if isinstance(n, (int, float)))
-    weak = sum(n for k, n in counts.items() if k in config.WEAK_WRITERS and isinstance(n, (int, float)))
     return (f"'{plan.topic_id}': puan {plan.critique.get('overall', '?')}, {plan.word_count} kelime (~{m}:{s:02d}), "
-            f"son çare yazar {weak}/{total} bölüm")
+            f"yazan: {', '.join(f'{k} ({n})' for k, n in counts.items()) or '?'}")
 
 
 def _read() -> dict[str, Any]:
@@ -71,59 +82,78 @@ def _read() -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def save(plan, reason: str = "") -> None:
-    """Bekletilen senaryoyu günün kaydı olarak yazar. Hata yükseltmez (bekletme yine çalışır)."""
+def _write(data: dict[str, Any]) -> None:
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    HELD_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def save(plan, dossier=None, *, repairs: int = 0, failures: int = 0, reason: str = "") -> None:
+    """Senaryoyu (ve onarım için araştırma dosyasını) saklar. Hata yükseltmez."""
     try:
-        config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-        data = {"date": config.today_local_str(), "lang": plan.language, "topic_id": plan.topic_id,
-                "reason": reason, "saved_at": config.now_local().isoformat(timespec="minutes"),
-                "plan": json.loads(plan.model_dump_json())}
-        HELD_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        log.info("Bekletilen senaryo saklandı: %s", describe(plan))
+        _write({"date": config.today_local_str(), "lang": plan.language, "topic_id": plan.topic_id, "reason": reason,
+                "repairs": repairs, "failures": failures,
+                "saved_at": config.now_local().isoformat(timespec="minutes"),
+                "plan": json.loads(plan.model_dump_json()),
+                **({"dossier": dossier.to_dict()} if dossier is not None else {})})
+        log.info("Senaryo saklandı (%s): %s", reason or "yayına uygun", describe(plan))
     except Exception as e:  # noqa: BLE001
-        log.warning("Bekletilen senaryo saklanamadı: %s", e)
+        log.warning("Senaryo saklanamadı: %s", e)
 
 
-def load_today(lang: str):
-    """Bugün bu dilde bekletilmiş, henüz kullanılmamış senaryo (yoksa None)."""
+def load(lang: str) -> Held | None:
+    """Bu dilde saklanmış, kullanılmamış ve süresi geçmemiş senaryo (yoksa None)."""
     data = _read()
-    if not data.get("plan") or data.get("used") or data.get("date") != config.today_local_str() \
-            or data.get("lang") != lang:
+    if not data.get("plan") or data.get("used") or data.get("lang") != lang:
         return None
     try:
+        age = (date.fromisoformat(config.today_local_str()) - date.fromisoformat(str(data.get("date")))).days
+        if not 0 <= age <= config.HELD_MAX_AGE_DAYS:
+            log.info("Saklanan senaryo %d günlük, kullanılmıyor.", age)
+            return None
+        if int(data.get("failures", 0)) >= config.HELD_MAX_FAILURES:
+            log.warning("Saklanan senaryoyla üretim %s kez hata verdi, yeni senaryo yazılacak.", data["failures"])
+            return None
+        from src.agent_researcher import Dossier
         from src.plan import ProductionPlan
-        return ProductionPlan.model_validate(data["plan"])
+        plan = ProductionPlan.model_validate(data["plan"])
+        if any(it.get("topic_id") == plan.topic_id and it.get("status") == "uploaded" for it in history.load()):
+            log.info("Saklanan senaryonun konusu zaten yayınlanmış, kullanılmıyor: %s", plan.topic_id)
+            return None
+        dossier = None
+        try:
+            dossier = Dossier.from_dict(data["dossier"]) if data.get("dossier") else None
+        except Exception as e:  # noqa: BLE001 - dosya bozuksa senaryo onarılmadan kullanılır
+            log.warning("Saklanan araştırma dosyası okunamadı, onarım yapılamayacak: %s", e)
+        return Held(plan, dossier, int(data.get("repairs", 0)), int(data.get("failures", 0)), str(data["date"]))
     except Exception as e:  # noqa: BLE001 - bozuk kayıt üretimi durdurmaz
-        log.warning("Bekletilen senaryo okunamadı, yok sayılıyor: %s", e)
+        log.warning("Saklanan senaryo okunamadı, yok sayılıyor: %s", e)
         return None
 
 
-def pick(new):
-    """Yeni senaryo ile günün bekletilen senaryosundan iyisini döndürür (yoksa ya da hata olursa yenisi).
-    Aynı konu yeniden yazıldıysa da karşılaştırılır: sabahki iyi sürüm zayıf bir yeniden yazımla kaybolmasın."""
-    old = load_today(new.language)
-    if old is None:
-        return new
-    try:
-        better = old if quality_key(old) > quality_key(new) else new
-        log.info("Günün bekletilen senaryosu %s | yeni senaryo %s -> %s kullanılıyor.", describe(old),
-                 describe(new), "BEKLETİLEN" if better is old else "yeni")
-        if better is old:
-            if new.topic_id != old.topic_id:
-                history.set_status(new.topic_id, "held", hold_reason="günün bekletilen senaryosu daha iyiydi")
-            old.save()                  # output/plan.json = kullanılan plan (kayıtlar ve plan_run için)
-        return better
-    except Exception as e:  # noqa: BLE001 - karşılaştırma üretimi durdurmaz
-        log.warning("Bekletilen senaryoyla karşılaştırılamadı, yeni senaryo kullanılıyor: %s", e)
-        return new
+def better(old, new):
+    """İkisinden iyisi (eşitse yenisi)."""
+    out = old if quality_key(old) > quality_key(new) else new
+    log.info("Saklanan %s | onarılan %s -> %s kullanılıyor.", describe(old), describe(new),
+             "ESKİSİ" if out is old else "onarılan")
+    return out
 
 
-def release(lang: str) -> None:
-    """Video yüklendi: bugünün kaydı kullanılmış sayılır, senaryo metni dosyadan silinir."""
+def note_failure(topic_id: str) -> None:
+    """Saklanan senaryoyla başlayan üretim hata verdi (HELD_MAX_FAILURES'ta senaryo bir daha kullanılmaz)."""
     data = _read()
-    if data.get("plan") and data.get("lang") == lang:
+    if data.get("plan") and data.get("topic_id") == topic_id:
         try:
-            HELD_FILE.write_text(json.dumps({k: v for k, v in data.items() if k != "plan"} | {"used": True},
-                                            ensure_ascii=False, indent=1), encoding="utf-8")
+            _write({**data, "failures": int(data.get("failures", 0)) + 1})
         except OSError as e:
-            log.warning("Bekletilen senaryo kaydı güncellenemedi: %s", e)
+            log.warning("Saklanan senaryo kaydı güncellenemedi: %s", e)
+
+
+def release(topic_id: str) -> None:
+    """Video yüklendi: bu konunun kaydı kullanılmış sayılır, metinler dosyadan silinir. Başka konunun (ör. elle
+    başlatılan çalışma sırasında bekleyen önceden yazılmış senaryonun) kaydına dokunulmaz."""
+    data = _read()
+    if data.get("plan") and data.get("topic_id") == topic_id:
+        try:
+            _write({k: v for k, v in data.items() if k not in ("plan", "dossier")} | {"used": True})
+        except OSError as e:
+            log.warning("Saklanan senaryo kaydı güncellenemedi: %s", e)

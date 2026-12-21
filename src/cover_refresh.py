@@ -9,7 +9,7 @@ YALNIZCA herkese açık UZUN belgeseller; Short'lara dokunulmaz. Kanal sahibinin
             src/ai_cover ile yöntem 2, olmazsa 3; aynı kapak düzeniyle (src/thumbnail) yeni kapak basılır.
             Çıktı: output/cover_refresh/ (eski | yeni panelleri, plan.json). En düşük tıklama oranından başlar;
             Cloudflare'in ücretsiz günlük kotası (~7 FLUX.2 görseli) biterse durur, kalanlar sonraki gün. Üretim
-            günlerinde (Çarşamba/Pazar, Berlin) çalışmaz (--force hariç): kotalar belgesele kalır.
+            günlerinde (Salı/Çarşamba, Cumartesi/Pazar, Berlin) çalışmaz (--force hariç): kotalar belgesele kalır.
   yukle     Önizlemedeki DOSYALARIN AYNISI yüklenir (kanal sahibi panelleri gördükten sonra; --videos ile seçilenler).
             Önce şu anki kapak data/kapak_yedek/<id>.jpg'ye yedeklenir (ilk yedek korunur), kayıt
             data/cover_refresh.json'a yazılır.
@@ -168,7 +168,7 @@ def read_cover(img: Image.Image, title: str, wiki_main: str, llm=None) -> OldCov
     small.thumbnail((960, 540))
     small.save(buf, "JPEG", quality=88)
     try:
-        llm = llm or LLM(models=[config.TEXT_MODEL, *config.TEXT_FALLBACK_MODELS], timeout_s=90)
+        llm = llm or LLM(timeout_s=90)
         return call_with_deadline(
             lambda: llm.generate_json(read_prompt(title, wiki_main), OldCover, temperature=0.2, validate=validate,
                                       images=[buf.getvalue()], label="cover-read"), 180, name="cover-read")
@@ -400,10 +400,10 @@ def preview(wanted: list[str], limit: int, yt=None, llm=None) -> list[dict]:
 
 
 def production_day(now: datetime | None = None) -> bool:
-    """Çarşamba ya da Pazar (Berlin): bot o gün belgesel üretir, kotalar ona kalır."""
+    """Çarşamba ve Pazar üretim, bir gün öncesi (Salı, Cumartesi) senaryo günüdür (Berlin): kotalar bota kalır."""
     from zoneinfo import ZoneInfo
     now = now or datetime.now(timezone.utc)
-    return now.astimezone(ZoneInfo("Europe/Berlin")).weekday() in (2, 6)
+    return now.astimezone(ZoneInfo("Europe/Berlin")).weekday() in (1, 2, 5, 6)
 
 
 def _valid_jpeg(p: Path) -> bool:
@@ -478,13 +478,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", default=str(OUT_DIR), help="yukle: önizleme çıktısının klasörü")
     ap.add_argument("--preview-run", default="")
     ap.add_argument("--max", type=int, default=20)
-    ap.add_argument("--force", action="store_true", help="üretim gününde de önizle")
+    ap.add_argument("--force", action="store_true", help="senaryo ve üretim günlerinde de önizle")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     wanted = [x.strip() for x in re.split(r"[,\s]+", a.videos) if x.strip()]
     if a.islem == "onizleme" and production_day() and not a.force:
-        log.error("Bugün üretim günü (Çarşamba/Pazar): önizleme Cloudflare ve Gemini kotasını üretimden alır. "
-                  "Başka bir gün çalıştır (ya da --force).")
+        log.error("Bugün senaryo ya da üretim günü (Salı/Çarşamba, Cumartesi/Pazar): önizleme Cloudflare ve Gemini "
+                  "kotasını belgeselden alır. Pazartesi, Perşembe ya da Cuma çalıştır (ya da --force).")
         return 3
     if a.islem == "onizleme":
         entries = preview(wanted, a.max)
