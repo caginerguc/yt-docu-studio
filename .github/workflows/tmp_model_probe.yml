@@ -1,122 +1,54 @@
-name: Geçici model sınaması
-
-# Geçici: (1) Gemini Decision 2 ilgisiz kareleri yakalıyor mu, (2) Gemini sesi ile şimdiki ses aynı metinde. Yükleme yok.
+name: tmp-model-probe
 on:
   push:
-    branches: ['claude/friendly-albattani-x5nbm2']
+    branches: [claude/friendly-albattani-x5nbm2]
     paths: ['.github/workflows/tmp_model_probe.yml']
-
 permissions:
   contents: read
-  actions: read
-
 jobs:
-  karar:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - name: Kareler ve puanlar
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick) >/dev/null 2>&1 &
-          gh run download 50805433111 -R "$GITHUB_REPOSITORY" -n video-86 -D v & gh run download 50805433111 -R "$GITHUB_REPOSITORY" -n kayitlar-86 -D k; wait
-          pip -q install requests
-          cat > p.py <<'PY'
-          import os, re, glob, json, time, base64, subprocess, requests
-          from concurrent.futures import ThreadPoolExecutor
-          K = os.environ["GEMINI_API_KEY"]
-          srt = open(glob.glob("k/**/subtitles.srt", recursive=True)[0], encoding="utf-8-sig").read()
-          vid = glob.glob("v/**/final_documentary.mp4", recursive=True)[0]
-          sec = lambda t: sum(float(x) * m for x, m in zip(t.replace(",", ".").split(":"), (3600, 60, 1)))
-          cues = []
-          for b in re.split(r"\n\s*\n", srt.strip()):
-              m = re.search(r"([\d:,]+) --> ([\d:,]+)\s*\n(.*)", b, re.S)
-              if m: cues.append((sec(m[1]), sec(m[2]), " ".join(m[3].split())))
-          print("CUE", len(cues), flush=True)
-          os.makedirs("s", exist_ok=True)
-          def grab(i):
-              a, b, _ = cues[i]
-              subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a + (b - a) * .6:.2f}", "-i", vid, "-frames:v", "1", "-vf", "scale=512:-1", "-q:v", "4", f"s/{i:03d}.jpg"])
-          with ThreadPoolExecutor(4) as ex: list(ex.map(grab, range(len(cues))))
-          print("KARE", len(glob.glob("s/*.jpg")), flush=True)
-          CTX = ("One shot of a German history documentary about the violinist Niccolò Paganini and his violin 'Il Cannone' (built 1743 in "
-                 "Cremona by Guarneri del Gesù, rebuilt in Vienna in 1828, today kept in Genoa). Narration spoken over this shot: ")
-          Q = {"passt": {"type": "noul", "instructions": "Ignore on-screen labels, stamps, timelines and captions; judge only the picture itself. Is the picture clearly connected to this story: a person, place, object, document or historical setting that a viewer accepts as belonging to Paganini, violins, music or the 18th/19th century events told? Answer false for modern cities, weapons, modern people or offices, unrelated objects, foreign writing, generic nature filler and blank pages."},
-               "stufe": {"type": "score", "instructions": "How well does the picture itself fit the narration?", "criteria": ["unrelated or misleading", "generic filler", "loosely fitting mood picture", "shows the topic", "shows exactly the person, object, place or document named"]}}
-          def ask(i, model="gemini-decision-2"):
-              body = {"model": model, "input": [{"type": "text", "text": CTX + cues[i][2]}, {"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(open(f"s/{i:03d}.jpg", "rb").read()).decode()}], "questions": Q}
-              for k in range(3):
-                  t0 = time.time()
-                  r = requests.post("https://generativelanguage.googleapis.com/v1beta/decisions", headers={"x-goog-api-key": K}, json=body, timeout=40)
-                  if r.status_code not in (429, 503): break
-                  time.sleep(6 * (k + 1))
-              return i, r.status_code, time.time() - t0, (r.json() if r.status_code == 200 else {"hata": " ".join(r.text.split())[:500]})
-          i, s, dt, j = ask(0); print("ILK", s, f"{dt:.1f}", json.dumps(j)[:900], flush=True)
-          if s != 200:
-              i, s, dt, j = ask(0, "gemini-decision-1"); print("ILK1", s, json.dumps(j)[:900], flush=True)
-          if s == 200:
-              res = []
-              with ThreadPoolExecutor(4) as ex:
-                  for i, s, dt, j in ex.map(ask, range(len(cues))):
-                      if s != 200: print("HATA", i, s, j.get("hata", "")[:260]); continue
-                      a = j["answers"]; res.append((a["passt"].get("noul", 0), a["stufe"].get("score", a["stufe"]), i))
-              for p, st, i in sorted(res, key=lambda x: x[0]): print(f"PUAN {p:.2f} | {st if not isinstance(st, float) else round(st, 2)} | {int(cues[i][0]//60)}:{int(cues[i][0]%60):02d} | {i:03d} | {cues[i][2][:110]}")
-              o = [i for _, _, i in sorted(res, key=lambda x: x[0])]
-              open("dusuk", "w").write("\n".join(f"s/{i:03d}.jpg" for i in o[:20])); open("yuksek", "w").write("\n".join(f"s/{i:03d}.jpg" for i in o[-20:]))
-          PY
-          python p.py
-          for x in dusuk yuksek; do [ -f $x ] && montage $(cat $x) -tile 5x4 -geometry 300x169+3+3 -quality 74 $x.jpg; done
-          for x in *.jpg; do [ -f "$x" ] || continue; base64 -w 3000 "$x" > x.b64; t=$(wc -l < x.b64); i=0; while read -r l; do i=$((i+1)); echo "IMGPART $x $i $t $l"; done < x.b64; done
   ses:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
       - name: Ses örnekleri
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
         run: |
           (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1; pip -q install requests
           cat > t.py <<'PY'
-          import os, re, base64, subprocess, requests, time
-          GK, TK = os.environ["GEMINI_API_KEY"], os.environ["GOOGLE_TTS_API_KEY"]
-          S = ["Wien, März 1828.", "Niccolò Paganini gibt Konzerte, während in der Stadt Gerüchte kursieren, dass der Geiger sein Publikum verhexe.",
-               "Im Jahr darauf schreibt der Musikkritiker Ludwig Rellstab, Paganinis Spiel wirke dämonisch, ganz so, als spiele Goethes Mephisto die Violine.",
-               "Im Zentrum steht dabei ein einzelnes Instrument.", "Paganini nannte es seine Kanonenvioline, auf Italienisch: Il Cannone.",
-               "Gebaut hat es Giuseppe Guarneri del Gesù, 1743, in Cremona.", "Doch im Originalzustand blieb es nicht."]
-          def clean(x): return re.sub(r"https?://\S+", "<url>", " ".join(str(x).replace(GK, "***").replace(TK, "***").split()))[:400]
-          sh = lambda *a: subprocess.run(a, check=True, stdin=subprocess.DEVNULL)
-          f = 2 ** (-1.2 / 12); L = []
-          sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "0.35", "gap.wav")
-          for i, s in enumerate(S):
-              r = requests.post("https://texttospeech.googleapis.com/v1/text:synthesize", headers={"x-goog-api-key": TK}, timeout=60,
-                                json={"input": {"text": s}, "voice": {"languageCode": "de-DE", "name": "de-DE-Chirp3-HD-Algenib"}, "audioConfig": {"audioEncoding": "MP3", "sampleRateHertz": 24000, "speakingRate": 0.94}})
-              if r.status_code != 200: print("SES simdiki", r.status_code, clean(r.text)); break
-              open("a.mp3", "wb").write(base64.b64decode(r.json()["audioContent"]))
-              sh("ffmpeg", "-v", "error", "-y", "-i", "a.mp3", "-af", f"rubberband=pitch={f:.5f}", "-ar", "24000", "-ac", "1", f"p{i}.wav"); L += [f"file 'p{i}.wav'", "file 'gap.wav'"]
-          else:
-              open("l.txt", "w").write("\n".join(L)); sh("ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", "l.txt", "simdiki.wav")
-          STYLE = ("Lies den folgenden Text als erfahrener Erzähler einer deutschen Geschichtsdokumentation im Fernsehen: ruhig, tiefe warme Stimme, sachlich, "
-                   "leise Spannung, natürliche Betonung, unterschiedlich lange Pausen, nicht werblich:\n\n")
-          for m, n in (("gemini-3.8-flash-tts", "gemini38"), ("gemini-3.8-flash-lite-tts", "gemini38lite")):
-              t0 = time.time()
-              for k in range(3):
-                  r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", headers={"x-goog-api-key": GK}, timeout=120,
-                                    json={"contents": [{"parts": [{"text": STYLE + " ".join(S)}]}], "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Algenib"}}}}})
-                  if r.status_code != 503: break
+          import os, re, base64, subprocess, requests, time, difflib
+          GK = os.environ["GEMINI_API_KEY"]
+          B = "https://generativelanguage.googleapis.com/v1beta/models/"
+          T = ("Wien, März 1828. Niccolò Paganini gibt Konzerte, während in der Stadt Gerüchte kursieren, dass der Geiger sein Publikum verhexe. "
+               "Im Jahr darauf schreibt der Musikkritiker Ludwig Rellstab, Paganinis Spiel wirke dämonisch, ganz so, als spiele Goethes Mephisto die Violine. "
+               "Im Zentrum steht dabei ein einzelnes Instrument. Paganini nannte es seine Kanonenvioline, auf Italienisch: Il Cannone. "
+               "Gebaut hat es Giuseppe Guarneri del Gesù, 1743, in Cremona. Doch im Originalzustand blieb es nicht.")
+          def clean(x): return re.sub(r"https?://\S+", "<url>", " ".join(str(x).replace(GK, "***").split()))[:500]
+          def post(m, body, n=4):
+              for k in range(n):
+                  r = requests.post(B + m + ":generateContent", headers={"x-goog-api-key": GK}, timeout=120, json=body)
+                  if r.status_code not in (500, 503): break
                   time.sleep(12)
+              return r
+          sh = lambda *a: subprocess.run(a, check=True, stdin=subprocess.DEVNULL)
+          W = lambda s: re.findall(r"\w+", s.lower())
+          for m, n in (("gemini-3.8-flash-tts", "g38"), ("gemini-3.8-flash-lite-tts", "g38lite")):
+              t0 = time.time()
+              r = post(m, {"contents": [{"role": "user", "parts": [{"text": T, "speechMetadata": {"style": "ruhiger, tiefer Erzähler einer Geschichtsdokumentation, sachlich, leise Spannung"}}]}],
+                           "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"languageCode": "de-DE", "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Algenib"}}}}})
               if r.status_code != 200: print("SES", m, r.status_code, clean(r.text)); continue
               p = [x["inlineData"] for x in r.json()["candidates"][0]["content"]["parts"] if "inlineData" in x][0]
-              open("r.bin", "wb").write(base64.b64decode(p["data"])); print("SES", m, 200, f"{time.time()-t0:.0f} sn", p["mimeType"], r.json().get("usageMetadata", {}).get("totalTokenCount"))
+              open("r.bin", "wb").write(base64.b64decode(p["data"]))
               rate = (re.search(r"rate=(\d+)", p["mimeType"]) or [0, "24000"])[1]
-              a = ["-f", "s16le", "-ar", rate, "-ac", "1"] if "L16" in p["mimeType"] or "pcm" in p["mimeType"].lower() else []
-              sh("ffmpeg", "-v", "error", "-y", *a, "-i", "r.bin", f"{n}.wav")
-          r = requests.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent", headers={"x-goog-api-key": GK}, timeout=60, json={"contents": [{"parts": [{"text": "Antworte nur mit OK."}]}]})
-          print("SES gemini-3-flash-preview ->", r.status_code, r.json().get("modelVersion") or clean(r.text)[:160])
+              a = ["-f", "s16le", "-ar", rate, "-ac", "1"] if re.search(r"l16|pcm", p["mimeType"], re.I) else []
+              sh("ffmpeg", "-v", "error", "-y", *a, "-i", "r.bin", "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "24000", "-b:a", "56k", f"ses_{n}.mp3")
+              d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"ses_{n}.mp3"], capture_output=True, text=True).stdout.strip()
+              print("SES", m, 200, f"{time.time()-t0:.0f} sn uretim,", d, "sn ses,", p["mimeType"])
+              q = post("gemini-3.5-flash-lite", {"contents": [{"parts": [{"text": "Transkribiere die Aufnahme wortwörtlich und vollständig, von der ersten Sekunde an. Gib nur das Transkript aus."},
+                       {"inlineData": {"mimeType": "audio/mp3", "data": base64.b64encode(open(f"ses_{n}.mp3", "rb").read()).decode()}}]}]})
+              if q.status_code != 200: print("SES dokum", q.status_code, clean(q.text)); continue
+              t = "".join(x.get("text", "") for x in q.json()["candidates"][0]["content"]["parts"])
+              print("SES dokum benzerlik", round(difflib.SequenceMatcher(None, W(T), W(t)).ratio(), 3), clean(t))
           PY
           python t.py
-          for n in simdiki gemini38 gemini38lite; do [ -f $n.wav ] && ffmpeg -v error -y -i $n.wav -af loudnorm=I=-16:TP=-1.5 -ar 24000 -b:a 56k ses_$n.mp3 && echo "SES $n $(ffprobe -v error -show_entries format=duration -of csv=p=0 ses_$n.mp3) sn" || true; done
           for x in ses_*.mp3; do [ -f "$x" ] || continue; base64 -w 3000 "$x" > x.b64; t=$(wc -l < x.b64); i=0; while read -r l; do i=$((i+1)); echo "IMGPART $x $i $t $l"; done < x.b64; done
