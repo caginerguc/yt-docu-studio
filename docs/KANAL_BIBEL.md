@@ -418,12 +418,32 @@ hak yeniden yazmaya harcanıyor, sonraki senaryoyu Flash-Lite yazıyordu (20.12.
 
 Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını kullanır.
 
-**Olgu sayısı** (`FACTS_WANTED=30`, `WORDS_PER_FACT=40`): araştırma 30'dan az doğrulanmış olgu bulursa aynı
+**Kaynak ve olgular (22.12.2026):**
+- Konunun ana maddesi **tamamen** okunur (`MAIN_SOURCE_CHARS=60000`; yan maddeler 15.000 karakter). Eskiden ana madde de
+  15.000'de kesiliyordu: Gundremmingen maddesinde metin tam kazanın nedenine gelirken bitiyordu.
+- Yarıda kesilen model yanıtı atılmaz; tamamlanmış olgular kullanılır.
+- Olguları son çare model (Flash-Lite) çıkardıysa güçlü bir model onları kaynağın tamamıyla karşılaştırır, sapanları
+  düzeltir ve yeni olgu ekler. O anda güçlü model yoksa dosya "denetlenmedi" kalır (`Dossier.audited`) ve bu iş üretim
+  günü taze kotayla yapılır. Bu tek başına videoyu bekletmez.
+
+**"Bilinmiyor" cümleleri** (`OPEN_CLAIMS_MAX=3`, kanal sahibinin kararı, 22.12.2026):
+- Sorun: Gundremmingen senaryosunda 80 cümlenin 16'sı yalnızca "… ist nicht überliefert" diyordu. Yazar olgu listesinde
+  bulamadığını bilinmiyor sanıyordu; birkaçının cevabı kaynakta yazıyordu, yani cümle yanlıştı.
+- `stilbuch.open_claims` bölüm 1-4'te bir olguya dayanmadan yalnızca bilinmezlik bildiren cümleleri bulur. Soru cümlesi
+  ve bilinmezliği kaynağın kendisi söyleyen olguya dayanan cümle sayılmaz. 5. bölüm ("Was wir nicht wissen") sınır dışı.
+- Beş bölümdeki bütün bu cümleler **kaynağın tamamıyla karşılaştırılır** (tek istek). Cevap kaynaktaysa olgu olarak
+  eklenir ve cümlenin yerine o bilgi gelir; yazar değiştirmezse kod değiştirir.
+- Kalanların yerine kullanılmamış olgu gelir ya da cümle çıkar. Metin 8:30'un altına inmesin diye onarım, metin
+  kısalınca yeni olgularla uzatılır.
+- Bölüm 1-4'te 3'ten fazlası kalırsa senaryo **zayıf** sayılır; puanı yüksek olsa da.
+
+**Olgu sayısı** (`FACTS_WANTED=42`, `WORDS_PER_FACT=40`): araştırma 42'den az doğrulanmış olgu bulursa aynı
 kaynaklardan **bir istekle** yeni olgular istenir; hepsi aynı alıntı denetiminden geçer. Neden: 8:30 için ~1000 kelime
 gerekiyor, 15-24 olgu buna yetmeyince yazar her olguyu iki üç cümleye yayıyordu. Son 9 belgeselde olgu başına 57-62
 kelimede eleştirmen 4 verdi, 35-46 kelimede çoğunlukla 5-6.
 
-**Zayıf senaryo** (eleştirmen puanı 5'in altında):
+**Zayıf senaryo** (eleştirmen puanı 5'in altında, bir kısmını son çare model yazmış ya da 3'ten çok "bilinmiyor"
+cümlesi var):
 - Yeni konuya geçilmez. Aynı senaryonun zayıf cümleleri **tek istekte** düzeltilir: yeniden yaz, tekrar edeni çıkar,
   kullanılmamış bir olguyla yeni cümle ekle. Kaynaksız sayı ya da olgudan güçlü iddia taşıyan öneri uygulanmaz.
 - Onarım metni 8:30'un altına indiremez: çıkarılanın yerine kullanılmamış olgular gelir. (İlk denemede yazar 24 cümle
