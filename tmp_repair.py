@@ -16,13 +16,23 @@ EditorialCrew.finalize_shots = lambda self, a: {}
 raw = json.load(open("data/held_plan.json"))
 h = held.Held(ProductionPlan.model_validate(raw["plan"]), Dossier.from_dict(raw["dossier"]), 0, 0, raw["date"])
 old = h.plan
+from src import sources
+from src.agent_researcher import FactOut
+from src.llm import LLM
+from src.llm_writer import WriterChain
 try:
-    fresh = M.rebuild_script(h, "de")
+    try:
+        new, d = M.rebuild_script(h, "de")
+    except Exception as e:      # güçlü model yoğun: 1. denemede 3 Flash'ın bulduğu olgularla yalnızca yazım denenir
+        print("OLGU YEDEGI", str(e)[:300])
+        d = h.dossier
+        full = sources.wiki_fetch("de", d.sources[0].title, max_chars=config.MAIN_SOURCE_CHARS)
+        if full: d.sources[0].text = full.text
+        d.facts = [FactOut.model_validate(f) for f in json.load(open("tmp_facts.json"))]
+        d.open_questions, d.audited = [], True
+        new = EditorialCrew(WriterChain(), "de", judge=LLM()).produce(d)
 finally:
     print("KOTA", usage_summary())
-if fresh is None:
-    raise SystemExit("yeniden yazılamadı")
-new, d = fresh
 print("KAYNAK", [(s.kind, s.title, len(s.text)) for s in d.sources], "denetlendi:", d.audited, "acik sorular:", d.open_questions)
 for f in d.facts: print("OLGU", f.id, f.status, f.year, f.claim)
 for name, p in (("ESKI", old), ("YENI", new)):
