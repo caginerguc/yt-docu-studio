@@ -40,6 +40,8 @@ PORTRAIT_BAND = 0.56   # portrenin üstten bu kadarı (baş ve omuzlar) kapağı
 PORTRAIT_TOP = 0.03    # portrenin üstünden kırpılan pay (görsel yüksekliğine oranla)
 PORTRAIT_MAX_W = 0.52  # portre en çok kapağın bu kadarını kaplar; daha genişse yanlardan eşit kırpılır (yazıya yer)
 PORTRAIT_TEXT_OVER = 0.14  # yazı, portrenin zemine karışan sol kenarına bu oranda taşabilir (yazı daha büyük olur)
+GLARE_LEVEL = 0.72     # portrede bundan parlak (0-1) pikseller kontrast ve spot ışıktan sonra bembeyaz olur
+GLARE_FROM, GLARE_FULL = 0.12, 0.45   # yüz çevresinde böyle piksellerin payı: ilkinden sonra kontrast ve ışık azalır
 # (odak x, odak y, yerleşim, max metin genişliği oranı, max metin yüksekliği oranı)
 LAYOUTS = (
     (0.64, 0.40, "left",   0.62, 0.50),
@@ -144,9 +146,22 @@ def procedural_background(seed: int = 0) -> Image.Image:
 # --------------------------------------------------------------------------- #
 # Görüntü işleme (numpy)
 # --------------------------------------------------------------------------- #
-def _process_base(img: Image.Image, palette: dict, focus: tuple[float, float], layout: str) -> Image.Image:
+def _glare(img: Image.Image, focus: tuple[float, float]) -> float:
+    """Yüz çevresinin ne kadarı bembeyaz olacak (0: sorun yok, 1: büyük kısmı). Gravür ve kalem çizimlerinde kontrast
+    ve spot ışık yüzü beyaz bir lekeye çeviriyordu (22.12.2026 denemesi)."""
+    lum = np.asarray(img.convert("L"), np.float32) / 255
+    x, y = int(focus[0] * W), int(focus[1] * H)
+    face = lum[max(0, y - H // 4):y + H // 4, max(0, x - W // 8):x + W // 8]
+    return float(np.clip(((face > GLARE_LEVEL).mean() - GLARE_FROM) / (GLARE_FULL - GLARE_FROM), 0, 1))
+
+
+def _process_base(img: Image.Image, palette: dict, focus: tuple[float, float], layout: str,
+                  portrait: bool = False) -> Image.Image:
     img = ImageOps.autocontrast(img, cutoff=1)
-    img = ImageEnhance.Contrast(img).enhance(1.25)
+    glare = _glare(img, focus) if portrait else 0.0
+    img = ImageEnhance.Contrast(img).enhance(1.25 - 0.20 * glare)
+    if glare:                          # orta tonları koyult: yüz hatları ve kâğıt dokusu görünür kalır
+        img = img.point([round(255 * (v / 255) ** (1 + 0.75 * glare)) for v in range(256)] * 3)
     img = ImageEnhance.Color(img).enhance(1.10)
     img = ImageEnhance.Brightness(img).enhance(1.0)
     arr = np.asarray(img, dtype=np.float32)
@@ -164,6 +179,7 @@ def _process_base(img: Image.Image, palette: dict, focus: tuple[float, float], l
     # odak noktasına spot ışık
     sigma = 0.28 * W
     spot = np.exp(-(((xx - fx) ** 2) + ((yy - fy) ** 2)) / (2 * sigma**2))[..., None]
+    spot = spot * (1 - glare)                                     # zaten açık portreye ışık eklenmez
     arr = arr * (1 + 0.30 * spot) + spot * (tint * 0.15)          # nesneyi aydınlat (pozlama + sıcak ışık)
 
     # vignette
@@ -288,7 +304,7 @@ def build_thumbnail(
     if free_x < W:                     # portre sağda: yazı solda kalır, yüzün üstüne taşmaz
         layout = "left"
         w_ratio = min(w_ratio, max(0.40, (free_x + PORTRAIT_TEXT_OVER * (W - free_x) - 70) / W))
-    canvas = _process_base(base, palette, (fx, fy), layout)
+    canvas = _process_base(base, palette, (fx, fy), layout, portrait=free_x < W)
 
     text = sanitize_headline(headline)
     year = (year or "").strip()

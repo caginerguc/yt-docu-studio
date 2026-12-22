@@ -185,7 +185,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #50 | 21.12.2026 | Short paketi: kapak görseli ve kanca sorusuyla açılış, Short cümlelerinde stok/KI yerine arşiv görseli, dikey Short kapağı; Paganini kaydı yeni Short'a bağlandı |
 | #51 | 21.12.2026 | Yapay zekâ kapağı: gerçek görsele dayalı (yöntem 2), olmazsa tamamen yapay zekâ (yöntem 3); uzun video ve Short kapağı, video içeriği değişmedi. Eski uzun belgesellerin kapaklarını önizle / onaydan sonra yükle / geri al aracı |
 | #52 | 21.12.2026 | Kota paketi: işler modellere bölündü (Helium yazar), senaryo bir gün önceden yazılır, zayıf senaryo onarılır, NVIDIA kaldırıldı |
-| #53 | – | Görsel denetimi: videoya girecek her arşiv ve stok görüntüsü cümleyle karşılaştırılır, uymayan kullanılmaz; kanıt kartları videoya eşit yayılır |
+| #53 | 21.12.2026 | Görsel denetimi: videoya girecek her arşiv ve stok görüntüsü cümleyle karşılaştırılır, uymayan kullanılmaz; kanıt kartları videoya eşit yayılır |
+| #54 | – | Yedek kapak: yapay zekâ kapağı üretilemezse kullanılan gerçek portrelerde (gravür, kalem çizimi) yüz artık beyazlamıyor |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

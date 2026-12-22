@@ -75,7 +75,10 @@ yapay zekâ görseliyle basılır (aşağıda "Yapay zekâ kapağı"); videonun 
 - **Dikey portre** (`THUMB_PORTRAIT=1`): eskiden 16:9'a kırpılınca yüz kesiliyordu (Hugenberg portresinde yalnızca
   bıyık kalıyordu). Şimdi portrenin üst kısmı, yani baş ve omuzlar (`PORTRAIT_TOP`, `PORTRAIT_BAND`), kapağın tam
   yüksekliğinde sağda durur; genişliğin en çok %52'si (`PORTRAIT_MAX_W`), fazlası yanlardan kırpılır. Arkasında aynı
-  görselin bulanık ve karartılmış hali. Portreye otomatik kontrast uygulanır (soluk kalem çizimleri okunur). Yazı
+  görselin bulanık ve karartılmış hali. Portreye otomatik kontrast uygulanır (soluk kalem çizimleri okunur).
+  Gravür ve kalem çizimlerinde yüz bembeyaz çıkmasın diye önce ölçülür: yüz çevresinde çok parlak alan (`GLARE_LEVEL`)
+  ne kadar büyükse (`GLARE_FROM`–`GLARE_FULL`) kontrast ve ışık o kadar azalır, orta tonlar o kadar koyulur
+  (22.12.2026: Paganini'de patlamış yüz alanı %53'ten %8'e indi; koyu tablolar ve yatay görseller değişmez). Yazı
   solda; portrenin zemine karışan sol kenarına biraz taşabilir (`PORTRAIT_TEXT_OVER`), yüze değmez. Yüz tespiti
   yok: portrelerde baş üst yarıdadır.
 - **Yıl satırı:** kapak yazısının altında, beyaz ve siyah konturlu. Başlıkta yıl varsa o yıl (başlık ve kapak aynı
