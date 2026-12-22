@@ -328,9 +328,11 @@ class LLM:
                       max_output_tokens: int | None = None, label: str = "json",
                       images: list[bytes] | None = None, avoid: Iterable[str] = (),
                       main: Sequence[str] | None = None, last_resort: Sequence[str] = (),
-                      waits: Sequence[float] | None = None) -> T:
+                      waits: Sequence[float] | None = None,
+                      salvage: Callable[[str], T | None] | None = None) -> T:
         """images: JPEG baytları (görsel girdi). avoid: bu modeller yalnızca başka seçenek kalmazsa kullanılır.
-        main/last_resort/waits: model sırasını çağıran belirler (yazar zinciri); verilmezse işin etiketinden gelir."""
+        main/last_resort/waits: model sırasını çağıran belirler (yazar zinciri); verilmezse işin etiketinden gelir.
+        salvage: yarıda kesilmiş (geçersiz) JSON'dan kullanılabilir kısmı çıkarır; None dönerse yanıt reddedilir."""
         if main is None:
             main, last_resort, rounds = self.chain(label, avoid)
             waits = config.LLM_ROUND_WAITS_S[:max(0, rounds - 1)]
@@ -345,7 +347,13 @@ class LLM:
             kw["max_output_tokens"] = max_output_tokens
 
         def parse(text: str) -> T:
-            obj = schema.model_validate_json(_strip_fences(text))
+            try:
+                obj = schema.model_validate_json(_strip_fences(text))
+            except ValueError:
+                obj = salvage(_strip_fences(text)) if salvage else None
+                if obj is None:
+                    raise
+                log.warning("[%s] yanıt yarıda kesilmiş (%d karakter); tamamlanan kısmı kullanılıyor.", label, len(text))
             if validate:
                 validate(obj)  # ValueError fırlatırsa modele geri bildirim gider
             return obj

@@ -202,6 +202,9 @@ def hold_reasons(plan) -> list[str]:
     weak = [m for m in (plan.critique.get("writer") or {}) if m in config.WEAK_WRITERS]
     if weak:
         reasons.append(f"senaryonun bir kısmını son çare yazar yazdı ({', '.join(weak)})")
+    empty = held.open_claims(plan)
+    if empty > config.OPEN_CLAIMS_MAX:
+        reasons.append(f"'bilinmiyor' diyen dayanaksız cümle {empty} > {config.OPEN_CLAIMS_MAX}")
     return reasons
 
 
@@ -232,6 +235,12 @@ def can_repair(h: held.Held) -> bool:
     return h.dossier is not None and h.repairs < config.HELD_MAX_REPAIRS
 
 
+def needs_repair(h: held.Held) -> bool:
+    """Senaryo zayıf ya da olguları güçlü bir modelce kaynağın tamamıyla hiç karşılaştırılmamış. İkincisi yalnızca
+    onarım nedenidir: tek başına videoyu bekletmez."""
+    return bool(hold_reasons(h.plan)) or (h.dossier is not None and not h.dossier.audited)
+
+
 def repair_script(h: held.Held, lang: str) -> None:
     """Saklanan zayıf senaryoyu onarır, iyisini saklar. Onarım çalışmazsa eski metin kalır (üretim durmaz)."""
     from src.agents_editorial import EditorialCrew
@@ -254,7 +263,7 @@ def prewrite(lang: str) -> int:
         plan, dossier = write_script(lang)
         held.save(plan, dossier, reason="; ".join(hold_reasons(plan)))
         history.set_status(plan.topic_id, "held", hold_reason="önceden yazıldı, üretim gününü bekliyor")
-    elif hold_reasons(h.plan) and can_repair(h) and h.day != config.today_local_str():
+    elif needs_repair(h) and can_repair(h) and h.day != config.today_local_str():
         repair_script(h, lang)             # önceki üretim gününden kalan zayıf senaryo: bugünün kotasıyla onarılır
     else:
         log.info("Hazır senaryo var, yenisi yazılmadı: %s", held.describe(h.plan))
@@ -273,7 +282,7 @@ def scheduled_script(lang: str):
         held.save(plan, dossier, reason="; ".join(hold_reasons(plan)))
     else:
         log.info("Hazır senaryo kullanılıyor (%s): %s", h.day, held.describe(h.plan))
-        if hold_reasons(h.plan) and can_repair(h):
+        if needs_repair(h) and can_repair(h):
             repair_script(h, lang)
         h.plan.save()                      # output/plan.json = kullanılan plan (kayıtlar ve plan_run için)
     weak = "; ".join(hold_reasons(h.plan))

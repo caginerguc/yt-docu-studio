@@ -25,8 +25,8 @@ from typing import Literal
 from pydantic import BaseModel
 
 from src import config, history, learning, packaging, stilbuch
-from src.agent_researcher import Dossier, ResearchAgent
-from src.grounding import numbers_in, numbers_missing
+from src.agent_researcher import Dossier, FactOut, ResearchAgent, next_fact_id, same_fact
+from src.grounding import numbers_in, numbers_missing, quote_supported
 from src.llm import LLM, LLMError, usage_summary
 from src.llm_writer import WriterChain
 from src.sources import SOURCE_LABELS, source_label
@@ -214,6 +214,20 @@ class SentenceFix(BaseModel):
 
 class RepairResult(BaseModel):
     fixes: list[SentenceFix]
+
+
+class OpenAnswer(BaseModel):
+    """"Bilinmiyor" diyen cümlenin cevabı kaynakta varsa."""
+    sentence_id: str
+    source_id: str
+    evidence_quote: str
+    claim: str
+    status: Literal["belegt", "behauptet", "spekulativ"]
+    year: str
+
+
+class OpenAnswers(BaseModel):
+    answers: list[OpenAnswer]
 
 
 class ShortOut(BaseModel):
@@ -651,6 +665,9 @@ NARRATION_RULES = f"""NARRATION RULES
   to announce that something will follow ('the puzzle deepened', 'the search continued'). A rhetorical question is
   allowed only as the closing question of an act. When the story runs short, add concrete detail from the FACTS
   (who, where, how many, what exactly), never filler.
+- "Not known" is not a filler: at most {config.OPEN_CLAIMS_MAX} sentences of acts 1-4 together may say that something is
+  unknown, open or not recorded, and only if a FACT says so (cite it). A gap in the FACTS list is NOT a gap in the
+  record.
 - Match the strength of every word to the evidence. Words like eindeutig, schlagartig, beweist, endgültig, bricht
   zusammen, revolutioniert, 'proves', 'shatters' are allowed only if a belegt fact says exactly that; an inference
   must sound like one ('deutet darauf hin', 'spricht dafür'). Never build a straw man: contrast two positions
@@ -658,7 +675,7 @@ NARRATION_RULES = f"""NARRATION RULES
 - Never draw a conclusion the facts do not draw. A trait, tool or habit that was common in the whole period
   (for example a genetic or dietary trait) says nothing about where a person came from unless a fact says so.
 - Label every sentence with evidence: belegt (documented fact), behauptet (a claim; attribute it explicitly to a
-  person or source inside the sentence), spekulativ (open question or hypothesis; say clearly it is unresolved),
+  person or source inside the sentence), spekulativ (a question or a hypothesis, worded as one),
   widerlegt (a popular claim or legend that the FACTS refute: say it as a claim, e.g. 'Lange galt …', and give the
   fact_ids of the refuting facts), ueberleitung (bridge with NO factual claim). belegt, behauptet and widerlegt
   sentences always carry fact_ids. A sentence can never be labelled stronger than its weakest fact (a fact marked
@@ -686,6 +703,10 @@ class EditorialCrew:
         self.critic_model = ""
         self.review_model = ""
         self._prior_writers: set[str] = set()     # saklanan senaryoyu önceki çalışmada yazan modeller (repair)
+        self._compared: set[str] = set()          # kaynakla karşılaştırılmış "bilinmiyor" cümleleri (metin)
+        self._answers: dict[str, str] = {}        # yanlış "bilinmiyor" cümlesi -> cevabı veren olgu
+        self._corrected: dict[str, str] = {}      # onarımda düzeltilen olgu -> eski metni
+        self._before: set[str] = set()            # olgu düzeltmesinden önce yazılmış cümleler
         self.system = (f"You are the writing room of {config.CHANNEL_NAME}, a documentary channel in the tradition of Arte, "
                        f"Lemmino and Fern. Output language: {self.lang.name}. Accuracy beats drama.")
 
@@ -818,9 +839,11 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
                      "Within this act tell the viewer WHEN and WHERE the story happens and how large it was "
                      "(documented numbers), as far as FACTS contain them.")
         if act_cfg["id"] == 5:
-            extra = ("This is 'Was wir nicht wissen': state soberly what the record leaves open (each open point once, "
-                     "labelled spekulativ, in certainty language: 'Unklar bleibt …', 'Ob …, ist nicht belegt.'), and "
-                     "what is settled. The last sentence is calm and concrete. No rhetorical flourish, no moralizing.")
+            named = "; ".join(d.open_questions) or "none named by the sources"
+            extra = ("This is 'Was wir nicht wissen': state soberly what is settled and what the record leaves open "
+                     f"(2-4 open points, each once, labelled spekulativ; candidates: {named}). An open point is a "
+                     "question the sources themselves leave unanswered, never a detail that is merely missing from the "
+                     "FACTS list. The last sentence is calm and concrete. No rhetorical flourish, no moralizing.")
         if variant == LEGEND_VARIANT and act_cfg["id"] == 2:
             extra += (" Tell the legend as the version people know, fairly and attributed ('Lange galt …', 'Es heißt "
                       "…'). Label a legend sentence 'widerlegt' when FACTS refute it, else 'behauptet'.")
@@ -1006,6 +1029,83 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
         return c
 
     # -- 3b. cümle onarımı ---------------------------------------------------- #
+    def _checked_fix(self, x: SentenceFix, act_id: int, d: Dossier, corpus_nums: set[str]) -> tuple[str, list[str]] | None:
+        """Yazarın önerdiği yeni cümle: kaynaksız sayı, geçersiz olgu, olgudan güçlü etiket ya da (bölüm 1-4'te)
+        dayanaksız yeni bir "bilinmiyor" taşıyorsa None; yoksa (metin, olgu kimlikleri)."""
+        lang = self.lang.code
+        status = {f.id: f.status for f in d.facts}
+        text = clean_sentence(stilbuch.normalize(x.text, lang))
+        fact_ids = [f for f in x.fact_ids if f in status]
+        weakest = min((_RANK[status[f]] for f in fact_ids), default=None)
+        claims = x.evidence in ("belegt", "behauptet", "widerlegt")
+        empty = act_id < 5 and stilbuch.is_open_claim(text, lang) and not set(fact_ids) & stilbuch.gap_facts(d.facts)
+        if not text or not _fits(text) or numbers_missing(text, corpus_nums) or (claims and not fact_ids) or empty or (
+                weakest is not None and x.evidence in _RANK and _RANK[x.evidence] > weakest):
+            log.info("Onarım önerisi reddedildi (%s, %s): %s", x.sentence_id, x.action, text[:160])
+            return None
+        return text, fact_ids
+
+    @staticmethod
+    def _insert_after(act: PlanAct, s: PlanSentence, text: str, evidence: Evidence, fact_ids: list[str]) -> None:
+        """Yeni cümle s'den sonra; bölümün kapanış sorusundan sonra değil, önce."""
+        pos = next(i for i, t in enumerate(act.sentences) if t is s) + 1
+        if act.act_id < 5 and pos == len(act.sentences) and s.text.rstrip().endswith("?"):
+            pos -= 1
+        act.sentences.insert(pos, PlanSentence(id="", act_id=act.act_id, text=text, evidence=evidence,
+                                               fact_ids=fact_ids, pause_before="none"))
+
+    def add_facts(self, acts: list[PlanAct], d: Dossier, goal: int) -> int:
+        """Onarılan metin goal kelimenin altındaysa kullanılmamış olgularla uzatılır (tek istek). Boş cümleler çıkınca
+        metin 8:30'un altına düşer ve onarım seçilmezdi. Sınırı aşan "bilinmiyor" cümlelerinin payı da eklenir ki
+        limit_open_claims onları çıkarabilsin. Kullanılmamış olgu yoksa hiçbir şey yapmaz: dolgu yok."""
+        by_id = {s.id: s for a in acts for s in a.sentences}
+        now = sum(s.words for s in by_id.values())
+        empty = sorted(by_id[i].words for i in stilbuch.open_claims(acts, d.facts, self.lang.code))
+        goal += sum(empty[:max(0, len(empty) - config.OPEN_CLAIMS_MAX)])
+        told = {f for s in by_id.values() for f in s.fact_ids}
+        unused = {f.id for f in d.facts if f.id not in told}
+        if now >= goal or not unused:
+            return 0
+        prompt = f"""{narration_rules(self.lang.code)}
+
+A finished documentary script is too short: {now} words, it needs at least {goal}. Add sentences that tell facts NOT USED
+YET. Change nothing else.
+
+FACTS (id | status | year | claim):
+{facts_block(d)}
+NOT USED YET: {', '.join(f.id for f in d.facts if f.id in unused)}
+
+SCRIPT (sentence id [evidence|fact ids|pause] text):
+{script_view(acts)}
+
+Return about {-(-(goal - now) // 11)} fixes, all with action 'insert_after': sentence_id = the sentence after which the new
+one is spoken, text = one new sentence, fact_ids = the fact it tells (each NOT USED YET fact once), evidence = its label.
+Put every fact where the story needs it: same subject, right moment in time, mostly acts 2-4, never into the first three
+sentences of act 1. It must follow from the sentence before it, and the sentence after it must still refer to the right
+person and place."""
+        try:
+            res = self.llm.generate_json(prompt, RepairResult, system=self.system, temperature=0.6, label="repair-more")
+        except LLMError as e:
+            log.warning("Metin yeni olgularla uzatılamadı (%d kelime, hedef %d): %s", now, goal, e)
+            return 0
+        corpus_nums = numbers_in(d.corpus(), min_digits=1)
+        added = 0
+        for x in reversed(res.fixes):                 # aynı cümleden sonrakiler verilen sırada dursun
+            s = by_id.get(x.sentence_id)
+            act = next((a for a in acts if any(t is s for t in a.sentences)), None)
+            if act is None or x.action != "insert_after" or not unused & set(x.fact_ids) or (
+                    act.act_id == 1 and s in act.sentences[:2]):
+                continue
+            fix = self._checked_fix(x, act.act_id, d, corpus_nums)
+            if fix:
+                self._insert_after(act, s, fix[0], x.evidence, fix[1])
+                unused -= set(fix[1])
+                added += 1
+        renumber(acts)
+        log.info("Metin yeni olgularla uzatıldı: %d cümle, %d -> %d kelime (hedef %d).", added, now,
+                 sum(s.words for a in acts for s in a.sentences), goal)
+        return added
+
     def repair_sentences(self, acts: list[PlanAct], d: Dossier, crit: Critique, floor: int = 0) -> int:
         """Eleştirmenin ve kod denetiminin bulduğu cümleleri yazara TEK istekte düzelttirir (yeniden yaz, çıkar,
         kullanılmamış bir olguyla yeni cümle ekle). Bölümleri baştan yazdırmak ~4-8 istek harcıyor ve puanı çoğunlukla
@@ -1014,9 +1114,11 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
         hiç eklemedi (1077 -> 808 kelime); sonra bölümleri uzatmak dolguyu geri getirirdi. Dönüş: değişiklik sayısı."""
         lang = self.lang.code
         by_id = {s.id: s for a in acts for s in a.sentences}
-        status = {f.id: f.status for f in d.facts}
         style = stilbuch.check(acts, lang, d.corpus()).findings()
-        issues = [f"{i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues if i.sentence_id in by_id]
+        first = self.open_issues(acts, d)
+        issues = [f"{sid}: {m}" for sid, m in first.items()]
+        issues += [f"{i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
+                   if i.sentence_id in by_id and i.sentence_id not in first]
         issues += [f"{sid}: {'; '.join(m)}" for sid, m in list(style.items())[:15]]
         issues += [f"{sid}: {m}" for sid, m in list(script_habits(acts).items())[:15]]
         if not issues and not crit.acts_to_rewrite:
@@ -1026,6 +1128,8 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
         ritual = stilbuch.RITUAL.get(lang, "")
         now = sum(s.words for s in by_id.values())
         need = min(now, round(floor * config.LENGTH_MARGIN))
+        # kısa metne yeni olgu varsa uzunluk payı da istenir (sonraki denetimler birkaç cümle siler)
+        goal = min(max(now, round(floor * config.LENGTH_MARGIN)), now + 11 * len(unused))
 
         def words_after(r: RepairResult) -> int:
             total = now
@@ -1043,7 +1147,7 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
             if not asked and words_after(r) < 0.97 * need:       # birkaç sözcük için istek harcanmaz
                 asked = True
                 raise ValueError(f"your changes shorten the script from {now} to {words_after(r)} words, but it needs at "
-                                 f"least {need}. Cut less, or tell facts that are NOT USED YET with insert_after.")
+                                 f"least {goal}. Cut less, or tell facts that are NOT USED YET with insert_after.")
 
         prompt = f"""{narration_rules(lang)}
 
@@ -1068,7 +1172,7 @@ Return ONLY the changes, each with the sentence_id it refers to:
 - action 'cut': the sentence repeats an earlier one or adds nothing (text empty). When you merge two sentences into
   one, also cut the second. The sentence after a cut must still refer to the right person and place.
 - action 'insert_after': text = one new sentence after sentence_id that tells a documented fact NOT USED YET.
-LENGTH: the script has {now} words and must have at least {need} after your changes; replace what you cut with facts NOT
+LENGTH: the script has {now} words and must have at least {goal} after your changes; replace what you cut with facts NOT
 USED YET. {f"Keep '{ritual}' and the" if ritual else "Keep the"} closing
 questions of acts 1-4 in place. evidence and fact_ids describe the NEW text; belegt, behauptet and widerlegt need
 fact_ids, and a label can never be stronger than its weakest fact."""
@@ -1091,23 +1195,16 @@ fact_ids, and a label can never be stronger than its weakest fact."""
                 cuts.append(s)
                 seen.add((x.sentence_id, x.action))
                 continue
-            text = clean_sentence(stilbuch.normalize(x.text, lang))
-            fact_ids = [f for f in x.fact_ids if f in status]
-            weakest = min((_RANK[status[f]] for f in fact_ids), default=None)
-            claims = x.evidence in ("belegt", "behauptet", "widerlegt")
-            if not text or not _fits(text) or numbers_missing(text, corpus_nums) or (claims and not fact_ids) or (
-                    weakest is not None and x.evidence in _RANK and _RANK[x.evidence] > weakest):
-                log.info("Onarım önerisi reddedildi (%s, %s): %s", x.sentence_id, x.action, text[:160])
+            fix = self._checked_fix(x, act.act_id, d, corpus_nums)
+            if fix is None:
                 continue
+            text, fact_ids = fix
             if x.action == "rewrite":
                 log.info("Onarım %s: %s -> %s", s.id, s.text, text)
                 s.text, s.evidence, s.fact_ids = text, x.evidence, fact_ids
             else:
                 log.info("Onarım %s sonrasına yeni cümle: %s", s.id, text)
-                pos = next(i for i, t in enumerate(act.sentences) if t is s)
-                act.sentences.insert(pos + 1,
-                                     PlanSentence(id="", act_id=act.act_id, text=text, evidence=x.evidence,
-                                                  fact_ids=fact_ids, pause_before="none"))
+                self._insert_after(act, s, text, x.evidence, fact_ids)
             done[x.action] += 1
             seen.add((x.sentence_id, x.action))
         # Çıkarılacaklar en son ve en çok tekrar edenden başlayarak: metin alt sınırda kalırsa en az tekrar edenler durur
@@ -1126,6 +1223,124 @@ fact_ids, and a label can never be stronger than its weakest fact."""
         log.info("Cümle onarımı: %d yeniden yazıldı, %d/%d çıkarıldı, %d eklendi; %d -> %d kelime (en az %d).",
                  done["rewrite"], done["cut"], len(cuts), done["insert_after"], now, total, need)
         return sum(done.values())
+
+    # -- 3c. "bilinmiyor" cümleleri --------------------------------------------- #
+    def compare_open_claims(self, acts: list[PlanAct], d: Dossier) -> int:
+        """"… ist nicht überliefert" diyen cümleler KAYNAĞIN TAMAMIYLA karşılaştırılır (tek istek; yalnızca daha önce
+        bakılmamış cümleler). Yazar yalnızca olgu listesini görür: listede olmayanı "bilinmiyor" sanıyordu ve bu
+        çoğu zaman yanlıştı (22.12.2026, Gundremmingen: kazanın nedeni kaynakta yazıyordu). Cevap kaynakta varsa
+        olgu olarak dosyaya eklenir ve self._answers'a yazılır. Dönüş: cevabı bulunan cümle sayısı."""
+        lang = self.lang.code
+        ask = [s for a in acts for s in a.sentences
+               if stilbuch.is_open_claim(s.text, lang) and s.text not in self._compared]
+        if not ask or not d.sources:
+            return 0
+        by_id, srcs = {s.id: s for s in ask}, {s.id: s for s in d.sources}
+        texts = "\n\n".join(f"### {s.id}: {s.title}\n{s.text}" for s in d.sources)
+        prompt = f"""You are the fact-checker of a documentary in {self.lang.name}. The sentences below tell the viewer that
+something is unknown, open or not recorded. Search the SOURCES for each of them: does a source answer it, fully or in
+part?
+
+SENTENCES:
+{chr(10).join(f"{s.id}: {s.text}" for s in ask)}
+
+SOURCES:
+{texts}
+
+Return one entry in answers for every sentence a source answers (such a sentence is false and must go): sentence_id;
+source_id; evidence_quote = the exact, unchanged words of the source (8-30 words); claim = ONE plain sentence in
+{self.lang.name}, at most {stilbuch.SENTENCE_MAX} words, that gives the viewer the answer; status = belegt, behauptet
+(attributed or alleged) or spekulativ; year = the year it happened or ''. Leave out sentences the sources do not
+answer. Never use knowledge from outside the sources."""
+        try:
+            res = self.review_json(prompt, OpenAnswers, temperature=0.1, label="open-claims")
+        except LLMError as e:
+            log.warning("'Bilinmiyor' cümleleri kaynakla karşılaştırılamadı (%d cümle): %s", len(ask), e)
+            return 0
+        self._compared.update(s.text for s in ask)
+        found = 0
+        for x in res.answers:
+            s, src = by_id.get(x.sentence_id), srcs.get(x.source_id)
+            claim = clean_sentence(stilbuch.normalize(x.claim, lang)) if x.claim.strip() else ""
+            if s is None or src is None or not claim or s.text in self._answers or stilbuch.is_open_claim(claim, lang):
+                continue
+            if not quote_supported(x.evidence_quote, src.shingle_set()) or \
+                    numbers_missing(claim, numbers_in(src.text, min_digits=1)):
+                log.info("Kaynaktaki cevap doğrulanamadı (%s): %s", s.id, claim)
+                continue
+            fact = same_fact(claim, d.facts)
+            if fact is None:
+                fact = FactOut(id=f"F{next_fact_id(d.facts)}", claim=claim, source_id=src.id,
+                               evidence_quote=x.evidence_quote, status=x.status, year=x.year, on_topic=True)
+                d.facts.append(fact)
+            self._answers[s.text] = fact.id
+            found += 1
+            log.info("Yanlış 'bilinmiyor' (%s): %s -> kaynakta var, %s: %s", s.id, s.text, fact.id, fact.claim)
+        log.info("'Bilinmiyor' diyen %d cümle kaynakla karşılaştırıldı: %d tanesinin cevabı kaynakta.", len(ask), found)
+        return found
+
+    def open_issues(self, acts: list[PlanAct], d: Dossier) -> dict[str, str]:
+        """Onarım isteğinin başına giren sorunlar: kaynakta cevabı olan ya da dayanaksız "bilinmiyor" cümleleri ve
+        kaynakla karşılaştırınca düzeltilmiş olguyu eski haliyle anlatan cümleler."""
+        facts = {f.id: f for f in d.facts}
+        empty = set(stilbuch.open_claims(acts, d.facts, self.lang.code))
+        out: dict[str, str] = {}
+        for s in (s for a in acts for s in a.sentences):
+            fact = facts.get(self._answers.get(s.text, ""))
+            stale = [f for f in s.fact_ids if f in self._corrected and f in facts and s.text in self._before]
+            if fact is not None:
+                out[s.id] = (f"FALSE: the source answers this. {fact.id}: {fact.claim} -> rewrite: tell this answer "
+                             f"(fact_ids {fact.id}), or cut the sentence if another one already tells it")
+            elif s.id in empty:
+                out[s.id] = ("empty: it only says that something is unknown, and no FACT says so -> rewrite it with a "
+                             "fact that is NOT USED YET, or cut it; never as another 'not known' sentence")
+            elif stale:
+                out[s.id] = "; ".join(f"{f} was corrected against the source. Before: {self._corrected[f]} Now: "
+                                      f"{facts[f].claim}" for f in stale) + " -> rewrite to say exactly what it says now"
+        return out
+
+    def settle_open_claims(self, acts: list[PlanAct], d: Dossier) -> int:
+        """Onarımdan sonra hâlâ duran yanlış "bilinmiyor" cümleleri kodla düzeltilir: yerine kaynaktaki cevap gelir;
+        cevap filmde zaten anlatılıyorsa cümle çıkar (bölüm başına en az 3 cümle kalır)."""
+        facts = {f.id: f for f in d.facts}
+        n = 0
+        for a in acts:
+            for s in list(a.sentences):
+                fact = facts.get(self._answers.get(s.text, ""))
+                if fact is None:
+                    continue
+                told = any(fact.id in o.fact_ids for b in acts for o in b.sentences if o is not s)
+                if told and len(a.sentences) > 3:
+                    a.sentences = [o for o in a.sentences if o is not s]
+                else:
+                    s.text, s.evidence, s.fact_ids = clean_sentence(fact.claim), fact.status, [fact.id]
+                n += 1
+        if n:
+            renumber(acts)
+            log.info("Yanlış 'bilinmiyor' cümlesi kodla düzeltildi: %d", n)
+        return n
+
+    def limit_open_claims(self, acts: list[PlanAct], d: Dossier, floor: int) -> int:
+        """Sınırı (OPEN_CLAIMS_MAX) aşan dayanaksız "bilinmiyor" cümleleri çıkarılır; metin floor kelimenin altına
+        inmez (kalan fazlalık senaryoyu zayıf sayar: main.hold_reasons). Kısa olanlar önce: en çok cümle öyle çıkar."""
+        ids = set(stilbuch.open_claims(acts, d.facts, self.lang.code))
+        extra = len(ids) - config.OPEN_CLAIMS_MAX
+        total = sum(s.words for a in acts for s in a.sentences)
+        cut = 0
+        for s in sorted((s for a in acts for s in a.sentences if s.id in ids), key=lambda s: s.words):
+            act = next(a for a in acts if any(o is s for o in a.sentences))
+            if cut >= extra or total - s.words < floor:
+                break
+            if len(act.sentences) > 3:
+                act.sentences = [o for o in act.sentences if o is not s]
+                total -= s.words
+                cut += 1
+        if cut:
+            renumber(acts)
+        if extra > 0:
+            log.info("Dayanaksız 'bilinmiyor' cümlesi: %d (sınır %d), %d tanesi çıkarıldı.", len(ids),
+                     config.OPEN_CLAIMS_MAX, cut)
+        return cut
 
     # -- 4. doğrulayıcı ------------------------------------------------------- #
     def fact_check(self, acts: list[PlanAct], d: Dossier) -> dict[str, object]:
@@ -1170,8 +1385,9 @@ FACT says so (verdict 'overstated'; the replacement states the fact plainly or n
 (i) carries the label belegt/behauptet/widerlegt without a supporting fact (verdict 'unsupported').
 For each flag give replacement_text: same language, same narrative function, one or two sentences of at most
 {stilbuch.SENTENCE_MAX} words each, fixed by hedging, attributing or removing the unsupported detail; a behauptet or
-spekulativ replacement must say so in words ('laut …', 'soll', 'Unklar bleibt …'); replacement_evidence: the correct
-label. For 'repeated' leave replacement_text empty: the sentence is cut.
+spekulativ replacement must say so in words ('laut …', 'soll', 'vermutlich'), but never write that something 'ist
+nicht bekannt/belegt/überliefert' instead: if nothing is left to tell, leave replacement_text empty and the sentence
+is cut. replacement_evidence: the correct label. For 'repeated' leave replacement_text empty: the sentence is cut.
 Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
@@ -1248,7 +1464,8 @@ Flag a sentence only if the rewording (a) states something the facts do not supp
 the fact's status allows (e.g. a dropped 'laut', 'soll' or 'Unklar bleibt'), (c) contradicts a fact, (d) contains a
 number/year not in the sources, or (e) carries the label belegt/behauptet/widerlegt without a supporting fact.
 For each flag give replacement_text (same language, same narrative function, at most {stilbuch.SENTENCE_MAX} words
-per sentence; behauptet/spekulativ must say so in words) and replacement_evidence. Do not use the verdict
+per sentence; behauptet/spekulativ must say so in words, but never replace a claim by 'ist nicht bekannt/belegt') and
+replacement_evidence. Do not use the verdict
 'repeated'. Return an empty flags list if every sentence is supported."""
         try:
             res = self.review_json(prompt, FactCheckResult, temperature=0.1, validate=validate, label="factcheck-final")
@@ -1897,7 +2114,8 @@ corrected_text = the full corrected text); an empty list if all are correct.
     def revise(self, acts: list[PlanAct], d: Dossier, floor: int = 0) -> tuple[list[PlanAct], dict]:
         """Eleştirmen puanlar, zayıf cümleler tek istekte onarılır, yeniden puanlanır (MAX_REVISIONS tur). En yüksek
         puanlı sürüm ve onun puanları döner; onarım kötüleştirdiyse eski metin kalır."""
-        best: tuple[tuple[int, int], list[PlanAct], dict] | None = None
+        best: tuple[tuple[int, int, int], list[PlanAct], dict] | None = None
+        self.compare_open_claims(acts, d)
         rounds = max(1, config.MAX_REVISIONS)
         for rnd in range(rounds + 1):
             try:
@@ -1909,12 +2127,14 @@ corrected_text = the full corrected text); an empty list if all are correct.
                      "zayıf bölümler=%s", rnd + 1, self.critic_model or "-", crit.overall, crit.hook_score,
                      crit.pacing_score, crit.clarity_score, crit.originality_score, len(crit.issues),
                      crit.acts_to_rewrite)
-            # eşit genel puanda ayrıntı puanları karar verir; onlar da eşitse sorunları giderilmiş olan metin kalır
-            key = (crit.overall, crit.hook_score + crit.pacing_score + crit.clarity_score + crit.originality_score)
+            # sınırı aşan "bilinmiyor" cümleleri puandan önce gelir (zayıf senaryo sayılır); eşit genel puanda ayrıntı
+            # puanları karar verir; onlar da eşitse sorunları giderilmiş olan metin kalır
+            empty = len(stilbuch.open_claims(acts, d.facts, self.lang.code))
+            key = (-max(0, empty - config.OPEN_CLAIMS_MAX), crit.overall, crit.hook_score + crit.pacing_score + crit.clarity_score + crit.originality_score)
             if best is None or key >= best[0]:
                 best = (key, copy.deepcopy(acts),
                         {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model})
-            if crit.overall >= CRITIC_PASS or rnd == rounds:
+            if rnd == rounds or (crit.overall >= CRITIC_PASS and not self.open_issues(acts, d)):
                 break
             try:
                 if not self.repair_sentences(acts, d, crit, floor):
@@ -1924,13 +2144,16 @@ corrected_text = the full corrected text); an empty list if all are correct.
                 break
         if best is None:
             return acts, {}
-        log.info("Kullanılan senaryo sürümü: genel puan %d", best[0][0])    # onarım kötüleştirdiyse eskisi
+        log.info("Kullanılan senaryo sürümü: genel puan %d", best[0][1])    # onarım kötüleştirdiyse eskisi
         return best[1], best[2]
 
     def verify(self, acts: list[PlanAct], d: Dossier, arc_by_id: dict | None, target: int, variant: str,
                floor: int) -> dict:
         """Olgu denetimi, tekrar temizliği, üslup ve yazım düzeltmesi, son olgu denetimi, uzunluk; plan.critique
-        alanlarını döndürür. arc_by_id yoksa (saklanan senaryonun onarımı) bölüm uzatması yapılmaz."""
+        alanlarını döndürür. arc_by_id yoksa (saklanan senaryonun onarımı) bölümler yeniden yazılmaz, metin kısaysa
+        kullanılmamış olgular eklenir."""
+        self.compare_open_claims(acts, d)           # yalnızca onarım/uzatma yeni "bilinmiyor" cümlesi getirdiyse istek
+        self.settle_open_claims(acts, d)
         stats = self.fact_check(acts, d)
         repeats = drop_repeated_sentences(acts)
         if repeats:
@@ -1945,7 +2168,9 @@ corrected_text = the full corrected text); an empty list if all are correct.
         log.info("Son olgu denetimi (lektorattan sonra): %s", final_check)
         # Olgu denetimi, tekrar temizliği ve üslup denetimi cümle sildiyse alt sınır yeniden denetlenir (paysız);
         # uzatılan bölümlerin yeni cümleleri de olgu denetiminden geçer
-        if arc_by_id is not None and self.ensure_length(acts, d, arc_by_id, target, variant, floor):
+        grown = self.ensure_length(acts, d, arc_by_id, target, variant, floor) if arc_by_id is not None \
+            else self.add_facts(acts, d, floor)
+        if grown:
             again = self.fact_check(acts, d)
             stats = {**stats, **{k: stats[k] + v if isinstance(v, int) and isinstance(stats.get(k), int) else v
                                  for k, v in again.items()}}
@@ -1953,6 +2178,8 @@ corrected_text = the full corrected text); an empty list if all are correct.
             if more:
                 log.info("Tekrar eden %d cümle çıkarıldı: %s", len(more), more)
             repeats += more
+        self.settle_open_claims(acts, d)
+        self.limit_open_claims(acts, d, floor)
         if acts and acts[0].act_id == 1:
             opened = repair_opening(acts[0].sentences, self.lang.code)
             if opened:
@@ -1968,6 +2195,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         return {"factcheck": stats, "factcheck_final": final_check, "repeats_removed": len(repeats),
                 "proofread_fixed": fixed, "style_fixed": styled, "style": style.as_dict(),
                 "style_errors": style.errors(),
+                "open_claims": len(stilbuch.open_claims(acts, d.facts, self.lang.code)),
                 "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()}}
 
     # -- ana akış -------------------------------------------------------------- #
@@ -2045,18 +2273,25 @@ corrected_text = the full corrected text); an empty list if all are correct.
     def repair(self, plan: ProductionPlan, d: Dossier) -> ProductionPlan:
         """Zayıf bulunup saklanan senaryoyu (src/held.py) aynı araştırma dosyasıyla onarır; yeni konu yazılmaz.
         Bitmiş metin yeniden puanlanır, zayıf cümleler düzeltilir, değişen metin aynı denetimlerden geçer; yalnızca
-        değişen cümlelere yeni kesit planlanır. Başlık, kapak ve bölüm adları kalır. ~8-10 istek (yeni senaryo ~30).
+        değişen cümlelere yeni kesit planlanır. Başlık, kapak ve bölüm adları kalır. ~10-12 istek (yeni senaryo ~30).
+        Araştırma dosyası güçlü modelce hiç denetlenmediyse önce o yapılır (ResearchAgent.refresh; d yerinde değişir).
         Onarım işe yaramazsa eski metin döner. Girdi plan değiştirilmez."""
         self._prior_writers = set(plan.critique.get("writer") or {})
         old = [s.text for s in plan.sentences()]
-        acts, scores = self.revise(copy.deepcopy(plan.acts), d, length_targets(self.lang.code)[0])
+        self._corrected = ResearchAgent(self.judge, self.lang.code).refresh(d)
+        self._before = set(old)
+        floor = length_targets(self.lang.code)[0]
+        acts, scores = self.revise(copy.deepcopy(plan.acts), d, floor)
         if not scores:
             return plan
+        self.settle_open_claims(acts, d)
+        if [s.text for a in acts for s in a.sentences] != old:
+            self.add_facts(acts, d, round(floor * config.LENGTH_MARGIN))     # sonraki denetimler için pay
         if [s.text for a in acts for s in a.sentences] == old:       # en iyi sürüm hâlâ eski metin
             out = plan.model_copy(deep=True)
             out.critique = {**out.critique, **scores}
             return out
-        checks = self.verify(acts, d, None, plan.target_words, plan.structure_variant, 0)
+        checks = self.verify(acts, d, None, plan.target_words, plan.structure_variant, floor)
         left = _unbacked_numbers(plan.seo, acts)
         if left:
             log.warning("Onarımdan sonra başlık/kapaktaki sayılar metinde geçmiyor (%s); eski senaryo kalıyor.", left)

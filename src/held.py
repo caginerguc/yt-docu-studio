@@ -9,14 +9,16 @@ Kural:
     Üretim günü o senaryoyla başlanır; dosya yoksa ya da eskiyse senaryo eskisi gibi o çalışmada yazılır.
   * Senaryo zayıfsa yeni konu yazılmaz: araştırma dosyası da saklandığı için AYNI senaryonun zayıf cümleleri taze
     kotayla onarılır (EditorialCrew.repair), en çok HELD_MAX_REPAIRS kez, her saatte bir. Onarım ancak daha iyiyse
-    kullanılır (quality_key); hak bitince ya da günün son saatinde senaryo olduğu gibi yayınlanır.
+    kullanılır (quality_key); hak bitince ya da günün son saatinde senaryo olduğu gibi yayınlanır. Olguları güçlü bir
+    model kaynağın tamamıyla hiç karşılaştırmadıysa (Dossier.audited) senaryo zayıf olmasa da önce onarılır.
   * Yazılan her senaryo hemen saklanır: üretim yarıda kalırsa yeniden deneme senaryoyu baştan yazmaz. Aynı senaryoyla
     HELD_MAX_FAILURES hata olursa senaryo atılır (hata metinden kaynaklanıyor olabilir).
   * Karşılaştırma sırası (quality_key):
       1. senaryonun yarısından azını son çare model mi yazdı (evetse iyi);
       2. tahmini süre alt sınıra (8:30) ulaşıyor mu;
-      3. eleştirmen puanı;
-      4. kelime sayısı.
+      3. dayanaksız "bilinmiyor" cümleleri sınırı (OPEN_CLAIMS_MAX) ne kadar aşıyor;
+      4. eleştirmen puanı;
+      5. kelime sayısı.
   * Video yüklenince kayıt "kullanıldı" işaretine çevrilir (metinler dosyadan silinir). HELD_MAX_AGE_DAYS'ten eski ya
     da başka dildeki kayıt yok sayılır. Elle başlatılan çalışma bu dosyayı ne okur ne değiştirir.
 """
@@ -28,7 +30,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from src import config, history
+from src import config, history, stilbuch
 
 log = logging.getLogger("makrokontext.held")
 
@@ -63,8 +65,14 @@ def _score(plan) -> float:
     return float(overall) if isinstance(overall, (int, float)) else 0.0
 
 
+def open_claims(plan) -> int:
+    """Bölüm 1-4'te bir olguya dayanmadan yalnızca "bilinmiyor" diyen cümle sayısı."""
+    return len(stilbuch.open_claims(plan.acts, plan.facts, plan.language))
+
+
 def quality_key(plan) -> tuple:
-    return (weak_share(plan) < WEAK_SHARE, predicted_s(plan) >= config.MIN_TOTAL_S, _score(plan), plan.word_count)
+    return (weak_share(plan) < WEAK_SHARE, predicted_s(plan) >= config.MIN_TOTAL_S,
+            -max(0, open_claims(plan) - config.OPEN_CLAIMS_MAX), _score(plan), plan.word_count)
 
 
 def describe(plan) -> str:
