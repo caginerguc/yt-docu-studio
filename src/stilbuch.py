@@ -32,6 +32,8 @@ STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivi
   ('Öffnen wir die Akte.', 'Sehen wir uns das Zeugnis genauer an.'). The film never STARTS with 'Öffnen wir die
   Akte': the first sentence delivers what the title promises (the most striking documented fact), the second poses
   the central question, then the file is opened ('Öffnen wir die Akte.' + the scene with place and date).
+  A document means a document: never announce the next subject with it ('Sehen wir uns als Nächstes die Bauweise an.',
+  'Wenden wir uns … zu.', 'Betrachten wir nun …'). Go straight to the fact.
   Never address the viewer with 'du', 'dich', 'dir', 'dein'. Never open with 'Stell dir vor' /
   'Stellen Sie sich vor' or similar worn-out openers.
 - Certainty language is the channel's signature. Every claim says how sure it is:

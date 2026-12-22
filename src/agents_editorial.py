@@ -417,9 +417,15 @@ _FULL_DATE = re.compile(r"\b(\d{1,2})\. (\w+) (\d{4})\b")
 _LEANS_ON = re.compile(r"\b(?:an diesem|diesen|jenem) (?:Tag|Morgen|Abend)\b|^(?:Dort|Darin|Dabei|Damit|Dadurch|Daraus|Dazu|Danach|Davon|Dies|Diese[mnrs]?|Dessen|Deren)\b")
 
 
+# "Sehen wir uns als Nächstes die Bauweise an": sıradaki konuyu haber veren boş geçiş (22.12.2026 denemesinde 6 tane).
+# Bir belge açılırken söylenen ("Sehen wir uns das Zeugnis genauer an") kanalın üslubudur, sayılmaz.
+_ANNOUNCES = re.compile(r"^(?:Sehen|Schauen|Wenden|Betrachten|Kommen) wir\b", re.I)
+_DOCUMENT = re.compile(r"akte|bericht|brief|zeug|protokoll|urkunde|dokument|gutachten|foto|karte|tagebuch|urteil|zeitung", re.I)
+
+
 def script_habits(acts: list[PlanAct]) -> dict[str, str]:
     """Kodla bulunan alışkanlıklar (cümle -> onarım istemindeki İngilizce uyarı): filmde ikiden çok cümleyi açan aynı
-    kalıp ('Unklar bleibt') ve kaynağın 'Quelle' diye anılması."""
+    kalıp ('Unklar bleibt'), sıradaki konuyu haber veren geçiş ve kaynağın 'Quelle' diye anılması."""
     out: dict[str, str] = {}
     first: dict[str, int] = {}
     for a in acts:
@@ -428,6 +434,8 @@ def script_habits(acts: list[PlanAct]) -> dict[str, str]:
             first[o] = first.get(o, 0) + 1
             if first[o] > 2:
                 out[s.id] = f"'{o} …' already opened {first[o] - 1} sentences of the film -> say it in other words"
+            if _ANNOUNCES.match(s.text) and not _DOCUMENT.search(s.text):
+                out[s.id] = "only announces the next subject -> cut it, or tell a fact that is NOT USED YET instead"
             if re.search(r"\b(?:Primär)?[Qq]uellen?\b", s.text):
                 out[s.id] = "speaks of 'Quelle' -> let the person who saw or wrote it speak, or just tell the fact"
     return out
@@ -447,7 +455,7 @@ def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
     removed: list[str] = []
     for a in acts:
         here: dict[str, list[set[str]]] = {}
-        day = None                                # bölümde en son söylenen tam tarih
+        day = last = None                         # bölümde en son söylenen tam tarih; bir önceki kalan cümlenin kökleri
         for s, after in zip(list(a.sentences), [*a.sentences[1:], None]):
             st = _content_stems(s.text)
             dup = len(st) >= 4 and any(_overlap(st, p) >= DUP_OVERLAP for p in seen if len(p) >= 4)
@@ -456,11 +464,14 @@ def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
                 dup = any(_overlap(st, p) >= FACT_DUP_OVERLAP for f in s.fact_ids for p in told[f] if len(p) >= 3)
             dates = _FULL_DATE.findall(s.text)
             sets_day = bool(dates) and a.act_id > 1 and dates[-1] != day
-            if dup and len(a.sentences) > 3 and not sets_day and not (after is not None and _LEANS_ON.search(after.text)):
+            # hemen önceki cümlenin aynısıysa dayanak zaten orada: korunmaz
+            twin = last is not None and len(st) >= 4 and _overlap(st, last) >= DUP_OVERLAP
+            leans = after is not None and _LEANS_ON.search(after.text) is not None
+            if dup and len(a.sentences) > 3 and (twin or not (sets_day or leans)):
                 a.sentences.remove(s)
                 removed.append(s.id)
             else:
-                day = dates[-1] if dates else day
+                day, last = dates[-1] if dates else day, st
                 seen.append(st)
                 for f in s.fact_ids:
                     here.setdefault(f, []).append(st)
@@ -1259,6 +1270,7 @@ fact_ids, and a label can never be stronger than its weakest fact."""
         if not ask or not d.sources:
             return 0
         by_id, srcs = {s.id: s for s in ask}, {s.id: s for s in d.sources}
+        last_act = {s.id for a in acts if a.act_id == 5 for s in a.sentences}
         texts = "\n\n".join(f"### {s.id}: {s.title}\n{s.text}" for s in d.sources)
         prompt = f"""You are the fact-checker of a documentary in {self.lang.name}. The sentences below tell the viewer that
 something is unknown, open or not recorded. Search the SOURCES for each of them: does a source answer it, fully or in
@@ -1278,7 +1290,8 @@ source_id; evidence_quote = the exact, unchanged words of the source (8-30 words
 {self.lang.name}, at most {stilbuch.SENTENCE_MAX} words, that gives the viewer the answer; status = belegt, behauptet
 (attributed or alleged) or spekulativ; year = the year it happened or ''. Leave out sentences the sources do not
 answer, and sentences whose answer would only restate the question or a fact listed above: a claim must tell the
-viewer something new. Never use knowledge from outside the sources."""
+viewer something new. Also leave out sentences whose matter really is open: the sources give only a range, conflicting
+figures, an estimate or a plan for the future. Never use knowledge from outside the sources."""
         try:
             res = self.review_json(prompt, OpenAnswers, temperature=0.1, label="open-claims")
         except LLMError as e:
@@ -1296,6 +1309,11 @@ viewer something new. Never use knowledge from outside the sources."""
                 log.info("Kaynaktaki cevap doğrulanamadı (%s): %s", s.id, claim)
                 continue
             fact = same_fact(claim, d.facts)
+            # 5. bölüm "Was wir nicht wissen": yalnızca kesin bilgi cümleyi yanlış yapar. 22.12.2026 denemesinde kaynağın
+            # "200 ile 400 arası" ve "Endlager hazır olunca" demesi bölümün iki açık noktasını sildirdi.
+            if s.id in last_act and "belegt" != (fact.status if fact else x.status):
+                log.info("5. bölümdeki açık nokta kalıyor (%s): %s | kaynak: %s", s.id, s.text, claim)
+                continue
             if fact is None:
                 fact = FactOut(id=f"F{next_fact_id(d.facts)}", claim=claim, source_id=src.id,
                                evidence_quote=x.evidence_quote, status=x.status, year=x.year, on_topic=True)

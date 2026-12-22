@@ -442,12 +442,15 @@ Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını
   diesem Tag" yanlış güne bağlanır.
 - Başlık ve kapaktaki ad en az iki bölümde anılmış olmalı (`central_name`): denemede yalnızca 1975 kazasında ölen iki
   işçinin adı 1977 filminin başlığına çıktı.
+- Sonuç (aynı gün, son deneme, metni Helium ve Hydrogen yazdı): 1194 kelime (~10:14), konu dışı bölüm yok, dayanaksız
+  "bilinmiyor" 0. Puan 6, ama Flash-Lite'tan: güçlü eleştirmenlerin o günkü hakkı bitmişti.
 
 **"Bilinmiyor" cümleleri** (`OPEN_CLAIMS_MAX=3`, kanal sahibinin kararı, 22.12.2026):
 - Sorun: Gundremmingen senaryosunda 80 cümlenin 16'sı yalnızca "… ist nicht überliefert" diyordu. Yazar olgu listesinde
   bulamadığını bilinmiyor sanıyordu; birkaçının cevabı kaynakta yazıyordu, yani cümle yanlıştı.
 - `stilbuch.open_claims` bölüm 1-4'te bir olguya dayanmadan yalnızca bilinmezlik bildiren cümleleri bulur. Soru cümlesi
-  ve bilinmezliği kaynağın kendisi söyleyen olguya dayanan cümle sayılmaz. 5. bölüm ("Was wir nicht wissen") sınır dışı.
+  ve bilinmezliği kaynağın kendisi söyleyen olguya dayanan cümle sayılmaz. 5. bölüm ("Was wir nicht wissen") sınır dışı;
+  oradaki açık nokta ancak kaynakta **kesin** bir cevap varsa silinir (aralık, çelişen sayı ya da plan yetmez).
 - Beş bölümdeki bütün bu cümleler **kaynağın tamamıyla karşılaştırılır** (tek istek). Cevap kaynaktaysa olgu olarak
   eklenir ve cümlenin yerine o bilgi gelir; yazar değiştirmezse kod değiştirir.
 - Kalanların yerine kullanılmamış olgu gelir ya da cümle çıkar. Metin 8:30'un altına inmesin diye onarım, metin
@@ -466,8 +469,9 @@ cümlesi var):
 - Onarım metni 8:30'un altına indiremez: çıkarılanın yerine kullanılmamış olgular gelir. (İlk denemede yazar 24 cümle
   çıkarıp hiç eklememişti: 1077 → 808 kelime.)
 - Metin yeniden puanlanır; onarım kötüleştirdiyse eski metin kalır. Değişen metin aynı olgu denetiminden geçer.
-- Kod iki alışkanlığı kendisi bulup onarım istemine yazar: filmde ikiden çok cümleyi açan aynı kalıp ("Unklar
+- Kod üç alışkanlığı kendisi bulup onarım istemine yazar: filmde ikiden çok cümleyi açan aynı kalıp ("Unklar
   bleibt …") ve kaynağın "die Quelle / die Primärquelle" diye anılması (konuşan, onu yazan ya da gören kişidir).
+  Üçüncüsü (22.12.2026): sıradaki konuyu haber veren boş geçiş ("Sehen wir uns als Nächstes … an").
 - Tekrar temizliği, sonraki cümle ona dayanıyorsa ("Dort mussten …") cümleyi silmez; yoksa olay yanlış kente bağlanır.
 - Kanıt (21.12.2026, Paganini): eski ve yeni tam metin üç modele sırası değiştirilerek, hangisinin yeni olduğu
   söylenmeden okutuldu. 15 oyun 15'i yeni metne gitti; ortalama puan 4,7'ye karşı 8,5. Hakemler de Gemini
