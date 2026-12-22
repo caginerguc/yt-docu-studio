@@ -685,6 +685,9 @@ MIN_FACTS_PER_VIDEO = 12
 # Daha azsa aynı kaynaklardan bir istekle ek olgu istenir, eldekiler kaynakla karşılaştırılıp düzeltilir (0: kapalı).
 # 22.12.2026: 33 olguyla 999 kelime yazılınca 16 cümle "bilinmiyor" dolgusu oldu; hedef 30'dan 42'ye çıktı.
 FACTS_WANTED = _env_int("FACTS_WANTED", 42)
+# Uzun bir maddeden çıkan olguların bir kısmı aynı yerin başka hikâyeleridir. Hikâyenin kendi olguları hep kalır;
+# yan olgular yalnızca toplam bu sayıya varana kadar alınır (8:30 için gereken: ~1245 kelimelik bütçe / 40).
+FACTS_ENOUGH = _env_int("FACTS_ENOUGH", 31)
 FACTS_OUTPUT_TOKENS = _env_int("FACTS_OUTPUT_TOKENS", 32768)   # olgu listesi yarıda kesilmesin (22.12.2026: iki kez kesildi)
 PAGEVIEW_TOP_N = 100
 MAX_SOURCE_CHARS = 15000                       # yan maddeler

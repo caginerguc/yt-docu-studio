@@ -90,6 +90,12 @@ class MoreFactsOut(BaseModel):
     facts: list[FactOut]
 
 
+class FocusOut(BaseModel):
+    """Olgu kimlikleri: core = filmin anlattığı hikâye, side = aynı yerin ya da kişinin başka hikâyeleri."""
+    core: list[str]
+    side: list[str]
+
+
 MIN_SALVAGED_MORE = 4       # ek olgu turunda bu kadar tamamlanmış olgu yeter
 AUDIT_NEW_FACTS = 20        # ek olgu turunda en az bu kadarı istenir: çıkarılan boş cümlelerin yerini olgu doldursun
 
@@ -133,6 +139,7 @@ class Dossier:
     # Olguları güçlü bir model ana maddenin tamamından çıkardı ya da onunla karşılaştırdı mı? Hayırsa üretim günü aynı
     # konu baştan araştırılıp yazılır (main.rebuild_script). Eski kayıtlarda alan yok: hayır sayılır.
     audited: bool = False
+    side: list[str] = field(default_factory=list)      # yan olguların kimlikleri (ResearchAgent.focus)
 
     def corpus(self) -> str:
         """Bütün kaynak metinleri; birincil belgede künyesi de (metinde söylenen belge yılı kaynaksız sayı değildir)."""
@@ -146,7 +153,7 @@ class Dossier:
                          "meta": getattr(s, "meta", {})} for s in self.sources],
             "facts": [f.model_dump() for f in self.facts],
             "key_figures": self.key_figures, "open_questions": self.open_questions, "hook": self.hook,
-            "audited": self.audited,
+            "audited": self.audited, "side": self.side,
         }
 
     def save(self, path: Path | None = None) -> Path:
@@ -167,6 +174,7 @@ class Dossier:
             facts=[FactOut.model_validate(f) for f in d["facts"]],
             key_figures=d.get("key_figures", []), open_questions=d.get("open_questions", []),
             hook=d.get("hook", ""), audited=bool(d.get("audited", False)),
+            side=list(d.get("side", [])),
         )
 
 
@@ -467,7 +475,8 @@ financial or legal advice; no topic still in current political dispute."""
 TASK 1: extract up to {max(AUDIT_NEW_FACTS, config.FACTS_WANTED + 3 - len(known))} FURTHER facts about the topic, strictly from the sources above, that
 the list does not contain. Start with the strongest material the list has missed about the central event: its exact
 date, its cause step by step, what people did in the first minutes and hours, what happened to the consequences
-(money, waste, victims, decisions). Then look where the first pass did not: what happened before and after, the people around the
+(money, waste, victims, decisions). Stay with this story: other episodes of the same place, institution or person that
+neither led to it nor follow from it are off topic (on_topic: false). Then look where the first pass did not: what happened before and after, the people around the
 main figure and what they did, said or wrote, reactions of the time, single episodes with place and date, money and
 quantities, what became of the objects, later examinations. Fewer good facts are better than weak ones.
 TASK 2: compare every ALREADY EXTRACTED fact with the sources. If one says something else than the source (for example
@@ -540,6 +549,46 @@ Rules:
                  len(out.facts), len(fresh), len(known) + len(fresh), len(fixed))
         return fresh, fixed, True
 
+    def focus(self, cand: Candidate, facts: list[FactOut]) -> tuple[list[FactOut], list[FactOut]]:
+        """(kalan olgular, kalanların içindeki yan olgular). Uzun maddeden çıkan olgular filmin hikâyesine göre
+        ayrılır; yan olgulardan yalnızca FACTS_ENOUGH'a tamamlayacak kadarı kalır. 22.12.2026 denemesinde 1977 kazasını
+        anlatan filmin 4. bölümü, tam maddeden gelen 1993-2017 olaylarının dökümüne döndü. Küçük iş: Flash-Lite
+        yeter; yapılamazsa bütün olgular kalır."""
+        if len(facts) <= config.MIN_FACTS_PER_VIDEO:
+            return facts, []
+        prompt = f"""A documentary of about 9 minutes tells ONE story.
+STORY: {cand.working_title}{f" (key date: {cand.key_date})" if cand.key_date else ""}
+WHY IT IS TOLD: {cand.evergreen_reason}
+
+FACTS (id | year | claim), taken from long articles that also tell other stories:
+{chr(10).join(f"{i} | {f.year or '-'} | {f.claim}" for i, f in enumerate(facts, 1))}
+
+TASK: sort every id into one of two lists.
+- core: this story itself. Its events and people; what led to it (origins, decisions, money, warnings, earlier incidents
+  that foreshadow it); its causes; its direct consequences (damage, victims, inquiry, closure, clean-up, costs, what
+  finally became of the object or place).
+- side: everything else. Other episodes of the same place, institution or person that a viewer of THIS film would not miss:
+  later incidents, applications, protests, technical data or politics that neither caused the story nor result from it.
+  Put the ones that say most about how the place or debate continued up to today first.
+Every id exactly once."""
+        try:
+            out = self.llm.generate_json(prompt, FocusOut, temperature=0.0, label="focus", main=config.LITE_MODELS,
+                                         last_resort=config.TASK_MODELS["facts"], waits=config.LLM_ROUND_WAITS_S[:1])
+        except Exception as e:  # noqa: BLE001 - ayıklama isteğe bağlı
+            log.warning("Olgular hikâyeye göre ayrılamadı, hepsi kalıyor: %s", " ".join(str(e).split())[:200])
+            return facts, []
+        by_n = {str(i): f for i, f in enumerate(facts, 1)}
+        core = set(out.core)
+        side = [by_n[n] for n in dict.fromkeys(out.side) if n in by_n and n not in core]
+        room = max(0, config.FACTS_ENOUGH - (len(facts) - len(side)))
+        if len(facts) - len(side) < config.MIN_FACTS_PER_VIDEO:
+            log.info("Hikâyeye ait olgu az (%d/%d); ayıklama yapılmadı.", len(facts) - len(side), len(facts))
+            return facts, []
+        dropped = {id(f) for f in side[room:]}
+        log.info("%s: hikâyenin olgusu %d, yan olgu %d (%d tanesi çıkarıldı): %s", cand.topic_id,
+                 len(facts) - len(side), len(side), len(dropped), "; ".join(f.claim[:60] for f in side[room:]) or "-")
+        return [f for f in facts if id(f) not in dropped], side[:room]
+
     def _documents(self, cand: Candidate, srcs: list[src_mod.Source]) -> list[src_mod.Source]:
         """Birincil belgeler (Wikisource, Internet Archive, Zeitungsportal). Bonus: hata ya da sonuç yoksa boş liste."""
         if not config.PRIMARY_SOURCES:
@@ -600,6 +649,7 @@ Rules:
             return None
         if len(verified) < config.MIN_FACTS_PER_VIDEO:
             return None
+        verified, side = self.focus(cand, verified)
         for i, f in enumerate(verified, 1):  # kimlikleri art arda yeniden numaralandır
             f.id = f"F{i}"
         srcs = prune_documents(srcs, verified)
@@ -609,7 +659,8 @@ Rules:
             log.info("%s: belge olguları: %d (%s)", cand.topic_id, sum(1 for f in verified if f.source_id in kinds),
                      "; ".join(f"{s.kind}: {s.title} -> {sum(1 for f in verified if f.source_id == s.id)} olgu"
                                for s in docs))
-        return Dossier(cand, srcs, verified, out.key_figures, out.open_questions, out.one_line_hook, audited)
+        return Dossier(cand, srcs, verified, out.key_figures, out.open_questions, out.one_line_hook, audited,
+                       [f.id for f in side])
 
     # -- ana akış ------------------------------------------------------------ #
     def run(self) -> Dossier:

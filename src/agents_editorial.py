@@ -413,7 +413,8 @@ def repair_opening(sents: list[PlanSentence], lang: str) -> list[str]:
     return done
 
 
-_LEANS_ON = re.compile(r"(?:Dort|Darin|Dabei|Damit|Dadurch|Daraus|Dazu|Danach|Davon|Dies|Diese[mnrs]?|Dessen|Deren)\b")
+_FULL_DATE = re.compile(r"\b(\d{1,2})\. (\w+) (\d{4})\b")
+_LEANS_ON = re.compile(r"\b(?:an diesem|diesen|jenem) (?:Tag|Morgen|Abend)\b|^(?:Dort|Darin|Dabei|Damit|Dadurch|Daraus|Dazu|Danach|Davon|Dies|Diese[mnrs]?|Dessen|Deren)\b")
 
 
 def script_habits(acts: list[PlanAct]) -> dict[str, str]:
@@ -439,22 +440,27 @@ def drop_repeated_sentences(acts: list[PlanAct]) -> list[str]:
     o olguyu anlatan cümleyle belirgin örtüşen cümle: aynı bilginin başka sözcüklerle yeniden anlatılması.
     Aynı bölüm içinde bir olguya birkaç cümle ayrılması doğaldır; kural (2) yalnızca bölümler arası uygulanır.
     Sonraki cümle ona dayanıyorsa ('Dort mussten …') cümle kalır: 21.12.2026 denemesinde Berlin'i anan cümle silinince
-    sonraki cümle bir önceki kente (Ferrara) bağlandı."""
+    sonraki cümle bir önceki kente (Ferrara) bağlandı. Bölümde anlatılan günü değiştiren tarih cümlesi de kalır:
+    22.12.2026 denemesinde 'Es ist der 13. Januar 1977' silinince 'an diesem Tag' 1984'e bağlandı."""
     seen: list[set[str]] = []
     told: dict[str, list[set[str]]] = {}         # olgu -> önceki bölümlerde o olguyu anlatan cümlelerin kökleri
     removed: list[str] = []
     for a in acts:
         here: dict[str, list[set[str]]] = {}
+        day = None                                # bölümde en son söylenen tam tarih
         for s, after in zip(list(a.sentences), [*a.sentences[1:], None]):
             st = _content_stems(s.text)
             dup = len(st) >= 4 and any(_overlap(st, p) >= DUP_OVERLAP for p in seen if len(p) >= 4)
             if not dup and s.fact_ids and s.evidence != "ueberleitung" and len(st) >= 3 \
                     and all(f in told for f in s.fact_ids):
                 dup = any(_overlap(st, p) >= FACT_DUP_OVERLAP for f in s.fact_ids for p in told[f] if len(p) >= 3)
-            if dup and len(a.sentences) > 3 and not (after is not None and _LEANS_ON.match(after.text)):
+            dates = _FULL_DATE.findall(s.text)
+            sets_day = bool(dates) and a.act_id > 1 and dates[-1] != day
+            if dup and len(a.sentences) > 3 and not sets_day and not (after is not None and _LEANS_ON.search(after.text)):
                 a.sentences.remove(s)
                 removed.append(s.id)
             else:
+                day = dates[-1] if dates else day
                 seen.append(st)
                 for f in s.fact_ids:
                     here.setdefault(f, []).append(st)
@@ -698,6 +704,13 @@ _LAST_CHAPTER = {"de": "Was wir nicht wissen", "en": "What we don't know", "tr":
 
 
 # ----------------------------- Ekip ----------------------------------------- #
+def side_rule(d: Dossier) -> str:
+    """Yan olgular (aynı yerin başka hikâyeleri) için plan kuralı; yoksa boş."""
+    return (f"SIDE FACTS: {', '.join(d.side)}. They belong to other stories of the same place or person. Use one only "
+            "where it follows from the central event, mostly in Act 5; leave the others out. Never put one between the "
+            "beats of the central event.\n\n") if d.side else ""
+
+
 class EditorialCrew:
     _title = ""          # planın çalışma başlığı (produce doldurur; adayınkinden önce gelir)
 
@@ -751,10 +764,12 @@ OPEN QUESTIONS IN THE RECORD: {'; '.join(d.open_questions) or '-'}
 FACTS (id | status | year | claim):
 {facts_block(d)}
 
-FIVE-ACT STRUCTURE:
+{side_rule(d)}FIVE-ACT STRUCTURE:
 {acts_txt}
 
-TASK: design the arc. For every act give 3-6 beats (one line each, in {self.lang.name}), the fact_ids it will use
+TASK: design the arc. The film tells ONE story, the one in TOPIC. Its central event is told in one unbroken sequence
+(date, place, what happens, what follows) with nothing else in between. Act 4 explains why it happened and what came out of
+it. No act is a list of dated events: every beat explains or changes something about the central question. For every act give 3-6 beats (one line each, in {self.lang.name}), the fact_ids it will use
 (spread the facts over the acts; every strong fact should be used once), and a closing_question. The closing
 question of acts 1-4 is a REAL question that the FIRST beat of the next act answers with FACTS (no fake
 cliffhanger: never promise what the film does not deliver). Act 5's closing_question names the main open point of
@@ -830,6 +845,8 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
         # yedek olgular: hiçbir bölümde anlatılmamış ve sonraki bölümlere ayrılmamış olanlar (eskiden hepsi verilirdi;
         # uzatma istenince model anlatılmış olguları yeniden anlatıyordu)
         reserve = [f for f in d.facts if f.id not in mine and f.id not in used and f.id not in planned]
+        main = [f for f in reserve if f.id not in d.side]      # yan olgular ancak metin kısa kalırsa yedek olur
+        reserve = main or (reserve if previous else [])
         extra = ""
         if act_cfg["id"] == 1:
             ritual = stilbuch.RITUAL.get(self.lang.code, "")
@@ -2244,8 +2261,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         mix = self.finalize_shots(acts)
         log.info("Kesit karışımı: %s (hedef %s)", mix, config.SOURCE_MIX)
         graphics = self.plan_graphics(acts, d) if config.GRAPHICS_ENABLED else 0
-        central = packaging.central_figure(key_figure_names(d), [s.text for a in acts for s in a.sentences]) \
-            or packaging.central_figure(searchable_names(d), [s.text for a in acts for s in a.sentences])
+        central = central_name(acts, d)
         log.info("Merkezdeki ad (başlık ve kapak): %s", central or "-")
         seo = self.build_seo(acts, d, arc, variant, central)
         for a, title in zip(acts, seo.chapter_titles):
@@ -2347,6 +2363,17 @@ def key_figure_names(d: Dossier) -> list[str]:
     """Araştırmanın ana kişi/kurumları, rol açıklaması atılmış ('Konrad Kujau (Fälscher)', 'Gerd Heidemann,
     Reporter' -> ad)."""
     return [" ".join(re.split(r",| – | - ", re.sub(r"\s*\(.*?\)", "", str(n)))[0].split()) for n in d.key_figures]
+
+
+def central_name(acts: list[PlanAct], d: Dossier) -> str:
+    """Filmin merkezindeki ad (başlık ve kapak): ana kişi/kurumlardan, yoksa kaynak maddelerinden. En az iki bölümde
+    anılmalı: 22.12.2026 denemesinde yalnızca 1975 kazasında geçen iki işçinin adı 1977 filminin başlığına çıktı."""
+    texts = [s.text for a in acts for s in a.sentences]
+    for names in (key_figure_names(d), searchable_names(d)):
+        spread = [n for n in names if sum(any(packaging.mentions(n, s.text) for s in a.sentences) for a in acts) >= 2]
+        if got := packaging.central_figure(spread, texts):
+            return got
+    return ""
 
 
 def searchable_names(d: Dossier) -> list[str]:
