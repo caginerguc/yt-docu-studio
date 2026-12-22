@@ -699,6 +699,8 @@ _LAST_CHAPTER = {"de": "Was wir nicht wissen", "en": "What we don't know", "tr":
 
 # ----------------------------- Ekip ----------------------------------------- #
 class EditorialCrew:
+    _title = ""          # planın çalışma başlığı (produce doldurur; adayınkinden önce gelir)
+
     def __init__(self, llm: WriterChain | None = None, lang_code: str | None = None, judge: LLM | None = None):
         self.llm = llm or WriterChain()
         # Eleştirmen, doğrulayıcı, sinematograf ve SEO: model işin etiketine göre seçilir (config.TASK_MODELS)
@@ -709,7 +711,6 @@ class EditorialCrew:
         self._prior_writers: set[str] = set()     # saklanan senaryoyu önceki çalışmada yazan modeller (repair)
         self._compared: set[str] = set()          # kaynakla karşılaştırılmış "bilinmiyor" cümleleri (metin)
         self._answers: dict[str, str] = {}        # yanlış "bilinmiyor" cümlesi -> cevabı veren olgu
-        self._title = ""                          # planın çalışma başlığı (adayınkinden önce gelir)
         self.system = (f"You are the writing room of {config.CHANNEL_NAME}, a documentary channel in the tradition of Arte, "
                        f"Lemmino and Fern. Output language: {self.lang.name}. Accuracy beats drama.")
 

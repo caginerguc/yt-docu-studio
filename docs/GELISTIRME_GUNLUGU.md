@@ -144,7 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
-| 22.12.2026 | **Bekletme kuralı genişledi:** bölüm 1-4'te 3'ten çok dayanaksız "bilinmiyor" cümlesi olan senaryo zayıf sayılır ve onarılır. Ana kaynak tamamen okunur, bu cümleler önce kaynakla karşılaştırılır, zayıf modelin çıkardığı olgular denetlenir. | Kanal sahibi onayladı ("Evet, paketi hazırla"). Gundremmingen senaryosu 6 puan almıştı ama 80 cümlenin 16'sı "bilinmiyor" diyordu, birkaçı yanlıştı. Puan eşiği (5), 8:30 alt sınırı, yayın günleri ve yazar zinciri değişmedi. Ayrıntı: `docs/KANAL_BIBEL.md` "Senaryo". |
+| 22.12.2026 | **Bekletme kuralı genişledi:** bölüm 1-4'te 3'ten çok dayanaksız "bilinmiyor" cümlesi olan senaryo zayıf sayılır ve onarılır. Ana kaynak tamamen okunur, bu cümleler önce kaynakla karşılaştırılır, olguları zayıf modelin çıkardığı senaryo üretim günü **aynı konuda** tam kaynakla baştan yazılır. | Kanal sahibi onayladı ("Evet, paketi hazırla"). Gundremmingen senaryosu 6 puan almıştı ama 80 cümlenin 16'sı "bilinmiyor" diyordu, birkaçı yanlıştı. Puan eşiği (5), 8:30 alt sınırı, yayın günleri ve yazar zinciri değişmedi. Ayrıntı: `docs/KANAL_BIBEL.md` "Senaryo". |
 | 21.12.2026 | **Yazar zinciri ve hakem listesi değişti (kota paketi):** Gemini 4 Helium yazar, 4 Hydrogen yedek yazar; 3.8 Flash eleştirmen; 3.6 Flash olgu denetimi, görsel seçimi ve başlık. Flash-Lite yalnızca küçük işlerde son çare, senaryo yazmaz. NVIDIA modelleri kaldırıldı. | Kanal sahibi onayladı ("İki paketi hazırla"). Ölçüm: güçlü modellerin her birinde günde 20 istek, 503 de haktan düşüyor. Helium aynı Paganini metninde 43 sn'de daha canlı yazdı, o günkü yazar 170–187 sn'de tekdüze. Ayrıntı: `docs/KANAL_BIBEL.md` "Senaryo". |
 | 21.12.2026 | Senaryo üretimden **bir gün önce** (Salı, Cumartesi) yazılır; zayıf senaryoda yeni konuya geçilmez, **aynı metnin zayıf cümleleri onarılır**. | Kanal sahibi onayladı. Bekletme eşiği (puan 5), yayın günleri, 8:30 alt sınırı ve ses değişmedi. 20.12.2026 "günün en iyi senaryosu" kuralının yerine geçti. |
 | 21.12.2026 | **Görsel denetimi:** arşiv ve stok görüntüsü videoya girmeden önce Gemini Decision 2 ile cümleye göre puanlanır; uymayan kullanılmaz, uygun görsel yoksa kanıt kartı gösterilir. Kendi grafiklerimiz denetlenmez. | Kanal sahibi onayladı ("İki paketi hazırla"). Paganini denemesinde karelerin yaklaşık yarısı metinle bağlantısızdı. Görsel sırası (gerçek arşiv önce, yapay zekâ son çare) ve kart sınırı (%30) değişmedi. |
@@ -188,7 +188,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #52 | 21.12.2026 | Kota paketi: işler modellere bölündü (Helium yazar), senaryo bir gün önceden yazılır, zayıf senaryo onarılır, NVIDIA kaldırıldı |
 | #53 | 21.12.2026 | Görsel denetimi: videoya girecek her arşiv ve stok görüntüsü cümleyle karşılaştırılır, uymayan kullanılmaz; kanıt kartları videoya eşit yayılır |
 | #54 | 22.12.2026 | Yedek kapak: yapay zekâ kapağı üretilemezse kullanılan gerçek portrelerde (gravür, kalem çizimi) yüz artık beyazlamıyor |
-| #55 | – | Senaryo: ana kaynağın tamamı okunur, "bilinmiyor" cümleleri kaynakla karşılaştırılır ve sınırlanır, zayıf modelin çıkardığı olgular üretimden önce denetlenir |
+| #55 | – | Senaryo: ana kaynağın tamamı okunur, "bilinmiyor" cümleleri kaynakla karşılaştırılır ve sınırlanır, olguları denetlenmemiş senaryo üretim günü aynı konuda baştan yazılır |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

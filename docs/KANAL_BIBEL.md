@@ -423,8 +423,12 @@ Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını
   15.000'de kesiliyordu: Gundremmingen maddesinde metin tam kazanın nedenine gelirken bitiyordu.
 - Yarıda kesilen model yanıtı atılmaz; tamamlanmış olgular kullanılır.
 - Olguları son çare model (Flash-Lite) çıkardıysa güçlü bir model onları kaynağın tamamıyla karşılaştırır, sapanları
-  düzeltir ve yeni olgu ekler. O anda güçlü model yoksa dosya "denetlenmedi" kalır (`Dossier.audited`) ve bu iş üretim
-  günü taze kotayla yapılır. Bu tek başına videoyu bekletmez.
+  düzeltir ve yeni olgu ekler. O anda güçlü model yoksa dosya "denetlenmedi" kalır (`Dossier.audited`).
+- Denetlenmemiş dosyayla yazılmış senaryo üretim günü taze kotayla **aynı konuda baştan yazılır**
+  (`main.rebuild_script`, ~30 istek): olgular tam kaynaktan yeniden çıkarılır, metin ve başlık yenilenir. Yeni metin
+  ancak daha iyiyse kullanılır. Bu tek başına videoyu bekletmez.
+- Neden cümle onarımı yetmiyor (22.12.2026, gerçek modellerle deneme): Gundremmingen metninde boş cümlelerin yerine yeni
+  olgular kondu; "bilinmiyor" sayısı 13'ten 0'a indi ama metin koptu, puan 6'dan 4'e, uzunluk 999'dan 971 kelimeye düştü.
 
 **"Bilinmiyor" cümleleri** (`OPEN_CLAIMS_MAX=3`, kanal sahibinin kararı, 22.12.2026):
 - Sorun: Gundremmingen senaryosunda 80 cümlenin 16'sı yalnızca "… ist nicht überliefert" diyordu. Yazar olgu listesinde
