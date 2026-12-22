@@ -2116,12 +2116,19 @@ corrected_text = the full corrected text); an empty list if all are correct.
         puanlı sürüm ve onun puanları döner; onarım kötüleştirdiyse eski metin kalır."""
         best: tuple[tuple[int, int, int], list[PlanAct], dict] | None = None
         self.compare_open_claims(acts, d)
+
+        def over() -> int:                      # sınırı aşan "bilinmiyor" cümleleri (0: sınırın altında)
+            return -max(0, len(stilbuch.open_claims(acts, d.facts, self.lang.code)) - config.OPEN_CLAIMS_MAX)
+
         rounds = max(1, config.MAX_REVISIONS)
         for rnd in range(rounds + 1):
             try:
                 crit = self.critique(acts, d)
             except LLMError as e:
                 log.warning("Eleştirmen çalışmadı, eldeki en iyi taslakla devam ediliyor: %s", e)
+                if best is not None and over() > best[0][0]:      # onarım puanlanamadı ama kodla ölçülen sorun azaldı
+                    log.info("Onarılmış metin kullanılıyor: dayanaksız 'bilinmiyor' cümleleri azaldı.")
+                    best = ((over(), *best[0][1:]), copy.deepcopy(acts), best[2])
                 break
             log.info("Eleştirmen turu %d (%s): genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d), %d sorunlu cümle, "
                      "zayıf bölümler=%s", rnd + 1, self.critic_model or "-", crit.overall, crit.hook_score,
@@ -2129,8 +2136,8 @@ corrected_text = the full corrected text); an empty list if all are correct.
                      crit.acts_to_rewrite)
             # sınırı aşan "bilinmiyor" cümleleri puandan önce gelir (zayıf senaryo sayılır); eşit genel puanda ayrıntı
             # puanları karar verir; onlar da eşitse sorunları giderilmiş olan metin kalır
-            empty = len(stilbuch.open_claims(acts, d.facts, self.lang.code))
-            key = (-max(0, empty - config.OPEN_CLAIMS_MAX), crit.overall, crit.hook_score + crit.pacing_score + crit.clarity_score + crit.originality_score)
+            key = (over(), crit.overall,
+                   crit.hook_score + crit.pacing_score + crit.clarity_score + crit.originality_score)
             if best is None or key >= best[0]:
                 best = (key, copy.deepcopy(acts),
                         {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model})
