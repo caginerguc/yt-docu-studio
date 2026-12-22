@@ -427,6 +427,8 @@ Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını
 - Denetlenmemiş dosyayla yazılmış senaryo üretim günü taze kotayla **aynı konuda baştan yazılır**
   (`main.rebuild_script`, ~30 istek): olgular tam kaynaktan yeniden çıkarılır, metin ve başlık yenilenir. Yeni metin
   ancak daha iyiyse kullanılır. Bu tek başına videoyu bekletmez.
+- Olgu çıkarma güçlü modeller yoğunsa (503) 45, 120 ve 240 sn bekleyip yeniden dener. Yine olmazsa yeniden yazım o gün
+  sonraki saatte bir daha denenir ve onarım hakkından düşmez; günün son saatinde eldeki senaryo yayınlanır.
 - Neden cümle onarımı yetmiyor (22.12.2026, gerçek modellerle deneme): Gundremmingen metninde boş cümlelerin yerine yeni
   olgular kondu; "bilinmiyor" sayısı 13'ten 0'a indi ama metin koptu, puan 6'dan 4'e, uzunluk 999'dan 971 kelimeye düştü.
 

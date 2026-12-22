@@ -152,6 +152,8 @@ _TASK_LABELS = {"critique": "critic", "style": "editor", "proofread": "editor", 
                 "shortlist": "facts", "facts": "facts", "facts-more": "facts", "factcheck": "facts", "factcheck-final": "facts",
                 "open-claims": "facts", "seo": "facts", "seo-free": "facts"}
 LLM_ROUND_WAITS_S = (45, 120)                             # turlar arası bekleme
+# Olgu çıkarma senaryonun temeli: güçlü modeller yoğunsa (503) Flash-Lite'a düşmeden önce daha uzun beklenir
+FACTS_WAITS_S = (45, 120, 240)
 LLM_MAX_REJECTS = _env_int("LLM_MAX_REJECTS", 4)          # tek işte güçlü modellerden reddedilen yanıt üst sınırı
 LLM_BACKOFF_BASE_S = _env_int("LLM_BACKOFF_BASE_S", 6)
 LLM_BACKOFF_MAX_S = 60

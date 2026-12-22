@@ -495,7 +495,8 @@ Rules:
 - Give each claim everything the source says about it: the full date ('13. Januar 1977', not '1977'), the range
   ('200 bis 400 Kubikmeter', not 'bis zu 400'), who did it, why and how. Never sharpen or soften the source.{doc_rule}{rest}"""
         schema = MoreFactsOut if known else DossierOut
-        kw = {"main": config.TASK_MODELS["facts"], "waits": config.LLM_ROUND_WAITS_S[:1]} if strong_only else {}
+        kw = {"main": config.TASK_MODELS["facts"], "last_resort": () if strong_only else config.LITE_MODELS,
+              "waits": config.FACTS_WAITS_S[:1] if known else config.FACTS_WAITS_S}
         return self.llm.generate_json(prompt, schema, temperature=0.2, label="facts-more" if known else "facts",
                                       max_output_tokens=config.FACTS_OUTPUT_TOKENS,
                                       salvage=lambda text: salvage_facts(text, schema), **kw)
@@ -560,7 +561,8 @@ Rules:
                         evidence_quote=s.text, status="belegt", year=s.meta.get("year", ""), on_topic=True)
                 for i, s in enumerate((s for s in srcs if _kind(s) == "newspaper"), 1)]
 
-    def build_dossier(self, cand: Candidate) -> Dossier | None:
+    def build_dossier(self, cand: Candidate, strong_only: bool = False) -> Dossier | None:
+        """strong_only: olguları güçlü model çıkaramazsa Flash-Lite'a düşülmez, hata yükselir (main.rebuild_script)."""
         srcs = self._gather_sources(cand)
         if len(srcs) < config.MIN_SOURCES_PER_VIDEO:
             log.warning("%s: yalnızca %d kaynak bulundu, atlanıyor.", cand.topic_id, len(srcs))
@@ -568,7 +570,7 @@ Rules:
         srcs += self._documents(cand, srcs)
         for i, s in enumerate(srcs, 1):
             s.id = f"S{i}"
-        out = self._extract_facts(cand, srcs)
+        out = self._extract_facts(cand, srcs, strong_only=strong_only)
         weak = self.llm.last_model in config.LITE_MODELS
         if weak:
             log.warning("%s: olguları son çare model çıkardı (%s); güçlü modelle denetlenecek.", cand.topic_id,
