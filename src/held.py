@@ -9,8 +9,8 @@ Kural:
     Üretim günü o senaryoyla başlanır; dosya yoksa ya da eskiyse senaryo eskisi gibi o çalışmada yazılır.
   * Senaryo zayıfsa yeni konu yazılmaz: araştırma dosyası da saklandığı için AYNI senaryonun zayıf cümleleri taze
     kotayla onarılır (EditorialCrew.repair), en çok HELD_MAX_REPAIRS kez, her saatte bir. Onarım ancak daha iyiyse
-    kullanılır (quality_key); hak bitince ya da günün son saatinde senaryo olduğu gibi yayınlanır. Olguları güçlü bir
-    model kaynağın tamamıyla hiç karşılaştırmadıysa (Dossier.audited) senaryo zayıf olmasa da önce onarılır.
+    kullanılır (quality_key); hak bitince ya da günün son saatinde senaryo olduğu gibi yayınlanır. Olgularını güçlü bir
+    model kaynağın tamamından çıkarmadıysa (Dossier.audited) AYNI konu önce baştan yazılır (main.rebuild_script).
   * Yazılan her senaryo hemen saklanır: üretim yarıda kalırsa yeniden deneme senaryoyu baştan yazmaz. Aynı senaryoyla
     HELD_MAX_FAILURES hata olursa senaryo atılır (hata metinden kaynaklanıyor olabilir).
   * Karşılaştırma sırası (quality_key):

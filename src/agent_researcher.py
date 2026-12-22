@@ -10,7 +10,6 @@ Akış:
 """
 from __future__ import annotations
 
-import dataclasses
 import json
 import logging
 import re
@@ -131,7 +130,8 @@ class Dossier:
     key_figures: list[str] = field(default_factory=list)
     open_questions: list[str] = field(default_factory=list)
     hook: str = ""
-    # Olgular güçlü bir modelce kaynağın tamamıyla karşılaştırıldı mı? (hayırsa onarımdan önce bir kez yapılır)
+    # Olguları güçlü bir model ana maddenin tamamından çıkardı ya da onunla karşılaştırdı mı? Hayırsa üretim günü aynı
+    # konu baştan araştırılıp yazılır (main.rebuild_script). Eski kayıtlarda alan yok: hayır sayılır.
     audited: bool = False
 
     def corpus(self) -> str:
@@ -538,34 +538,6 @@ Rules:
         log.info("%s: ek olgu turu: %d öneriden %d yeni olgu (toplam %d), %d olgu düzeltildi.", cand.topic_id,
                  len(out.facts), len(fresh), len(known) + len(fresh), len(fixed))
         return fresh, fixed, True
-
-    def refresh(self, d: Dossier) -> dict[str, str]:
-        """Saklanan senaryonun araştırma dosyasını onarımdan önce güçlendirir (dosya başına bir kez): ana madde yarıda
-        kesilmişse tamamı alınır, eksik olgular eklenir, kaynaktan sapanlar düzeltilir. d yerinde değişir; olgu
-        kimlikleri korunur. Dönüş: düzeltilen olgu -> eski metni. Hata yükseltmez."""
-        if d.audited:
-            return {}
-        try:
-            whole = True
-            for s in d.sources[:1]:
-                if _kind(s) != "wikipedia" or len(s.text) != config.MAX_SOURCE_CHARS:      # yarıda kesilmemiş
-                    continue
-                full = src_mod.wiki_fetch(s.lang, s.title, max_chars=config.MAIN_SOURCE_CHARS)
-                if full:
-                    log.info("Ana madde tamamlandı: %s, %d -> %d karakter.", s.title, len(s.text), len(full.text))
-                    d.sources[0] = dataclasses.replace(full, id=s.id)
-                else:                      # Wikipedia yanıt vermedi: kesik metinle sürer, sonraki onarımda yeniden denenir
-                    log.warning("Ana maddenin tamamı alınamadı: %s", s.title)
-                    whole = False
-            fresh, fixed, checked = self._more_facts(d.candidate, d.sources, d.facts, force=True)
-            d.audited = checked and whole
-        except Exception as e:  # noqa: BLE001 - onarım eldeki olgularla da yapılabilir
-            log.warning("Araştırma dosyası güçlendirilemedi: %s", " ".join(str(e).split())[:200])
-            return {}
-        for i, f in enumerate(fresh, next_fact_id(d.facts)):
-            f.id = f"F{i}"
-        d.facts += fresh
-        return fixed
 
     def _documents(self, cand: Candidate, srcs: list[src_mod.Source]) -> list[src_mod.Source]:
         """Birincil belgeler (Wikisource, Internet Archive, Zeitungsportal). Bonus: hata ya da sonuç yoksa boş liste."""

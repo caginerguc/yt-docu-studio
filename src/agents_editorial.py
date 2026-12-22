@@ -521,6 +521,10 @@ def padding_report(acts: list[PlanAct]) -> str:
     return "; ".join(f"Act {k}: {round(v * 100)}%" for k, v in sh.items()) + f"; whole script: {round(total * 100)}%"
 
 
+# lektor bunları rakama çeviriyordu: "die 2 Todesopfer", "zum 1. Mal" (22.12.2026)
+_WORD_NUMBERS = re.compile(r"\bbeiden?\b|\b(?:ersten|zweiten|dritten)\s+Mal\b", re.I)
+
+
 def _fits(text: str) -> bool:
     """Her asıl cümle sert sınırın (config.MAX_SENTENCE_WORDS) altında mı? Düzeltme iki cümle olabilir."""
     return max(stilbuch.word_counts(text) or [0]) <= config.MAX_SENTENCE_WORDS
@@ -705,8 +709,7 @@ class EditorialCrew:
         self._prior_writers: set[str] = set()     # saklanan senaryoyu önceki çalışmada yazan modeller (repair)
         self._compared: set[str] = set()          # kaynakla karşılaştırılmış "bilinmiyor" cümleleri (metin)
         self._answers: dict[str, str] = {}        # yanlış "bilinmiyor" cümlesi -> cevabı veren olgu
-        self._corrected: dict[str, str] = {}      # onarımda düzeltilen olgu -> eski metni
-        self._before: set[str] = set()            # olgu düzeltmesinden önce yazılmış cümleler
+        self._title = ""                          # planın çalışma başlığı (adayınkinden önce gelir)
         self.system = (f"You are the writing room of {config.CHANNEL_NAME}, a documentary channel in the tradition of Arte, "
                        f"Lemmino and Fern. Output language: {self.lang.name}. Accuracy beats drama.")
 
@@ -755,7 +758,9 @@ TASK: design the arc. For every act give 3-6 beats (one line each, in {self.lang
 question of acts 1-4 is a REAL question that the FIRST beat of the next act answers with FACTS (no fake
 cliffhanger: never promise what the film does not deliver). Act 5's closing_question names the main open point of
 the record ('Was wir nicht wissen'). twist_fact_id = the single fact that changes how the viewer understands
-everything (Act 3). working_title: a precise working title, no clickbait words.
+everything (Act 3). working_title: a precise working title, no clickbait words. It poses the question the film really
+answers from the FACTS. If TOPIC claims something no FACT supports (for example that the event is 'vergessen',
+'verschwiegen' or 'geheim'), drop that claim: neither the title nor the central question may rest on it.
 opening_place and opening_year: where and when the opening scene happens, exactly as named in FACTS (a city,
 building or region; a 4-digit year). They are shown on the opening card 'AKTE · place · year'."""
         return self.llm.generate_json(prompt, ArcPlan, system=self.system, temperature=0.6,
@@ -833,7 +838,7 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
                                                      "historical present. ")
             extra = ("OPENING ORDER (viewers decide in the first 10 seconds whether they stay, so the title's promise "
                      "comes first): sentence 1 states the single most startling documented fact, the one the film "
-                     f"title promises (working title: '{d.candidate.working_title}'), plainly, with its fact_ids; no "
+                     f"title promises (working title: '{self._title or d.candidate.working_title}'), plainly, with its fact_ids; no "
                      "scene-setting, no mood, no bridge before it. Sentence 2 asks the film's central question, the "
                      "one the film answers. " + open_line +
                      "Within this act tell the viewer WHEN and WHERE the story happens and how large it was "
@@ -926,7 +931,7 @@ Return the sentences of this act only."""
         if best_words < min_words:
             log.warning("[act%d] taslak hedefin altında kaldı: %d kelime (hedef %d).", act_cfg["id"], best_words, budget)
         if act_cfg["id"] == 1:
-            draft = self._fix_opening(prompt, draft, best_words, d.candidate.working_title)
+            draft = self._fix_opening(prompt, draft, best_words, self._title or d.candidate.working_title)
         out = [PlanSentence(id="", act_id=act_cfg["id"], text=clean_sentence(stilbuch.normalize(x.text, self.lang.code)),
                             evidence=x.evidence, fact_ids=[f for f in x.fact_ids if f in status],
                             pause_before=x.pause_before) for x in draft.sentences]
@@ -1244,6 +1249,9 @@ part?
 SENTENCES:
 {chr(10).join(f"{s.id}: {s.text}" for s in ask)}
 
+FACTS THE FILM ALREADY HAS:
+{facts_block(d)}
+
 SOURCES:
 {texts}
 
@@ -1251,7 +1259,8 @@ Return one entry in answers for every sentence a source answers (such a sentence
 source_id; evidence_quote = the exact, unchanged words of the source (8-30 words); claim = ONE plain sentence in
 {self.lang.name}, at most {stilbuch.SENTENCE_MAX} words, that gives the viewer the answer; status = belegt, behauptet
 (attributed or alleged) or spekulativ; year = the year it happened or ''. Leave out sentences the sources do not
-answer. Never use knowledge from outside the sources."""
+answer, and sentences whose answer would only restate the question or a fact listed above: a claim must tell the
+viewer something new. Never use knowledge from outside the sources."""
         try:
             res = self.review_json(prompt, OpenAnswers, temperature=0.1, label="open-claims")
         except LLMError as e:
@@ -1280,23 +1289,18 @@ answer. Never use knowledge from outside the sources."""
         return found
 
     def open_issues(self, acts: list[PlanAct], d: Dossier) -> dict[str, str]:
-        """Onarım isteğinin başına giren sorunlar: kaynakta cevabı olan ya da dayanaksız "bilinmiyor" cümleleri ve
-        kaynakla karşılaştırınca düzeltilmiş olguyu eski haliyle anlatan cümleler."""
+        """Onarım isteğinin başına giren sorunlar: kaynakta cevabı olan ya da dayanaksız "bilinmiyor" cümleleri."""
         facts = {f.id: f for f in d.facts}
         empty = set(stilbuch.open_claims(acts, d.facts, self.lang.code))
         out: dict[str, str] = {}
         for s in (s for a in acts for s in a.sentences):
             fact = facts.get(self._answers.get(s.text, ""))
-            stale = [f for f in s.fact_ids if f in self._corrected and f in facts and s.text in self._before]
             if fact is not None:
                 out[s.id] = (f"FALSE: the source answers this. {fact.id}: {fact.claim} -> rewrite: tell this answer "
                              f"(fact_ids {fact.id}), or cut the sentence if another one already tells it")
             elif s.id in empty:
                 out[s.id] = ("empty: it only says that something is unknown, and no FACT says so -> rewrite it with a "
                              "fact that is NOT USED YET, or cut it; never as another 'not known' sentence")
-            elif stale:
-                out[s.id] = "; ".join(f"{f} was corrected against the source. Before: {self._corrected[f]} Now: "
-                                      f"{facts[f].claim}" for f in stale) + " -> rewrite to say exactly what it says now"
         return out
 
     def settle_open_claims(self, acts: list[PlanAct], d: Dossier) -> int:
@@ -1507,7 +1511,8 @@ replacement_evidence. Do not use the verdict
         corpus_nums = numbers_in(d.corpus(), min_digits=1)
         prompt = f"""You are the copy editor of a documentary voice-over in {self.lang.name}.
 Fix ONLY spelling, grammar, inflection and punctuation errors (wrong verb forms, missing genitive endings, wrong
-case endings, typos). Also rewrite years and amounts that are spelled out in words as digits (e.g. 2008).
+case endings, typos). Also rewrite years and amounts that are spelled out in words as digits (e.g. 2008), but never
+'beide', 'zum ersten Mal', 'ein' or 'eine'.
 Do NOT change wording, style, facts, names or meaning. Return only the sentences you changed, each with its id
 and the full corrected sentence. Return an empty list if nothing needs fixing.
 
@@ -1528,6 +1533,9 @@ SCRIPT:
                 continue
             ratio = difflib.SequenceMatcher(None, s.text, new).ratio()
             lost_nums = set(_NUM_TOKEN.findall(s.text)) - set(_NUM_TOKEN.findall(new))
+            if len(_WORD_NUMBERS.findall(new)) < len(_WORD_NUMBERS.findall(s.text)):
+                log.info("Lektorat önerisi reddedildi (%s, sözcük yerine rakam): %s", s.id, new)
+                continue
             if ratio < 0.8 or lost_nums or numbers_missing(new, corpus_nums) or not _fits(new):
                 log.info("Lektorat önerisi reddedildi (%s, benzerlik %.2f): %s", s.id, ratio, new)
                 continue
@@ -1911,7 +1919,8 @@ the thumbnail raises must be answered in it. Sharpen and dramatise what is there
 TITLE PROMISE: the title promises the film's MAIN THREAD, the question the whole film follows, never a side detail
 that only a few sentences cover. The channel's voice is sober and precise: a legend set against the record works
 best ('Einstein fiel in Mathe durch? Sein Zeugnis von 1896 sagt etwas anderes.'). Never: schockierend, unglaublich,
-dunkles Geheimnis, niemand spricht darüber, 'Die Wahrheit über'.
+dunkles Geheimnis, niemand spricht darüber, 'Die Wahrheit über'. Never call an event 'vergessen' or 'verschwiegen'
+unless the narration itself shows it.
 
 NAME + CONTRADICTION (channel decision): YouTube shows a video to people and then measures whether they choose
 it. Titles that win in this niche open with a well-known NAME and set it against a CONTRADICTION the film resolves:
@@ -2175,8 +2184,11 @@ corrected_text = the full corrected text); an empty list if all are correct.
         log.info("Son olgu denetimi (lektorattan sonra): %s", final_check)
         # Olgu denetimi, tekrar temizliği ve üslup denetimi cümle sildiyse alt sınır yeniden denetlenir (paysız);
         # uzatılan bölümlerin yeni cümleleri de olgu denetiminden geçer
-        grown = self.ensure_length(acts, d, arc_by_id, target, variant, floor) if arc_by_id is not None \
-            else self.add_facts(acts, d, floor)
+        if arc_by_id is not None:
+            grown = self.ensure_length(acts, d, arc_by_id, target, variant, floor)
+        else:                  # alt sınırın hemen altındaysa payıyla uzatılır: denetim yeni cümlelerden de silebilir
+            short = sum(s.words for a in acts for s in a.sentences) < floor
+            grown = short and self.add_facts(acts, d, round(floor * config.LENGTH_MARGIN))
         if grown:
             again = self.fact_check(acts, d)
             stats = {**stats, **{k: stats[k] + v if isinstance(v, int) and isinstance(stats.get(k), int) else v
@@ -2217,6 +2229,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
                  "kelime/dk)", cand.topic_id, variant, why, target, floor, wpm)
 
         arc = self.plan_arc(d, variant, target)
+        self._title = arc.working_title
         arc_by_id = {a.act_id: a for a in arc.acts}
         case_place, case_year = case_header(arc, d)
         acts = self.write_draft(d, arc_by_id, variant, target)
@@ -2281,12 +2294,11 @@ corrected_text = the full corrected text); an empty list if all are correct.
         """Zayıf bulunup saklanan senaryoyu (src/held.py) aynı araştırma dosyasıyla onarır; yeni konu yazılmaz.
         Bitmiş metin yeniden puanlanır, zayıf cümleler düzeltilir, değişen metin aynı denetimlerden geçer; yalnızca
         değişen cümlelere yeni kesit planlanır. Başlık, kapak ve bölüm adları kalır. ~10-12 istek (yeni senaryo ~30).
-        Araştırma dosyası güçlü modelce hiç denetlenmediyse önce o yapılır (ResearchAgent.refresh; d yerinde değişir).
+        Olguları zayıf olan senaryoda işe yaramaz (22.12.2026, Gundremmingen: puan 6 -> 4, metin kopuk); o durumda aynı
+        konu baştan yazılır (main.rebuild_script). d'ye kaynakta bulunan cevaplar eklenir.
         Onarım işe yaramazsa eski metin döner. Girdi plan değiştirilmez."""
         self._prior_writers = set(plan.critique.get("writer") or {})
         old = [s.text for s in plan.sentences()]
-        self._corrected = ResearchAgent(self.judge, self.lang.code).refresh(d)
-        self._before = set(old)
         floor = length_targets(self.lang.code)[0]
         acts, scores = self.revise(copy.deepcopy(plan.acts), d, floor)
         if not scores:

@@ -236,20 +236,44 @@ def can_repair(h: held.Held) -> bool:
 
 
 def needs_repair(h: held.Held) -> bool:
-    """Senaryo zayıf ya da olguları güçlü bir modelce kaynağın tamamıyla hiç karşılaştırılmamış. İkincisi yalnızca
-    onarım nedenidir: tek başına videoyu bekletmez."""
+    """Senaryo zayıf ya da olgularını güçlü bir model kaynağın tamamından çıkarmamış (Dossier.audited). İkincisi
+    yalnızca yeniden yazma nedenidir: tek başına videoyu bekletmez."""
     return bool(hold_reasons(h.plan)) or (h.dossier is not None and not h.dossier.audited)
 
 
+def rebuild_script(h: held.Held, lang: str):
+    """Olgularını güçlü bir modelin kaynağın tamamından çıkarmadığı senaryo: AYNI konu baştan araştırılır ve yazılır
+    (~30 istek). Cümle onarımı böyle bir metni düzeltmiyor: temeli eksik (22.12.2026 denemesi, puan 6 -> 4).
+    Döner: (plan, araştırma dosyası); güçlü model yine yanıt vermezse None (cümle onarımına geçilir)."""
+    from src.agent_researcher import ResearchAgent
+    from src.agents_editorial import EditorialCrew
+    from src.llm import LLM
+    from src.llm_writer import WriterChain
+
+    llm = LLM()
+    log.info("Olgular hiç denetlenmemiş: aynı konu tam kaynakla baştan araştırılıyor: %s", h.plan.topic_id)
+    dossier = ResearchAgent(llm, lang).build_dossier(h.dossier.candidate)
+    if dossier is None or not dossier.audited:
+        log.warning("Güçlü modelle yeniden araştırma yapılamadı; eldeki metnin cümleleri onarılacak.")
+        return None
+    dossier.save()
+    return EditorialCrew(WriterChain(), lang, judge=llm).produce(dossier), dossier
+
+
 def repair_script(h: held.Held, lang: str) -> None:
-    """Saklanan zayıf senaryoyu onarır, iyisini saklar. Onarım çalışmazsa eski metin kalır (üretim durmaz)."""
+    """Saklanan senaryoyu düzeltir, iyisini saklar: olguları denetlenmemişse aynı konu baştan yazılır, yoksa zayıf
+    cümleleri onarılır. Çalışmazsa eski metin kalır (üretim durmaz)."""
     from src.agents_editorial import EditorialCrew
     from src.llm import LLM
     from src.llm_writer import WriterChain
 
     log.info("Aynı senaryo onarılıyor (%d/%d): %s", h.repairs + 1, config.HELD_MAX_REPAIRS, held.describe(h.plan))
     try:
-        h.plan = held.better(h.plan, EditorialCrew(WriterChain(), lang, judge=LLM()).repair(h.plan, h.dossier))
+        fresh = None if h.dossier.audited else rebuild_script(h, lang)
+        if fresh is None:
+            h.plan = held.better(h.plan, EditorialCrew(WriterChain(), lang, judge=LLM()).repair(h.plan, h.dossier))
+        elif held.better(h.plan, fresh[0]) is fresh[0]:
+            h.plan, h.dossier = fresh
     except Exception as e:  # noqa: BLE001 - onarım isteğe bağlı: eldeki senaryo kullanılabilir
         log.warning("Onarım yapılamadı, eldeki senaryo kalıyor: %s", e)
     h.repairs += 1

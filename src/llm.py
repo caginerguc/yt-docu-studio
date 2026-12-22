@@ -185,6 +185,7 @@ class LLM:
         self._sleep = sleep
         self.calls = 0
         self.last_model = ""
+        self.last_finish = ""            # son yanıtın bitiş nedeni (STOP dışındaysa loga yazılır)
 
     # ------------------------------------------------------------------ #
     def chain(self, label: str, avoid: Iterable[str] = ()) -> tuple[list[str], list[str], int]:
@@ -234,6 +235,8 @@ class LLM:
                     lambda c=contents, g=gen_cfg: self.client.models.generate_content(model=model, contents=c, config=g),
                     self.hard_timeout_s, name=f"gemini-{label}")
                 text = (getattr(resp, "text", None) or "").strip()
+                cand = (getattr(resp, "candidates", None) or [None])[0]
+                self.last_finish = str(getattr(cand, "finish_reason", "") or "").rsplit(".", 1)[-1]
                 if not text:
                     raise _EmptyResponse("boş yanıt")
             except (_Hung, _EmptyResponse) as e:
@@ -278,7 +281,8 @@ class LLM:
                     "\n\n[SYSTEM NOTE: a previous answer was rejected: "
                     f"{str(e)[:700]} Fix every point and return the complete answer again.]"
                 )
-                log.warning("[%s] %s doğrulama reddi (%d.): %s", label, model, rejects, str(e)[:160])
+                log.warning("[%s] %s doğrulama reddi (%d.%s): %s", label, model, rejects,
+                            f", bitiş {self.last_finish}" if self.last_finish not in ("", "STOP") else "", str(e)[:160])
                 if rejects >= max_rejects:
                     raise _GiveUp(e, busy=False) from e
                 continue
@@ -353,7 +357,8 @@ class LLM:
                 obj = salvage(_strip_fences(text)) if salvage else None
                 if obj is None:
                     raise
-                log.warning("[%s] yanıt yarıda kesilmiş (%d karakter); tamamlanan kısmı kullanılıyor.", label, len(text))
+                log.warning("[%s] yanıt yarıda kesilmiş (%d karakter, bitiş %s); tamamlanan kısmı kullanılıyor.", label,
+                            len(text), self.last_finish or "?")
             if validate:
                 validate(obj)  # ValueError fırlatırsa modele geri bildirim gider
             return obj
