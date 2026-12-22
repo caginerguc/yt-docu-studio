@@ -1,0 +1,27 @@
+name: tmp-show
+on:
+  push:
+    branches: [claude/friendly-albattani-x5nbm2]
+    paths: ['.github/workflows/tmp_show.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick) >/dev/null 2>&1
+          gh run download 51008539873 -R "$GITHUB_REPOSITORY" -D dl
+          find dl -type f -size -200M | grep -v '/logs/' | head -80; find dl -name '*.log' | head
+          mkdir o; i=0
+          for f in $(find dl -ipath '*thumb*' -name '*.jpg' -o -name 'ai_cover*.jpg' -o -name 'ai_cover*.png' | sort -u); do i=$((i+1)); echo "DOSYA k$i $f $(identify -format '%wx%h' "$f")"; convert "$f" -resize '1280x1280>' -quality 85 o/k$i.jpg; done
+          S=$(find dl -name short.mp4); V=$(find dl -name final_documentary.mp4)
+          ffmpeg -v error -i "$S" -frames:v 1 -q:v 3 o/short0.jpg
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V"); echo "SURE uzun $D short $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$S")"
+          ffmpeg -v error -i "$V" -vf "fps=48/$D,scale=320:-1,tile=6x8:padding=4:margin=4" -frames:v 1 -q:v 4 o/kareler.jpg
+          curl -s -o o/elle_a.jpg https://i.ytimg.com/vi/IWF4iwaVBfI/oardefault.jpg; curl -s -o o/elle_b.jpg https://i.ytimg.com/vi/IWF4iwaVBfI/maxresdefault.jpg
+          ls -la o; cd o; for x in *.jpg; do base64 -w 3000 "$x" > x.b64; t=$(wc -l < x.b64); i=0; while read -r l; do i=$((i+1)); echo "IMGPART $x $i $t $l"; done < x.b64; done
+          cd ..; echo RAPOR_BAS; for f in $(find dl -name media_report.json); do jq -c 'del(.image_check.items)|del(.title_rejects)' $f; jq -c '.image_check.items[]?|[.shot,.provider,.score,.verdict,.title]' $f; done; for f in $(find dl -name metadata.json); do jq -c '{title,privacy,thumbnail}' $f; done; echo RAPOR_SON
