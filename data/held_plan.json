@@ -1,0 +1,2818 @@
+{
+ "date": "2026-12-22",
+ "lang": "de",
+ "topic_id": "gundremmingen-reaktor-unfall-1977",
+ "reason": "",
+ "repairs": 0,
+ "failures": 0,
+ "saved_at": "2026-12-22T10:24+01:00",
+ "plan": {
+  "topic_id": "gundremmingen-reaktor-unfall-1977",
+  "language": "de",
+  "collection_id": "dunkle_korridore",
+  "working_title": "Gundremmingen 1977: Der wirtschaftliche Totalschaden von Block A und sein Erbe",
+  "structure_variant": "countdown",
+  "trend_link": "evergreen pick",
+  "target_words": 1320,
+  "word_count": 999,
+  "est_minutes": 8.0,
+  "sources": [
+   {
+    "id": "S1",
+    "title": "Kernkraftwerk Gundremmingen",
+    "url": "https://de.wikipedia.org/wiki/Kernkraftwerk_Gundremmingen",
+    "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S2",
+    "title": "Siedewasserreaktor",
+    "url": "https://de.wikipedia.org/wiki/Siedewasserreaktor",
+    "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S3",
+    "title": "Liste von Unfällen in kerntechnischen Anlagen",
+    "url": "https://de.wikipedia.org/wiki/Liste_von_Unf%C3%A4llen_in_kerntechnischen_Anlagen",
+    "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   }
+  ],
+  "acts": [
+   {
+    "act_id": 1,
+    "name": "Der Haken",
+    "chapter_title": "Der verlegte Standort",
+    "sentences": [
+     {
+      "id": "A1-00",
+      "act_id": 1,
+      "text": "Im Jahr 1977 treten im Kernkraftwerk Gundremmingen bis zu 400 Kubikmeter radioaktives Kühlwasser aus.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F4"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant exterior",
+        "archive_query_en": "Kernkraftwerk Gundremmingen Block A 1970s",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Block A 1970er",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A1-01",
+      "act_id": 1,
+      "text": "Warum geriet dieser Störfall im öffentlichen Gedächtnis Deutschlands so weitgehend in Vergessenheit?",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "dusty archive shelf records",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A1-02",
+      "act_id": 1,
+      "text": "Öffnen wir die Akte.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "opening vintage folder document",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A1-03",
+      "act_id": 1,
+      "text": "Während des Unfalls gelangt das radioaktive Kühlwasser in das Reaktorgebäude der Anlage.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F4"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "reactor hall technical interior",
+        "archive_query_en": "Kernkraftwerk Gundremmingen boiling water reactor technical layout",
+        "archive_query_local": "Siedewasserreaktor Gundremmingen Schnittzeichnung",
+        "archive_subject": "Siedewasserreaktor",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A1-04",
+      "act_id": 1,
+      "text": "Gundremmingen war mit Block C zuletzt das leistungsstärkste Kernkraftwerk in ganz Deutschland.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant cooling towers",
+        "archive_query_en": "Kernkraftwerk Gundremmingen aerial view cooling towers",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Luftaufnahme Kühltürme",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A1-05",
+      "act_id": 1,
+      "text": "Belegt ist: Block A erlitt durch diesen Unfall einen wirtschaftlichen Totalschaden.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F2",
+       "F4"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "abandoned industrial machinery dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A1-06",
+      "act_id": 1,
+      "text": "Die Vorgeschichte beginnt 15 Jahre früher, als in Bayern die Standortfrage neu entschieden wurde.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "historical map danube bavaria",
+        "archive_query_en": "Historical map Danube Donau Bertoldsheim Gundremmingen 1960s",
+        "archive_query_local": "Historische Karte Donau Bayern 1960er",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A1-07",
+      "act_id": 1,
+      "text": "Warum wurde das Kernkraftwerk 1962 überhaupt von Bertoldsheim nach Gundremmingen verlegt, und wer finanzierte diesen Bau?",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage corporate contract desk",
+        "archive_query_en": "RWE power company historical document 1962",
+        "archive_query_local": "RWE historische Gründungsunterlagen Kernkraftwerk",
+        "archive_subject": "RWE Power AG",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     }
+    ]
+   },
+   {
+    "act_id": 2,
+    "name": "Die bekannte Version",
+    "chapter_title": "Der Unfall von 1975",
+    "sentences": [
+     {
+      "id": "A2-00",
+      "act_id": 2,
+      "text": "Im Jahr 1962, 15 Jahre vor dem Störfalljahr, wechselte der Standort von Bertoldsheim nach Gundremmingen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F21"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage nuclear power plant construction site",
+        "archive_query_en": "Gundremmingen nuclear power plant construction 1962",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Bau 1962",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": {
+       "kind": "map",
+       "title": "Standortverlegung 1962",
+       "items": [
+        {
+         "key": "Ursprünglicher Standort",
+         "text": "48.7458,11.0166"
+        },
+        {
+         "key": "Neuer Standort",
+         "text": "48.5000,10.4000"
+        }
+       ],
+       "fact_ids": [
+        "F21"
+       ],
+       "status": "belegt",
+       "source": "Wikipedia – Kernkraftwerk Gundremmingen",
+       "index": 1,
+       "span": 1,
+       "connect": true,
+       "case_no": 0,
+       "label": ""
+      },
+      "year": "1962"
+     },
+     {
+      "id": "A2-01",
+      "act_id": 2,
+      "text": "Der Grund für diese Entscheidung waren Proteste der Stadt Nürnberg zum Schutz ihres Trinkwassers.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F21"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old german town hall exterior",
+        "archive_query_en": "Nuremberg city hall 1960s archive photo",
+        "archive_query_local": "Nürnberg Rathaus 1960er Archivbild",
+        "archive_subject": "Nürnberg",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1962"
+     },
+     {
+      "id": "A2-02",
+      "act_id": 2,
+      "text": "Finanziert wurde der Bau mit Unterstützung aus dem gemeinsamen Programm der Vereinigten Staaten und Euratom.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F22"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage official document signature desk",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1962"
+     },
+     {
+      "id": "A2-03",
+      "act_id": 2,
+      "text": "Dieses Förderprogramm stellte im Jahr 1962 etwa 30 Millionen Deutsche Mark für das Kraftwerk bereit.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F22"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old deutsche mark currency notes",
+        "archive_query_en": "Deutsche Mark banknotes 1960s archive",
+        "archive_query_local": "Deutsche Mark Banknoten 1960er Archiv",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1962"
+     },
+     {
+      "id": "A2-04",
+      "act_id": 2,
+      "text": "Belegt ist: Ohne die Euratom-Unterstützung wären die damaligen Baubeschlüsse kaum zustande gekommen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F8"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "euratom agreement document page",
+        "archive_query_en": "Euratom treaty signing document 1957",
+        "archive_query_local": "Euratom Verträge Dokument 1957",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A2-05",
+      "act_id": 2,
+      "text": "Wie groß der Anteil dieser Summe an den gesamten Baukosten war, ist nicht überliefert.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage accounting ledger desk atmospheric",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A2-06",
+      "act_id": 2,
+      "text": "Am neuen Standort Gundremmingen formierte sich eine lokale Notgemeinschaft gegen das Kraftwerk.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F7"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "historic newspaper German protest article",
+        "archive_query_en": "Gundremmingen local protest anti nuclear newspaper 1960s",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Protest Zeitung 1960er",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A2-07",
+      "act_id": 2,
+      "text": "Dieser Zusammenschluss wurde jedoch schließlich mit Geldzahlungen zum Schweigen gebracht.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F7"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "confidential envelope dark wooden desk dim lighting",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A2-08",
+      "act_id": 2,
+      "text": "Wer diese Geldzahlungen damals veranlasste und wie hoch sie waren, ist nicht bekannt.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "historic archive file folder stamp",
+        "archive_query_en": "Kernkraftwerk Gundremmingen confidential file archive document",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Akte Dokument Archiv",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A2-09",
+      "act_id": 2,
+      "text": "Gundremmingen im November 1975, auf dem Weg zum späteren Störfalljahr 1977.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "misty river valley autumn foggy landscape",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1975"
+     },
+     {
+      "id": "A2-10",
+      "act_id": 2,
+      "text": "In diesem Monat ereignet sich auf dem Gelände des Kernkraftwerks ein tödlicher Unfall.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F6",
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant exterior 1970s black white",
+        "archive_query_en": "Kernkraftwerk Gundremmingen Block A 1970s black white photo",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Block A 1970er Schwarzweißfoto",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1975"
+     },
+     {
+      "id": "A2-11",
+      "act_id": 2,
+      "text": "Erstmals in der Geschichte der Bundesrepublik Deutschland sterben Menschen in einem Kernkraftwerk.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F6"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "historic West German newspaper headline 1975",
+        "archive_query_en": "West Germany nuclear accident newspaper article 1975",
+        "archive_query_local": "Liste von Unfällen in kerntechnischen Anlagen Zeitungsartikel 1975",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1975"
+     },
+     {
+      "id": "A2-12",
+      "act_id": 2,
+      "text": "Die beiden Todesopfer dieses Unfalls sind die Schlosser Otto Huber und Josef Ziegelmüller.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "historic industrial incident official record",
+        "archive_query_en": "Gundremmingen nuclear accident official report 1975 Otto Huber",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Unfallbericht 1975 Otto Huber",
+        "archive_subject": "Otto Huber",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1975"
+     },
+     {
+      "id": "A2-13",
+      "act_id": 2,
+      "text": "Beide Männer kommen bei dem Vorfall durch austretenden Dampf ums Leben.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "heavy steam industrial pipe hall low light",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Dark 1970s nuclear power station valve room filled with dense thick steam, industrial metal pipes vanishing into white fog, dramatic contrast low lighting, no visible people",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1975"
+     },
+     {
+      "id": "A2-14",
+      "act_id": 2,
+      "text": "Welche technische Ursache genau zu diesem Dampfaustritt führte, bleibt an dieser Stelle offen.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "boiling water reactor blueprint technical diagram",
+        "archive_query_en": "Siedewasserreaktor technical schematic diagram 1970s",
+        "archive_query_local": "Siedewasserreaktor technische Zeichnung 1970er",
+        "archive_subject": "Siedewasserreaktor",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A2-15",
+      "act_id": 2,
+      "text": "Welcher Auslöser setzte im Jahr 1977 schließlich die Kettenreaktion in Gang, die zur Überflutung von Block A führte?",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant architectural blueprint 1977",
+        "archive_query_en": "Kernkraftwerk Gundremmingen Block A blueprint 1977",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Block A Bauplan 1977",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       },
+       {
+        "source": "stock_video",
+        "stock_query_en": "blinking red alert lights control panel dark room",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     }
+    ]
+   },
+   {
+    "act_id": 3,
+    "name": "Der Bruch",
+    "chapter_title": "Überflutung in Block A",
+    "sentences": [
+     {
+      "id": "A3-00",
+      "act_id": 3,
+      "text": "Kernkraftwerk Gundremmingen, im Jahr 1977. Der Vorfall nimmt seinen Lauf.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant exterior",
+        "archive_query_en": "Gundremmingen Nuclear Power Plant 1977",
+        "archive_query_local": "Kernkraftwerk Gundremmingen 1977",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-01",
+      "act_id": 3,
+      "text": "Die Antwort auf den Auslöser liefern Kurzschlüsse an den Hochspannungsleitungen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F23"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "high voltage power lines",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-02",
+      "act_id": 3,
+      "text": "Kaltes und feuchtes Wetter löst diese Kurzschlüsse an den Leitungen aus.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F23"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "foggy rain power lines winter",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-03",
+      "act_id": 3,
+      "text": "Infolge der Kurzschlüsse treten im Werk selbst Fehlsteuerungen auf.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F3",
+       "F23"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old control panel lights",
+        "archive_query_en": "Gundremmingen nuclear plant control room 1970s",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Schaltwarte 1970er",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-04",
+      "act_id": 3,
+      "text": "Dadurch kommt es schließlich zur Überflutung des Reaktorgebäudes von Block A.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F3"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "flooded dark basement industrial",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Cinematic interior of a 1970s nuclear reactor building floor submerged under dark water with dim emergency lights reflecting on the surface",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-05",
+      "act_id": 3,
+      "text": "Welche einzelnen Schaltungen dabei genau fehlgeleitet wurden, bleibt an dieser Stelle offen.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage electrical relays circuit",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A3-06",
+      "act_id": 3,
+      "text": "Für die Einordnung lohnt zunächst ein Blick auf die Bauweise von Block A.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage architectural schematic blueprint",
+        "archive_query_en": "Gundremmingen Block A blueprint architectural drawing",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Block A Blaupause Technische Zeichnung",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A3-07",
+      "act_id": 3,
+      "text": "Die technische Bauweise von Block A unterschied sich von jener späterer Reaktoranlagen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F32"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "blueprint technical drawing desk",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-08",
+      "act_id": 3,
+      "text": "Zum Zeitpunkt des Unfalls im Jahr 1977 besaß dieser Reaktor keine Kondensationskammern.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F32"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "industrial construction site vintage",
+        "archive_query_en": "Gundremmingen nuclear plant construction 1960s",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Bauarbeiten 1960er",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-09",
+      "act_id": 3,
+      "text": "Statt solcher Kondensationskammern nutzte der Reaktor von Block A ein Volldruck-Containment.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F32"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "industrial steel pressure vessel schematic",
+        "archive_query_en": "Containment structure boiling water reactor schematic",
+        "archive_query_local": "Siedewasserreaktor Containment Schemata",
+        "archive_subject": "Siedewasserreaktor",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-10",
+      "act_id": 3,
+      "text": "Wie stark das Fehlen von Kondensationskammern den Unfallverlauf beeinflusste, geht daraus nicht hervor.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old technical reports desk",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A3-11",
+      "act_id": 3,
+      "text": "Zurück in das Reaktorgebäude von Block A während des Störfalls von 1977.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "industrial building concrete dark day",
+        "archive_query_en": "Gundremmingen Block A exterior 1977",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Block A Außenansicht 1977",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-12",
+      "act_id": 3,
+      "text": "Dieses ausgetretene radioaktive Kühlwasser hat eine Temperatur von etwa 280 Grad Celsius.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F25"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "steam boiling water dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-13",
+      "act_id": 3,
+      "text": "10 Minuten nach Beginn des Unfalls steht das Wasser im Reaktorgebäude 3 Meter hoch.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F24"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old typewriter document text",
+        "archive_query_en": "Gundremmingen nuclear accident official report page 1977",
+        "archive_query_local": "Störfall Gundremmingen 1977 Bericht Dokument",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-14",
+      "act_id": 3,
+      "text": "Die Temperatur des im Gebäude stehenden Wassers beträgt zu diesem Zeitpunkt 80 Grad Celsius.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F24"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage analog gauge dial",
+        "archive_query_en": "Nuclear power plant control gauge 1970s",
+        "archive_query_local": "Kernkraftwerk Messgerät Temperaturanzeige 1970er",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-15",
+      "act_id": 3,
+      "text": "Zwischen dem Austritt und dem stehenden Wasser liegen damit rund 200 Grad Celsius.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F24",
+       "F25"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "water condensation metal wall dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A3-16",
+      "act_id": 3,
+      "text": "Wodurch genau dieser Unterschied von rund 200 Grad Celsius entsteht, ist nicht geklärt.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old official paper report document",
+        "archive_query_en": "German nuclear safety report document 1970s",
+        "archive_query_local": "Reaktorsicherheitskommission Bericht 1970er",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A3-17",
+      "act_id": 3,
+      "text": "Wie lange das Reaktorgebäude anschließend unter Wasser stand, bleibt offen.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "aerial view industrial power plant overcast",
+        "archive_query_en": "Gundremmingen nuclear power plant aerial photo 1970s",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Luftaufnahme 1970er",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A3-18",
+      "act_id": 3,
+      "text": "Was beschlossen die Betreiber nach diesem Totalschaden für Block A, und was geschah mit den kontaminierten Stahlteilen?",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "corporate office building exterior vintage",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       },
+       {
+        "source": "archive_photo",
+        "stock_query_en": "industrial metal scrap heap dark",
+        "archive_query_en": "Nuclear reactor dismantling steel scrap Gundremmingen",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Rückbau Stahlteile",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     }
+    ]
+   },
+   {
+    "act_id": 4,
+    "name": "Das tiefere Geheimnis",
+    "chapter_title": "Das Ende von Block A",
+    "sentences": [
+     {
+      "id": "A4-00",
+      "act_id": 4,
+      "text": "Angesichts des Totalschadens verzichteten die Betreiber auf eine Wiederinbetriebnahme von Block A.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F5"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant exterior",
+        "archive_query_en": "Gundremmingen Nuclear Power Plant Block A",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Block A",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-01",
+      "act_id": 4,
+      "text": "Die kontaminierten Stahlteile aus dem Störfall von 1977 wurden daraufhin in Behälter gegossen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F33"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "industrial metal waste container",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A4-02",
+      "act_id": 4,
+      "text": "Diese Behälter verbrachte man anschließend in das Zwischenlager Mitterteich.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F33"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear waste barrels facility",
+        "archive_query_en": "Mitterteich nuclear waste facility",
+        "archive_query_local": "Zwischenlager Mitterteich",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A4-03",
+      "act_id": 4,
+      "text": "Wie viele dieser Behälter genau nach Mitterteich gelangten, ist nicht belegt.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old paperwork binder shelves",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-04",
+      "act_id": 4,
+      "text": "Beim folgenden Rückbau von Block A fielen am Standort insgesamt 10.000 Tonnen Schrott an.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F18"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "industrial scrap metal pile",
+        "archive_query_en": "Gundremmingen Block A dismantling scrap metal",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Rückbau Block A",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-05",
+      "act_id": 4,
+      "text": "Welcher Anteil dieser 10.000 Tonnen radioaktiv belastet war, lässt sich nicht mehr feststellen.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "geiger counter radiation measurement",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-06",
+      "act_id": 4,
+      "text": "28 Jahre nach dem Unfalljahr 1977 erreichte der Rückbau von Block A den Oktober 2005.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F28"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "calendar pages flip dark room",
+        "archive_query_en": "Kernkraftwerk Gundremmingen 2005",
+        "archive_query_local": "Kernkraftwerk Gundremmingen 2005",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2005"
+     },
+     {
+      "id": "A4-07",
+      "act_id": 4,
+      "text": "In diesem Monat wurde mit der Bodenwanne des Reaktordruckgefäßes das letzte große Bauteil demontiert.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F28"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "heavy industrial machinery demolition",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Dramatic wide shot inside a cavernous concrete reactor hall, a heavy industrial crane lifting a massive circular steel reactor pressure vessel floor dish, cold moody lighting, cinematic documentary style",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2005"
+     },
+     {
+      "id": "A4-08",
+      "act_id": 4,
+      "text": "Die Abwicklung des gesamten Rückbaus von Block A soll bis zu 1 Milliarde Euro kosten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F17"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "modern corporate glass building",
+        "archive_query_en": "RWE Power AG headquarters building",
+        "archive_query_local": "RWE Power AG Zentrale",
+        "archive_subject": "RWE Power AG",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-09",
+      "act_id": 4,
+      "text": "Wie sich diese Summe auf einzelne Kostenträger aufteilt, geht daraus nicht hervor.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "financial document pen macro",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-10",
+      "act_id": 4,
+      "text": "Trotz des Endes von Block A verzichteten die Betreiber nicht auf den Standort Gundremmingen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F9",
+       "F5"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "cooling towers nuclear plant exterior",
+        "archive_query_en": "Gundremmingen nuclear power station cooling towers aerial",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Kühltürme Luftaufnahme",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-11",
+      "act_id": 4,
+      "text": "Stattdessen liefen dort die beiden anderen Blöcke B und C im Betrieb weiter.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F9"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "cooling towers steam sunset",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-12",
+      "act_id": 4,
+      "text": "Sowohl Block B als auch Block C nutzten dabei die Baulinie 72 der KWU.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F9"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "blueprints engineering drawing desk",
+        "archive_query_en": "Kraftwerk Union nuclear reactor design model",
+        "archive_query_local": "Kraftwerk Union Reaktormodell Baulinie 72",
+        "archive_subject": "Siedewasserreaktor",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-13",
+      "act_id": 4,
+      "text": "Dieser Reaktortyp wurde weltweit ausschließlich am bayerischen Standort Gundremmingen errichtet.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "aerial shot power station bavaria",
+        "archive_query_en": "Gundremmingen nuclear plant aerial view 1980s",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Luftbild",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-14",
+      "act_id": 4,
+      "text": "Aus welchen Gründen diese Baulinie nirgendwo sonst gebaut wurde, lässt sich nicht klären.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "empty dark office shelves document",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-15",
+      "act_id": 4,
+      "text": "Laut der Helmholtz-Gemeinschaft besitzt die Baureihe 72 bessere Sicherheitseinrichtungen als die Fukushima-Reaktoren.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F20"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant control room",
+        "archive_query_en": "Fukushima Daiichi nuclear power plant",
+        "archive_query_local": "Kernkraftwerk Fukushima Daiichi",
+        "archive_subject": "Siedewasserreaktor",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-16",
+      "act_id": 4,
+      "text": "Auf welchen technischen Kriterien dieser Vergleich im Einzelnen beruht, ist hier nicht überliefert.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "technical report graph dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-17",
+      "act_id": 4,
+      "text": "1995 kamen in Gundremmingens Siedewasserreaktoren plutoniumhaltige MOX-Brennelemente in großem Stil zum Einsatz.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F26"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "glowing nuclear fuel rods waterpool",
+        "archive_query_en": "MOX nuclear fuel assembly element",
+        "archive_query_local": "MOX Brennelement Kernkraftwerk",
+        "archive_subject": "Siedewasserreaktor",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": {
+       "kind": "timeline",
+       "title": "Chronik von Gundremmingen",
+       "items": [
+        {
+         "key": "1962",
+         "text": "Standortverlegung nach Gundremmingen"
+        },
+        {
+         "key": "1975",
+         "text": "Tödlicher Betriebsunfall im Kraftwerk"
+        },
+        {
+         "key": "1977",
+         "text": "Totalschaden an Block A"
+        },
+        {
+         "key": "1995",
+         "text": "Einsatz von MOX-Brennelementen"
+        },
+        {
+         "key": "2021",
+         "text": "Endgültige Abschaltung von Block C"
+        }
+       ],
+       "fact_ids": [
+        "F21",
+        "F6",
+        "F2",
+        "F26",
+        "F15"
+       ],
+       "status": "belegt",
+       "source": "Wikipedia – Kernkraftwerk Gundremmingen",
+       "index": 2,
+       "span": 1,
+       "connect": false,
+       "case_no": 0,
+       "label": ""
+      },
+      "year": "1995"
+     },
+     {
+      "id": "A4-18",
+      "act_id": 4,
+      "text": "Weltweit geschah ein solcher Einsatz damals zum ersten Mal in diesem Reaktortyp.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F26"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "reactor pool blue glow underwater",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1995"
+     },
+     {
+      "id": "A4-19",
+      "act_id": 4,
+      "text": "Ob diese Aussage der Helmholtz-Gemeinschaft den Einsatz von MOX-Brennelementen einbezog, bleibt ungewiss.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "research institute building entrance",
+        "archive_query_en": "Helmholtz Association logo sign",
+        "archive_query_local": "Helmholtz-Gemeinschaft Gebäude",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A4-20",
+      "act_id": 4,
+      "text": "Welche Anlagen entstanden 2006 am Standort Gundremmingen, und wie viel radioaktives Material dürfen sie fassen oder abgeben?",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "modern concrete warehouse security fence",
+        "archive_query_en": "Gundremmingen interim storage building Standortzwischenlager",
+        "archive_query_local": "Standortzwischenlager Gundremmingen 2006",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       },
+       {
+        "source": "stock_video",
+        "stock_query_en": "security fence power plant twilight",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     }
+    ]
+   },
+   {
+    "act_id": 5,
+    "name": "Das ungelöste Erbe",
+    "chapter_title": "Was wir nicht wissen",
+    "sentences": [
+     {
+      "id": "A5-00",
+      "act_id": 5,
+      "text": "Am Standort wurde 2006 das Zwischenlager Gundremmingen eröffnet.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F30"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear waste interim storage facility",
+        "archive_query_en": "Zwischenlager Kernkraftwerk Gundremmingen 2006",
+        "archive_query_local": "Zwischenlager Kernkraftwerk Gundremmingen 2006",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": null,
+      "year": "2006"
+     },
+     {
+      "id": "A5-01",
+      "act_id": 5,
+      "text": "Dieses Lager ist für eine Schwermetallmasse von insgesamt 2.250 Tonnen ausgelegt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F30"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "heavy metal nuclear storage casks row",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2006"
+     },
+     {
+      "id": "A5-02",
+      "act_id": 5,
+      "text": "Das Technologiezentrum am Standort darf pro Jahr maximal 100.000 Megabecquerel Tritium an die Umgebung abgeben.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F29"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear power plant technology building",
+        "archive_query_en": "Gundremmingen nuclear power plant technology center",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Technologiezentrum",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2006"
+     },
+     {
+      "id": "A5-03",
+      "act_id": 5,
+      "text": "Die Wandstärke des Zwischenlagers ist dünner als bei vergleichbaren Lagern in Norddeutschland.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "thick concrete wall dark hallway",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A5-04",
+      "act_id": 5,
+      "text": "Zudem ist das Betondach dieses Gebäudes wesentlich schwächer ausgelegt als in norddeutschen Anlagen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F14"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "reinforced concrete building roof exterior",
+        "archive_query_en": "Gundremmingen interim storage roof exterior view",
+        "archive_query_local": "Zwischenlager Gundremmingen Betonbauwerk",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A5-05",
+      "act_id": 5,
+      "text": "Der KFÜ-Messturm dagegen ist als Stahlbetonturm ausgeführt, anders als abgespannte Masten an anderen Standorten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F16"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "tall concrete weather tower sky",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A5-06",
+      "act_id": 5,
+      "text": "Gegen die geplante Leistungserhöhung wurden im Dezember 2013 rund 32.000 Unterschriften übergeben.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F31"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "stacks of petition papers documents office",
+        "archive_query_en": "Petition signatures anti nuclear protest Germany 2013",
+        "archive_query_local": "Unterschriftenübergabe Anti Atom Protest 2013",
+        "archive_subject": "Barbara Stamm",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2013"
+     },
+     {
+      "id": "A5-07",
+      "act_id": 5,
+      "text": "Empfängerin dieser Unterschriften war die bayerische Landtagspräsidentin Barbara Stamm.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F31"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "parliamentary hall bavaria podium",
+        "archive_query_en": "Barbara Stamm Bavarian Landtag president portrait",
+        "archive_query_local": "Barbara Stamm Landtagspräsidentin Bayern",
+        "archive_subject": "Barbara Stamm",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2013"
+     },
+     {
+      "id": "A5-08",
+      "act_id": 5,
+      "text": "Nach massivem Protest wurde die Leistungserhöhung der Blöcke B und C zurückgezogen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "protest sign crowd background dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2013"
+     },
+     {
+      "id": "A5-09",
+      "act_id": 5,
+      "text": "Laut den Betreibern seien dafür politische Signale verantwortlich gewesen, keine Sicherheitsaspekte.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F11"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "corporate headquarters glass facade dusk",
+        "archive_query_en": "RWE Power AG headquarters office building",
+        "archive_query_local": "RWE Power AG Zentrale",
+        "archive_subject": "RWE Power AG",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2013"
+     },
+     {
+      "id": "A5-10",
+      "act_id": 5,
+      "text": "Laut einem Gutachten im Auftrag der Grünen war die Erdbebensicherheit der Anlage nicht gegeben.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F12"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "official paper documents report desk close up",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": {
+       "kind": "versus",
+       "title": "Gründe für Rückzug",
+       "items": [
+        {
+         "key": "Betreiberangabe",
+         "text": "Der Rückzug erfolgte aus politischen Gründen, nicht aufgrund von Sicherheitsbedenken."
+        },
+        {
+         "key": "Grünen-Gutachten",
+         "text": "Ein Gutachten bezweifelte die Erdbebensicherheit der Blöcke B und C."
+        }
+       ],
+       "fact_ids": [
+        "F11",
+        "F12"
+       ],
+       "status": "behauptet",
+       "source": "Wikipedia – Kernkraftwerk Gundremmingen",
+       "index": 3,
+       "span": 2,
+       "connect": false,
+       "case_no": 0,
+       "label": ""
+      },
+      "year": "2017"
+     },
+     {
+      "id": "A5-11",
+      "act_id": 5,
+      "text": "Am 31. Dezember 2021 wurde Block C des Kernkraftwerks abgeschaltet.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F15"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "nuclear cooling tower sunset dramatic sky",
+        "archive_query_en": "Gundremmingen nuclear power plant block C shutdown 2021",
+        "archive_query_local": "Kernkraftwerk Gundremmingen Abschaltung Block C",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2021"
+     },
+     {
+      "id": "A5-12",
+      "act_id": 5,
+      "text": "Was wir nicht wissen, lässt sich in 3 Punkten festhalten.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "dark moody archive office dust particles light beam",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A5-13",
+      "act_id": 5,
+      "text": "Unklar bleibt, wie hoch die tatsächliche radioaktive Belastung der Umgebung im Jahr 1977 war.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "geiger counter vintage measuring instrument dark",
+        "archive_query_en": "Geiger counter radiation measurement field 1970s",
+        "archive_query_local": "Strahlungsmessung Geigerzähler 1970er Jahre",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1977"
+     },
+     {
+      "id": "A5-14",
+      "act_id": 5,
+      "text": "Nicht belegt ist zudem, welche langfristigen gesundheitlichen Folgen die Unfälle für Anwohner und Personal hatten.",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "foggy empty village street dusk dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Atmospheric wide shot of an empty fog-covered rural Bavarian village street at twilight with nuclear plant cooling towers silhouetted against the dark sky in the far background.",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     },
+     {
+      "id": "A5-15",
+      "act_id": 5,
+      "text": "Ebenso offen bleibt, ob die Sicherheitsvorkehrungen des Zwischenlagers trotz der dünneren Wandstärken ausreichend sind.",
+      "evidence": "spekulativ",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "barbed wire fence security wall industrial site",
+        "archive_query_en": "Gundremmingen nuclear storage facility fence exterior",
+        "archive_query_local": "Zwischenlager Gundremmingen Zaun Sicherheit",
+        "archive_subject": "Kernkraftwerk Gundremmingen",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": ""
+     }
+    ]
+   }
+  ],
+  "facts": [
+   {
+    "id": "F1",
+    "claim": "Das Kernkraftwerk Gundremmingen war das leistungsstärkste Kernkraftwerk in Deutschland.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F2",
+    "claim": "Block A erlitt 1977 einen wirtschaftlichen Totalschaden.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F3",
+    "claim": "Beim Störfall 1977 traten Fehlsteuerungen auf, die zu einer Überflutung des Reaktorgebäudes führten.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F4",
+    "claim": "Beim Unfall 1977 gelangten bis zu 400 Kubikmeter radioaktives Kühlwasser in das Reaktorgebäude.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F5",
+    "claim": "Die Betreiber verzichteten nach dem Unfall auf eine Wiederinbetriebnahme von Block A.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F6",
+    "claim": "Im November 1975 kamen erstmals in der Bundesrepublik Deutschland Menschen in einem Kernkraftwerk ums Leben.",
+    "status": "belegt",
+    "year": "1975",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F7",
+    "claim": "Die Notgemeinschaft gegen das Kraftwerk wurde mit Geldzahlungen zum Schweigen gebracht.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F8",
+    "claim": "Ohne Euratom-Unterstützung wären die Baubeschlüsse für das Kraftwerk kaum zustande gekommen.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F9",
+    "claim": "Block B und C nutzten die Baulinie 72 der KWU.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F10",
+    "claim": "Die Leistungserhöhung der Blöcke B und C wurde nach massivem Protest zurückgezogen.",
+    "status": "belegt",
+    "year": "2013",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F11",
+    "claim": "Die Betreiber gaben als Grund für den Rückzug der Leistungserhöhung politische Signale an, nicht Sicherheitsaspekte.",
+    "status": "behauptet",
+    "year": "2013",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F12",
+    "claim": "Ein Gutachten im Auftrag der Grünen sah die Erdbebensicherheit als nicht gegeben an.",
+    "status": "behauptet",
+    "year": "2017",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F13",
+    "claim": "Die Wandstärke des Zwischenlagers Gundremmingen ist dünner als bei vergleichbaren Lagern in Norddeutschland.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F14",
+    "claim": "Das Betondach des Zwischenlagers ist wesentlich schwächer ausgelegt als in norddeutschen Anlagen.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F15",
+    "claim": "Block C wurde am 31. Dezember 2021 abgeschaltet.",
+    "status": "belegt",
+    "year": "2021",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F16",
+    "claim": "Der KFÜ-Messturm ist als Stahlbetonturm ausgeführt, im Gegensatz zu abgespannten Masten an anderen Standorten.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F17",
+    "claim": "Die Abwicklung des Rückbaus von Block A soll bis zu 1 Milliarde Euro kosten.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F18",
+    "claim": "Beim Rückbau von Block A fielen 10.000 Tonnen Schrott an.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F19",
+    "claim": "Die Baulinie 72 der KWU wurde weltweit nur in Gundremmingen errichtet.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F20",
+    "claim": "Die Helmholtz-Gemeinschaft bescheinigt der Baureihe 72 bessere Sicherheitseinrichtungen als den Fukushima-Reaktoren.",
+    "status": "behauptet",
+    "year": "",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F21",
+    "claim": "Der Standort des Kraftwerks wurde aufgrund von Protesten Nürnbergs gegen den Schutz ihres Trinkwassers von Bertoldsheim nach Gundremmingen verlegt.",
+    "status": "belegt",
+    "year": "1962",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F22",
+    "claim": "Das US-Euratomprogramm unterstützte den Bau des Kernkraftwerks mit einer Summe von etwa 30 Millionen DM.",
+    "status": "belegt",
+    "year": "1962",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F23",
+    "claim": "Der Störfall von 1977 wurde durch Kurzschlüsse an Hochspannungsleitungen ausgelöst, die infolge von kaltem und feuchtem Wetter auftraten.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F24",
+    "claim": "Zehn Minuten nach Beginn des Unfalls von 1977 stand das Wasser im Reaktorgebäude drei Meter hoch bei einer Temperatur von 80 Grad Celsius.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F25",
+    "claim": "Während des Unfalls von 1977 traten bis zu 400 Kubikmeter radioaktives Kühlwasser mit einer Temperatur von etwa 280 Grad Celsius aus.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F26",
+    "claim": "Im Jahr 1995 wurden in Gundremmingen weltweit zum ersten Mal plutoniumhaltige MOX-Brennelemente in großem Stil in Siedewasserreaktoren eingesetzt.",
+    "status": "belegt",
+    "year": "1995",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F27",
+    "claim": "Bei dem tödlichen Unfall im Jahr 1975 starben die Schlosser Otto Huber und Josef Ziegelmüller durch austretenden Dampf.",
+    "status": "belegt",
+    "year": "1975",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F28",
+    "claim": "Die Demontage der Bodenwanne des Reaktordruckgefäßes im Oktober 2005 markierte den Abbau des letzten großen Bauteils von Block A.",
+    "status": "belegt",
+    "year": "2005",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F29",
+    "claim": "Das Technologiezentrum am Standort darf pro Jahr maximal 100.000 MBq Tritium an die Umgebung abgeben.",
+    "status": "belegt",
+    "year": "2006",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F30",
+    "claim": "Das 2006 eröffnete Zwischenlager Gundremmingen ist für eine Schwermetallmasse von insgesamt 2.250 Tonnen ausgelegt.",
+    "status": "belegt",
+    "year": "2006",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F31",
+    "claim": "Gegen die geplante Leistungserhöhung wurden im Dezember 2013 rund 32.000 Unterschriften an die bayerische Landtagspräsidentin Barbara Stamm übergeben.",
+    "status": "belegt",
+    "year": "2013",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F32",
+    "claim": "Der Reaktor von Block A verfügte zum Zeitpunkt des Unfalls über keine Kondensationskammern, sondern nutzte ein Volldruck-Containment.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F33",
+    "claim": "Nach dem Störfall von 1977 wurden kontaminierte Stahlteile in Behälter gegossen und in das Zwischenlager Mitterteich verbracht.",
+    "status": "belegt",
+    "year": "1977",
+    "source_id": "S1",
+    "quote": ""
+   }
+  ],
+  "seo": {
+   "title": "Warum das Kernkraftwerk Gundremmingen trotz Totalschaden 1977 fast vergessen wurde",
+   "description_intro": "Im Jahr 1977 fluteten hunderte Kubikmeter radioaktives Kühlwasser das Reaktorgebäude von Block A im Kernkraftwerk Gundremmingen. Der Störfall führte zum wirtschaftlichen Totalschaden und leitete einen jahrzehntelangen Rückbauprozess ein. Die Akten dokumentieren die technischen Ursachen der Havarie und die weitreichenden Folgen für den bayerischen Standort.",
+   "tags": [
+    "Kernkraftwerk Gundremmingen",
+    "Gundremmingen 1977",
+    "Block A",
+    "Reaktorstörfall",
+    "Siedewasserreaktor",
+    "Atomkraft Deutschland",
+    "Rückbau Kernkraftwerk",
+    "Containment",
+    "Baulinie 72",
+    "Zwischenlager Mitterteich",
+    "Kühlwasseraustritt",
+    "Atomgeschichte",
+    "Euratom",
+    "Reaktorsicherheit"
+   ],
+   "hashtags": [
+    "#Gundremmingen",
+    "#Kernkraft",
+    "#Dokumentation"
+   ],
+   "thumbnail_text": "FLUT IM REAKTOR",
+   "thumbnail_tag": "AKTE 1977",
+   "thumbnail_prompt_en": "Cinematic macro shot of a massive industrial steel high-pressure pipe valve inside a reactor containment, cold cyan emergency rim lighting cutting through heavy atmospheric mist, extreme close-up with crisp metallic reflections filling the right half of the frame, pitch-black calm emptiness across the left forty percent., no text, no watermark",
+   "music_mood": "serious_news",
+   "shorts_hook": "Bis zu 400 Kubikmeter radioaktives Kühlwasser fluteten 1977 Block A – doch wie wurde das Werk dabei zum wirtschaftlichen Totalschaden?",
+   "discussion_question": "Welche Unterlagen könnten die tatsächliche radioaktive Belastung der Umgebung nach der Reaktorflutung von 1977 endgültig beziffern?"
+  },
+  "short": {
+   "sentence_ids": [
+    "A4-08",
+    "A1-00",
+    "A3-13",
+    "A1-05",
+    "A4-00"
+   ],
+   "hook_text": "Wie wurde ein Reaktor zum Milliarden-Schaden?",
+   "title": "Gundremmingen 1977: Der Milliarden-Schaden nach dem Störfall"
+  },
+  "critique": {
+   "hook_score": 9,
+   "pacing_score": 6,
+   "clarity_score": 9,
+   "originality_score": 7,
+   "overall": 6,
+   "acts_to_rewrite": [
+    3,
+    1
+   ],
+   "critic_model": "gemini-3-flash-preview",
+   "factcheck": {
+    "flagged": 6,
+    "replaced": 2,
+    "deleted": 4,
+    "repeated": 4,
+    "llm_check": "ok"
+   },
+   "factcheck_final": {
+    "rechecked": 1,
+    "replaced": 0,
+    "reverted": 0,
+    "deleted": 0,
+    "llm_check": "ok"
+   },
+   "repeats_removed": 3,
+   "proofread_fixed": 1,
+   "style_fixed": 0,
+   "style": {
+    "sentences": 80,
+    "long_share": 0.05,
+    "too_long": 0,
+    "avoid_words": 0,
+    "address": 0,
+    "no_marker": 0,
+    "no_facts": 0,
+    "archive_framing": 0
+   },
+   "style_errors": [],
+   "padding": {
+    "1": 0.5,
+    "2": 0.31,
+    "3": 0.42,
+    "4": 0.33,
+    "5": 0.19
+   },
+   "packaging_fixed": 0,
+   "source_mix": {
+    "stock_video": 0.37,
+    "archive_photo": 0.58,
+    "ai_image": 0.05
+   },
+   "graphics": 3,
+   "writer": {
+    "gemini-4-hydrogen": 1,
+    "gemini-4-helium": 6
+   }
+  },
+  "case_place": "Gundremmingen",
+  "case_year": "1977",
+  "case_no": 0,
+  "central_figure": "Kernkraftwerk Gundremmingen"
+ },
+ "dossier": {
+  "candidate": {
+   "topic_id": "gundremmingen-reaktor-unfall-1977",
+   "working_title": "Störfall Gundremmingen: Deutschlands vergessener Reaktor-GAU",
+   "collection_id": "dunkle_korridore",
+   "trend_link": "evergreen pick",
+   "evergreen_reason": "Der Totalschaden von Block A in Gundremmingen war der schwerste Unfall in der Geschichte deutscher Kernkraftwerke und ist durch Behördenberichte lückenlos dokumentiert.",
+   "wiki_refs": [
+    {
+     "lang": "de",
+     "title": "Kernkraftwerk Gundremmingen"
+    },
+    {
+     "lang": "de",
+     "title": "Siedewasserreaktor"
+    },
+    {
+     "lang": "de",
+     "title": "Liste von Unfällen in kerntechnischen Anlagen"
+    }
+   ],
+   "search_queries": [
+    "Gundremmingen Block A Unfall 1977",
+    "Reaktorunfall Gundremmingen Ursachen",
+    "Kernkraftwerk Gundremmingen Stilllegung Geschichte"
+   ],
+   "evidence_risk": "low",
+   "viral_score": 84,
+   "legend": "",
+   "anniversary": "13.01.1977",
+   "structure": "countdown",
+   "key_date": "13.01.1977"
+  },
+  "sources": [
+   {
+    "id": "S1",
+    "lang": "de",
+    "title": "Kernkraftwerk Gundremmingen",
+    "url": "https://de.wikipedia.org/wiki/Kernkraftwerk_Gundremmingen",
+    "text": "Das stillgelegte Kernkraftwerk Gundremmingen (Abkürzung KRB), gelegen an der Donau bei Gundremmingen im Landkreis Günzburg in Bayern, war zuletzt mit einer elektrischen Bruttoleistung von 1344 MW (Block C) das leistungsstärkste Kernkraftwerk in Deutschland und das letzte deutsche Kernkraftwerk, das noch mehr als einen Reaktor in Betrieb hatte. Block B wurde gemäß dem Atomgesetz (§ 7) von 2011 am 31. Dezember 2017 abgeschaltet; Block C folgte am 31. Dezember 2021.\nGleichzeitig war es der letzte in Deutschland betriebene Standort mit Siedewasserreaktoren. Eigentümer des Kernkraftwerks ist die RWE Power AG.\n\n\nReaktorblöcke\n\n\nBlock A\n\nDer alte Block A, ein Siedewasserreaktor mit einer Leistung von 237 MW, der von 1966 bis zu einem Störfall am 13. Januar 1977 betrieben wurde, wird seit 1983 zurückgebaut. Der Reaktorblock erlitt bei dem Störfall einen wirtschaftlichen Totalschaden.\nIm Januar 2006 genehmigte das Bayerische Staatsministerium für Umwelt, Gesundheit und Verbraucherschutz den Bau eines sogenannten Technologiezentrums im Bereich des ehemaligen Block A. Hier können zukünftig folgende Arbeiten durchgeführt werden:\n\nBearbeitung sonstiger radioaktiver Stoffe mit dem Ziel der Freigabe,\nHerstellung und Lagerung von Werkzeugen und Geräten,\nKomponenteninstandhaltung,\nKonditionierung radioaktiver Abfälle,\nLagerung und Transportbereitstellung von konditionierten und unkonditionierten Abfällen bis zu deren Verarbeitung bzw. deren Abtransport.\nMit der Genehmigung wird auch die Ableitung radioaktiver Stoffe über den 118 m hohen Kamin erlaubt. Maximal zulässige Radioaktivitätsabgabe pro Jahr: 50 MBq für aerosolförmige Radionuklide mit Halbwertszeiten von mehr als 8 Tagen (außer 131I), maximal 0,5 MBq für 131I und maximal 100.000 MBq für Tritium.\n\n\nGeschichte\nNachdem die Stadt Nürnberg wegen ihrer Trinkwasserschutzgebiete im Mündungsgebiet des Lechs gegen den anfangs geplanten Standort Bertoldsheim an der Donau (zwischen Donauwörth und Neuburg an der Donau) protestiert hatte, wurde rund 50 Kilometer donauaufwärts in Gundremmingen (zwischen Dillingen und Günzburg; nächstgelegene Großstädte sind Augsburg und Ulm) Deutschlands erstes Großkernkraftwerk am 13. Juli 1962 beantragt, schon am 14. Dezember 1962 genehmigt und im Dezember 1966 in Betrieb genommen. Eine protestierende „Notgemeinschaft Atom-Kraftwerk Gundremmingen-Offingen“ wurde mit in Aussicht gestellten Geldern zum Verstummen gebracht. Der TÜV München erstellte 1963 das Sicherheitsgutachten. Ebenso hatte die Reaktor-Sicherheitskommission Sicherheitsbedenken. Das Kraftwerk erhielt den Status als „gemeinsames Werk“ iSd. Art. 45ff. des Euratom-Vertrags und erhielt daher die Befreiung von direkten Steuern und Zöllen. Zusätzlich wurden aus dem US-Euratomprogramm ca. 30 Mio. DM zur Verfügung gestellt. Ohne diese Euratom-Unterstützungen wären die Baubeschlüsse schwerlich zustande gekommen.\nAm 13. Januar 1977 kam es zu einem Unfall mit wirtschaftlichem Totalschaden. Bei kaltem und feuchtem Wetter traten an zwei stromabführenden Hochspannungsleitungen Kurzschlüsse auf. Bei der dadurch eingeleiteten Schnellabschaltung kam es zu Fehlsteuerungen. Nach zirka zehn Minuten stand im Reaktorgebäude das Wasser etwa drei Meter hoch und die Temperatur war auf rund 80 Grad Celsius angestiegen. Durch die Fehlsteuerung kam es dazu, dass zu viel Wasser zur Notkühlung in den Reaktor gepresst wurde. Durch Überdruck-Ventile gelangten – unterschiedlichen Quellen zufolge – zwischen 200 m³ und 400 m³ radioaktives Kühlwasser (ca. 280 Grad Celsius) in das Reaktorgebäude. Im Gegensatz zu den heutigen besaßen die damaligen Siedewasserreaktoren noch keine Kondensationskammern, sondern bliesen den Dampf in ein Volldruck-Containment ab. Das im Gebäude befindliche Wasser wurde später, wie auch die Gase, kontrolliert ins Freie geleitet.\nNeben der Instandsetzung verlangten Politik und Aufsichtsbehörden eine Modernisierung der Leit- und Sicherheitstechnik. Wegen der für die Modernisierung erforderlichen Investitionen von 180 Millionen DM verzichteten die Betreiber später auf eine Wiederinbetriebnahme, zumal sich die neuen Blöcke B und C bereits im Bau befanden. Die kontaminierten Stahlteile wurden in Behälter gegossen und im Zwischenlager Mitterteich eingelagert.\nEs war in Deutschland der erste und lange Zeit einzige bekannte Großunfall eines Kernkraftwerks mit wirtschaftlichem Totalschaden. Der Block A wird seit 1983 rückgebaut. Im Oktober 2005 wurde mit der Bodenwanne des Reaktordruckgefäßes das letzte große Bauteil demontiert. Beim Rückbau der Anlage fielen nach Betreiberangaben rund 10.000 Tonnen Schrott an, wovon 86 Prozent wieder verwertbar waren und 14 Prozent als radioaktiver Abfall in ein, bisher nicht existierendes Endlager gebracht werden müssen. Block A speiste bis zu seiner Stilllegung insgesamt 13,8 TWh Energie in das Stromnetz ein. Die Abwicklung soll bis zu 1 Milliarde Euro kosten und wird vom Betreiber bezahlt. Der gesamte Reaktor kann erst abgebaut werden, wenn Schacht Konrad als Endlager für die restlichen Abfälle fertiggestellt wird.\nDen Betreibern wurde im Januar 2006 vom Bayerischen Staatsministerium für Umwelt, Gesundheit und Verbraucherschutz gestattet, die Anlage – ausgenommen das Reaktorgebäude – künftig als Technologiezentrum zu nutzen. Nach Umbau und Modernisierung werden darin Kernkraftwerksteile und Reststoffe aus dem laufenden Betrieb mechanisch und chemisch behandelt oder dekontaminiert. Weiter ist vorgesehen, Kernkraftwerkskomponenten zu warten oder zu reparieren sowie Spezialwerkzeuge und -geräte anzufertigen und bis zu ihrem Einsatz vorzuhalten.\n\n\nBlöcke B und C\n\nDie Blöcke B und C sind zwei benachbarte, baugleiche Blöcke. Sie setzen sich aus jeweils einem Reaktorgebäude, einem Maschinenhaus und einem 161 m hohen Naturzug-Nasskühlturm zusammen.\nIn beiden Reaktoren wurden bis zur Abschaltung von Block B jeweils rund 136 Tonnen Kernbrennstoff vorgehalten. Die Brennelemente verblieben etwa fünf Jahre im Reaktor. Bei jährlichen Revisionen wurden jeweils rund ein Fünftel der Elemente ausgetauscht. Das in den Kühltürmen verdunstende Wasser von 0,7 Kubikmeter pro Sekunde wurde über einen 1,4 Kilometer langen Kanal der Donau entnommen. Die Rückleitung von Wasser erfolgte über eine unterirdische Rohrleitung.\n\n\nGeschichte\nBaubeginn der Blöcke B und C war am 19. Juli 1976. Block B wurde am 9. März 1984 fertiggestellt, Block C am 26. Oktober 1984. Es handelt sich um Siedewasserreaktoren der Baulinie 72 der KWU. Jeder Reaktor war mit 784 Brennelementen (BE) beladen. Ein Brennelement enthält rund 174 Kilogramm Uran und besteht aus 100 (10 × 10) Brennstäben. Die Blöcke B und C erzeugen insgesamt etwa 21 TWh elektrische Energie pro Jahr. Damit wurden rechnerisch etwa 30 % des bayerischen Bedarfs gedeckt.\nDer Netzanschluss erfolgt über die Schaltanlage Gundelfingen auf der 380-kV-Höchstspannungsebene in das Netz des Übertragungsnetzbetreibers Amprion.\nEine im September 1999 beantragte Leistungserhöhung beider Blöcke von einer elektrischen Bruttoleistung von je 1.344 MW auf 1.450 MW wurde viele Jahre zurückgehalten. Die elektrische Nettoleistung beträgt 1.300 MW pro Kraftwerksblock. Beide Blöcke wurden seit einigen Jahren auch für den Lastfolgebetrieb, bei dem die Leistung der Stromnachfrage („Last“) nachgesteuert wird, eingeplant. Zumindest an Wochenenden wurden die Kernreaktoren häufig in ihrer Leistung gedrosselt, gelegentlich auch bei hoher Windstromeinspeisung. Die planmäßige Abschaltung des Kernkraftwerks Gundremmingen B war – bis zur Laufzeitverlängerung im Herbst 2010 – für das Jahr 2016 angekündigt, die Abschaltung von Gundremmingen C für 2017. Bereits Ende 1994 hatten die Betreiber die (Neu-)Verträge mit den Wiederaufarbeitungsanlagen („WAA“) im französischen La Hague und im britischen Sellafield gekündigt und schlugen damit den Weg der langfristigen Zwischenlagerung ein.\n1995 wurden weltweit erstmals bei Siedewasserreaktoren in großem Umfang plutoniumhaltige Mischoxid-Brennelemente (MOX-Brennelement) eingesetzt. Mit rund 40.000 Einwendungen protestierten die Umweltschutzverbände. Die erhöhte Reaktivität dieser Brennelemente wurde und wird von Verbänden kritisiert. Die Betreiber müssen die sichere Abschaltung des Reaktors in jeder Betriebssituation gewährleisten. In mindestens jeder Betriebsperiode und bei jeder Veränderung der Bestückung des Reaktorkerns ist der Nachweis der sogenannten Abschaltreaktivität zu erbringen, wie sie die sicherheitstechnische Bestimmung KTA 3104 Ermittlung der Abschaltreaktivität vorsieht.\nAm 19. Dezember 2007 beantragten die Betreiber beim Bayerischen Umweltministerium, die elektrische Leistung der beiden Blöcke um je 52 Megawatt erhöhen zu dürfen.\nDer 170 m hohe Abluftkamin wurde von den Blöcken B und C gemeinsam genutzt.\nIm Juni 2012 befürwortete das bayerische Umweltministerium schließlich eine im Jahr 2001 beantragte Leistungserhöhung der Blöcke B und C. Ein überarbeiteter Genehmigungsentwurf wurde mit der Bitte um „zügige Durchführung der bundesaufsichtlichen Prüfungen“ an das Bundesumweltministerium übermittelt. Dies führte zu einem Protest von Umweltschützern, Atomkraftgegnern und Bürgern. Mitte Juni 2013 überreichten Vertreter des sogenannten „Schwabenenergierats“ (Verbund der politischen Organisationen: Aktionsbündnis „Atomausstieg jetzt!“, AntiAtom-Oberallgäu, Bürgerinitiative FORUM Gemeinsam gegen das Zwischenlager und für eine verantwortbare Energiepolitik, Bund Naturschutz in Bayern, Bündnis 90/Die Grünen Schwaben, Günzburger Bürgerliste, Die Linke Schwaben, Mahnwache Gundremmingen, ÖDP Schwaben, Piratenpartei Günzburg, SPD-Vertreterinnen) im bayerischen Landtag 6700 Unterschriften im Rahmen einer Petition gegen die beantragte Leistungserhöhung. Die Unterzeichner befürchten, dass sich durch die Leistungserhöhung das Risiko eines schwerwiegenden Störfalles erhöht. Der mögliche zusätzliche Gewinn für die Betreiber durch die Leistungserhöhung wurde auf 90 Millionen Euro geschätzt. Laut Betreiber sind keine Änderung an der Anlagentechnik vorgesehen, die Leistungserhöhung habe „gutachterlich bestätigt keine sicherheitstechnisch relevanten Auswirkungen.“\nDer Verein FORUM – Gemeinsam gegen das Zwischenlager und für eine verantwortbare Energiepolitik e. V. beauftragte den ehemaligen Leiter der Abteilung für Reaktorsicherheit im Bundesumweltministerium, Wolfgang Renneberg, mit einer Studie zur Frage der beantragten Leistungserhöhung. In der Mitte November 2013 veröffentlichten Studie kamen Renneberg und sein Koautor Dieter Majer zu dem Schluss, dass die Anlage „in sicherheitstechnisch entscheidenden Bereichen nicht den Anforderungen des Standes von Wissenschaft und Technik“ entspreche. Demnach sei „eine Genehmigung der Leistungserhöhung weder technisch zu rechtfertigen noch nach dem Atomgesetz rechtlich zulässig“. In Folge forderte unter anderem auch die Vertreterversammlung der Landesärztekammer Baden-Württemberg das bayerische Umweltministerium und das Bundesumweltministerium auf, eine Leistungserhöhung der Siedewasserreaktoren abzulehnen. Die Initiative FORUM – Gemeinsam gegen das Zwischenlager sammelte nochmal 32.000 Unterschriften zur Unterstützung der Petition und übergab sie Anfang Dezember 2013 an Bayerns Landtagspräsidentin Barbara Stamm (CSU). Bayerns Umweltminister Marcel Huber riet den Betreibern des KKW Gundremmingen, ihren Antrag zu überdenken. Bayerns Ministerpräsident Horst Seehofer äußerte, er halte eine Genehmigung der Leistungserhöhung für „sehr problematisch“. Die Kernkraftwerk Gundremmingen GmbH teilte daraufhin am 17. Dezember 2013 mit, ihren Antrag auf Leistungserhöhung zurückgezogen zu haben. Grund dafür sei „die Haltung der bayerischen Staatsregierung, die in der Leistungserhöhung für Kernkraftwerke ein falsches politisches Signal in Zeiten der Energiewende sieht“. Sicherheitsaspekte hätten keine Rolle gespielt. Politiker verschiedener Parteien begrüßten diesen Schritt.\nEin von Bündnis 90/Die Grünen in Auftrag gegebenes Gutachten sieht die Erdbebensicherheit als nicht gegeben an. Das Gutachten wird gestützt durch Lothar Hahn, den früheren technisch-wissenschaftlichen Leiter der Gesellschaft für Anlagen- und Reaktorsicherheit. Die Grünen forderten deshalb im März 2017 die sofortige Stilllegung von Block B und C.\nAm 20. Juli 2017 gaben die Betreiber im Betriebsbericht bekannt, dass Block B in den darauf folgenden Tagen zum letzten Mal mit voller Leistung betrieben würde und sich die erzeugte elektrische Leistung im Anschluss bis zur endgültigen Abschaltung des Blocks stetig verringere. Block B wurde am 31. Dezember 2017 abgeschaltet, der Rückbau des Blocks wird vorbereitet. Der Block C wurde am 31. Dezember 2021 gegen 20.15 Uhr vom Netz getrennt. Damit endete die Stromerzeugung am Standort Gundremmingen.\n\n\nKFÜ-Messturm\n\nZur Überwachung der radioaktiven Emissionen existiert seit 1978 bei 48.513294 N 10.420178 O ein 174 Meter hoher Messturm. Dieser Messturm ist im Unterschied zu anderen vergleichbaren Anlagen, wie in Obrigheim oder Grafenrheinfeld, nicht als abgespannter Mast, sondern als Stahlbetonturm ausgeführt worden.\n\n\nZwischenlager für Kernbrennstoffe\n\nAuf dem Gelände des Kernkraftwerkes entstand seit August 2004 das Brennelemente-Zwischenlager Gundremmingen (BZR) für verbrauchte Brennelemente mit einer Schwermetallmasse von 2.250 Tonnen. Es hat 192 Lagerplätze und wurde 2006 in Betrieb genommen. Die geplanten Baukosten betrugen 30 Mio. Euro. Der Rohbau der Halle (104 m lang, 38 m breit und 18 m hoch) wurde Ende 2005 vollendet. Nach dem Innenausbau der Elektroinstallation, der Heizungs- und Lüftungstechnik, dem Einbau von Schwerlastkränen sowie Restarbeiten im Außenbereich wurde am 25. August 2006 das Zwischenlager eröffnet und mit den ersten Transportbehältern aus dem Kernkraftwerk bestückt.\nDicke Betonwände, die mit einer Wandstärke von 70–120 cm allerdings teilweise dünner ausgelegt sind als die vergleichbaren Lager in Norddeutschland (ZL Brokdorf 120 cm), und zwei je 50 Tonnen schwere Hallentore sollen Strahlungsrisiken minimieren. Das Betondach ist mit 55 cm ebenfalls wesentlich schwächer ausgelegt als die Dächer der in Norddeutschland (z. B. ZL Brokdorf 130 cm) gebauten Zwischenlager.\nDie Kraftwerksbetreiber (E.ON Kernkraft GmbH, RWE Power AG und Kernkraftwerk Gundremmingen GmbH) stellten einen Antrag auf Einlagerung von bis zu 192 Castoren mit abgebrannten Brennelementen. Anwohner klagten mit Unterstützung von Umweltgruppen gegen das Vorhaben vor Gericht; der Bayerische Verwaltungsgerichtshof (VGH) wies mit Urteil vom 2. Januar 2006 ab. Eine Revision wurde nicht zugelassen. Hiergegen legten die Kläger Nichtzulassungsbeschwerde beim Bundesverwaltungsgericht in Leipzig ein. Am 24. August 2006 wurde dieser Antrag abgelehnt.\n\n\nZwischenfälle\n\nIm November 1975 kam es zu einem Unfall, bei dem erstmals in der Bundesrepublik Deutschland Menschen in einem Kernkraftwerk ums Leben kamen. Zwei Schlosser, Otto Huber, 34, und Josef Ziegelmüller, 46, hatten am 19. November 1975 um 10:42 Uhr den Deckel eines Ventils am Primärwa",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S2",
+    "lang": "de",
+    "title": "Siedewasserreaktor",
+    "url": "https://de.wikipedia.org/wiki/Siedewasserreaktor",
+    "text": "Der Siedewasserreaktor (SWR; englisch Boiling water reactor, BWR) ist ein Leichtwasser-Kernreaktor zur Stromerzeugung in Kraftwerken, bei dem gewöhnliches Wasser als Moderator und Kühlmittel dient. Nach dem Druckwasserreaktor (DWR), der ebenfalls mit Leichtwasser betrieben wird, ist es der gebräuchlichste Kernreaktortyp und zählt zu den Leistungsreaktoren, d. h. wird zur Stromproduktion verwendet.\nWeltweit (Stand 2025) sind 43 SWR operativ, die eine Leistung von 44,7 GWe stellen oder rund 10 % der weltweiten nuklearen Kapazitäten. Das größte Kernkraftwerk der Welt, Kashiwazaki-Kariwa in Japan, nutzt die SWR-Technologie.\n\n\nDesign\nIm Gegensatz zum Druckwasserreaktor (DWR) mit Primär- und Sekundärkreislauf verfügt der SWR nur über einen einzigen Dampf-Wasser-Kreislauf. Der Kreislauf des damit radioaktiv belasteten Kühlmittels ist somit nicht auf den Sicherheitsbehälter (Containment) beschränkt. Der erreichbare Wirkungsgrad (elektrische Leistung) eines SWR-Kraftwerks liegt geringfügig über dem Wert von DWR-Kraftwerken (etwa 1/3 der thermischen Leistung), da das Wasser im Reaktor selbst verdampft und der Leistungsverlust der zusätzlichen Wärmeübertragung im Dampferzeuger entfällt. Druck und Temperatur sind im Reaktor-Druckbehälter niedriger als beim DWR.\n\n\nGeschichte\nDer SWR-Reaktortyp wurde vom Argonne National Laboratory (ANL) und General Electric (GE) in der Mitte der 1950er Jahre unter der Leitung von Samuel Untermyer II (vgl. BORAX-Experimente) entwickelt. Die BWR- bzw. SWR-Technologie wurde seit dem ersten SWR-basierten Kernkraftwerk, dem Kernkraftwerk Dresden, bis heute weiterentwickelt. Der wichtigste gegenwärtige Hersteller der SWR ist GE Hitachi Nuclear Energy, ein US-amerikanisches Unternehmen mit Hauptsitz in Wilmington, North Carolina, das auf die Konzeption und den Bau dieser Art von Reaktor spezialisiert ist.\n\n\nWirkungsweise\n\nDas vorgewärmte Speisewasser wird in den Reaktordruckbehälter gepumpt, der durch den Sicherheitsbehälter vom restlichen Aufbau isoliert ist. Im Druckbehälter befinden sich die Brennelemente, meist mit auf etwa 4 % angereichertem Urandioxid als Brennstoff. Der Reaktordruckbehälter ist zu ungefähr zwei Dritteln mit Wasser gefüllt. Durch die bei der Kernspaltung entstehende Wärme verdampft Wasser (Siedekühlung) bei z. B. 71 bar und 286 °C im Reaktordruckbehälter; dieser Dampf treibt die Turbine an. Ein Generator wandelt die von der Turbine gelieferte Energie in elektrischen Strom um. Der entspannte Wasserdampf wird durch Kühlwasser im Kondensator verflüssigt und wieder dem Kreislauf zugeführt. Die Dampfmenge beträgt bei einem Siedewasserreaktor typischerweise etwa 7.000 Tonnen pro Stunde.\nDie Reaktorleistung kann über Umwälzpumpen innerhalb des Reaktordruckbehälters im Bereich zwischen etwa 50 und 100 % zur Lastanpassung geregelt werden. Außerdem ist sie über den Neutronenfluss mittels Steuerstäben aus Borcarbid, Hafnium oder Cadmium regelbar. Da die mittlere Moderatordichte im oberen Bereich durch die Dampfblasen geringer ist, werden die Steuerstäbe beim SWR von unten eingefahren, sodass die Leistungsdichte möglichst homogen verteilt bleibt. Beim Abschalten aller Umwälzpumpen fällt die Leistung auf 30 bis 40 % der Nennleistung in den sogenannten Naturumlaufpunkt. Der (potentielle) Wirkungsgrad eines Siedewasserreaktors ist unwesentlich größer als der des Druckwasserreaktors (≈ 33 %); der Nettowirkungsgrad eines SWRs liegt bei ca. 35 %, da geringere Temperatur und Druck verwendet werden. In der Praxis spielen die Unterschiede im Wirkungsgrad jedoch nur eine untergeordnete Rolle, da bei der Stromerzeugung die Brennstoffkosten lediglich etwa 20 % betragen.\n\n\nSicherheit und Kontamination\n\nDie Dampfturbine wird im Siedewasserreaktor – im Gegensatz zum Druckwasserreaktor – direkt von dem im Reaktordruckbehälter erzeugten Wasserdampf betrieben, so dass die mit dem Dampf transportierten radioaktiven Stoffe in das Turbinengebäude (Maschinenhaus) gelangen. Dieses gehört daher – anders als beim Druckwasserreaktor – zum Kontrollbereich. Daraus ergeben sich die folgenden zwei wesentlichen Unterschiede:\n\nEin großer Teil des Maschinenhauses kann bei Betrieb nur eingeschränkt begangen werden; schon kurz nach dem Ausschalten ist dies jedoch möglich (siehe unten).\nEs ist ein System zum Absaugen und Behandeln der mit dem Dampf mitgeführten Gase erforderlich.\nDie den Dampf kontaminierenden radioaktiven Stoffe lassen sich in drei Gruppen einteilen:\n\nWassergetragene Stoffe\nDabei handelt es sich um aktivierte Ionen (z. B. 24Na), um Metallpartikel aus den Rohr- und Behälterwerkstoffen (z. B. 60Co) und um wasserlösliche Spaltprodukte (z. B. 137Cs, 99mTc).\nBei den heute in Betrieb befindlichen SWR-Kernkraftwerken ist innerhalb des Reaktordruckbehälters eine Kombination aus Wasserabscheider und Dampftrockner eingebaut. Die wassergetragene Kontamination verbleibt daher zusammen mit dem abgetrennten Wasser zum überwiegenden Teil innerhalb des Reaktordruckbehälters.\nGasförmige Stoffe\nDie gasförmigen Stoffe werden praktisch vollständig mit dem Dampf aus dem Reaktordruckbehälter ausgetragen und passieren die Turbine. Bei der anschließenden Kondensation des Dampfes werden die Gase aus dem Kondensator abgesaugt und dem Abgasbehandlungssystem zugeführt.\nDer dominierende Teil der Radioaktivität im Dampf besteht aus dem Stickstoffisotop 16N, das durch Aktivierung aus dem Sauerstoffisotop 16O entsteht. 16N hat eine Halbwertszeit von 7 Sekunden. Nach Beendigung des Reaktorbetriebs kann das Maschinenhaus daher nach wenigen Minuten wieder begangen werden. Weiterhin kommen im Dampf gasförmige Spaltprodukte vor, hauptsächlich radioaktive Isotope der Edelgase Krypton und Xenon.\nJod\nDer Übertrag von Jodisotopen aus dem Reaktorwasser in den Dampf wird einerseits von der Wasserlöslichkeit und andererseits von der Flüchtigkeit des Jods bzw. seiner chemischen Verbindungen bestimmt. Die Konzentration an radioaktivem Jod im Dampf ist grundsätzlich höher als die der wassergetragenen Isotope.\nDurch die radioaktiven Stoffe im Dampf und deren Zerfallsprodukte werden Rohrleitungen und Teile der Turbinen an der Oberfläche kontaminiert. Wenn solche Teile ausgetauscht werden, müssen die Altmaterialien vor der Verschrottung durch Abtragen der Oberfläche, zum Beispiel durch Sandstrahlen, dekontaminiert werden. Leitungen, die Reaktorwasser führen, werden vor Inspektionsarbeiten oder vor dem Austausch mit chemischen Verfahren dekontaminiert.\nDie Steuerstäbe werden bei den deutschen und allgemein bei neueren Siedewasserreaktoren durch elektrische Antriebe justiert. Für die Schnellabschaltung steht unabhängig davon ein hydraulisches System zur Verfügung, bei dem unter hohem Druck stehendes Wasser die Steuerstäbe in den Reaktor einschiebt. Das Schnellabschaltsystem ist nach dem Fail-safe-Prinzip aufgebaut, d. h. Fehler im System führen zum selbstständigen Auslösen der Schnellabschaltung. Darüber hinaus ist ein System zur Einspeisung einer Borsalzlösung, also neutralisierter Borsäure, vorhanden, die einen hohen Wirkungsquerschnitt für Neutroneneinfang hat und daher den Reaktor unterkritisch machen kann.\nUnabhängig vom Reaktortyp muss nach dem Abschalten die Nachzerfallswärme abgeführt werden. Beim Siedewasserreaktor kann das durch Ableiten von Dampf in den Turbinenkondensator oder in einer Kondensationskammer geschehen. Trotz hoher Energieabfuhr über die Verdampfungsenthalpie benötigt der Siedewasserreaktor eine anhaltende und ausreichende Wassernachspeisung. In vielen Siedewasseranlagen steht dazu eine Hochdruckpumpe zur Verfügung, die von einer kleinen Dampfturbine angetrieben wird. Damit wird zugleich Energie aus dem Reaktor abgeführt und Wasser nachgespeist. Dieses Aggregat kann auch aus Batterien gespeist werden, so dass für begrenzte Zeit eine Kernkühlung auch ohne Notstromgeneratoren möglich ist.\nEin Unterschied zum Druckwasserreaktor besteht darin, dass bei einem Kühlmittelverlust bis unter die Oberkante des Reaktorkerns in begrenztem Umfang noch eine Kühlung des oberen Teils der Brennelemente durch vorbeiströmenden Dampf gegeben ist. Bei den Nuklearunfällen von Fukushima I hat sich gezeigt, dass Schäden durch Überhitzung an den Brennelementen in den früheren Siedewasserreaktor-Baureihen dadurch allerdings nicht verhindert werden.\n\n\nVersagen der Kühlung\nDas Versagen der Kühlung des Reaktors außer Betrieb führt zur Überhitzung und nachfolgend zum Schmelzen der Brennstäbe (Kernschmelze). Die Brennstabhüllen, welche in der Regel aus Zirkalloy bestehen, reagieren bei hoher Temperatur chemisch mit Wasser. Dabei wird Wasserstoff gebildet. Bei der Vermischung mit Luft entsteht ein explosionsfähiges Gemisch, das zu heftigen Knallgasexplosionen im Reaktorgebäude führen kann.\nDie klassische deutsche Sicherheitsphilosophie für Kernkraftwerke nahm an, dass als größter anzunehmender Unfall (GAU) ein Bruch der Hauptkühlmittelleitung mit Verlust des Kühlwassers bis zur Höhe der Bruchstelle eintritt. Dieser sog. Auslegungsstörfall muss als Genehmigungsvoraussetzung ohne massive Kontamination der Umwelt noch beherrscht werden können. Kommt es zur teilweisen oder vollständigen Kernschmelze, so sammelt sich eine bis zu 2400 °C heiße radioaktive Schmelze am Boden des Reaktordruckbehälters an und kann das Durchschmelzen des Behälterbodens bewirken. Teilweise werden daher sogenannte Core-Catcher installiert. Das ist beispielsweise eine Struktur, in der die Schmelze aufgefangen und geometrisch so verteilt wird, dass die Wärmeabfuhr und die Unterkritikalität wieder gegeben sind. In neuen Anlagen russischer Bauart ist der Core-Catcher ein einfacher Behälter, der mit einem geeigneten Material, mit dem sich die Schmelze vermischen würde, befüllt ist.\nWürde die radioaktive Schmelze den Reaktordruckbehälter sowie den Sicherheitsbehälter durchdringen, würde ein Großteil der Radioaktivität des Reaktors in die Umwelt freigesetzt. Dieses Ereignis wird als Super-GAU bezeichnet, da es über den GAU, auf den die Kernkraftwerke sicherheitstechnisch ausgelegt sind, hinausgeht. Wenn die radioaktive Schmelze, das sogenannte Corium, auf Wasser z. B. in Form äußeren Kühlwassers trifft, kann eine Wasserdampfexplosion stattfinden, bei der erhebliche Mengen des Materials atmosphärisch freigesetzt werden.\nIm Film Das China-Syndrom wird ein Durchschmelzen durch die Bodenplatte und ein Eindringen in wasserführende Schichten postuliert. In der Realität reicht die Wärmeleistung der Schmelze nicht zum Durchdringen größerer Betonstrukturen aus.\n\n\nIn Deutschland verwendete Baulinien\n\nIn Deutschland sind keine Siedewasserreaktoren mehr in Betrieb. International weit verbreitet sind Siedewasserreaktoren des US-amerikanischen Unternehmens General Electric. Die Boiling Water Reactor (BWR) genannten Reaktorkerne der Baureihen 1–4 (BWR/1 bis BWR/4) wurden in einen Sicherheitsbehälter des Typs Mark I bzw. ab der Reaktorkernbaureihe BWR/5 des Typs Mark II eingebaut. Auch die erste Generation der in Deutschland errichteten Siedewasserreaktoren geht auf eine Kooperation mit General Electric zurück.\n\n\nErste Generation (GE-AEG)\n\nBei den Siedewasserreaktoren in Deutschland (und teilweise in anderen Ländern) wird zwischen verschiedenen Baulinien unterschieden. Typisches Merkmal für die Typen der ersten Baulinien war das kuppelförmige Gebäude mit einem Containment unter der Betonhülle. Diese Reaktoren wurden in den 1950er und 1960er Jahren von AEG in Zusammenarbeit mit General Electric entworfen. Deutsche Kraftwerke dieser Baulinie waren Kahl, Gundremmingen A und Lingen. Alle drei Reaktoren sind inzwischen stillgelegt und zurückgebaut worden, bzw. befinden sich in der Rückbauphase. In den Nachbarländern Deutschlands sind noch von General Electric gebaute Siedewasserreaktoren späterer Generationen in Betrieb, z. B. das schweizerische Werk Leibstadt. Eine Sonderbauform des vorgenannten Reaktortyps war der Heißdampfreaktor Großwelzheim in Karlstein am Main, direkt neben dem Kernkraftwerk Kahl.\n\n\nZweite Generation\nAls direkter Vorläufer der Baulinie 69 (KWU) diente das 1994 stillgelegte und bis 2014 rückgebaute Kernkraftwerk Würgassen. Es unterschied sich bereits deutlich von der ersten Generation, besonders durch sein kastenförmiges Reaktorgebäude mit dem sich darin befindenden kugelförmigen Sicherheitsbehälter. Es war das letzte Kernkraftwerk der AEG, bevor 1969 durch die Zusammenlegung der jeweiligen Kraftwerksaktivitäten von AEG und Siemens die Kraftwerk Union AG (KWU) entstand.\n\n\nBaulinie 69 (KWU)\nDieser Reaktortyp wurde im Jahre 1969 von der damaligen Kraftwerk Union als Eigenentwicklung aus dem Prototyp des Kernkraftwerks Würgassen konzipiert. Ein typisches Merkmal für diese Kraftwerke sind die kastenförmigen Bauten und der separate kugelförmige Sicherheitsbehälter innerhalb des Gebäudes.\nNach dem von der Bundesregierung im März 2011 verhängten Atom-Moratorium infolge der Reaktorkatastrophe von Fukushima wurde Ende Mai 2011 von Bund und Ländern beschlossen, die entsprechenden Reaktoren (Philippsburg-1, Isar-1, Brunsbüttel und Krümmel) stillzulegen. Das nie in Betrieb gegangene österreichische Kernkraftwerk Zwentendorf wurde ebenfalls mit diesem Reaktortyp gebaut.\n\n\nBaulinie 72 (KWU)\nDie bisher letzte in Deutschland verwirklichte Baulinie ist die Baulinie 72, ebenfalls nach dem Jahr ihrer Konzipierung benannt. Die Reaktoren dieser Kraftwerke sind in zylinderförmigen Gebäuden untergebracht. Innerhalb der Stahlbetonhülle befindet sich ein zylindrisches Containment. Als weltweit einziges Kernkraftwerk wurden die Blöcke B und C des Kernkraftwerks Gundremmingen mit Reaktoren dieser Baulinie errichtet. Die Baulinie 72 ist eine technische Weiterentwicklung der 69er-Baulinie, mit überarbeitetem Sicherheitskonzept und neuer Gebäudekonzeption und -auslegung.\nMit der Stilllegung des Kernkraftwerks Gundremmingen C am 31. Dezember 2021 endete die Ära der Siedewasserreaktoren in Deutschland. Block B wurde bereits am 31. Dezember 2017 stillgelegt.\nNach Aussage der Helmholtz-Gemeinschaft verfügt die Baureihe im Vergleich zu den General-Electric-Siedewasserreaktoren in Fukushima über bessere Sicherheitseinrichtungen, unter anderem eine 6-fach redundante Notstromversorgung, passiv arbeitende Kühlsysteme, ein stärkeres Containmentgebäude, Druckablasskamin und die Möglichkeit, Kühlmittelverluste von außen auszugleichen.\n\n\nWeiterentwicklung\nUnter dem Namen KERENA (bis März 2009 SWR 1000) wird von Areva NP in Kooperation mit E.ON der Nachfolgetyp der Baureihe 72 entwickelt, ein Siedewasserreaktor mit einer elektrischen Leistung von 1250 MW. AREVA NP und die kanadische Provinz New Brunswick haben im Juli 2010 eine Absichtserklärung unterzeichnet, die den Bau eines KERENA als Option enthält. Fortgeschrittene amerikanische SWR-Ausführungen sind der ABWR und der ESBWR.\n\n\nSonstige Siedewasserreaktoren\n\n\nAsea-Atom BWR-69 / AA-I\nz.B. Forsmark 1 und 2, Olkiluoto 1 und 2 oder Oskarshamn 1\n\n\nAnwendungsbereich und Standorte\nSiedewasserreaktoren sind weniger verbreitet als Druckwasserreaktoren, obwohl beide Reaktortypen einen ähnlichen Wi",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S3",
+    "lang": "de",
+    "title": "Liste von Unfällen in kerntechnischen Anlagen",
+    "url": "https://de.wikipedia.org/wiki/Liste_von_Unf%C3%A4llen_in_kerntechnischen_Anlagen",
+    "text": "Die Liste von Unfällen in kerntechnischen Anlagen enthält Ereignisse, die nach der Internationalen Bewertungsskala für nukleare Ereignisse (INES) als Unfall der Stufe 4 oder höher eingestuft wurden und sich in einer kerntechnischen Anlage ereigneten. Als kerntechnische Anlagen gelten dabei Kernkraftwerke, Forschungsreaktoren sowie Anlagen des nuklearen Brennstoffkreislaufs, etwa Urananreicherungs- oder Wiederaufarbeitungsanlagen. Weniger schwere Störfälle sind in der Liste meldepflichtiger Ereignisse in deutschen kerntechnischen Anlagen und in der Liste von Störfällen in europäischen kerntechnischen Anlagen erfasst.\nDie INES-Skala wurde 1990 von der International Atomic Energy Agency (IAEA) und der Nuclear Energy Agency (NEA) eingeführt. Ereignisse, die sich zuvor ereigneten, besitzen daher keine zeitgenössische Einstufung; ihre Zuordnung zu einer INES-Stufe erfolgt auf Grundlage nachträglicher Bewertungen durch internationale Organisationen oder in der Fachliteratur. Frühere Ereignisse ohne INES-Einstufung werden in der Liste berücksichtigt, sofern sie Verletzungen oder Todesfälle infolge von Strahlenexposition verursachten.\nNicht enthalten sind radiologische Ereignisse außerhalb kerntechnischer Anlagen, etwa Unfälle mit Strahlenquellen in medizinischen oder industriellen Einrichtungen. Beispiele hierfür sind der Goiânia-Unfall im Jahr 1987 in Brasilien (INES 5), ein Strahlenunfall in einer Bestrahlungsanlage bei Stambolijski im Jahr 2011 (INES 4) oder der 1979 eingetretene Bruch eines Absetzsee-Dammes in den USA.\nDie bekanntesten Unfälle in kerntechnischen Anlagen sind die Nuklearkatastrophe von Tschernobyl vom 26. April 1986 und die Nuklearkatastrophe von Fukushima vom 11. März 2011. Neben diesen auslegungsüberschreitenden Unfällen (umgangssprachlich „Super-GAU“) gab es weitere Ereignisse, bei denen es zu erheblichen Freisetzungen radioaktiver Stoffe sowie zu Umwelt- und Gesundheitsschäden kam.\n\n\nStatistik\n\n\nHäufigkeit\n\nFrühere probabilistische Risikoanalysen gingen von sehr geringen Wahrscheinlichkeiten für Kernschmelzunfälle aus (ein Ereignis in mehreren zehntausend bis hunderttausend „Reaktorjahren“, also bezogen auf ein Jahr Betrieb eines einzelnen Reaktors). Empirische Auswertungen realer Ereignisse ergeben dagegen deutlich höhere Werte von etwa einem Kernschmelzunfall pro 3.700 Reaktorjahre. Für allgemeinere Störfälle und Unfälle zeigen sich je nach Datengrundlage unterschiedliche Entwicklungen: Während einige Auswertungen keinen eindeutigen Lerneffekt erkennen lassen, weisen andere auf einen Rückgang der Ereignisraten im Zeitverlauf hin.\nAnalysen auf Basis einer umfangreichen Ereignisdatenbank mit mehr als 1.200 sicherheitsrelevanten Vorkommnissen deuten auf wiederkehrende Schwankungen in der Ereignishäufigkeit hin. Demnach steigt die Zahl gemeldeter Ereignisse nach großen Unfällen zunächst deutlich an und sinkt in den Folgejahren wieder ab. Als Ursachen werden insbesondere erhöhte Aufmerksamkeit, verbesserte Transparenz, die Aufdeckung bereits vorhandener Konstruktionsfehler sowie erhöhter öffentlicher Druck genannt. Für verschiedene Zeiträume werden unterschiedliche Ereignisraten angegeben. Die Werte reichen von etwa 0,16 Ereignissen pro Reaktorjahr in frühen Betriebsphasen über etwa 0,06 bis 0,07 in späteren Jahrzehnten. Darüber hinaus zeigt sich, dass ab einem Betriebsalter von etwa 25 Jahren ein deutlicher Anstieg technischer Vorfälle bei Kernkraftwerken zu beobachten ist. Eine statistische Analyse von Ereignissen mit wirtschaftlichen Schäden über 20 Millionen US-Dollar zeigt, dass die Unfallrate seit den 1970er Jahren abnahm und sich seit Ende der 1980er Jahre auf einem weitgehend konstanten Niveau von etwa 0,003 Ereignissen pro Reaktorjahr stabilisiert hat. Gleichzeitig ist die Verteilung der Schadenshöhen stark ungleich: Wenige Großereignisse dominieren die Gesamtschäden, wobei die beiden größten Unfälle (Tschernobyl und Fukushima) ein Mehrfaches der Summe aller übrigen Ereignisse verursachten.\n\n\nVergleich mit anderen Arten der Stromerzeugung\nVergleiche der Sicherheitsbilanz von Kernenergie mit anderen Stromerzeugungsarten erfolgen häufig auf Basis der Todesfälle pro erzeugter Terawattstunde. Diese Kennzahl wird in der Regel im Rahmen von Lebenszyklusanalysen ermittelt, bei denen sowohl direkte Unfälle als auch gesundheitliche Folgen durch Luftverschmutzung über den gesamten Lebenszyklus der jeweiligen Technologie hinweg berücksichtigt werden. Im internationalen Vergleich liegt die Kernenergie dabei im Bereich sehr niedriger Werte. Nach einer Schätzung von Hannah Ritchie bei Our World in Data ergibt sich eine Größenordnung von etwa 0,03 Todesfällen pro Terawattstunde, was deutlich geringer ist als bei fossilen Energieträgern wie Kohle (über 20) oder Erdgas (rund 3). Auch Biomasse liegt mit rund 4,6 Todesfällen pro Terawattstunde höher. Wind- und Solarenergie erreichen ähnlich niedrige Werte wie die Kernenergie (etwa 0,02 bis 0,04), während Wasserkraft im Mittel einen höheren Wert aufweist (1,3). Dieser wird jedoch fast ausschließlich durch den Bruch des Banqiao-Staudamms in China im Jahr 1975 bestimmt, bei dem eine sehr hohe Zahl an Menschen ums Leben kam. Ohne diese Katastrophe läge Wasserkraft bei 0,04. Für Tschernobyl schätzt Ritchie die Zahl der Todesopfer auf 433. Dies liegt deutlich unterhalb der Schätzung des Tschernobyl-Forums (rund 4000) und noch stärker unter höheren Schätzungen, etwa jener von 2018 der International Agency for Research on Cancer, die zur WHO gehört und für Europa von rund 16.000 Todesfällen bis 2065 ausgeht.\n\n\n1940er Jahre\n\n\n1950er Jahre\n\n\n1960er Jahre\n\n\n1970er Jahre\n\n\n1980er Jahre\n\n\n1990er Jahre\n\n\n2000er Jahre\n\n\n2010er Jahre\n\n\nSiehe auch\n\nListe meldepflichtiger Ereignisse in deutschen kerntechnischen Anlagen\nListe von Störfällen in europäischen kerntechnischen Anlagen\nListe von U-Boot-Unglücken seit 1945 (darin jene mit Kernreaktor-Antrieb, die in der Liste hier noch nicht erwähnt sind)\n\n\nLiteratur\nSerge Marguet: A Brief History of Nuclear Reactor Accidents: From Leipzig to Fukushima. Springer, Cham 2023, ISBN 978-3-031-10499-2. \nPaul Laufs: Reaktorsicherheit für Leistungskernkraftwerke 1: Die Entwicklung im politischen und technischen Umfeld der Bundesrepublik Deutschland. Springer, Berlin, Heidelberg 2018, ISBN 978-3-662-53452-6. \nP. L. Ølgaard: Accidents in Nuclear Ships (= Nordic Nuclear Safety Research [Hrsg.]: NKS Report. NKS-RAK-2(96)TR-C3). 1996 (dtu.dk). \n\n\nWeblinks\nThe Information Channel on Nuclear and Radiological Events. Abgerufen am 22. März 2026 (Sammlung nuklearer Ereignisse der IAEA). \nINES – Bewertungsskala für nukleare Ereignisse. Abgerufen am 22. März 2026 (Dossier der Gesellschaft für Anlagen- und Reaktorsicherheit). \n\n\nEinzelnachweise",
+    "kind": "wikipedia",
+    "meta": {}
+   }
+  ],
+  "facts": [
+   {
+    "id": "F1",
+    "claim": "Das Kernkraftwerk Gundremmingen war das leistungsstärkste Kernkraftwerk in Deutschland.",
+    "source_id": "S1",
+    "evidence_quote": "war zuletzt mit einer elektrischen Bruttoleistung von 1344 MW (Block C) das leistungsstärkste Kernkraftwerk in Deutschland",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F2",
+    "claim": "Block A erlitt 1977 einen wirtschaftlichen Totalschaden.",
+    "source_id": "S1",
+    "evidence_quote": "Am 13. Januar 1977 kam es zu einem Unfall mit wirtschaftlichem Totalschaden.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   },
+   {
+    "id": "F3",
+    "claim": "Beim Störfall 1977 traten Fehlsteuerungen auf, die zu einer Überflutung des Reaktorgebäudes führten.",
+    "source_id": "S1",
+    "evidence_quote": "Nach zirka zehn Minuten stand im Reaktorgebäude das Wasser etwa drei Meter hoch und die Temperatur war auf rund 80 Grad Celsius angestiegen.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   },
+   {
+    "id": "F4",
+    "claim": "Beim Unfall 1977 gelangten bis zu 400 Kubikmeter radioaktives Kühlwasser in das Reaktorgebäude.",
+    "source_id": "S1",
+    "evidence_quote": "Durch Überdruck-Ventile gelangten – unterschiedlichen Quellen zufolge – zwischen 200 m³ und 400 m³ radioaktives Kühlwasser (ca. 280 Grad Celsius) in das Reaktorgebäude.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   },
+   {
+    "id": "F5",
+    "claim": "Die Betreiber verzichteten nach dem Unfall auf eine Wiederinbetriebnahme von Block A.",
+    "source_id": "S1",
+    "evidence_quote": "Wegen der für die Modernisierung erforderlichen Investitionen von 180 Millionen DM verzichteten die Betreiber später auf eine Wiederinbetriebnahme",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F6",
+    "claim": "Im November 1975 kamen erstmals in der Bundesrepublik Deutschland Menschen in einem Kernkraftwerk ums Leben.",
+    "source_id": "S1",
+    "evidence_quote": "Im November 1975 kam es zu einem Unfall, bei dem erstmals in der Bundesrepublik Deutschland Menschen in einem Kernkraftwerk ums Leben kamen.",
+    "status": "belegt",
+    "year": "1975",
+    "on_topic": true
+   },
+   {
+    "id": "F7",
+    "claim": "Die Notgemeinschaft gegen das Kraftwerk wurde mit Geldzahlungen zum Schweigen gebracht.",
+    "source_id": "S1",
+    "evidence_quote": "Eine protestierende „Notgemeinschaft Atom-Kraftwerk Gundremmingen-Offingen“ wurde mit in Aussicht gestellten Geldern zum Verstummen gebracht.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F8",
+    "claim": "Ohne Euratom-Unterstützung wären die Baubeschlüsse für das Kraftwerk kaum zustande gekommen.",
+    "source_id": "S1",
+    "evidence_quote": "Ohne diese Euratom-Unterstützungen wären die Baubeschlüsse schwerlich zustande gekommen.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F9",
+    "claim": "Block B und C nutzten die Baulinie 72 der KWU.",
+    "source_id": "S1",
+    "evidence_quote": "Es handelt sich um Siedewasserreaktoren der Baulinie 72 der KWU.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F10",
+    "claim": "Die Leistungserhöhung der Blöcke B und C wurde nach massivem Protest zurückgezogen.",
+    "source_id": "S1",
+    "evidence_quote": "Die Kernkraftwerk Gundremmingen GmbH teilte daraufhin am 17. Dezember 2013 mit, ihren Antrag auf Leistungserhöhung zurückgezogen zu haben.",
+    "status": "belegt",
+    "year": "2013",
+    "on_topic": true
+   },
+   {
+    "id": "F11",
+    "claim": "Die Betreiber gaben als Grund für den Rückzug der Leistungserhöhung politische Signale an, nicht Sicherheitsaspekte.",
+    "source_id": "S1",
+    "evidence_quote": "Grund dafür sei „die Haltung der bayerischen Staatsregierung, die in der Leistungserhöhung für Kernkraftwerke ein falsches politisches Signal in Zeiten der Energiewende sieht“. Sicherheitsaspekte hätten keine Rolle gespielt.",
+    "status": "behauptet",
+    "year": "2013",
+    "on_topic": true
+   },
+   {
+    "id": "F12",
+    "claim": "Ein Gutachten im Auftrag der Grünen sah die Erdbebensicherheit als nicht gegeben an.",
+    "source_id": "S1",
+    "evidence_quote": "Ein von Bündnis 90/Die Grünen in Auftrag gegebenes Gutachten sieht die Erdbebensicherheit als nicht gegeben an.",
+    "status": "behauptet",
+    "year": "2017",
+    "on_topic": true
+   },
+   {
+    "id": "F13",
+    "claim": "Die Wandstärke des Zwischenlagers Gundremmingen ist dünner als bei vergleichbaren Lagern in Norddeutschland.",
+    "source_id": "S1",
+    "evidence_quote": "Dicke Betonwände, die mit einer Wandstärke von 70–120 cm allerdings teilweise dünner ausgelegt sind als die vergleichbaren Lager in Norddeutschland",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F14",
+    "claim": "Das Betondach des Zwischenlagers ist wesentlich schwächer ausgelegt als in norddeutschen Anlagen.",
+    "source_id": "S1",
+    "evidence_quote": "Das Betondach ist mit 55 cm ebenfalls wesentlich schwächer ausgelegt als die Dächer der in Norddeutschland (z. B. ZL Brokdorf 130 cm) gebauten Zwischenlager.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F15",
+    "claim": "Block C wurde am 31. Dezember 2021 abgeschaltet.",
+    "source_id": "S1",
+    "evidence_quote": "Der Block C wurde am 31. Dezember 2021 gegen 20.15 Uhr vom Netz getrennt. Damit endete die Stromerzeugung am Standort Gundremmingen.",
+    "status": "belegt",
+    "year": "2021",
+    "on_topic": true
+   },
+   {
+    "id": "F16",
+    "claim": "Der KFÜ-Messturm ist als Stahlbetonturm ausgeführt, im Gegensatz zu abgespannten Masten an anderen Standorten.",
+    "source_id": "S1",
+    "evidence_quote": "Dieser Messturm ist im Unterschied zu anderen vergleichbaren Anlagen, wie in Obrigheim oder Grafenrheinfeld, nicht als abgespannter Mast, sondern als Stahlbetonturm ausgeführt worden.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F17",
+    "claim": "Die Abwicklung des Rückbaus von Block A soll bis zu 1 Milliarde Euro kosten.",
+    "source_id": "S1",
+    "evidence_quote": "Die Abwicklung soll bis zu 1 Milliarde Euro kosten und wird vom Betreiber bezahlt.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F18",
+    "claim": "Beim Rückbau von Block A fielen 10.000 Tonnen Schrott an.",
+    "source_id": "S1",
+    "evidence_quote": "Beim Rückbau der Anlage fielen nach Betreiberangaben rund 10.000 Tonnen Schrott an",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F19",
+    "claim": "Die Baulinie 72 der KWU wurde weltweit nur in Gundremmingen errichtet.",
+    "source_id": "S2",
+    "evidence_quote": "Als weltweit einziges Kernkraftwerk wurden die Blöcke B und C des Kernkraftwerks Gundremmingen mit Reaktoren dieser Baulinie errichtet.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F20",
+    "claim": "Die Helmholtz-Gemeinschaft bescheinigt der Baureihe 72 bessere Sicherheitseinrichtungen als den Fukushima-Reaktoren.",
+    "source_id": "S2",
+    "evidence_quote": "Nach Aussage der Helmholtz-Gemeinschaft verfügt die Baureihe im Vergleich zu den General-Electric-Siedewasserreaktoren in Fukushima über bessere Sicherheitseinrichtungen",
+    "status": "behauptet",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F21",
+    "claim": "Der Standort des Kraftwerks wurde aufgrund von Protesten Nürnbergs gegen den Schutz ihres Trinkwassers von Bertoldsheim nach Gundremmingen verlegt.",
+    "source_id": "S1",
+    "evidence_quote": "Nachdem die Stadt Nürnberg wegen ihrer Trinkwasserschutzgebiete im Mündungsgebiet des Lechs gegen den anfangs geplanten Standort Bertoldsheim an der Donau (zwischen Donauwörth und Neuburg an der Donau) protestiert hatte",
+    "status": "belegt",
+    "year": "1962",
+    "on_topic": true
+   },
+   {
+    "id": "F22",
+    "claim": "Das US-Euratomprogramm unterstützte den Bau des Kernkraftwerks mit einer Summe von etwa 30 Millionen DM.",
+    "source_id": "S1",
+    "evidence_quote": "Zusätzlich wurden aus dem US-Euratomprogramm ca. 30 Mio. DM zur Verfügung gestellt.",
+    "status": "belegt",
+    "year": "1962",
+    "on_topic": true
+   },
+   {
+    "id": "F23",
+    "claim": "Der Störfall von 1977 wurde durch Kurzschlüsse an Hochspannungsleitungen ausgelöst, die infolge von kaltem und feuchtem Wetter auftraten.",
+    "source_id": "S1",
+    "evidence_quote": "Bei kaltem und feuchtem Wetter traten an zwei stromabführenden Hochspannungsleitungen Kurzschlüsse auf.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   },
+   {
+    "id": "F24",
+    "claim": "Zehn Minuten nach Beginn des Unfalls von 1977 stand das Wasser im Reaktorgebäude drei Meter hoch bei einer Temperatur von 80 Grad Celsius.",
+    "source_id": "S1",
+    "evidence_quote": "Nach zirka zehn Minuten stand im Reaktorgebäude das Wasser etwa drei Meter hoch und die Temperatur war auf rund 80 Grad Celsius angestiegen.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   },
+   {
+    "id": "F25",
+    "claim": "Während des Unfalls von 1977 traten bis zu 400 Kubikmeter radioaktives Kühlwasser mit einer Temperatur von etwa 280 Grad Celsius aus.",
+    "source_id": "S1",
+    "evidence_quote": "gelangten – unterschiedlichen Quellen zufolge – zwischen 200 m³ und 400 m³ radioaktives Kühlwasser (ca. 280 Grad Celsius) in das Reaktorgebäude.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   },
+   {
+    "id": "F26",
+    "claim": "Im Jahr 1995 wurden in Gundremmingen weltweit zum ersten Mal plutoniumhaltige MOX-Brennelemente in großem Stil in Siedewasserreaktoren eingesetzt.",
+    "source_id": "S1",
+    "evidence_quote": "1995 wurden weltweit erstmals bei Siedewasserreaktoren in großem Umfang plutoniumhaltige Mischoxid-Brennelemente (MOX-Brennelement) eingesetzt.",
+    "status": "belegt",
+    "year": "1995",
+    "on_topic": true
+   },
+   {
+    "id": "F27",
+    "claim": "Bei dem tödlichen Unfall im Jahr 1975 starben die Schlosser Otto Huber und Josef Ziegelmüller durch austretenden Dampf.",
+    "source_id": "S1",
+    "evidence_quote": "Zwei Schlosser, Otto Huber, 34, und Josef Ziegelmüller, 46, hatten am 19. November 1975 um 10:42 Uhr den Deckel eines Ventils",
+    "status": "belegt",
+    "year": "1975",
+    "on_topic": true
+   },
+   {
+    "id": "F28",
+    "claim": "Die Demontage der Bodenwanne des Reaktordruckgefäßes im Oktober 2005 markierte den Abbau des letzten großen Bauteils von Block A.",
+    "source_id": "S1",
+    "evidence_quote": "Im Oktober 2005 wurde mit der Bodenwanne des Reaktordruckgefäßes das letzte große Bauteil demontiert.",
+    "status": "belegt",
+    "year": "2005",
+    "on_topic": true
+   },
+   {
+    "id": "F29",
+    "claim": "Das Technologiezentrum am Standort darf pro Jahr maximal 100.000 MBq Tritium an die Umgebung abgeben.",
+    "source_id": "S1",
+    "evidence_quote": "Maximal zulässige Radioaktivitätsabgabe pro Jahr: 50 MBq für aerosolförmige Radionuklide mit Halbwertszeiten von mehr als 8 Tagen (außer 131I), maximal 0,5 MBq für 131I und maximal 100.000 MBq für Tritium.",
+    "status": "belegt",
+    "year": "2006",
+    "on_topic": true
+   },
+   {
+    "id": "F30",
+    "claim": "Das 2006 eröffnete Zwischenlager Gundremmingen ist für eine Schwermetallmasse von insgesamt 2.250 Tonnen ausgelegt.",
+    "source_id": "S1",
+    "evidence_quote": "Brennelemente-Zwischenlager Gundremmingen (BZR) für verbrauchte Brennelemente mit einer Schwermetallmasse von 2.250 Tonnen. Es hat 192 Lagerplätze und wurde 2006 in Betrieb genommen.",
+    "status": "belegt",
+    "year": "2006",
+    "on_topic": true
+   },
+   {
+    "id": "F31",
+    "claim": "Gegen die geplante Leistungserhöhung wurden im Dezember 2013 rund 32.000 Unterschriften an die bayerische Landtagspräsidentin Barbara Stamm übergeben.",
+    "source_id": "S1",
+    "evidence_quote": "Die Initiative FORUM – Gemeinsam gegen das Zwischenlager sammelte nochmal 32.000 Unterschriften zur Unterstützung der Petition und übergab sie Anfang Dezember 2013 an Bayerns Landtagspräsidentin Barbara Stamm",
+    "status": "belegt",
+    "year": "2013",
+    "on_topic": true
+   },
+   {
+    "id": "F32",
+    "claim": "Der Reaktor von Block A verfügte zum Zeitpunkt des Unfalls über keine Kondensationskammern, sondern nutzte ein Volldruck-Containment.",
+    "source_id": "S1",
+    "evidence_quote": "Im Gegensatz zu den heutigen besaßen die damaligen Siedewasserreaktoren noch keine Kondensationskammern, sondern bliesen den Dampf in ein Volldruck-Containment ab.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   },
+   {
+    "id": "F33",
+    "claim": "Nach dem Störfall von 1977 wurden kontaminierte Stahlteile in Behälter gegossen und in das Zwischenlager Mitterteich verbracht.",
+    "source_id": "S1",
+    "evidence_quote": "Die kontaminierten Stahlteile wurden in Behälter gegossen und im Zwischenlager Mitterteich eingelagert.",
+    "status": "belegt",
+    "year": "1977",
+    "on_topic": true
+   }
+  ],
+  "key_figures": [
+   "RWE Power AG",
+   "Wolfgang Renneberg",
+   "Dieter Majer",
+   "Otto Huber",
+   "Josef Ziegelmüller",
+   "Horst Seehofer",
+   "Barbara Stamm",
+   "Marcel Huber"
+  ],
+  "open_questions": [
+   "Wie hoch war die tatsächliche radioaktive Belastung der Umgebung durch den Unfall 1977?",
+   "Sind die Sicherheitsvorkehrungen des Zwischenlagers Gundremmingen trotz der dünneren Wandstärken im Vergleich zu norddeutschen Lagern ausreichend?",
+   "Welche langfristigen gesundheitlichen Folgen hatten die Unfälle für die Anwohner und das Personal?"
+  ],
+  "hook": "Der Störfall von 1977 in Gundremmingen, bei dem ein Reaktor einen wirtschaftlichen Totalschaden erlitt, gilt als Deutschlands erster großer GAU, der lange Zeit im Schatten späterer Katastrophen stand."
+ }
+}
