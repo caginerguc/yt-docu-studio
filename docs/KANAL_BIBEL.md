@@ -432,6 +432,17 @@ Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını
 - Neden cümle onarımı yetmiyor (22.12.2026, gerçek modellerle deneme): Gundremmingen metninde boş cümlelerin yerine yeni
   olgular kondu; "bilinmiyor" sayısı 13'ten 0'a indi ama metin koptu, puan 6'dan 4'e, uzunluk 999'dan 971 kelimeye düştü.
 
+**Hikâyenin olgusu ve yan olgu** (`ResearchAgent.focus`, `FACTS_ENOUGH=31`, 22.12.2026):
+- Uzun bir madde aynı yerin başka hikâyelerini de anlatır. Baştan yazım denemesinde 1977 kazasını anlatan filmin 4.
+  bölümü 1993-2017 olaylarının (izin başvuruları, küçük arızalar) dökümüne döndü ve film 14 dakikaya çıktı.
+- Flash-Lite olguları ikiye ayırır (tek istek). Hikâyenin kendi olguları hep kalır; yan olgulardan yalnızca toplam 31'e
+  tamamlayacak kadarı kalır. Yazar yan olguyu ancak olaydan sonrasını anlatırken, çoğunlukla 5. bölümde kullanır.
+- Ayrım yapılamazsa ya da hikâyenin olgusu 12'den azsa bütün olgular kalır.
+- Tekrar temizliği, bölümde anlatılan günü değiştiren tarih cümlesini silmez ("Es ist der 13. Januar 1977"); yoksa "an
+  diesem Tag" yanlış güne bağlanır.
+- Başlık ve kapaktaki ad en az iki bölümde anılmış olmalı (`central_name`): denemede yalnızca 1975 kazasında ölen iki
+  işçinin adı 1977 filminin başlığına çıktı.
+
 **"Bilinmiyor" cümleleri** (`OPEN_CLAIMS_MAX=3`, kanal sahibinin kararı, 22.12.2026):
 - Sorun: Gundremmingen senaryosunda 80 cümlenin 16'sı yalnızca "… ist nicht überliefert" diyordu. Yazar olgu listesinde
   bulamadığını bilinmiyor sanıyordu; birkaçının cevabı kaynakta yazıyordu, yani cümle yanlıştı.
