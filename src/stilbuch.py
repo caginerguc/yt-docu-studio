@@ -32,14 +32,19 @@ STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivi
   ('Öffnen wir die Akte.', 'Sehen wir uns das Zeugnis genauer an.'). The film never STARTS with 'Öffnen wir die
   Akte': the first sentence delivers what the title promises (the most striking documented fact), the second poses
   the central question, then the file is opened ('Öffnen wir die Akte.' + the scene with place and date).
+  A document means a document: never announce the next subject with it ('Sehen wir uns als Nächstes die Bauweise an.',
+  'Wenden wir uns … zu.', 'Betrachten wir nun …'). Go straight to the fact.
   Never address the viewer with 'du', 'dich', 'dir', 'dein'. Never open with 'Stell dir vor' /
   'Stellen Sie sich vor' or similar worn-out openers.
 - Certainty language is the channel's signature. Every claim says how sure it is:
   belegt sentences state the fact plainly (use 'Belegt ist …' at most once per act, for emphasis);
   behauptet sentences MUST name who claims it or carry a hedge ('Laut …', '… soll …', 'Behauptet wird …',
-  'Nach eigener Aussage …'); spekulativ sentences MUST sound unresolved ('Unklar bleibt …', 'Ob …, ist nicht
-  belegt.', 'Vermutlich …') or be a question. Never open more than two sentences of the film with the same formula
-  ('Unklar bleibt', 'Belegt ist'): vary it ('… ist nicht überliefert', '… geht daraus nicht hervor').
+  'Nach eigener Aussage …'); spekulativ sentences MUST sound like a hypothesis ('Vermutlich …', 'Möglicherweise …')
+  or be a question. Never open more than two sentences of the film with the same formula ('Belegt ist').
+- Unknowns: NEVER write that something is unknown, open, unclear, 'nicht überliefert', 'nicht bekannt' or 'nicht
+  belegt' only because the FACTS list does not mention it. The list is a selection, not the whole record: such a
+  sentence is usually false, and it is the emptiest filler there is. In acts 1-4 say it only when a FACT itself says
+  so (cite that fact). The record's real gaps belong in the last act.
 - Tense: scenes in the historical present ('Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.'),
   analysis, background and later consequences in the past tense. The contrast gives the scene life and the analysis
   distance.
@@ -281,6 +286,44 @@ def packaging_graphic(text: str, lang: str = "de") -> str | None:
     return m.group(0) if m else None
 
 
+# "Bilinmiyor" cümlesi: dolaylı soru ("Wie hoch …", ", ob …") + bilinmezlik sözü ya da bilinmezlikle açılan cümle
+_ASKS_DE = re.compile(r"(?:^|[,:]\s*|\b(?:und|oder|bleibt|bleiben|ist|sind)\s+)(?:\w+\s+)?(?:wer|wem|wen|wessen|wie|was|"
+                      r"warum|wann|wo|welche[mnrs]?|ob|wodurch|woher|wohin|weshalb|wieso|wozu|womit|worauf|wofür|woran|"
+                      r"worin|inwieweit|inwiefern)\b", re.I)
+_UNKNOWN_DE = re.compile(
+    r"\b(?:unklar|ungeklärt|ungewiss|unbekannt|umstritten)\b|"
+    r"\b(?:bleib\w*|blieb\w*|ist|sind|war|waren|steht|lässt)\b[^,]*\boffen\b|\boffen\s+(?:bleib|blieb|ist|sind|war)\w*|"
+    r"\bnicht\s+(?:\w+\s+){0,4}?(?:überliefert|bekannt|belegt|dokumentiert|verzeichnet|geklärt|gesichert|hervor|fest|"
+    r"vermerkt|festgehalten|erwähnt|genannt|(?:be|er|fest|auf|nach)?\w*(?:klären|stellen|sagen|legen|ziffern|stimmen|"
+    r"rekonstruieren|weisen|antworten|ermitteln|lesen))\b|"
+    r"\bohne\s+antwort\b|\bkeine?\w*\s+(?:\w+\s+)?(?:quellen?|belege?|angaben?|auskunft|hinweise?|antwort)\b|"
+    r"\bweiß\s+(?:heute\s+)?niemand\b|\bwissen\s+wir\s+nicht\b|\bschweigen\b", re.I)
+_UNKNOWN_FIRST_DE = re.compile(
+    r"^(?:(?:ebenso|ebenfalls|weiterhin|auch|bis\s+heute|völlig|gänzlich)\s+)*(?:unklar|ungeklärt|ungewiss|unbekannt|offen|"
+    r"nicht\s+(?:belegt|überliefert|bekannt|dokumentiert|geklärt|gesichert))\s+(?:\w+\s+)?(?:bleibt|bleiben|ist|sind|blieb|"
+    r"war)\b", re.I)
+
+
+def is_open_claim(text: str, lang: str = "de") -> bool:
+    """Cümle yalnızca bir şeyin bilinmediğini mi söylüyor? (soru cümlesi sayılmaz; yalnızca Almanca)"""
+    t = " ".join((text or "").split())
+    if lang != "de" or not t or t.endswith("?"):
+        return False
+    return bool(_UNKNOWN_FIRST_DE.match(t) or (_UNKNOWN_DE.search(t) and _ASKS_DE.search(t)))
+
+
+def gap_facts(facts) -> set[str]:
+    """Bilinmezliği kaynağın kendisi söyleyen olgular ("… ist bis heute ungeklärt") ya da kaynaktaki tahminler."""
+    return {f.id for f in facts if f.status == "spekulativ" or _UNKNOWN_DE.search(f.claim)}
+
+
+def open_claims(acts, facts, lang: str = "de") -> list[str]:
+    """Bölüm 1-4'te böyle bir olguya (gap_facts) dayanmadan "bilinmiyor" diyen cümlelerin kimlikleri."""
+    gaps = gap_facts(facts)
+    return [s.id for a in acts if a.act_id < 5 for s in a.sentences
+            if is_open_claim(s.text, lang) and not gaps.intersection(s.fact_ids)]
+
+
 def archive_allowed(corpus: str) -> bool:
     """Kaynaklar gerçekten belge açılmasından/serbest bırakılmasından söz ediyor mu?"""
     return bool(_ARCHIVE_SOURCE.search(corpus))
@@ -381,8 +424,8 @@ class StyleReport:
         for sid in self.address:
             add(sid, "addresses the viewer with du / 'Stell dir vor': rewrite neutrally")
         for sid in self.no_marker:
-            add(sid, "uncertain claim stated as fact: add who claims it ('Laut …', '… soll …') or say it is open, "
-                     "each time in other words ('ist nicht überliefert', 'geht daraus nicht hervor', 'bleibt offen')")
+            add(sid, "uncertain claim stated as fact: add who claims it ('Laut …', '… soll …') or hedge "
+                     "it ('vermutlich', 'möglicherweise'); do not turn it into 'ist nicht bekannt'")
         for sid in self.no_facts:
             add(sid, "labelled as documented but cites no fact: back it with a FACT or rewrite as a hedged bridge")
         for sid in self.archive:

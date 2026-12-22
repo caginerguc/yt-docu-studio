@@ -418,19 +418,60 @@ hak yeniden yazmaya harcanıyor, sonraki senaryoyu Flash-Lite yazıyordu (20.12.
 
 Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını kullanır.
 
-**Olgu sayısı** (`FACTS_WANTED=30`, `WORDS_PER_FACT=40`): araştırma 30'dan az doğrulanmış olgu bulursa aynı
+**Kaynak ve olgular (22.12.2026):**
+- Konunun ana maddesi **tamamen** okunur (`MAIN_SOURCE_CHARS=60000`; yan maddeler 15.000 karakter). Eskiden ana madde de
+  15.000'de kesiliyordu: Gundremmingen maddesinde metin tam kazanın nedenine gelirken bitiyordu.
+- Yarıda kesilen model yanıtı atılmaz; tamamlanmış olgular kullanılır.
+- Olguları son çare model (Flash-Lite) çıkardıysa güçlü bir model onları kaynağın tamamıyla karşılaştırır, sapanları
+  düzeltir ve yeni olgu ekler. O anda güçlü model yoksa dosya "denetlenmedi" kalır (`Dossier.audited`).
+- Denetlenmemiş dosyayla yazılmış senaryo üretim günü taze kotayla **aynı konuda baştan yazılır**
+  (`main.rebuild_script`, ~30 istek): olgular tam kaynaktan yeniden çıkarılır, metin ve başlık yenilenir. Yeni metin
+  ancak daha iyiyse kullanılır. Bu tek başına videoyu bekletmez.
+- Olgu çıkarma güçlü modeller yoğunsa (503) 45, 120 ve 240 sn bekleyip yeniden dener. Yine olmazsa yeniden yazım o gün
+  sonraki saatte bir daha denenir ve onarım hakkından düşmez; günün son saatinde eldeki senaryo yayınlanır.
+- Neden cümle onarımı yetmiyor (22.12.2026, gerçek modellerle deneme): Gundremmingen metninde boş cümlelerin yerine yeni
+  olgular kondu; "bilinmiyor" sayısı 13'ten 0'a indi ama metin koptu, puan 6'dan 4'e, uzunluk 999'dan 971 kelimeye düştü.
+
+**Hikâyenin olgusu ve yan olgu** (`ResearchAgent.focus`, `FACTS_ENOUGH=31`, 22.12.2026):
+- Uzun bir madde aynı yerin başka hikâyelerini de anlatır. Baştan yazım denemesinde 1977 kazasını anlatan filmin 4.
+  bölümü 1993-2017 olaylarının (izin başvuruları, küçük arızalar) dökümüne döndü ve film 14 dakikaya çıktı.
+- Flash-Lite olguları ikiye ayırır (tek istek). Hikâyenin kendi olguları hep kalır; yan olgulardan yalnızca toplam 31'e
+  tamamlayacak kadarı kalır. Yazar yan olguyu ancak olaydan sonrasını anlatırken, çoğunlukla 5. bölümde kullanır.
+- Ayrım yapılamazsa ya da hikâyenin olgusu 12'den azsa bütün olgular kalır.
+- Tekrar temizliği, bölümde anlatılan günü değiştiren tarih cümlesini silmez ("Es ist der 13. Januar 1977"); yoksa "an
+  diesem Tag" yanlış güne bağlanır.
+- Başlık ve kapaktaki ad en az iki bölümde anılmış olmalı (`central_name`): denemede yalnızca 1975 kazasında ölen iki
+  işçinin adı 1977 filminin başlığına çıktı.
+- Sonuç (aynı gün, son deneme, metni Helium ve Hydrogen yazdı): 1194 kelime (~10:14), konu dışı bölüm yok, dayanaksız
+  "bilinmiyor" 0. Puan 6, ama Flash-Lite'tan: güçlü eleştirmenlerin o günkü hakkı bitmişti.
+
+**"Bilinmiyor" cümleleri** (`OPEN_CLAIMS_MAX=3`, kanal sahibinin kararı, 22.12.2026):
+- Sorun: Gundremmingen senaryosunda 80 cümlenin 16'sı yalnızca "… ist nicht überliefert" diyordu. Yazar olgu listesinde
+  bulamadığını bilinmiyor sanıyordu; birkaçının cevabı kaynakta yazıyordu, yani cümle yanlıştı.
+- `stilbuch.open_claims` bölüm 1-4'te bir olguya dayanmadan yalnızca bilinmezlik bildiren cümleleri bulur. Soru cümlesi
+  ve bilinmezliği kaynağın kendisi söyleyen olguya dayanan cümle sayılmaz. 5. bölüm ("Was wir nicht wissen") sınır dışı;
+  oradaki açık nokta ancak kaynakta **kesin** bir cevap varsa silinir (aralık, çelişen sayı ya da plan yetmez).
+- Beş bölümdeki bütün bu cümleler **kaynağın tamamıyla karşılaştırılır** (tek istek). Cevap kaynaktaysa olgu olarak
+  eklenir ve cümlenin yerine o bilgi gelir; yazar değiştirmezse kod değiştirir.
+- Kalanların yerine kullanılmamış olgu gelir ya da cümle çıkar. Metin 8:30'un altına inmesin diye onarım, metin
+  kısalınca yeni olgularla uzatılır.
+- Bölüm 1-4'te 3'ten fazlası kalırsa senaryo **zayıf** sayılır; puanı yüksek olsa da.
+
+**Olgu sayısı** (`FACTS_WANTED=42`, `WORDS_PER_FACT=40`): araştırma 42'den az doğrulanmış olgu bulursa aynı
 kaynaklardan **bir istekle** yeni olgular istenir; hepsi aynı alıntı denetiminden geçer. Neden: 8:30 için ~1000 kelime
 gerekiyor, 15-24 olgu buna yetmeyince yazar her olguyu iki üç cümleye yayıyordu. Son 9 belgeselde olgu başına 57-62
 kelimede eleştirmen 4 verdi, 35-46 kelimede çoğunlukla 5-6.
 
-**Zayıf senaryo** (eleştirmen puanı 5'in altında):
+**Zayıf senaryo** (eleştirmen puanı 5'in altında, bir kısmını son çare model yazmış ya da 3'ten çok "bilinmiyor"
+cümlesi var):
 - Yeni konuya geçilmez. Aynı senaryonun zayıf cümleleri **tek istekte** düzeltilir: yeniden yaz, tekrar edeni çıkar,
   kullanılmamış bir olguyla yeni cümle ekle. Kaynaksız sayı ya da olgudan güçlü iddia taşıyan öneri uygulanmaz.
 - Onarım metni 8:30'un altına indiremez: çıkarılanın yerine kullanılmamış olgular gelir. (İlk denemede yazar 24 cümle
   çıkarıp hiç eklememişti: 1077 → 808 kelime.)
 - Metin yeniden puanlanır; onarım kötüleştirdiyse eski metin kalır. Değişen metin aynı olgu denetiminden geçer.
-- Kod iki alışkanlığı kendisi bulup onarım istemine yazar: filmde ikiden çok cümleyi açan aynı kalıp ("Unklar
+- Kod üç alışkanlığı kendisi bulup onarım istemine yazar: filmde ikiden çok cümleyi açan aynı kalıp ("Unklar
   bleibt …") ve kaynağın "die Quelle / die Primärquelle" diye anılması (konuşan, onu yazan ya da gören kişidir).
+  Üçüncüsü (22.12.2026): sıradaki konuyu haber veren boş geçiş ("Sehen wir uns als Nächstes … an").
 - Tekrar temizliği, sonraki cümle ona dayanıyorsa ("Dort mussten …") cümleyi silmez; yoksa olay yanlış kente bağlanır.
 - Kanıt (21.12.2026, Paganini): eski ve yeni tam metin üç modele sırası değiştirilerek, hangisinin yeni olduğu
   söylenmeden okutuldu. 15 oyun 15'i yeni metne gitti; ortalama puan 4,7'ye karşı 8,5. Hakemler de Gemini

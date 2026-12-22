@@ -185,6 +185,7 @@ class LLM:
         self._sleep = sleep
         self.calls = 0
         self.last_model = ""
+        self.last_finish = ""            # son yanıtın bitiş nedeni (STOP dışındaysa loga yazılır)
 
     # ------------------------------------------------------------------ #
     def chain(self, label: str, avoid: Iterable[str] = ()) -> tuple[list[str], list[str], int]:
@@ -234,6 +235,8 @@ class LLM:
                     lambda c=contents, g=gen_cfg: self.client.models.generate_content(model=model, contents=c, config=g),
                     self.hard_timeout_s, name=f"gemini-{label}")
                 text = (getattr(resp, "text", None) or "").strip()
+                cand = (getattr(resp, "candidates", None) or [None])[0]
+                self.last_finish = str(getattr(cand, "finish_reason", "") or "").rsplit(".", 1)[-1]
                 if not text:
                     raise _EmptyResponse("boş yanıt")
             except (_Hung, _EmptyResponse) as e:
@@ -278,7 +281,8 @@ class LLM:
                     "\n\n[SYSTEM NOTE: a previous answer was rejected: "
                     f"{str(e)[:700]} Fix every point and return the complete answer again.]"
                 )
-                log.warning("[%s] %s doğrulama reddi (%d.): %s", label, model, rejects, str(e)[:160])
+                log.warning("[%s] %s doğrulama reddi (%d.%s): %s", label, model, rejects,
+                            f", bitiş {self.last_finish}" if self.last_finish not in ("", "STOP") else "", str(e)[:160])
                 if rejects >= max_rejects:
                     raise _GiveUp(e, busy=False) from e
                 continue
@@ -328,9 +332,11 @@ class LLM:
                       max_output_tokens: int | None = None, label: str = "json",
                       images: list[bytes] | None = None, avoid: Iterable[str] = (),
                       main: Sequence[str] | None = None, last_resort: Sequence[str] = (),
-                      waits: Sequence[float] | None = None) -> T:
+                      waits: Sequence[float] | None = None,
+                      salvage: Callable[[str], T | None] | None = None) -> T:
         """images: JPEG baytları (görsel girdi). avoid: bu modeller yalnızca başka seçenek kalmazsa kullanılır.
-        main/last_resort/waits: model sırasını çağıran belirler (yazar zinciri); verilmezse işin etiketinden gelir."""
+        main/last_resort/waits: model sırasını çağıran belirler (yazar zinciri); verilmezse işin etiketinden gelir.
+        salvage: yarıda kesilmiş (geçersiz) JSON'dan kullanılabilir kısmı çıkarır; None dönerse yanıt reddedilir."""
         if main is None:
             main, last_resort, rounds = self.chain(label, avoid)
             waits = config.LLM_ROUND_WAITS_S[:max(0, rounds - 1)]
@@ -345,7 +351,14 @@ class LLM:
             kw["max_output_tokens"] = max_output_tokens
 
         def parse(text: str) -> T:
-            obj = schema.model_validate_json(_strip_fences(text))
+            try:
+                obj = schema.model_validate_json(_strip_fences(text))
+            except ValueError:
+                obj = salvage(_strip_fences(text)) if salvage else None
+                if obj is None:
+                    raise
+                log.warning("[%s] yanıt yarıda kesilmiş (%d karakter, bitiş %s); tamamlanan kısmı kullanılıyor.", label,
+                            len(text), self.last_finish or "?")
             if validate:
                 validate(obj)  # ValueError fırlatırsa modele geri bildirim gider
             return obj

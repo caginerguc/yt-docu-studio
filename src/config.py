@@ -150,8 +150,10 @@ TASK_MODELS = {
 TASK_ROUNDS = {"critic": 2, "editor": 1, "facts": 2, "default": 1}
 _TASK_LABELS = {"critique": "critic", "style": "editor", "proofread": "editor", "proofread-packaging": "editor",
                 "shortlist": "facts", "facts": "facts", "facts-more": "facts", "factcheck": "facts", "factcheck-final": "facts",
-                "seo": "facts", "seo-free": "facts"}
+                "open-claims": "facts", "seo": "facts", "seo-free": "facts"}
 LLM_ROUND_WAITS_S = (45, 120)                             # turlar arası bekleme
+# Olgu çıkarma senaryonun temeli: güçlü modeller yoğunsa (503) Flash-Lite'a düşmeden önce daha uzun beklenir
+FACTS_WAITS_S = (45, 120, 240)
 LLM_MAX_REJECTS = _env_int("LLM_MAX_REJECTS", 4)          # tek işte güçlü modellerden reddedilen yanıt üst sınırı
 LLM_BACKOFF_BASE_S = _env_int("LLM_BACKOFF_BASE_S", 6)
 LLM_BACKOFF_MAX_S = 60
@@ -574,6 +576,9 @@ PUBLIC_MAX_AI_SHARE = float(_env("PUBLIC_MAX_AI_SHARE", "0.40"))  # hedef %20; i
 # bitince senaryo olduğu gibi yayınlanır: o gün videosuz geçmez.
 HOLD_ENABLED = _env_bool("HOLD_ENABLED", True)
 HOLD_MIN_SCORE = _env_int("HOLD_MIN_SCORE", 5)   # eleştirmen sert: "ortalama 5"; geçmiş puanlar 4-6
+# "… ist nicht überliefert", "… bleibt offen": olgusu olmayan "bilinmiyor" cümlesi. Bölüm 1-4'te bundan fazlası varsa
+# senaryo zayıf sayılır ve onarılır (kanal sahibinin kararı, 22.12.2026). 5. bölüm ("Was wir nicht wissen") sayılmaz.
+OPEN_CLAIMS_MAX = _env_int("OPEN_CLAIMS_MAX", 3)
 HELD_MAX_REPAIRS = _env_int("HELD_MAX_REPAIRS", 2)
 HELD_MAX_AGE_DAYS = _env_int("HELD_MAX_AGE_DAYS", 5)      # kullanılmayan senaryo sonraki üretim gününe de kalır
 HELD_MAX_FAILURES = _env_int("HELD_MAX_FAILURES", 3)      # aynı senaryoyla üretim bu kadar hata verirse senaryo atılır
@@ -677,9 +682,16 @@ ANNIV_PROMPT_LINES = 40
 RECENT_FACT_YEARS = 5
 RECENT_SHARE_MAX = 0.3
 MIN_FACTS_PER_VIDEO = 12
-FACTS_WANTED = _env_int("FACTS_WANTED", 30)    # daha azsa aynı kaynaklardan bir istekle ek olgu istenir (0: kapalı)
+# Daha azsa aynı kaynaklardan bir istekle ek olgu istenir, eldekiler kaynakla karşılaştırılıp düzeltilir (0: kapalı).
+# 22.12.2026: 33 olguyla 999 kelime yazılınca 16 cümle "bilinmiyor" dolgusu oldu; hedef 30'dan 42'ye çıktı.
+FACTS_WANTED = _env_int("FACTS_WANTED", 42)
+# Uzun bir maddeden çıkan olguların bir kısmı aynı yerin başka hikâyeleridir. Hikâyenin kendi olguları hep kalır;
+# yan olgular yalnızca toplam bu sayıya varana kadar alınır (8:30 için gereken: ~1245 kelimelik bütçe / 40).
+FACTS_ENOUGH = _env_int("FACTS_ENOUGH", 31)
+FACTS_OUTPUT_TOKENS = _env_int("FACTS_OUTPUT_TOKENS", 32768)   # olgu listesi yarıda kesilmesin (22.12.2026: iki kez kesildi)
 PAGEVIEW_TOP_N = 100
-MAX_SOURCE_CHARS = 15000
+MAX_SOURCE_CHARS = 15000                       # yan maddeler
+MAIN_SOURCE_CHARS = _env_int("MAIN_SOURCE_CHARS", 60000)   # konunun ana maddesi: 15.000'de kesilince en iyi ayrıntılar kayboluyordu
 MAX_REVISIONS = _env_int("MAX_REVISIONS", 1)   # eleştirmenin yazara geri gönderme turu (1: yazar yorulmaz)
 
 WORD_COUNT_TOLERANCE = 0.4

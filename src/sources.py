@@ -180,7 +180,7 @@ def wiki_search(lang: str, query: str, limit: int = 5) -> list[str]:
         return []
 
 
-def wiki_fetch(lang: str, title: str, min_chars: int = 800) -> Source | None:
+def wiki_fetch(lang: str, title: str, min_chars: int = 800, max_chars: int = 0) -> Source | None:
     """Maddenin düz metnini getirir. Anlam ayrımı sayfaları ve kısa taslaklar elenir."""
     data = get_json(_api(lang), {
         "action": "query", "prop": "extracts|info|pageprops", "ppprop": "disambiguation",
@@ -198,17 +198,17 @@ def wiki_fetch(lang: str, title: str, min_chars: int = 800) -> Source | None:
         return None
     return Source(id="", lang=lang, title=page.get("title", title),
                   url=page.get("fullurl", f"https://{lang}.wikipedia.org/wiki/{title.replace(' ', '_')}"),
-                  text=text[: config.MAX_SOURCE_CHARS])
+                  text=text[: max_chars or config.MAX_SOURCE_CHARS])
 
 
-def resolve_source(lang: str, title: str, queries: list[str] | None = None) -> Source | None:
+def resolve_source(lang: str, title: str, queries: list[str] | None = None, max_chars: int = 0) -> Source | None:
     """Önce tam başlık, olmazsa arama sonuçlarının en iyisi."""
-    src = wiki_fetch(lang, title)
+    src = wiki_fetch(lang, title, max_chars=max_chars)
     if src:
         return src
     for q in [title, *(queries or [])]:
         for found in wiki_search(lang, q, limit=3):
-            src = wiki_fetch(lang, found)
+            src = wiki_fetch(lang, found, max_chars=max_chars)
             if src:
                 return src
     return None

@@ -20,7 +20,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from src import config, history, learning, primary_sources, sources as src_mod, topic_score
-from src.grounding import quote_supported
+from src.grounding import numbers_in, numbers_missing, quote_supported
 from src.llm import LLM
 
 log = logging.getLogger("makrokontext.researcher")
@@ -77,6 +77,56 @@ class DossierOut(BaseModel):
     one_line_hook: str
 
 
+class FactCorrection(BaseModel):
+    """Kaynağın söylediğinden sapan eski olgunun düzeltilmiş hali."""
+    fact_id: str
+    claim: str
+    evidence_quote: str
+    status: Literal["belegt", "behauptet", "spekulativ"]
+
+
+class MoreFactsOut(BaseModel):
+    corrections: list[FactCorrection]
+    facts: list[FactOut]
+
+
+class FocusOut(BaseModel):
+    """Olgu kimlikleri: core = filmin anlattığı hikâye, side = aynı yerin ya da kişinin başka hikâyeleri."""
+    core: list[str]
+    side: list[str]
+
+
+MIN_SALVAGED_MORE = 4       # ek olgu turunda bu kadar tamamlanmış olgu yeter
+AUDIT_NEW_FACTS = 20        # ek olgu turunda en az bu kadarı istenir: çıkarılan boş cümlelerin yerini olgu doldursun
+
+
+def salvage_facts(text: str, schema: type[BaseModel] = DossierOut) -> BaseModel | None:
+    """Yarıda kesilen olgu listesi: tamamlanmış olgular kurtarılır; yeterli değilse None. 22.12.2026'da güçlü modelin
+    iki yanıtı 19-20 olgudan sonra kesildi, atıldı ve olguları Flash-Lite çıkardı."""
+    from pydantic_core import from_json
+    try:
+        raw = from_json(text, allow_partial=True)
+    except ValueError:
+        return None
+    facts = []
+    for f in (raw.get("facts") or [])[:-1] if isinstance(raw, dict) else []:      # sonuncusu yarım olabilir
+        try:
+            facts.append(FactOut.model_validate(f))
+        except ValueError:
+            continue
+    if len(facts) < (MIN_SALVAGED_MORE if schema is MoreFactsOut else config.MIN_FACTS_PER_VIDEO):
+        return None
+    if schema is MoreFactsOut:
+        fixes = []
+        for c in raw.get("corrections") or []:
+            try:
+                fixes.append(FactCorrection.model_validate(c))
+            except ValueError:
+                continue
+        return MoreFactsOut(corrections=fixes, facts=facts)
+    return DossierOut(facts=facts, key_figures=[], open_questions=[], one_line_hook=facts[0].claim)
+
+
 # ----------------------------- Dosya ---------------------------------------- #
 @dataclass
 class Dossier:
@@ -86,6 +136,10 @@ class Dossier:
     key_figures: list[str] = field(default_factory=list)
     open_questions: list[str] = field(default_factory=list)
     hook: str = ""
+    # Olguları güçlü bir model ana maddenin tamamından çıkardı ya da onunla karşılaştırdı mı? Hayırsa üretim günü aynı
+    # konu baştan araştırılıp yazılır (main.rebuild_script). Eski kayıtlarda alan yok: hayır sayılır.
+    audited: bool = False
+    side: list[str] = field(default_factory=list)      # yan olguların kimlikleri (ResearchAgent.focus)
 
     def corpus(self) -> str:
         """Bütün kaynak metinleri; birincil belgede künyesi de (metinde söylenen belge yılı kaynaksız sayı değildir)."""
@@ -99,6 +153,7 @@ class Dossier:
                          "meta": getattr(s, "meta", {})} for s in self.sources],
             "facts": [f.model_dump() for f in self.facts],
             "key_figures": self.key_figures, "open_questions": self.open_questions, "hook": self.hook,
+            "audited": self.audited, "side": self.side,
         }
 
     def save(self, path: Path | None = None) -> Path:
@@ -118,7 +173,8 @@ class Dossier:
             sources=[src_mod.Source(**s) for s in d["sources"]],
             facts=[FactOut.model_validate(f) for f in d["facts"]],
             key_figures=d.get("key_figures", []), open_questions=d.get("open_questions", []),
-            hook=d.get("hook", ""),
+            hook=d.get("hook", ""), audited=bool(d.get("audited", False)),
+            side=list(d.get("side", [])),
         )
 
 
@@ -192,6 +248,38 @@ def prune_documents(srcs: list[src_mod.Source], facts: list[FactOut]) -> list[sr
     for s in keep:
         s.id = remap[s.id]
     return keep
+
+
+def correct_facts(facts: list[FactOut], fixes: list[FactCorrection], srcs: list[src_mod.Source]) -> dict[str, str]:
+    """Kaynaktan sapan olguları yerinde düzeltir. Alıntısı ya da sayısı kaynakta bulunmayan öneri uygulanmaz.
+    Dönüş: olgu kimliği -> eski metin."""
+    by_id = {f.id: f for f in facts}
+    texts = {s.id: s for s in srcs}
+    old: dict[str, str] = {}
+    for c in fixes:
+        f = by_id.get(c.fact_id)
+        s = texts.get(f.source_id) if f else None
+        claim = " ".join(c.claim.split())
+        if not s or not claim or claim == f.claim or f.id in old:
+            continue
+        if not quote_supported(c.evidence_quote, s.shingle_set()) or numbers_missing(claim, numbers_in(s.text, 1)):
+            log.info("Olgu düzeltmesi reddedildi (kaynakta doğrulanamadı): %s: %s", f.id, claim)
+            continue
+        log.info("Olgu düzeltildi %s: %s -> %s", f.id, f.claim, claim)
+        old[f.id] = f.claim
+        f.claim, f.evidence_quote, f.status = claim, c.evidence_quote, c.status
+    return old
+
+
+def next_fact_id(facts: list[FactOut]) -> int:
+    return 1 + max((int(m.group()) for f in facts if (m := re.search(r"\d+", f.id))), default=0)
+
+
+def same_fact(claim: str, facts: list[FactOut]) -> FactOut | None:
+    """Aynı bilgiyi veren olgu (uzun sözcüklerin SAME_FACT_OVERLAP kadarı ortak); yoksa None."""
+    w = _words(claim)
+    return next((f for f in facts if (h := _words(f.claim)) and w and len(w & h) / min(len(w), len(h))
+                 >= SAME_FACT_OVERLAP), None)
 
 
 class ResearchAgent:
@@ -338,8 +426,9 @@ financial or legal advice; no topic still in current political dispute."""
                 seen.add(s.url)
                 found.append(s)
 
-        for ref in cand.wiki_refs:
-            add(src_mod.resolve_source(ref.lang, ref.title, cand.search_queries))
+        for ref in cand.wiki_refs:             # ilk bulunan madde konunun ana maddesi: tamamı okunur
+            add(src_mod.resolve_source(ref.lang, ref.title, cand.search_queries,
+                                       max_chars=0 if found else config.MAIN_SOURCE_CHARS))
         if len(found) < config.MIN_SOURCES_PER_VIDEO:  # takviye: arama sorguları
             for q in cand.search_queries:
                 for lang in dict.fromkeys([self.lang.code, "en"]):
@@ -358,8 +447,9 @@ financial or legal advice; no topic still in current political dispute."""
         return f"=== SOURCE {s.id} | {s.title} ({s.lang}.wikipedia) ==="
 
     def _extract_facts(self, cand: Candidate, srcs: list[src_mod.Source],
-                       known: list[FactOut] | None = None) -> DossierOut:
-        """known verilirse ikinci tur: yalnızca bunlarda olmayan yeni olgular istenir."""
+                       known: list[FactOut] | None = None, strong_only: bool = False) -> DossierOut | MoreFactsOut:
+        """known verilirse ikinci tur: yalnızca bunlarda olmayan yeni olgular ve kaynaktan sapan olguların düzeltmesi
+        istenir. strong_only: Flash-Lite'a düşülmez (hata yükselir)."""
         # gazete sayfası modele verilmez: Fraktur OCR'ından olgu çıkarılmaz, olgusu künyesidir (_newspaper_facts)
         texts = [s for s in srcs if _kind(s) != "newspaper"]
         blocks = "\n\n".join(f"{self._source_head(s)}\n{s.text}" for s in texts)
@@ -373,15 +463,26 @@ financial or legal advice; no topic still in current political dispute."""
         legend = (f"\nPOPULAR LEGEND ABOUT THIS TOPIC: {cand.legend}\nIf the sources describe this legend, extract the facts "
                   "that state it (as behauptet: who believes or spread it) and the facts that test it (what the record "
                   "shows).") if cand.legend.strip() else ""
-        task = "TASK: extract 20-32 distinct, narratively useful facts about the topic, strictly from the sources above."
+        task = "TASK: extract 24-32 distinct, narratively useful facts about the topic, strictly from the sources above."
+        rest = """
+- key_figures: main people/institutions; open_questions: only questions that the sources THEMSELVES call unresolved,
+  disputed or unknown (never something the sources simply do not mention); an empty list if there is none;
+  one_line_hook: the most startling documented moment, as one sentence."""
         if known:
             task = f"""ALREADY EXTRACTED (never repeat any of this, not even in other words):
-{chr(10).join('- ' + f.claim for f in known)}
+{chr(10).join(f'- {f.id} | {f.status} | {f.claim}' for f in known)}
 
-TASK: extract up to {config.FACTS_WANTED + 3 - len(known)} FURTHER facts about the topic, strictly from the sources above, that
-the list does not contain. Look where the first pass did not: what happened before and after, the people around the
+TASK 1: extract up to {max(AUDIT_NEW_FACTS, config.FACTS_WANTED + 3 - len(known))} FURTHER facts about the topic, strictly from the sources above, that
+the list does not contain. Start with the strongest material the list has missed about the central event: its exact
+date, its cause step by step, what people did in the first minutes and hours, what happened to the consequences
+(money, waste, victims, decisions). Stay with this story: other episodes of the same place, institution or person that
+neither led to it nor follow from it are off topic (on_topic: false). Then look where the first pass did not: what happened before and after, the people around the
 main figure and what they did, said or wrote, reactions of the time, single episodes with place and date, money and
-quantities, what became of the objects, later examinations. Fewer good facts are better than weak ones."""
+quantities, what became of the objects, later examinations. Fewer good facts are better than weak ones.
+TASK 2: compare every ALREADY EXTRACTED fact with the sources. If one says something else than the source (for example
+money that was only promised is reported as paid, an upper estimate as the measured value, 'most' as 'all'), put it
+into corrections: fact_id, the corrected claim, an exact evidence_quote and the status. Leave correct facts out."""
+            rest = "\n- corrections: only facts of the list that misstate their source; an empty list if all are right."
         prompt = f"""TOPIC: {cand.working_title}{legend}
 OUTPUT LANGUAGE for claim/hook/questions: {self.lang.name} (evidence_quote stays in the source language).
 
@@ -399,10 +500,15 @@ Rules:
 - status: belegt = the source states it as established fact; behauptet = the source attributes it to someone
   or calls it disputed; spekulativ = the source says possible/unclear/hypothesis.
 - year: the 4-digit year if the fact is dated, else an empty string.
-- Prefer surprising, concrete, checkable details (names, dates, places, numbers, documents) and contradictions.{doc_rule}
-- key_figures: main people/institutions; open_questions: genuine unresolved questions found in the sources;
-  one_line_hook: the most startling documented moment, as one sentence."""
-        return self.llm.generate_json(prompt, DossierOut, temperature=0.2, label="facts-more" if known else "facts")
+- Prefer surprising, concrete, checkable details (names, dates, places, numbers, documents) and contradictions.
+- Give each claim everything the source says about it: the full date ('13. Januar 1977', not '1977'), the range
+  ('200 bis 400 Kubikmeter', not 'bis zu 400'), who did it, why and how. Never sharpen or soften the source.{doc_rule}{rest}"""
+        schema = MoreFactsOut if known else DossierOut
+        kw = {"main": config.TASK_MODELS["facts"], "last_resort": () if strong_only else config.LITE_MODELS,
+              "waits": config.FACTS_WAITS_S[:1] if known else config.FACTS_WAITS_S}
+        return self.llm.generate_json(prompt, schema, temperature=0.2, label="facts-more" if known else "facts",
+                                      max_output_tokens=config.FACTS_OUTPUT_TOKENS,
+                                      salvage=lambda text: salvage_facts(text, schema), **kw)
 
     @staticmethod
     def _supported(facts: list[FactOut], srcs: list[src_mod.Source]) -> list[FactOut]:
@@ -417,16 +523,20 @@ Rules:
                 log.info("Olgu atıldı (alıntı kaynakta doğrulanamadı): %s", f.id)
         return out
 
-    def _more_facts(self, cand: Candidate, srcs: list[src_mod.Source], known: list[FactOut]) -> list[FactOut]:
-        """Olgu azsa (FACTS_WANTED altı) aynı kaynaklardan bir istekle yeni olgular. Belgeselin en az 8:30 olması
-        gerektiği için az olgu, her olgunun iki üç cümleye yayılması demekti. Hata olursa eldeki olgularla sürer."""
-        if len(known) >= config.FACTS_WANTED:
-            return []
+    def _more_facts(self, cand: Candidate, srcs: list[src_mod.Source], known: list[FactOut],
+                    force: bool = False) -> tuple[list[FactOut], dict[str, str], bool]:
+        """Olgu azsa (FACTS_WANTED altı) ya da zayıf modelce çıkarıldıysa (force) aynı kaynaklardan bir istekle yeni
+        olgular; eldekiler de kaynakla karşılaştırılır ve sapanlar known içinde düzeltilir. Belgeselin en az 8:30
+        olması gerektiği için az olgu dolgu demekti. Hata olursa eldeki olgularla sürer.
+        (yeni olgular, düzeltilenlerin eski metni, güçlü model denetledi mi)"""
+        if not config.FACTS_WANTED or (len(known) >= config.FACTS_WANTED and not force):
+            return [], {}, False
         try:
-            out = self._extract_facts(cand, srcs, known)
+            out = self._extract_facts(cand, srcs, known, strong_only=True)
         except Exception as e:  # noqa: BLE001 - ek olgu isteğe bağlı
             log.warning("Ek olgu alınamadı, %d olguyla devam ediliyor: %s", len(known), " ".join(str(e).split())[:200])
-            return []
+            return [], {}, False
+        fixed = correct_facts(known, getattr(out, "corrections", []), srcs)
         have = [_words(f.claim) for f in known]
         fresh: list[FactOut] = []
         for f in self._supported(out.facts, srcs):
@@ -435,9 +545,49 @@ Rules:
                 continue
             have.append(w)
             fresh.append(f)
-        log.info("%s: ek olgu turu: %d öneriden %d yeni olgu (toplam %d).", cand.topic_id, len(out.facts), len(fresh),
-                 len(known) + len(fresh))
-        return fresh
+        log.info("%s: ek olgu turu: %d öneriden %d yeni olgu (toplam %d), %d olgu düzeltildi.", cand.topic_id,
+                 len(out.facts), len(fresh), len(known) + len(fresh), len(fixed))
+        return fresh, fixed, True
+
+    def focus(self, cand: Candidate, facts: list[FactOut]) -> tuple[list[FactOut], list[FactOut]]:
+        """(kalan olgular, kalanların içindeki yan olgular). Uzun maddeden çıkan olgular filmin hikâyesine göre
+        ayrılır; yan olgulardan yalnızca FACTS_ENOUGH'a tamamlayacak kadarı kalır. 22.12.2026 denemesinde 1977 kazasını
+        anlatan filmin 4. bölümü, tam maddeden gelen 1993-2017 olaylarının dökümüne döndü. Küçük iş: Flash-Lite
+        yeter; yapılamazsa bütün olgular kalır."""
+        if len(facts) <= config.MIN_FACTS_PER_VIDEO:
+            return facts, []
+        prompt = f"""A documentary of about 9 minutes tells ONE story.
+STORY: {cand.working_title}{f" (key date: {cand.key_date})" if cand.key_date else ""}
+WHY IT IS TOLD: {cand.evergreen_reason}
+
+FACTS (id | year | claim), taken from long articles that also tell other stories:
+{chr(10).join(f"{i} | {f.year or '-'} | {f.claim}" for i, f in enumerate(facts, 1))}
+
+TASK: sort every id into one of two lists.
+- core: this story itself. Its events and people; what led to it (origins, decisions, money, warnings, earlier incidents
+  that foreshadow it); its causes; its direct consequences (damage, victims, inquiry, closure, clean-up, costs, what
+  finally became of the object or place).
+- side: everything else. Other episodes of the same place, institution or person that a viewer of THIS film would not miss:
+  later incidents, applications, protests, technical data or politics that neither caused the story nor result from it.
+  Put the ones that say most about how the place or debate continued up to today first.
+Every id exactly once."""
+        try:
+            out = self.llm.generate_json(prompt, FocusOut, temperature=0.0, label="focus", main=config.LITE_MODELS,
+                                         last_resort=config.TASK_MODELS["facts"], waits=config.LLM_ROUND_WAITS_S[:1])
+        except Exception as e:  # noqa: BLE001 - ayıklama isteğe bağlı
+            log.warning("Olgular hikâyeye göre ayrılamadı, hepsi kalıyor: %s", " ".join(str(e).split())[:200])
+            return facts, []
+        by_n = {str(i): f for i, f in enumerate(facts, 1)}
+        core = set(out.core)
+        side = [by_n[n] for n in dict.fromkeys(out.side) if n in by_n and n not in core]
+        room = max(0, config.FACTS_ENOUGH - (len(facts) - len(side)))
+        if len(facts) - len(side) < config.MIN_FACTS_PER_VIDEO:
+            log.info("Hikâyeye ait olgu az (%d/%d); ayıklama yapılmadı.", len(facts) - len(side), len(facts))
+            return facts, []
+        dropped = {id(f) for f in side[room:]}
+        log.info("%s: hikâyenin olgusu %d, yan olgu %d (%d tanesi çıkarıldı): %s", cand.topic_id,
+                 len(facts) - len(side), len(side), len(dropped), "; ".join(f.claim[:60] for f in side[room:]) or "-")
+        return [f for f in facts if id(f) not in dropped], side[:room]
 
     def _documents(self, cand: Candidate, srcs: list[src_mod.Source]) -> list[src_mod.Source]:
         """Birincil belgeler (Wikisource, Internet Archive, Zeitungsportal). Bonus: hata ya da sonuç yoksa boş liste."""
@@ -460,7 +610,8 @@ Rules:
                         evidence_quote=s.text, status="belegt", year=s.meta.get("year", ""), on_topic=True)
                 for i, s in enumerate((s for s in srcs if _kind(s) == "newspaper"), 1)]
 
-    def build_dossier(self, cand: Candidate) -> Dossier | None:
+    def build_dossier(self, cand: Candidate, strong_only: bool = False) -> Dossier | None:
+        """strong_only: olguları güçlü model çıkaramazsa Flash-Lite'a düşülmez, hata yükselir (main.rebuild_script)."""
         srcs = self._gather_sources(cand)
         if len(srcs) < config.MIN_SOURCES_PER_VIDEO:
             log.warning("%s: yalnızca %d kaynak bulundu, atlanıyor.", cand.topic_id, len(srcs))
@@ -468,7 +619,12 @@ Rules:
         srcs += self._documents(cand, srcs)
         for i, s in enumerate(srcs, 1):
             s.id = f"S{i}"
-        out = self._extract_facts(cand, srcs)
+        out = self._extract_facts(cand, srcs, strong_only=strong_only)
+        weak = self.llm.last_model in config.LITE_MODELS
+        if weak:
+            log.warning("%s: olguları son çare model çıkardı (%s); güçlü modelle denetlenecek.", cand.topic_id,
+                        self.llm.last_model)
+        audited = not weak
         by_id = {s.id: s for s in srcs}
         verified = self._supported(out.facts, srcs)
         log.info("%s: %d/%d olgu doğrulandı.", cand.topic_id, len(verified), len(out.facts))
@@ -480,7 +636,9 @@ Rules:
             log.info("%d konu dışı genel arka plan olgusu ayıklandı: %s", len(off),
                      "; ".join(f.claim[:60] for f in off))
         if len(verified) >= config.MIN_FACTS_PER_VIDEO and not current_story_reason(verified):
-            verified += self._more_facts(cand, srcs, verified)
+            fresh, _, checked = self._more_facts(cand, srcs, verified, force=weak)
+            verified += fresh
+            audited = audited or checked
         why = current_story_reason(verified)
         if why:
             log.warning("Aday elendi (güncel konu, kanal yalnızca kalıcı tarih anlatır: %s): %s", why, cand.topic_id)
@@ -491,6 +649,7 @@ Rules:
             return None
         if len(verified) < config.MIN_FACTS_PER_VIDEO:
             return None
+        verified, side = self.focus(cand, verified)
         for i, f in enumerate(verified, 1):  # kimlikleri art arda yeniden numaralandır
             f.id = f"F{i}"
         srcs = prune_documents(srcs, verified)
@@ -500,7 +659,8 @@ Rules:
             log.info("%s: belge olguları: %d (%s)", cand.topic_id, sum(1 for f in verified if f.source_id in kinds),
                      "; ".join(f"{s.kind}: {s.title} -> {sum(1 for f in verified if f.source_id == s.id)} olgu"
                                for s in docs))
-        return Dossier(cand, srcs, verified, out.key_figures, out.open_questions, out.one_line_hook)
+        return Dossier(cand, srcs, verified, out.key_figures, out.open_questions, out.one_line_hook, audited,
+                       [f.id for f in side])
 
     # -- ana akış ------------------------------------------------------------ #
     def run(self) -> Dossier:
