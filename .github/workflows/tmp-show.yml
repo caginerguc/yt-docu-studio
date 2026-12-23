@@ -1,0 +1,24 @@
+name: tmp-show
+# Geçici, yalnızca okur: #91 çalışmasının kaydedilmiş metnini ve kapaklarını iş günlüğüne yazar.
+on:
+  push:
+    branches: ['claude/friendly-albattani-x5nbm2']
+    paths: ['.github/workflows/tmp-show.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          D="$RUNNER_TEMP/k"
+          gh run download 51328727242 -R "$GITHUB_REPOSITORY" -n kayitlar-91 -D "$D"
+          find "$D" -type f -printf '%s %P\n'
+          for f in plan.json media_report.json shots.json short.json metadata.json thumbnails/thumb_v1.jpg short_thumb.jpg; do
+            [ -f "$D/$f" ] || { echo "YOK $f"; continue; }
+            echo "@@BEGIN $f"; gzip -c "$D/$f" | base64 -w 4000; echo "@@END $f"
+          done
