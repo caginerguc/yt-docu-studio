@@ -70,7 +70,7 @@ def load_font(size: int, path: Path | None = None) -> ImageFont.FreeTypeFont:
 def sanitize_headline(text: str, max_words: int = 3, max_chars: int = 20) -> str:
     """'VERBOTENE AKTE: Was das FBI ...' -> 'VERBOTENE AKTE' (ilk 2-4 kelime, büyük harf)."""
     head = text.split(":")[0]
-    head = re.sub(r"[^\w\s?!.\-ÄÖÜäöüß]", "", head, flags=re.UNICODE)
+    head = re.sub(r"[^\w\s?!.,\-ÄÖÜäöüß°%€]", "", head, flags=re.UNICODE)
     words = head.upper().split()[:max_words]
     out = " ".join(words)
     while len(out) > max_chars and len(words) > 1:
@@ -222,9 +222,21 @@ def _metrics(font: ImageFont.FreeTypeFont, sw: int, size: int):
     return cap_h, pitch
 
 
+def keep_units(words: list[str]) -> list[str]:
+    """Sayı birimiyle aynı satırda kalır: ['280', '°C', 'GEFLUTET'] -> ['280\\u00a0°C', 'GEFLUTET']. Son sözcük vurgu
+    kutusuna girdiği için iki sözcüklük yazı ('3 SPIONE') ayrı kalır."""
+    out: list[str] = []
+    for i, w in enumerate(words):
+        if out and re.fullmatch(r"\d[\d.,]*", words[i - 1]) and i < len(words) - 1:
+            out[-1] += "\u00a0" + w
+        else:
+            out.append(w)
+    return out
+
+
 def fit_headline(text: str, max_w: int, max_h: int, font_path: Path | None, max_lines: int = 3):
     """En büyük puntoyu veren satır bölümünü seçer. (satırlar, punto, stroke, cap_h, pitch)"""
-    words = text.split()
+    words = keep_units(text.split())
     probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     best = None
     for n in range(1, min(max_lines, len(words)) + 1):

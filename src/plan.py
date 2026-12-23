@@ -107,6 +107,7 @@ class ShortPlan(BaseModel):
     hook_text: str          # ilk saniyelerde ekranda
     title: str
     cover_text: str = ""    # Short'un kendi kapak yazısı (belgeselin kapağı başka bir olayı anlatabilir)
+    cover_prompt_en: str = ""    # Short kapağının görüntüsü: seçilen cümlelerin kendi nesnesi (src/ai_cover.py)
 
     @classmethod
     def fallback(cls, acts: list["PlanAct"], seo: "SeoPlan", max_s: float = 46.0) -> "ShortPlan":
