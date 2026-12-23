@@ -184,6 +184,7 @@ class LLM:
         self._build = config_builder or _default_config_builder
         self._sleep = sleep
         self.calls = 0
+        self.waited_s = 0.0              # modeller yoğunken turlar arasında beklenen toplam süre
         self.last_model = ""
         self.last_finish = ""            # son yanıtın bitiş nedeni (STOP dışındaysa loga yazılır)
 
@@ -318,6 +319,7 @@ class LLM:
             log.warning("[%s] asıl modellerin hepsi yoğun; %.0f sn beklenip yeniden denenecek (tur %d/%d).", label,
                         waits[rnd], rnd + 2, len(waits) + 1)
             self._sleep(waits[rnd])
+            self.waited_s += waits[rnd]
         for model in ready(last_resort):
             log.warning("[%s] yedek modele düşüldü: %s", label, model)
             try:

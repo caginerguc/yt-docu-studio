@@ -13,6 +13,10 @@ Kural:
     model kaynağın tamamından çıkarmadıysa (Dossier.audited) AYNI konu önce baştan yazılır (main.rebuild_script).
   * Yazılan her senaryo hemen saklanır: üretim yarıda kalırsa yeniden deneme senaryoyu baştan yazmaz. Aynı senaryoyla
     HELD_MAX_FAILURES hata olursa senaryo atılır (hata metinden kaynaklanıyor olabilir).
+  * Yarım senaryo ("draft", 23.12.2026): yazım sırasında araştırma dosyası, anlatı planı ve biten her bölüm hemen
+    kaydedilir. Modeller yoğun olduğu için çalışma yarıda kalırsa sonraki saat kaldığı yerden devam eder; o sabah
+    olgular ve iki bölüm yazılmış, 3. bölüm yazılamayınca hepsi atılmıştı. Hiç ilerlemeden DRAFT_MAX_TRIES kez açılan
+    kayıt atılır. Yarım senaryo hiçbir zaman yayınlanmaz.
   * Karşılaştırma sırası (quality_key):
       1. senaryonun yarısından azını son çare model mi yazdı (evetse iyi);
       2. tahmini süre alt sınıra (8:30) ulaşıyor mu;
@@ -92,7 +96,60 @@ def _read() -> dict[str, Any]:
 
 def _write(data: dict[str, Any]) -> None:
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    HELD_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp = HELD_FILE.with_suffix(".tmp")         # yazarken kesilen çalışma saklanan senaryoyu bozmasın
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(HELD_FILE)
+
+
+def _draft_of(topic_id: str) -> dict[str, Any]:
+    draft = _read().get("draft")
+    return {"draft": draft} if isinstance(draft, dict) and draft.get("topic_id") == topic_id else {}
+
+
+def save_draft(lang: str, dossier, state: dict[str, Any] | None = None) -> None:
+    """Yazılmakta olan senaryonun ara durumu: araştırma dosyası ve (varsa) plan, biten bölümler. Saklanan senaryoya
+    dokunmaz. Hata yükseltmez."""
+    try:
+        _write({**_read(), "draft": {"date": config.today_local_str(), "lang": lang, "tries": 0,
+                                     "topic_id": dossier.candidate.topic_id, "dossier": dossier.to_dict(),
+                                     **(state or {})}})
+        log.info("Yarım senaryo kaydedildi: araştırma%s.",
+                 f", plan ve {len(state.get('acts') or [])} bölüm" if state else "")
+    except Exception as e:  # noqa: BLE001
+        log.warning("Yarım senaryo kaydedilemedi: %s", e)
+
+
+def load_draft(lang: str, topic_id: str = "") -> tuple[Any, dict[str, Any]] | None:
+    """(araştırma dosyası, ara durum) ya da None. topic_id verilirse yalnızca o konunun kaydı."""
+    data = _read()
+    draft = data.get("draft")
+    if not isinstance(draft, dict) or draft.get("lang") != lang or (topic_id and draft.get("topic_id") != topic_id):
+        return None
+    try:
+        age = (date.fromisoformat(config.today_local_str()) - date.fromisoformat(str(draft.get("date")))).days
+        tries = int(draft.get("tries", 0))
+        if not 0 <= age <= config.HELD_MAX_AGE_DAYS or tries >= config.DRAFT_MAX_TRIES:
+            log.info("Yarım senaryo kullanılmıyor (%d günlük, ilerlemeden %d deneme).", age, tries)
+            return None
+        if any(it.get("topic_id") == draft.get("topic_id") and it.get("status") == "uploaded" for it in history.load()):
+            return None
+        from src.agent_researcher import Dossier
+        dossier = Dossier.from_dict(draft["dossier"])
+        _write({**data, "draft": {**draft, "tries": tries + 1}})
+        return dossier, draft
+    except Exception as e:  # noqa: BLE001 - bozuk kayıt üretimi durdurmaz
+        log.warning("Yarım senaryo okunamadı, baştan yazılacak: %s", e)
+        return None
+
+
+def drop_draft() -> None:
+    """Senaryo tamamlandı: ara kayıt silinir."""
+    data = _read()
+    if "draft" in data:
+        try:
+            _write({k: v for k, v in data.items() if k != "draft"})
+        except OSError as e:
+            log.warning("Yarım senaryo kaydı silinemedi: %s", e)
 
 
 def save(plan, dossier=None, *, repairs: int = 0, failures: int = 0, reason: str = "") -> None:
@@ -102,7 +159,8 @@ def save(plan, dossier=None, *, repairs: int = 0, failures: int = 0, reason: str
                 "repairs": repairs, "failures": failures,
                 "saved_at": config.now_local().isoformat(timespec="minutes"),
                 "plan": json.loads(plan.model_dump_json()),
-                **({"dossier": dossier.to_dict()} if dossier is not None else {})})
+                **({"dossier": dossier.to_dict()} if dossier is not None else {}),
+                **_draft_of(plan.topic_id)})
         log.info("Senaryo saklandı (%s): %s", reason or "yayına uygun", describe(plan))
     except Exception as e:  # noqa: BLE001
         log.warning("Senaryo saklanamadı: %s", e)
@@ -162,6 +220,7 @@ def release(topic_id: str) -> None:
     data = _read()
     if data.get("plan") and data.get("topic_id") == topic_id:
         try:
-            _write({k: v for k, v in data.items() if k not in ("plan", "dossier")} | {"used": True})
+            gone = {"plan", "dossier"} | ({"draft"} if _draft_of(topic_id) else set())
+            _write({k: v for k, v in data.items() if k not in gone} | {"used": True})
         except OSError as e:
             log.warning("Saklanan senaryo kaydı güncellenemedi: %s", e)
