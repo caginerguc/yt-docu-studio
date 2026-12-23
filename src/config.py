@@ -358,7 +358,16 @@ IMAGE_CHECK_MODEL = _env("IMAGE_CHECK_MODEL", "gemini-decision-2")
 IMAGE_FIT_STRICT = float(_env("IMAGE_FIT_STRICT", "0.5"))
 IMAGE_FIT_LOOSE = float(_env("IMAGE_FIT_LOOSE", "0.3"))
 IMAGE_CHECK_TRIES = _env_int("IMAGE_CHECK_TRIES", 4)      # kesit başına bakılan aday sınırı (arşiv ve stok ayrı)
-IMAGE_REUSE_MAX_SHARE = 0.15                               # boş kalan kesitte komşu görüntü; fazlası yapay zekâ
+IMAGE_REUSE_MAX_SHARE = 0.15                               # boş kalan kesitte önce komşu görüntü
+# Videodaki yapay zekâ görsellerinin sınırı (23.12.2026: Gundremmingen belgeselinde 98 kesitin 37'si yapay zekâydı,
+# önceki videolarda %0-3). Sınırdan sonra boş kesitlerde videodaki gerçek görüntüler sürer (toplam tekrar payı en çok
+# IMAGE_REUSE_LIMIT; kalite kapısının sınırı PUBLIC_MAX_WEAK_VISUALS), sonra o kesit için bakılan en iyi stok görüntü
+# (en az IMAGE_FIT_FILL puan) girer. O da yoksa belgesel gizli kalmasın diye yine yapay zekâ; logda uyarı çıkar.
+AI_IMAGE_MAX_SHARE = float(_env("AI_IMAGE_MAX_SHARE", "0.10"))
+IMAGE_REUSE_LIMIT = 0.23
+IMAGE_FIT_FILL = 0.22
+# Konunun Wikimedia Commons'taki bütün serbest fotoğrafları, kesitler aranmadan önce tek seferde toplanır
+TOPIC_POOL_MAX = _env_int("TOPIC_POOL_MAX", 60)
 # Birincil kaynaklar (src/primary_sources.py): Wikipedia'nın yanında belgelerin kendisi. Bonus: bulunamazsa konu
 # yalnızca Wikipedia ile üretilir. Gazete sayfası yalnızca görüntü (Fraktur OCR'ından alıntı yok).
 PRIMARY_SOURCES = _env_bool("PRIMARY_SOURCES", True)

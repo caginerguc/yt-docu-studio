@@ -112,6 +112,10 @@ kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv g�
   Yatay görsel 1024x576, dikey 576x1024 üretilip büyütülür.
 - **Short kapağı:** dikey yapay zekâ görseli denetimden geçtiyse Short kapağı ondan; yoksa açılış karesinden (eskisi
   gibi).
+- **Merkezdeki ad bir yer ya da kurumsa** ("Kernkraftwerk Gundremmingen") görsel portre değil sahnedir ve yöntem 2
+  denenir (23.12.2026; Vikipedi maddesi kişi değilse). Önceden santral, yaşayıp yaşamadığı bilinmeyen bir kişi sanıldı,
+  gerçek fotoğrafa dayalı yöntem atlandı ve Short kapağında ilgisiz izolatörler çıktı. Madde okunamazsa ad kişi
+  sayılmaya devam eder: yaşayan birinin yüzü üretilmez.
 - **Kayıt:** log "Kapak görseli: uzun: yöntem 2, Short: yöntem 2"; `history.json` içinde `cover` (`yz2`, `yz3`,
   `arşiv`); görseller `output/thumbnails/ai_cover.jpg` ve `ai_cover_v.jpg` (kayıt paketinde).
 - **Beyan:** yükleme zaten sentetik medya işaretiyle (`containsSyntheticMedia`) ve açıklamadaki yapay zekâ notuyla
@@ -444,6 +448,11 @@ Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını
   bölümü 1993-2017 olaylarının (izin başvuruları, küçük arızalar) dökümüne döndü ve film 14 dakikaya çıktı.
 - Flash-Lite olguları ikiye ayırır (tek istek). Hikâyenin kendi olguları hep kalır; yan olgulardan yalnızca toplam 31'e
   tamamlayacak kadarı kalır. Yazar yan olguyu ancak olaydan sonrasını anlatırken, çoğunlukla 5. bölümde kullanır.
+- Onarım ve uzatma adımı da yan olguyu ancak metin kısaysa ve hikâyenin kalan olguları yetmiyorsa kullanır
+  (`unused_facts`, 23.12.2026); eleştirmen yan olgunun eksikliğini hata saymaz. Önceden onarım, uzunluğu yeten
+  Gundremmingen metnine 2013 ve 2017'nin başka tartışmalarını eklemişti.
+- **Son bölümün adı** "Was wir nicht wissen" yalnızca bölüm açık bir nokta anlatıyorsa (`last_chapter_title`,
+  23.12.2026); yoksa editörün verdiği ad, o da soru gibiyse "Was danach geschah".
 - Ayrım yapılamazsa ya da hikâyenin olgusu 12'den azsa bütün olgular kalır.
 - Tekrar temizliği, bölümde anlatılan günü değiştiren tarih cümlesini silmez ("Es ist der 13. Januar 1977"); yoksa "an
   diesem Tag" yanlış güne bağlanır.
@@ -537,8 +546,11 @@ Paganini portresiyle yeniden yükledi.
     kesit olduğu gibi kalır.
   - Sayılar `render.json` içinde: `short_swaps: {archive, kept}`.
 - **Dikey Short kapağı** (`SHORT_THUMB=1`): dikey yapay zekâ kapağı (21.12.2026, "Yapay zekâ kapağı") ya da o yoksa
-  açılış karesi + üstte uzun belgeselin kapak yazısı (aynı yazı tipi ve sarı/kırmızı) ve başlığın yılı. Dosya
+  açılış karesi + üstte kapak yazısı (belgesel kapağıyla aynı yazı tipi ve sarı/kırmızı) ve yıl. Dosya
   `output/short_thumb.jpg`, en çok 2 MB. Açılış karesi her durumda gerçek arşiv görselidir.
+  - Yazı ve yıl **Short'un kendi olayından** gelir (`short_cover_text`, 23.12.2026): yazıyı Short'u seçen model verir
+    (`cover_text`, 2-3 sözcük), yıl seçilen cümlelerden okunur. Önceden belgeselinki basılıyordu: 1975 kazasını anlatan
+    Short'un kapağında "BLOCK A ENDE 1977" yazdı.
   - Bot onu Short'a `thumbnails.set` ile yüklemeye çalışır. Sonuç `history.json` içinde `short_thumb` olarak
     tutulur.
   - YouTube'un Shorts kapağını API ile kabul edip her yüzeyde (Shorts akışı, kanal sayfası, arama) gösterip
@@ -653,11 +665,23 @@ dokunmaz.
 | `IMAGE_FIT_LOOSE` (0,3) ve üstü | idare eder | Yedekte kalır: önce daha iyi aday, sonra kanıt kartı denenir | Kullanılır |
 | altı | uymuyor | Kullanılmaz, sıradaki aday denenir | Kullanılmaz, sıradaki aday denenir |
 
-- Kesit başına en çok `IMAGE_CHECK_TRIES` (4) arşiv ve 4 stok adayına bakılır.
+- Kesit başına en çok `IMAGE_CHECK_TRIES` (4) arşiv, 4 konu fotoğrafı, 4 stok videosu ve 4 stok fotoğrafı adayına
+  bakılır. (23.12.2026'ya kadar stok videosu ve fotoğrafı aynı hakkı paylaşıyordu: dört video uymayınca fotoğraflara
+  hiç bakılmıyordu.)
+- **Konunun bütün fotoğrafları (23.12.2026):** kesitler aranmadan önce konunun adıyla (ana kaynak makalenin başlığı ve
+  kesitlerde tekrar geçen en çok iki ad) Wikimedia Commons'ta tek arama yapılır; serbest lisanslı en çok
+  `TOPIC_POOL_MAX` (60) dosya makale görsellerinin yanına eklenir. Eskiden yalnızca makalenin içindeki görseller vardı.
+  Beş cümleye uymayan görsel o videoda artık denenmez.
 - Arşiv kesitinde hiçbiri uymazsa: kanıt kartı, "idare eder" bulunan arşiv görseli, stok fotoğraf.
 - Stok kesitinde hiçbiri uymazsa: o sırada anlatılan konunun kendi arşiv görseli, sonra kanıt kartı.
 - Yine boş kalan kesitte komşu kesitin gerçek görüntüsü başka kamera hareketiyle sürer (görüntü başına bir kez,
   kesitlerin en çok %15'i: `IMAGE_REUSE_MAX_SHARE`). Yapay zekâ görseli ancak bundan sonra, kalan boşluklara girer.
+- **Yapay zekâ sınırı (23.12.2026):** kesitlerin en çok %10'u (`AI_IMAGE_MAX_SHARE`). Sınırdan sonra sırayla: videodaki
+  gerçek görüntüler (toplam tekrar en çok %23, konunun arşiv fotoğrafı stoktan önce), o kesit için bakılan en iyi stok
+  görüntü (en az `IMAGE_FIT_FILL`, 0,22). Hiçbiri yoksa yine yapay zekâ, çünkü çok tekrarlı belgesel kalite kapısından
+  geçmez ve gizli kalır; o zaman logda "Yapay zekâ sınırı aşılıyor" uyarısı çıkar. Neden: Gundremmingen belgeselinde
+  98 kesitin 37'si yapay zekâydı. O videonun kesitleriyle hesap: Commons'tan ~14 yeni fotoğraf gelirse en çok %10, hiç
+  gelmezse %20.
 - Denetlenmeyenler: kendi grafiklerimiz, kanıt ve belge kartları, gazete sayfaları, yapay zekâ görselleri, kapaklar.
 - Kartların %30 sınırı ve "ardışık iki cümlede kart olmaz" kuralı aynıdır. Kartlar artık videoya eşit yayılır;
   eskiden ilk boş kesitler bütün kartları alıyordu.

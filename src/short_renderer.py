@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
 import subprocess
 import wave
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -241,15 +243,33 @@ def _verify_frame(frame: Path) -> None:
             raise ValueError(f"kare {chk.size}, beklenen {SW}x{SH}")
 
 
+def short_cover_text(plan: ProductionPlan, short: ShortPlan) -> tuple[str, str]:
+    """Short kapağının yazısı ve yılı: Short'un KENDİ olayı. 23.12.2026'da belgeselin kapak yazısı kullanıldığı için
+    1975'teki kazayı anlatan Short'un kapağında "BLOCK A ENDE 1977" yazıyordu. Kapak yazısı yoksa (eski plan):
+    olay yılı belgeselinkiyle aynıysa belgeselin yazısı, değilse Short'un başlığı."""
+    from src import packaging
+    seo = plan.seo
+    film_year = packaging.thumb_year_tag(seo.thumbnail_tag, plan.case_year, plan.case_no, seo.title)[0]
+    picked = [s for s in plan.sentences() if s.id in set(short.sentence_ids)]
+    said = [y for s in picked for y in re.findall(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", s.text)]
+    years = Counter(said or [s.year for s in picked if re.fullmatch(r"\d{3,4}", s.year or "")])
+    year = years.most_common(1)[0][0] if years else film_year
+    text = getattr(short, "cover_text", "") or (seo.thumbnail_text if year == film_year else short.title)
+    return text or short.hook_text, year
+
+
 def short_thumbnail(frame: Path, headline: str, out: Path, year: str = "") -> Path:
-    """Dikey Short kapağı: açılış karesi + üstte uzun belgeselin kapak yazısı ve yılı (aynı yazı tipi ve renkler)."""
+    """Dikey Short kapağı: açılış karesi + üstte kapak yazısı ve yıl (belgesel kapağıyla aynı yazı tipi ve renkler)."""
     from src import thumbnail as T
     img = Image.open(frame).convert("RGBA")
     text = T.sanitize_headline(headline or "")
+    if len((headline or "").split()) > 3:              # yedek yol: kapak yazısı yok, başlık yarım kesilmesin
+        text = T.sanitize_headline(headline, max_words=10, max_chars=70)
     font_path = T.find_font_path()
     year = (year or "").strip()
     text_h = THUMB_TEXT_H - (80 if year else 0)
-    lines, size, sw, cap_h, pitch = T.fit_headline(text, SW - 160, text_h, font_path, max_lines=2)
+    lines, size, sw, cap_h, pitch = T.fit_headline(text, SW - 160, text_h, font_path,
+                                                   max_lines=2 if len(text.split()) <= 3 else 4)
     font = T.load_font(size, font_path)
     block_h = cap_h + (len(lines) - 1) * pitch + 2 * sw
     y0 = THUMB_TEXT_TOP + max(0, (text_h - block_h) // 2)
@@ -620,14 +640,10 @@ class ShortRenderer:
             base = self._ai_canvas() or frame
             if base is not None:
                 try:
-                    from src import packaging
-                    seo = self.plan.seo
-                    year = ""
-                    if config.THUMB_PORTRAIT:
-                        year = packaging.thumb_year_tag(seo.thumbnail_tag, self.plan.case_year, self.plan.case_no,
-                                                        seo.title)[0]
-                    thumb = short_thumbnail(base, seo.thumbnail_text or self.short.hook_text,
-                                            config.OUTPUT_DIR / "short_thumb.jpg", year=year)
+                    text, year = short_cover_text(self.plan, self.short)
+                    thumb = short_thumbnail(base, text, config.OUTPUT_DIR / "short_thumb.jpg",
+                                            year=year if config.THUMB_PORTRAIT else "")
+                    log.info("Short kapağı: %s · %s", text, year or "yılsız")
                 except Exception as e:
                     log.warning("Short kapağı hazırlanamadı (YouTube kendi karesini seçer): %s", e)
         return (frame if config.SHORT_COVER_OPEN else None), thumb

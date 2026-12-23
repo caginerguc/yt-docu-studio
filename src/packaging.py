@@ -86,19 +86,28 @@ def central_figure(names: list[str], texts: list[str], min_mentions: int = CENTR
 _PARTICLES = frozenset({"von", "van", "de", "der", "den", "zu", "di", "da", "du", "la", "le", "del", "y"})
 
 
+_THING = re.compile(r"(?:werke?|affäre|brücke|bahnhof|bunker|schacht|flughafen|gesellschaft|gesetz|prozess|skandal|"
+                    r"unglück|katastrophe|attentat|putsch|aufstand|vertrag|ministerium|institut|universität)$", re.I)
+
+
+def names_a_thing(name: str) -> bool:
+    """Ad bir yer, kurum, yapı ya da olay mı ('Kernkraftwerk Gundremmingen', 'Glienicker Brücke', 'Barschel-Affäre')?"""
+    from src.media_generator import _EQUIV, _norm      # geç içe aktarma: packaging düzenleme aşamasında da yüklenir
+
+    return any(_norm(w) in _EQUIV or _THING.search(w) for w in re.findall(r"[^\W\d_]+", name_core(name)))
+
+
 def looks_like_person(name: str) -> bool:
     """Kesit konusu kişi adı gibi mi: 2-4 büyük harfli sözcük (von/van/de serbest), kısaltma ya da yer/nesne sözcüğü
     yok. 'Metropolis', 'UFA', 'Berliner Mauer', 'Deutsche Bank' kişi değildir (20.12.2026 Metropolis denemesi:
     eski planda merkezdeki kişi film adı çıkmıştı)."""
-    from src.media_generator import _EQUIV, _norm      # geç içe aktarma: packaging düzenleme aşamasında da yüklenir
-
     words = re.findall(r"[^\W\d_]+", name_core(name))
     core = [w for w in words if w.lower() not in _PARTICLES]
     if not 2 <= len(core) <= 4 or len(words) > 5:
         return False
     if not all(w[0].isupper() and not (len(w) > 1 and w.isupper()) for w in core):
         return False
-    return not any(_norm(w) in _EQUIV for w in core)
+    return not names_a_thing(name)
 
 
 def plan_central_figure(plan) -> str:
