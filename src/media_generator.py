@@ -196,6 +196,8 @@ AI_MIN_INTERVAL_S = float(os.environ.get("AI_MIN_INTERVAL_S", "3" if config.POLL
 AI_MAX_CONSEC_FAIL = 8
 WIKI_MIN_INTERVAL_S = float(os.environ.get("WIKI_MIN_INTERVAL_S", "1.5"))   # Wikimedia indirmeleri arası bekleme
 WIKI_THUMB_W = 1920             # Wikimedia standart küçük resim boyutu (standart dışı boyutlar sıkı kısıtlanır)
+WIKI_FILES_MAX = 80             # bellekte tutulan indirilmiş Wikimedia dosyası
+REFUSED_MAX = 5                 # bu kadar cümleye uymayan makale/konu görseli artık denenmez (indirme ve denetim hakkı)
 ARTICLE_SOURCES_MAX = 8           # kaynak makale sayısı üst sınırı (her biri tek istek)
 # Makale görsellerinden içerik olmayanlar (dosya adına göre): logo, simge, bayrak, arma, işaret
 _ARTICLE_SKIP = re.compile(r"logo|icon|flag|wappen|coat[ _]of[ _]arms|emblem|symbol|piktogramm|pictogram|"
@@ -440,6 +442,8 @@ class MediaGenerator:
         self._tries: Counter = Counter()           # (kesit, arşiv|stok) -> bakılan aday sayısı
         self._unfit: set[tuple[str, str]] = set()  # (cümle, kaynak): bu cümlede reddedildi, yeniden indirilmez
         self._spare: dict[str, dict] = {}          # kesit -> "idare eder" bulunan en iyi arşiv görseli
+        self._weak_use: set[int] = set()           # yapay zekâ yerine bu stok görüntüyü alacak kesitler
+        self._weak: dict[str, dict] = {}           # kesit -> denetimden geçemeyen stokların en iyisi
         self._ai_wait: dict[tuple[str, int], Callable[[], bool]] = {}      # denetim açıkken ertelenen yapay zekâ adımı
         self.archive_sources: Counter = Counter()  # kurum -> kesit sayısı (rapor)
         self.cc_by_used = 0                        # CC BY görsel sayısı (açıklamadaki atıf listesi sınırı)
@@ -450,6 +454,8 @@ class MediaGenerator:
         self.cards = 0
         self.doc_facts: set[str] = set()    # ekranda belgesiyle gösterilen olgular (ayrıca kanıt kartı olmaz)
         self.doc_cards = 0                  # alıntı kartı sayısı (ANLAGE numarası kanıt kartlarından önce)
+        self._refused: Counter = Counter()          # görsel -> kaç cümleye uymadı
+        self._wiki_files: dict[str, requests.Response] = {}
         self._articles: list[dict] | None = None    # kaynak makalelerin görselleri (bir kez çekilir)
         self._article_lock = threading.Lock()
         self._archive_net_fail: Counter = Counter()
@@ -486,7 +492,9 @@ class MediaGenerator:
     def _candidate(self, key: str, path: Path, kind: str) -> bool:
         """Aday indirilsin mi: başka kesitte kullanılmadı, bu cümlede reddedilmedi, kesitin deneme hakkı bitmedi."""
         sid = path.name.split("_shot")[0]
-        if (sid, key) in self._unfit or self._tries[(path.stem, kind)] >= config.IMAGE_CHECK_TRIES:
+        # dosya adıyla sayılır: stok videosu (.mp4) ve fotoğrafı (.jpg) ayrı hak kullanır. 23.12.2026'da dört video
+        # uymayınca fotoğraflara hiç bakılmadı ve 37 kesit yapay zekâya kaldı
+        if (sid, key) in self._unfit or self._tries[(path.name, kind)] >= config.IMAGE_CHECK_TRIES:
             return False
         return self._claim(key)
 
@@ -496,29 +504,34 @@ class MediaGenerator:
         kaynak başka cümleler için serbest kalır. Arşivde "idare eder" bulunan en iyi aday yedekte tutulur; stokta
         ve kanıt kartından sonra denenen eşleşmesiz makale görselinde "idare eder" yeterlidir."""
         verdict, score = self.check.verdict(path.name.split("_shot")[0], path, title, provider)
-        if verdict in (SKIP, FIT) or (verdict == OK and kind != "archive"):
+        if verdict in (SKIP, FIT) or (verdict == OK and kind not in ("archive", "topic")):
             commit(path)
             return True
         self.archives.count(provider, "uymuyor")
         with self._lock:
-            self._tries[(path.stem, kind)] += 1
+            self._tries[(path.name, kind)] += 1
+            self._refused[key] += verdict != OK
             self._unfit.add((path.name.split("_shot")[0], key))
             self._used.discard(key)
-            old = self._spare.get(path.stem)
-            keep = verdict == OK and (old is None or score > old["score"])
+            # uymayan stokların en iyisi yalnızca yapay zekâ sınırı aşılacaksa kullanılır (_fill_missing)
+            store, tag = (self._weak, "_weak_") if kind == "stock" else (self._spare, "_spare_")
+            old = store.get(path.stem)
+            keep = (verdict == OK or kind == "stock" and score >= config.IMAGE_FIT_FILL) and (
+                old is None or score > old["score"])
             if keep:
-                file = self.scenes_dir / f"_spare_{path.name}"
+                file = self.scenes_dir / f"{tag}{path.name}"
                 if old:
                     old["file"].unlink(missing_ok=True)
                 path.replace(file)
-                self._spare[path.stem] = {"score": score, "file": file, "key": key, "commit": commit, "cc_by": cc_by}
+                store[path.stem] = {"score": score, "file": file, "key": key, "commit": commit, "cc_by": cc_by}
         if not keep:
             path.unlink(missing_ok=True)
         return False
 
-    def _use_spare(self, img: Path) -> bool:
-        """Kesit için "idare eder" bulunan en iyi arşiv görüntüsü (daha iyisi ve kanıt kartı yoksa)."""
-        sp = self._spare.pop(img.stem, None)
+    def _use_spare(self, img: Path, store: dict[str, dict] | None = None) -> bool:
+        """Kesit için "idare eder" bulunan en iyi arşiv görüntüsü (daha iyisi ve kanıt kartı yoksa); store=self._weak:
+        denetimin sınırına yaklaşan en iyi stok görüntü."""
+        sp = (self._spare if store is None else store).pop(img.stem, None)
         if not sp:
             return False
         if sp["cc_by"] and not self._reserve_cc_by():
@@ -694,14 +707,14 @@ class MediaGenerator:
                 return True, label
         return ok, short or lic
 
-    def _wiki_candidates(self, query: str) -> list[dict]:
-        key = ("wiki", query.lower())
+    def _wiki_candidates(self, query: str, limit: int = 20) -> list[dict]:
+        key = ("wiki", f"{query.lower()}|{limit}")
         with self._lock:
             if key in self._cache:
                 return self._cache[key]
         params = {
             "action": "query", "format": "json", "generator": "search",
-            "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 20,
+            "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": limit,
             "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": WIKI_THUMB_W,
         }
         self.archives.count("wikimedia", "sorgu")
@@ -758,6 +771,8 @@ class MediaGenerator:
     def _wiki_download(self, url: str) -> requests.Response | None:
         """Wikimedia dosya sunucusu paralel indirmeyi 429 ile keser: sıralı indir, gerekirse bekle ve tekrar dene."""
         with self._wiki_lock:
+            if url in self._wiki_files:             # aynı fotoğraf başka cümleler için yeniden indirilmez
+                return self._wiki_files[url]
             for attempt in range(4):
                 wait = WIKI_MIN_INTERVAL_S - (time.monotonic() - self._wiki_last)
                 if wait > 0:
@@ -767,6 +782,8 @@ class MediaGenerator:
                 if r is None:
                     return None
                 if r.status_code == 200:
+                    if len(self._wiki_files) < WIKI_FILES_MAX:
+                        self._wiki_files[url] = r
                     return r
                 self._fail("wikimedia-dosya", f"HTTP {r.status_code}", self._body(r))
                 if r.status_code != 429:
@@ -851,10 +868,41 @@ class MediaGenerator:
                     if all(c["url"] != o["url"] for o in out):
                         c["article"] = src.title
                         out.append(c)
-            self._articles = out
             if n:
                 log.info("Kaynak makalelerdeki görseller: %d aday (%d makale).", len(out), n)
+            out += self._topic_pool({o["title"].split(":", 1)[-1] for o in out})
+            self._articles = out
             return out
+
+    def _topic_names(self) -> list[str]:
+        """Konunun adı (ana kaynak makalenin başlığı) ve kesitlerde en az iki kez geçen konu adları (en çok üç ad).
+        Başlıktaki ayraç aramayı daraltır ama adın parçası değildir: 'Metropolis (Film)'."""
+        first = next((s for s in (getattr(self.plan, "sources", None) or []) if "wikipedia.org/wiki/" in (s.url or "")), None)
+        names = [first.title.strip()] if first else []
+        seen = Counter(" ".join((getattr(sh, "archive_subject", "") or "").split())
+                       for s in self.plan.sentences() for sh in s.shots)
+        names += [n for n, k in seen.most_common(4) if n and k >= 2]
+        return [n for i, n in enumerate(names) if n and _norm(n) not in {_norm(x) for x in names[:i]}][:3]
+
+    def _topic_pool(self, have: set[str]) -> list[dict]:
+        """Konunun Commons'taki serbest fotoğrafları (ad başına tek arama; dosya adı ya da açıklaması konuyu adıyla
+        içermeli). Kesit başına arama yalnızca 20 sonuca ve dosya adına bakıyordu: Gundremmingen belgeselinde ~214
+        dosyadan 4'ü kullanılabildi (23.12.2026)."""
+        out: list[dict] = []
+        names = self._topic_names()
+        for name in names:
+            m = re.fullmatch(r"(.+?)\s*\(([^)]*)\)", name)
+            name, extra = m.groups() if m else (name, "")
+            for c in self._wiki_candidates(f'"{name}" {extra}'.strip(), config.TOPIC_POOL_MAX):
+                file = c["title"].split(":", 1)[-1]
+                if file in have or _ARTICLE_SKIP.search(file) or not title_matches(name, f"{file} {c.get('desc', '')}"):
+                    continue
+                have.add(file)
+                out.append({**c, "article": name, "topic": True})
+        out = out[:config.TOPIC_POOL_MAX]
+        if names:
+            log.info("Konunun Commons fotoğrafları: %d serbest aday (%s).", len(out), ", ".join(names))
+        return out
 
     def _article_image(self, queries: tuple[str, ...], path: Path, match: bool = True) -> bool:
         """match=True: görselin adı/açıklaması kesitin konusuyla eşleşmeli. False: kalan herhangi bir makale görseli
@@ -862,10 +910,18 @@ class MediaGenerator:
         qs = [q for q in queries if q]
         if match and not qs:
             return False
-        for c in self._article_pool():
+        pool = self._article_pool()
+        if match:                       # sorguyla en çok ortak sözcüğü olan önce ("... Reaktorgebäude 1970")
+            words = {w for q in qs for w in _tokens(q) if w not in _GENERIC}
+            pool = sorted(pool, key=lambda c: -len(words & set(_tokens(f"{c['title']} {c.get('desc', '')}"))))
+        for c in pool:
             if match and not any(title_matches(q, f"{c['title']} {c.get('desc', '')}") for q in qs):
                 continue
-            if self._take_wiki(c, path, "wikipedia", "archive" if match else "article"):
+            if self._refused[c["url"]] >= REFUSED_MAX:
+                continue
+            # konunun Commons fotoğraflarının deneme hakkı ayrıdır: müze arşivlerinin hakkını bitirmesinler
+            kind = "article" if not match else "topic" if c.get("topic") else "archive"
+            if self._take_wiki(c, path, "wikimedia" if c.get("topic") else "wikipedia", kind):
                 return True
         return False
 
@@ -1835,7 +1891,12 @@ class MediaGenerator:
     def _ai_shots(self, tasks: list[tuple], status: list[str], good: list[tuple[int, Path]]) -> set[int]:
         """Görsel denetimi açıkken boş kalan kesitlerden hangileri yapay zekâ görseli alır. Önce komşu kesitin gerçek
         görüntüsü başka kamera hareketiyle sürer (görüntü başına bir kez, toplam kesitlerin en çok
-        IMAGE_REUSE_MAX_SHARE'i, videoya eşit yayılır); yapay zekâ yalnızca geri kalanlar içindir."""
+        IMAGE_REUSE_MAX_SHARE'i, videoya eşit yayılır). Geri kalanların en çok AI_IMAGE_MAX_SHARE'i yapay zekâ olur
+        (eşit yayılır), sonrakiler yine gerçek görüntü alır; tekrar payı IMAGE_REUSE_LIMIT'i aşacaksa artanlar yapay
+        zekâ olur (kalite kapısı çok tekrarlı belgeseli gizli bırakır); ondan önce kesitin en iyi stok görüntüsü."""
+        def spread(xs: list[int], n: int) -> list[int]:
+            return [xs[int((k + 0.5) * len(xs) / n)] for k in range(n)] if 0 < n < len(xs) else xs[:max(0, n)]
+
         miss = [i for i, st in enumerate(status) if st == "missing"]
         near, used = [], set()
         for i in miss:
@@ -1843,10 +1904,31 @@ class MediaGenerator:
             if p is not None:
                 used.add(p)
                 near.append(i)
-        cap = int(len(tasks) * config.IMAGE_REUSE_MAX_SHARE)
-        if len(near) > cap:
-            near = [near[int((k + 0.5) * len(near) / cap)] for k in range(cap)] if cap else []
-        return {i for i in miss if i not in near and (tasks[i][0], tasks[i][1]) in self._ai_wait}
+        near = spread(near, int(len(tasks) * config.IMAGE_REUSE_MAX_SHARE))
+        want = [i for i in miss if i not in near and (tasks[i][0], tasks[i][1]) in self._ai_wait]
+        cap = max(0, int(len(tasks) * config.AI_IMAGE_MAX_SHARE) - self.stats["ai_image"])
+        if len(want) <= cap or not good:
+            return set(want)
+        ai = set(spread(want, cap))
+        rest = [i for i in want if i not in ai]
+        room = max(0, int(len(tasks) * config.IMAGE_REUSE_LIMIT) - (len(miss) - len(want)))
+        if len(rest) > room:
+            weak = {i: self._weak.get(self.shot_paths(tasks[i][0], tasks[i][1])[1].stem) for i in rest}
+            stock, seen = [], set()
+            for i in sorted((i for i in rest if weak[i]), key=lambda i: -weak[i]["score"]):
+                if len(stock) < len(rest) - room and weak[i]["key"] not in seen:     # yalnızca gerektiği kadar
+                    seen.add(weak[i]["key"])
+                    stock.append(i)
+            left = [i for i in rest if i not in stock]
+            real = set(spread(left, room))
+            over = [i for i in left if i not in real]
+            self._weak_use = set(stock)
+            ai.update(over)
+            log.info("Yapay zekâ sınırı (%d kesit) doldu: %d kesitte videonun gerçek görüntüleri, %d kesitte en yakın "
+                     "stok görüntü.", cap, len(real), len(stock))
+            if over:
+                log.warning("Yapay zekâ sınırı aşılıyor: %d kesit için gerçek görüntü kalmadı.", len(over))
+        return ai
 
     def _fill_missing(self, tasks: list[tuple], status: list[str]) -> None:
         """Eksik kesitleri en yakın başarılı kesitin görüntüsüyle doldurur (boş tuval son çare)."""
@@ -1858,14 +1940,25 @@ class MediaGenerator:
         for i, t in enumerate(tasks):
             if status[i] != "missing":
                 continue
+            vid, img = self.shot_paths(t[0], t[1])
+            if i in self._weak_use:
+                if self._use_spare(img, self._weak):
+                    status[i] = "ok"
+                    self._outcome(t[2].source, "stok (sınırın altında)")
+                    continue
+                ai.add(i)                   # bu arada başka kesitte kullanıldı: tekrar payı sınırı aşmasın
             if i in ai and self._ai_wait[(t[0], t[1])]():
                 status[i] = "ok"
                 self._outcome(t[2].source, "yapay zekâ")
                 continue
-            vid, img = self.shot_paths(t[0], t[1])
             pick = None
-            # önce aynı cümle, sonra en yakın kesit; bir görüntü en fazla MAX_REUSE_PER_SOURCE kez
-            for _, p in sorted(good, key=lambda g: (g[1].name.split("_shot")[0] != t[0], abs(g[0] - i))):
+            # önce aynı cümle, sonra en yakın kesit; bir görüntü en fazla MAX_REUSE_PER_SOURCE kez. Daha önce
+            # tekrarlanan görüntü ve başka cümlenin stok görüntüsü geriye düşer (konunun arşiv fotoğrafı öne geçer)
+            def far(g: tuple[int, Path], i: int = i) -> int:
+                stock = (self.origins.get(g[1].name) or {}).get("kind") == "stock"
+                return abs(g[0] - i) + 8 * reuse[g[1]] + (4 if stock else 0)
+
+            for _, p in sorted(good, key=lambda g: (g[1].name.split("_shot")[0] != t[0] or reuse[g[1]] > 0, far(g))):
                 if reuse[p] < MAX_REUSE_PER_SOURCE:
                     pick = p
                     break
@@ -1917,8 +2010,8 @@ class MediaGenerator:
         missing = status.count("missing")
         if missing:
             self._fill_missing(tasks, status)
-            log.warning("%d/%d kesit için uygun görüntü bulunamadı: %d kesit komşusunun görüntüsüyle, %d kesit yapay "
-                        "zekâ görseliyle dolduruldu.", missing, len(tasks), status.count("missing"),
+            log.warning("%d/%d kesit için uygun görüntü bulunamadı: %d kesit videodaki başka bir görüntüyle, %d kesit "
+                        "yapay zekâ görseliyle ya da sınırdaki stok görüntüyle dolduruldu.", missing, len(tasks), status.count("missing"),
                         missing - status.count("missing"))
         log.info("Görsel tedariki bitti (%.0f sn). Dağılım: %s", time.monotonic() - t0, dict(self.stats))
         if self.film_clips:
@@ -1927,6 +2020,8 @@ class MediaGenerator:
                      self.film_for_stock)
         self.log_funnel()
         shutil.rmtree(self.scenes_dir / "_films", ignore_errors=True)     # kesitler kesildi; tam filmler yer kaplamasın
+        for f in self.scenes_dir.glob("_weak_*"):                          # kullanılmayan yedek stoklar
+            f.unlink(missing_ok=True)
 
         thumb_bg = self.scenes_dir / "thumb_bg.jpg"
         if not thumb_bg.exists():

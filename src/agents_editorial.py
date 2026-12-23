@@ -235,6 +235,7 @@ class ShortOut(BaseModel):
     sentence_ids: list[str]
     hook_text: str
     title: str
+    cover_text: str
 
 
 class ShotOut(BaseModel):
@@ -713,6 +714,19 @@ def narration_rules(lang: str) -> str:
 
 
 _LAST_CHAPTER = {"de": "Was wir nicht wissen", "en": "What we don't know", "tr": "Bilmediklerimiz"}
+_AFTERMATH = {"de": "Was danach geschah", "en": "What came after", "tr": "Sonrasında"}
+_OPEN_TITLE = re.compile(r"nicht wissen|don.t know|bilme|offen|open question|ungelöst|unsolved|ungeklärt|rätsel|mystery|"
+                         r"geheimnis|çözülme", re.I)
+
+
+def last_chapter_title(act: PlanAct, title: str, lang: str) -> str:
+    """Son bölümün adı. "Was wir nicht wissen" yalnızca bölüm gerçekten açık bir nokta anlatıyorsa: 23.12.2026
+    Gundremmingen belgeselinde o bölümde yalnızca kesin bilgiler vardı. Açık nokta yoksa editörün verdiği ad."""
+    lang = lang if lang in _LAST_CHAPTER else "en"
+    if any(s.evidence == "spekulativ" or stilbuch.is_open_claim(s.text, lang) for s in act.sentences):
+        return _LAST_CHAPTER[lang]
+    title = " ".join((title or "").split())
+    return title if title and not _OPEN_TITLE.search(title) else _AFTERMATH[lang]
 
 
 # ----------------------------- Ekip ----------------------------------------- #
@@ -721,6 +735,15 @@ def side_rule(d: Dossier) -> str:
     return (f"SIDE FACTS: {', '.join(d.side)}. They belong to other stories of the same place or person. Use one only "
             "where it follows from the central event, mostly in Act 5; leave the others out. Never put one between the "
             "beats of the central event.\n\n") if d.side else ""
+
+
+def unused_facts(d: Dossier, told: set[str], missing_words: int = 0) -> list:
+    """Henüz anlatılmamış olgular. Yan olgular ancak ana hikâyenin kalan olguları eksik kelimeyi (olgu başına ~11)
+    kapatamıyorsa listeye girer: 23.12.2026'da onarım, uzunluğu yeten metne 2013 ve 2017'nin başka tartışmalarını
+    eklemişti; son bölüm konudan kopuk bir listeye döndü."""
+    left = [f for f in d.facts if f.id not in told]
+    main = [f for f in left if f.id not in d.side]
+    return main if 11 * len(main) >= missing_words else left
 
 
 class EditorialCrew:
@@ -1045,8 +1068,8 @@ SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (judge ONLY the fi
 seconds: do they deliver the most striking documented fact the title promises and pose the central question? A film
 that opens with a ritual phrase, mood or scene-setting before its promise scores at most 5), pacing_score (rhythm,
 variety, no sag in the middle), clarity_score (easy to follow by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), overall.
-Also penalize: statements that go beyond the facts above, strong facts that were never used, repetitive sentence
-openings, stock phrases, rhetorical-question spam, a flat middle section, and a weak or moralizing ending.
+Also penalize: statements that go beyond the facts above, strong facts that were never used{f" (except {', '.join(d.side)}: other stories of the same place, leaving them out is right)" if d.side else ""}, repetitive
+sentence openings, stock phrases, rhetorical-question spam, a flat middle section, and a weak or moralizing ending.
 The worst flaw is REPETITION: a sentence that tells the viewer something an earlier sentence already told (even in
 other words) makes viewers leave. Any such repetition caps overall at 6; report each one as an issue whose problem
 names the earlier sentence id.
@@ -1098,7 +1121,7 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
         empty = sorted(by_id[i].words for i in stilbuch.open_claims(acts, d.facts, self.lang.code))
         goal += sum(empty[:max(0, len(empty) - config.OPEN_CLAIMS_MAX)])
         told = {f for s in by_id.values() for f in s.fact_ids}
-        unused = {f.id for f in d.facts if f.id not in told}
+        unused = {f.id for f in unused_facts(d, told, goal - now)}
         if now >= goal or not unused:
             return 0
         prompt = f"""{narration_rules(self.lang.code)}
@@ -1159,9 +1182,10 @@ person and place."""
         if not issues and not crit.acts_to_rewrite:
             return 0
         told = {f for s in by_id.values() for f in s.fact_ids}
-        unused = [f for f in d.facts if f.id not in told]
         ritual = stilbuch.RITUAL.get(lang, "")
         now = sum(s.words for s in by_id.values())
+        unused = unused_facts(d, told, round(floor * config.LENGTH_MARGIN) - now)
+        kept_out = {f.id for f in d.facts if f.id in d.side} - told - {f.id for f in unused}
         need = min(now, round(floor * config.LENGTH_MARGIN))
         # kısa metne yeni olgu varsa uzunluk payı da istenir (sonraki denetimler birkaç cümle siler)
         goal = min(max(now, round(floor * config.LENGTH_MARGIN)), now + 11 * len(unused))
@@ -1197,6 +1221,7 @@ WEAKEST ACTS (you may also improve other sentences there): {crit.acts_to_rewrite
 FACTS (id | status | year | claim):
 {facts_block(d)}
 NOT USED YET (the best material for new or replaced sentences): {', '.join(f.id for f in unused) or '-'}
+{f"LEAVE OUT (other stories of the same place; the script is long enough without them): {', '.join(sorted(kept_out))}" if kept_out else ''}
 
 SCRIPT (sentence id [evidence|fact ids|pause] text):
 {script_view(acts)}
@@ -1234,6 +1259,9 @@ fact_ids, and a label can never be stronger than its weakest fact."""
             if fix is None:
                 continue
             text, fact_ids = fix
+            if kept_out & set(fact_ids):
+                log.info("Onarım %s: yan olgu eklenmedi (%s).", s.id, ", ".join(sorted(kept_out & set(fact_ids))))
+                continue
             if x.action == "rewrite":
                 log.info("Onarım %s: %s -> %s", s.id, s.text, text)
                 s.text, s.evidence, s.fact_ids = text, x.evidence, fact_ids
@@ -1669,8 +1697,27 @@ SENTENCES TO FIX:
         def secs(ids: list[str]) -> float:
             return sum(by_id[i].words * 60 / config.WORDS_PER_MINUTE + config.SENTENCE_GAP_S for i in ids)
 
+        def cover_errors(o: ShortOut) -> list[str]:
+            t, errs = " ".join(o.cover_text.split()), []
+            if not 1 <= len(t.split()) <= 3 or len(t) > 20:
+                errs.append("cover_text: 1-3 words, max 20 characters")
+            word = stilbuch.title_banned(t, self.lang.code) or stilbuch.packaging_graphic(t, self.lang.code) or next(
+                (b for b in config.TOPIC_BLOCKLIST if b in t.lower()), "")
+            if word:
+                errs.append(f"cover_text: the word '{word}' is not allowed")
+            told = " ".join(by_id[i].text for i in o.sentence_ids if i in by_id)
+            if numbers_missing(t, numbers_in(told, min_digits=1)):
+                errs.append("cover_text: its number is not spoken in the picked sentences")
+            if re.search(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", t):
+                errs.append("cover_text: leave the year out, it is printed below")
+            return errs
+
+        asked = False
+
         def validate(o: ShortOut) -> None:
-            errs = []
+            nonlocal asked
+            errs = [] if asked else cover_errors(o)      # kapak yazısı için bir kez geri gönderilir, Short'u durdurmaz
+            asked = asked or bool(errs)
             bad = [i for i in o.sentence_ids if i not in by_id]
             if bad:
                 errs.append(f"unknown sentence ids {bad[:4]}")
@@ -1724,6 +1771,10 @@ RULES
   (it sits on top of the finding, so it frames it: 'Wie viel wusste der BND?').
 - title: the Short's title, max 80 characters, truthful, grammatically correct, no hashtags, no ALL-CAPS, no
   clickbait words (schockierend, unglaublich, dunkles Geheimnis, niemand spricht darüber).
+- cover_text: the text on the Short's own cover: 2-3 words, max 20 characters, uppercase. It names the event of the
+  sentences YOU picked, not the full film's theme ('ERSTER AKW-UNFALL' for an accident two years before the film's main
+  event), without a year (printed below it) and without graphic words. The last word sits in a red box: make it the key
+  word.
 - Timeless: no current year, no 'aktuell', 'jetzt', 'this year'.
 
 FULL FILM TITLE: {seo.title}
@@ -1734,7 +1785,9 @@ SCRIPT (id (~seconds, evidence): text):
         try:
             o = self.judge.generate_json(prompt, ShortOut, system=self.system, temperature=0.4, validate=validate,
                                          label="short")
-            return ShortPlan(sentence_ids=o.sentence_ids, hook_text=o.hook_text.strip(), title=o.title.strip())
+            cover = "" if cover_errors(o) else " ".join(o.cover_text.upper().split())
+            return ShortPlan(sentence_ids=o.sentence_ids, hook_text=o.hook_text.strip(), title=o.title.strip(),
+                             cover_text=cover)
         except LLMError as e:
             log.warning("Short seçimi yapılamadı, 1. perdeden varsayılan seçim kullanılacak: %s", e)
             return ShortPlan.fallback(acts, seo)
@@ -2336,8 +2389,8 @@ corrected_text = the full corrected text); an empty list if all are correct.
         seo = self.build_seo(acts, d, arc, variant, central)
         for a, title in zip(acts, seo.chapter_titles):
             a.chapter_title = title
-        if acts and acts[-1].act_id == 5:       # kanalın sabit kapanışı
-            acts[-1].chapter_title = _LAST_CHAPTER.get(self.lang.code, _LAST_CHAPTER["en"])
+        if acts and acts[-1].act_id == 5:
+            acts[-1].chapter_title = last_chapter_title(acts[-1], acts[-1].chapter_title, self.lang.code)
         short = self.pick_short(acts, seo) if config.SHORTS_ENABLED else None
         packed = self.proofread_packaging(seo, short)
         if packed:

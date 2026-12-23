@@ -412,6 +412,13 @@ def subject_from_plan(plan, origins: dict) -> Subject:
         s.ref_is_person = bool(person) and thumb_pick.is_person_image(person, o.get("title", ""))
         if s.ref_is_person:
             s.person_state = person_status(person, year)
+            if s.person_state == "dead" and packaging.names_a_thing(person) and person_status(person) == "none":
+                s.person_state = "none"             # 1900 öncesi kısayolu: 'Schloss Neuschwanstein' kişi değil
+            # Merkezdeki ad bir yer ya da kurum olabilir ("Kernkraftwerk Gundremmingen"): madde kişi değilse görsel
+            # portre değil sahnedir. 23.12.2026'da kişi sanıldığı için gerçek fotoğrafa dayalı yöntem denenmedi.
+            # Madde okunamadıysa ("unknown") kişi sayılmaya devam eder: yaşayan birinin yüzü üretilmesin.
+            if s.person_state == "none":
+                s.person, s.person_state, s.ref_is_person = "", "none", False
     return s
 
 

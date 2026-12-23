@@ -106,6 +106,7 @@ class ShortPlan(BaseModel):
     sentence_ids: list[str]
     hook_text: str          # ilk saniyelerde ekranda
     title: str
+    cover_text: str = ""    # Short'un kendi kapak yazısı (belgeselin kapağı başka bir olayı anlatabilir)
 
     @classmethod
     def fallback(cls, acts: list["PlanAct"], seo: "SeoPlan", max_s: float = 46.0) -> "ShortPlan":
