@@ -612,9 +612,9 @@
     "headline": "Störfall Gundremmingen: Deutschlands vergessener Reaktor-GAU",
     "wiki_main": "Kernkraftwerk Gundremmingen",
     "collection": "dunkle_korridore",
-    "date": "2026-12-22T09:52:58+01:00",
+    "date": "2026-12-23T14:56:43+01:00",
     "language": "de",
-    "status": "held",
+    "status": "uploaded",
     "topic_score": {
       "interest": 4.63,
       "persistence": 6.9,
@@ -635,6 +635,23 @@
     },
     "learning": "waiting",
     "anniversary": "13.01.1977",
-    "hold_reason": "'bilinmiyor' diyen dayanaksız cümle 13 > 3"
+    "hold_reason": "'bilinmiyor' diyen dayanaksız cümle 13 > 3",
+    "video_id": "sDbIgdeEjpM",
+    "url": "https://youtu.be/sDbIgdeEjpM",
+    "title": "Kernkraftwerk Gundremmingen: Warum beendete ein Kurzschluss die Zukunft von Block A?",
+    "privacy": "public",
+    "requested_privacy": "public",
+    "collection_id": "dunkle_korridore",
+    "case_no": 18,
+    "structure": "countdown",
+    "words": 1115,
+    "word_budget": 1240,
+    "main_s": 563.5,
+    "total_s": 583.5,
+    "cover": "arşiv",
+    "comment_id": "UgwWTYiib5zI0--Xb8t4AaABAg",
+    "short_video_id": "8tZxNisVswU",
+    "short_publish_at": "2026-12-24T17:00:00Z",
+    "short_thumb": true
   }
 ]
