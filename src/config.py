@@ -550,6 +550,8 @@ THUMB_FONT_CANDIDATES = (
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
     Path("C:/Windows/Fonts/impact.ttf"),
 )
+# Short kapağındaki cümle (dar, kalın yazı tipi; SIL OFL, assets/fonts/short/OFL.txt). Uzun kapağın yazı tipi değişmez.
+SHORT_COVER_FONT = FONTS_DIR / "short" / "Anton-Regular.ttf"
 CHANNEL_NAME = "Vor der Realität"
 CHANNEL_HANDLE = "@VorDerRealitaet"
 CHANNEL_COUNTRY = "DE"

@@ -39,7 +39,8 @@ OUT_DIR = config.OUTPUT_DIR / "cover_refresh"
 BACKUP_DIR = config.DATA_DIR / "kapak_yedek"          # yenilenen kapakların özgün hali (geri almak için)
 RECORD = config.DATA_DIR / "cover_refresh.json"
 ANALYTICS = config.DATA_DIR / "analytics.json"
-KEEP = {"6BmgdCDcCOM": "Paganini: kapağı kanal sahibi YouTube'da yaptı"}
+KEEP = {"6BmgdCDcCOM": "Paganini: kapağı kanal sahibi YouTube'da yaptı",
+        "sDbIgdeEjpM": "Gundremmingen: kapağı kanal sahibi YouTube'da yaptı"}
 REF_MIN_SIDE = 400                  # referans için yeterli (FLUX.2 referansı en çok 512 px)
 DEFAULT_TAG = "HISTORISCHE AKTE"
 ROWS_PER_SHEET = 5

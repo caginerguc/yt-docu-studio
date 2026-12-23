@@ -236,6 +236,8 @@ class ShortOut(BaseModel):
     hook_text: str
     title: str
     cover_text: str
+    cover_object: str            # kapaktaki nesnenin seçilen cümlelerdeki adı ("Ventildeckel"); kod denetler
+    cover_prompt_en: str
 
 
 class ShotOut(BaseModel):
@@ -283,6 +285,7 @@ class SeoOut(BaseModel):
     hashtags: list[str]
     thumbnail_text: str
     thumbnail_tag: str
+    thumbnail_object: str        # kapaktaki nesnenin anlatımdaki adı; kod denetler
     thumbnail_prompt_en: str
     music_mood: Literal["cinematic_tension", "serious_news", "ambient_tech"]
     shorts_hook: str
@@ -338,6 +341,7 @@ this was were are is has had have bir ve ile bu bunu için olarak gibi daha çok
 ACT_MIN_SHARE = 0.7        # bölüm taslağı, kelime bütçesinin en az %70'i olmalı; değilse uzatılması istenir
 ACT_LENGTH_RETRIES = 2     # kısa taslak için en fazla ek deneme (eleştirmen sonrası yeniden yazımda 1)
 MAX_EXTEND_ACTS = 3
+COVER_LINE_MAX = 62       # Short kapağındaki cümle (karakter)
 EXTEND_ACTS = (2, 3, 4)   # uzatma gövdede: kanca (1) sıkı kalır, kapanış (5) zaten en çok dolgulu bölüm
 LENGTH_ROUNDS = 2         # kısa senaryoda en fazla iki uzatma turu
 DUP_OVERLAP = 0.6          # küçük cümlenin içerik köklerinin en az %60'ı öncekiyle aynıysa tekrar sayılır
@@ -358,7 +362,41 @@ def _narration_numbers(acts: list[PlanAct]) -> set[str]:
 
 def _unbacked_numbers(o: "SeoOut", acts: list[PlanAct]) -> list[str]:
     """Başlık / kapak yazısı / kapak etiketinde geçip videoda hiç söylenmeyen yıl ve sayılar (abartı tıklama tuzağı)."""
-    return numbers_missing(f"{o.title} {o.thumbnail_text} {o.thumbnail_tag}", _narration_numbers(acts))
+    said = " ".join(s.text for a in acts for s in a.sentences)
+    return sorted({*numbers_missing(f"{o.title} {o.thumbnail_text} {o.thumbnail_tag}", _narration_numbers(acts)),
+                   *cover_numbers_missing(o.thumbnail_text, said)})
+
+
+def cover_numbers_missing(cover: str, said: str) -> list[str]:
+    """Kapak yazısındaki her sayı (tek haneli de) anlatımda rakamla geçmeli: '265 GRAD', '3 METER'."""
+    return sorted(numbers_in(cover, min_digits=1) - numbers_in(said, min_digits=1))
+
+
+_FIGURE = re.compile(r"(?<![\d.,])(?!(?:1\d{3}|20\d{2})\b)\d+(?:[.,]\d+)*(?![\d.,])\s+(?!Uhr)[^\W\d]")
+FIGURES_MAX = 24
+
+
+def figure_lines(sentences: list, limit: int = FIGURES_MAX) -> str:
+    """Anlatımın söylediği sayılar (yıl ve gün hariç) cümlesiyle: kapak yazısı için aday."""
+    return "\n".join(f"- {s.text}" for s in [s for s in sentences if _FIGURE.search(s.text)][:limit]) or "-"
+
+
+def object_named(name: str, said: str) -> bool:
+    """Kapaktaki nesnenin adı metinde geçiyor mu (çekim eki ve bileşik sözcük payıyla: 'Ventil' ~ 'Ventildeckel')."""
+    low = said.lower()
+    words = [w.lower() for w in re.findall(r"[^\W\d_]{4,}", name or "")]
+    return any(w[:max(4, len(w) - 2)] in low for w in words)
+
+
+# Kapak görseli (23.12.2026): kanal sahibinin kendi kapakları (Gundremmingen: 280 °C ve paslı vanalar; Short: 265 Grad
+# ve basınç göstergesi) botunkinden (genel bir izolatör) açıkça daha iyiydi.
+COVER_IMAGE_RULES = """ONE strong object that belongs to the event itself: the thing the narration names at the decisive
+  moment (hot water escapes at a valve: rusted steel valves with handwheels; a bank robbery: the vault door; a forged
+  diary: the bound notebooks). Never a generic symbol that would fit a hundred other stories (cable, insulator, gears,
+  hourglass, chess piece, empty corridor, wall of files). Show the whole object, large, in its real surroundings and
+  period, so that a viewer on a phone knows at once what it is and what the story is about. Avoid objects that need
+  readable writing or a scale (newspaper, clock face, gauge, map): the image must contain no letters or numbers. No
+  real person's face, no blood, no stains that look like blood."""
 
 
 def _content_stems(text: str) -> set[str]:
@@ -1699,14 +1737,16 @@ SENTENCES TO FIX:
 
         def cover_errors(o: ShortOut) -> list[str]:
             t, errs = " ".join(o.cover_text.split()), []
-            if not 1 <= len(t.split()) <= 3 or len(t) > 20:
-                errs.append("cover_text: 1-3 words, max 20 characters")
+            if not 4 <= len(t.split()) <= 10 or not 18 <= len(t) <= COVER_LINE_MAX:
+                errs.append(f"cover_text: one line of 4-10 words, 18-{COVER_LINE_MAX} characters")
+            if t.isupper():
+                errs.append("cover_text: normal spelling, not all capitals")
             word = stilbuch.title_banned(t, self.lang.code) or stilbuch.packaging_graphic(t, self.lang.code) or next(
                 (b for b in config.TOPIC_BLOCKLIST if b in t.lower()), "")
             if word:
                 errs.append(f"cover_text: the word '{word}' is not allowed")
             told = " ".join(by_id[i].text for i in o.sentence_ids if i in by_id)
-            if numbers_missing(t, numbers_in(told, min_digits=1)):
+            if cover_numbers_missing(t, told):
                 errs.append("cover_text: its number is not spoken in the picked sentences")
             if re.search(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", t):
                 errs.append("cover_text: leave the year out, it is printed below")
@@ -1716,7 +1756,11 @@ SENTENCES TO FIX:
 
         def validate(o: ShortOut) -> None:
             nonlocal asked
-            errs = [] if asked else cover_errors(o)      # kapak yazısı için bir kez geri gönderilir, Short'u durdurmaz
+            errs = [] if asked else cover_errors(o)      # kapak için bir kez geri gönderilir, Short'u durdurmaz
+            told = " ".join(by_id[i].text for i in o.sentence_ids if i in by_id)
+            if not asked and not object_named(o.cover_object, told):
+                errs.append(f"cover_object '{o.cover_object}' does not occur in the picked sentences: copy the name of "
+                            "a thing these sentences mention and show that thing in cover_prompt_en")
             asked = asked or bool(errs)
             bad = [i for i in o.sentence_ids if i not in by_id]
             if bad:
@@ -1771,10 +1815,16 @@ RULES
   (it sits on top of the finding, so it frames it: 'Wie viel wusste der BND?').
 - title: the Short's title, max 80 characters, truthful, grammatically correct, no hashtags, no ALL-CAPS, no
   clickbait words (schockierend, unglaublich, dunkles Geheimnis, niemand spricht darüber).
-- cover_text: the text on the Short's own cover: 2-3 words, max 20 characters, uppercase. It names the event of the
-  sentences YOU picked, not the full film's theme ('ERSTER AKW-UNFALL' for an accident two years before the film's main
-  event), without a year (printed below it) and without graphic words. The last word sits in a red box: make it the key
-  word.
+- cover_text: the line on the Short's own cover: 4-10 words, max {COVER_LINE_MAX} characters, normal spelling. It makes a stranger
+  want to know what happened and is true word for word. If the picked sentences state a striking figure, open with it
+  and its unit, then a colon and the event ('265 Grad heißes Wasser: Der erste tödliche Unfall im AKW'); otherwise a
+  concrete contradiction or fact from these sentences. It tells the event of the sentences YOU picked, not the full
+  film's theme, without a year (printed below it), without graphic words, and never 'vergessen' or 'verschwiegen'
+  unless the script itself shows that.
+- cover_object: the thing shown on that cover, named exactly as in one of the picked sentences (one word,
+  'Ventildeckel').
+- cover_prompt_en: English image prompt for the cover, 1-2 sentences, first sentence = the object and its surroundings:
+  {COVER_IMAGE_RULES}
 - Timeless: no current year, no 'aktuell', 'jetzt', 'this year'.
 
 FULL FILM TITLE: {seo.title}
@@ -1785,9 +1835,13 @@ SCRIPT (id (~seconds, evidence): text):
         try:
             o = self.judge.generate_json(prompt, ShortOut, system=self.system, temperature=0.4, validate=validate,
                                          label="short")
-            cover = "" if cover_errors(o) else " ".join(o.cover_text.upper().split())
+            cover = "" if cover_errors(o) else " ".join(o.cover_text.split())
+            told = " ".join(by_id[i].text for i in o.sentence_ids)
+            picture = " ".join(o.cover_prompt_en.split()) if object_named(o.cover_object, told) else ""
+            log.info("Short kapağı: '%s' | nesne: %s%s", cover or "-", o.cover_object or "-",
+                     "" if picture else " (seçilen cümlelerde yok, belgeselin görüntüsü kullanılır)")
             return ShortPlan(sentence_ids=o.sentence_ids, hook_text=o.hook_text.strip(), title=o.title.strip(),
-                             cover_text=cover)
+                             cover_text=cover, cover_prompt_en=picture)
         except LLMError as e:
             log.warning("Short seçimi yapılamadı, 1. perdeden varsayılan seçim kullanılacak: %s", e)
             return ShortPlan.fallback(acts, seo)
@@ -1949,8 +2003,15 @@ SCRIPT:
 
     # -- 6. SEO --------------------------------------------------------------- #
     def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str, central: str = "") -> SeoOut:
+        asked_object = False
+
         def validate(o: SeoOut) -> None:
+            nonlocal asked_object
             errs = []
+            if not asked_object and not object_named(o.thumbnail_object, narration):
+                asked_object = True                     # bir kez sorulur: kapak nesnesi paketi durdurmaz
+                errs.append(f"thumbnail_object '{o.thumbnail_object}' does not occur in the narration: copy the name of "
+                            "a thing the narration mentions and show that thing in thumbnail_prompt_en")
             if not 20 <= len(o.title) <= 95:
                 errs.append("title must be 20-95 characters")
             if len(o.chapter_titles) != 5:
@@ -2034,14 +2095,21 @@ TASK
 - tags: 12-15 niche tags; hashtags: exactly 3 (with #).
 - thumbnail_text: 2-3 short, punchy words, max 20 characters, uppercase, that create a question or tension
   (e.g. 'WER WAR ER?', 'GEKAUFT?', 'WUNDER ODER BETRUG?'). The last word is shown in a red box: make it the key word.
+  FIRST CHOICE when the main event has a striking figure (temperature, sum, weight, height, minutes): figure + unit +
+  key word, a combination that makes people ask what happened ('280 °C GEFLUTET', '3 METER WASSER', '7 TONNEN GOLD').
+  Only a figure of the MAIN EVENT, written in digits exactly as the narration states it. Never a figure of a side
+  detail, and none when the story lives from a person: then the words about that person are stronger.
+  FIGURES IN THE NARRATION:
+{figure_lines([s for a in acts for s in a.sentences])}
   The thumbnail shows the central figure's real archive portrait when one exists and the story's year below the
   words: the words may refer to that person as ER/SIE/IHN ('ALLE WARNTEN IHN', 'ER ZAHLTE TROTZDEM'), never repeat
   the title and never add a year (the year is printed separately).
 - thumbnail_tag: a short truthful label for the corner banner (e.g. 'AKTE 1943', 'UNGELÖST'); no invented claims.
-- thumbnail_prompt_en: ONE striking image built around a single, instantly recognizable subject (an object, a place
-  or a silhouette) in EXTREME CLOSE-UP: the subject fills the right half of the frame, brightly rim-lit with crisp
-  detail against a dark background; the left 40% is darker and calm for text. It must read clearly at phone size.
-  No real person's face (use a silhouette, hands, an object, a door, a document). No text in the image.
+- thumbnail_object: the thing shown on the thumbnail, named exactly as the narration names it (one word, 'Ventil').
+- thumbnail_prompt_en: English image prompt, 1-3 sentences, first sentence = the object and its surroundings:
+  {COVER_IMAGE_RULES}
+  The object fills the right half of the frame, brightly rim-lit with crisp detail against a dark background; the left
+  40% is darker and calm for text.
 - music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
 - discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
   180 characters, about the video's central unresolved point or the evidence behind it, so that people who
@@ -2087,7 +2155,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
         if numbers_missing(o.title, nums):
             log.warning("SEO: başlıkta videoda geçmeyen sayı var (%s), çalışma başlığı kullanılıyor", o.title)
             o.title = cut(arc.working_title, 95)
-        if numbers_missing(o.thumbnail_text, nums):
+        if cover_numbers_missing(o.thumbnail_text, " ".join(s.text for a in acts for s in a.sentences)):
             o.thumbnail_text = cut(arc.working_title.upper(), 20)
         if numbers_missing(o.thumbnail_tag, nums):
             log.warning("SEO: kapak etiketi videoda geçmeyen sayı içeriyor (%s), etiket kaldırıldı", o.thumbnail_tag)
@@ -2113,7 +2181,8 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
         fields = {"title": seo.title, "description_intro": seo.description_intro,
                   "discussion_question": seo.discussion_question, "shorts_hook": seo.shorts_hook}
         if short is not None:
-            fields |= {"short_title": short.title, "short_hook_text": short.hook_text}
+            fields |= {"short_title": short.title, "short_hook_text": short.hook_text,
+                       "short_cover_text": short.cover_text}
         fields = {k: v for k, v in fields.items() if v.strip()}
         lines = "\n".join(f"{k}: {v}" for k, v in fields.items())
         prompt = f"""You are the copy editor of a YouTube channel in {self.lang.name}. Fix ONLY spelling, grammar,
@@ -2139,12 +2208,13 @@ corrected_text = the full corrected text); an empty list if all are correct.
                     or stilbuch.title_banned(new, self.lang.code)
                     or (c.sentence_id == "discussion_question" and stilbuch.addresses_viewer(new, self.lang.code))
                     or (c.sentence_id.endswith("title") and len(new) > (95 if c.sentence_id == "title" else 80))
-                    or (c.sentence_id == "short_hook_text" and len(new) > 70)):
+                    or (c.sentence_id == "short_hook_text" and len(new) > 70)
+                    or (c.sentence_id == "short_cover_text" and len(new) > COVER_LINE_MAX)):
                 log.info("Ambalaj düzeltmesi reddedildi (%s, benzerlik %.2f): %s", c.sentence_id, ratio, new)
                 continue
             log.info("Ambalaj lektoratı %s: %s -> %s", c.sentence_id, old, new)
             if c.sentence_id.startswith("short_") and short is not None:
-                setattr(short, "title" if c.sentence_id == "short_title" else "hook_text", new)
+                setattr(short, c.sentence_id.removeprefix("short_"), new)
             else:
                 setattr(seo, c.sentence_id, new)
             fixed += 1

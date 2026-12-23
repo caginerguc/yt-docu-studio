@@ -122,8 +122,31 @@ kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv g�
   gider.
 - `COVER_AI=0` eski kapağa döner.
 
+### Kapak tarzı: sayı ve olayın kendi nesnesi (23.12.2026)
+
+Örnek, kanal sahibinin YouTube Studio'da yaptığı Gundremmingen kapakları: uzun videoda "280 °C GEFLUTET" ve paslı
+vanalar, Short'ta "265 Grad heißes Wasser: Der vergessene AKW-Unfall von 1975" ve basınç göstergesi. Bot aynı videoya
+"BLOCK A ENDE" ve ilgisiz izolatörler koymuştu.
+
+- **Uzun kapağın yazısı** yine 2-3 sözcük. Ana olayın çarpıcı bir sayısı varsa sayı + birim + anahtar sözcük
+  ("280 °C GEFLUTET", "3 METER WASSER"). Anlatımdaki sayılar cümleleriyle isteme eklenir. Yan ayrıntının sayısı
+  kullanılmaz; kişi hikâyesinde kişiyle ilgili sözcükler daha güçlüdür. Kapaktaki her sayı (tek haneli de) anlatımda
+  rakamla geçmeli. Sayı ve birimi aynı satırda kalır.
+- **Görüntüdeki nesne** olayın kendisinden (`COVER_IMAGE_RULES`): sıcak su kazasında vana, banka soygununda kasa
+  kapısı. Genel simge (kablo, izolatör, dişli, kum saati) yok. Model nesnenin adını anlatımdan yazar
+  (`thumbnail_object`, `cover_object`), kod metinde geçtiğini denetler; geçmiyorsa bir kez geri gönderir. Yazı ya da
+  ölçek gerektiren nesneler (gazete, saat, basınç göstergesi) istenmez: yapay zekâ rakamları bozuyor.
+- **Short kapağı** merak uyandıran bir cümle taşır (`cover_text`, 4-10 sözcük, en çok 62 karakter): dar kalın yazı
+  tipi (Anton, SIL OFL, `assets/fonts/short/`), sayı sarı, gerisi beyaz, yıl altta kırmızı kutuda. Yazım denetiminden
+  geçer. Cümle kurallara uymazsa Short'un başlığı aynı düzende basılır.
+- **Short'un görüntüsü** kendi isteminden (`cover_prompt_en`). Short belgeselinkinden başka yılda bir olayı
+  anlatıyorsa önce kendi nesnesi çizilir, çünkü belgeselin gerçek görseli yanlış olayı gösterir. Aynı olaysa sıra
+  değişmez: gerçek görsele dayalı (yöntem 2), olmazsa yöntem 3.
+- **Denetim:** yöntem 3 görselinde istenen nesne ilk bakışta tanınmalı; kana benzeyen kırmızı leke ve sıçrama elenir.
+  Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 3 (Short başka olayı anlatmıyorsa 2).
+
 **Eski kapakları yenileme** (`src/cover_refresh.py`, Actions > "Eski kapakları yenile"): yalnızca herkese açık uzun
-belgeseller, Short'lar hariç. Kanal sahibinin kendi kapağı (Paganini, `KEEP`) ve daha önce yenilenenler atlanır.
+belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundremmingen; `KEEP`) ve daha önce yenilenenler atlanır.
 1. `onizleme`: hiçbir şey yüklenmez. Şu anki kapağın yazısı, etiketi ve yılı görsel modelle okunur; kişi videosunda
    yaşamayan kişinin Vikipedi portresi, olay videosunda kişi olmayan ana maddenin görseli referans olur; aynı
    yöntem 2/3 ve denetim. En düşük tıklama oranından başlar. Kayıt paketinde (`kapak-onizleme-<no>`) eski | yeni
@@ -572,7 +595,7 @@ Paganini portresiyle yeniden yükledi.
   açılış karesi + üstte kapak yazısı (belgesel kapağıyla aynı yazı tipi ve sarı/kırmızı) ve yıl. Dosya
   `output/short_thumb.jpg`, en çok 2 MB. Açılış karesi her durumda gerçek arşiv görselidir.
   - Yazı ve yıl **Short'un kendi olayından** gelir (`short_cover_text`, 23.12.2026): yazıyı Short'u seçen model verir
-    (`cover_text`, 2-3 sözcük), yıl seçilen cümlelerden okunur. Önceden belgeselinki basılıyordu: 1975 kazasını anlatan
+    (`cover_text`, bir cümle; "Kapak tarzı"), yıl seçilen cümlelerden okunur. Önceden belgeselinki basılıyordu: 1975 kazasını anlatan
     Short'un kapağında "BLOCK A ENDE 1977" yazdı.
   - Bot onu Short'a `thumbnails.set` ile yüklemeye çalışır. Sonuç `history.json` içinde `short_thumb` olarak
     tutulur.

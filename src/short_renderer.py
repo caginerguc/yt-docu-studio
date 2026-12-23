@@ -73,6 +73,7 @@ OPEN_S = HOOK_S                 # kapak görseli kanca yazısıyla birlikte ekra
 OPEN_FADE_S = 0.4               # sonra belgeselin görüntüsüne yumuşak geçiş
 OPEN_MAX_H = 1240               # dikey portre bandın altına uzayabilir: yüz üstte, Shorts arayüz yazıları altta
 THUMB_TEXT_TOP, THUMB_TEXT_H = 150, 290    # Short kapağında kapak yazısının alanı (görselin üstü, kanca yerine)
+COVER_TEXT_TOP, COVER_TEXT_H = 100, 470    # cümle biçimindeki kapak yazısının alanı (yıl kutusu dahil)
 
 
 @dataclass
@@ -262,9 +263,9 @@ def short_thumbnail(frame: Path, headline: str, out: Path, year: str = "") -> Pa
     """Dikey Short kapağı: açılış karesi + üstte kapak yazısı ve yıl (belgesel kapağıyla aynı yazı tipi ve renkler)."""
     from src import thumbnail as T
     img = Image.open(frame).convert("RGBA")
+    if len((headline or "").split()) > 3:              # cümle: Short'un kapak yazısı ya da yedek olarak başlığı
+        return _save_cover(_draw_sentence(img, headline, (year or "").strip()), out)
     text = T.sanitize_headline(headline or "")
-    if len((headline or "").split()) > 3:              # yedek yol: kapak yazısı yok, başlık yarım kesilmesin
-        text = T.sanitize_headline(headline, max_words=10, max_chars=70)
     font_path = T.find_font_path()
     year = (year or "").strip()
     text_h = THUMB_TEXT_H - (80 if year else 0)
@@ -286,6 +287,80 @@ def short_thumbnail(frame: Path, headline: str, out: Path, year: str = "") -> Pa
         yy = y0 + block_h + 22 - yfont.getbbox(year, anchor="ls")[1]
         draw.text(((SW - yw) / 2, yy), year, font=yfont, fill=(255, 255, 255, 255), stroke_width=5,
                   stroke_fill=(0, 0, 0, 255), anchor="ls")
+    return _save_cover(img, out)
+
+
+def _balance(words: list[str], width, max_w: int, n: int) -> list[list[str]] | None:
+    """Sözcükleri n satıra böler; satırlar olabildiğince eşit, iki noktadan sonra yeni satır. Sığmazsa None."""
+    from src import thumbnail as T
+    best, best_w = None, float("inf")
+    for part in T._partitions(words, n):
+        if any(w.endswith(":") for p in part for w in p[:-1]):
+            continue
+        w = max(width(" ".join(p)) for p in part)
+        if w <= max_w and w < best_w:
+            best, best_w = part, w
+    return best
+
+
+def _draw_sentence(img: Image.Image, text: str, year: str) -> Image.Image:
+    """Short kapağındaki cümle (23.12.2026, kanal sahibinin örneği: "265 Grad heißes Wasser: Der vergessene AKW-Unfall"):
+    dar kalın yazı, sayı ve birimi sarı, gerisi beyaz; altında kırmızı kutuda yıl. Cümle kısaltılmaz, punto küçülür."""
+    from src import thumbnail as T
+    path = config.SHORT_COVER_FONT if config.SHORT_COVER_FONT.is_file() else T.find_font_path()
+    words = T.keep_units(" ".join(text.split()).split(" "))
+    probe = ImageDraw.Draw(img)
+    room = COVER_TEXT_H - (96 if year else 0)
+    lines, size = None, 0
+    for size in range(150, 47, -2):                    # en büyük punto; aynı puntoda en az satır
+        font = T.load_font(size, path)
+        for n in range(1, min(4, len(words)) + 1):
+            if n * size * 1.16 > room:
+                break
+            lines = _balance(words, lambda s: probe.textlength(s, font=font), SW - 120, n)
+            if lines:
+                break
+        if lines:
+            break
+    font = T.load_font(size, path)
+    if not lines:                                      # çok uzun metin: sığdığı kadar satır, en küçük punto
+        lines, cur = [], []
+        for w in words:
+            if cur and probe.textlength(" ".join([*cur, w]), font=font) > SW - 120:
+                lines.append(cur)
+                cur = []
+            cur.append(w)
+        lines.append(cur)
+    pitch, top = round(size * 1.16), COVER_TEXT_TOP
+    bottom = top + pitch * len(lines) + (96 if year else 0)
+    # yazının arkası yumuşak koyulaşır: açık gökyüzünde de okunur
+    ramp = Image.new("L", (1, SH))
+    ramp.putdata([round(150 * min(1.0, max(0.0, (bottom + 160 - y) / 260))) for y in range(SH)])
+    img = Image.composite(Image.new("RGBA", img.size, (0, 0, 0, 255)), img, ramp.resize(img.size))
+
+    def block(draw: ImageDraw.ImageDraw, dx: int, dy: int, shade: bool) -> None:
+        for i, line in enumerate(lines):
+            x = (SW - draw.textlength(" ".join(line), font=font)) / 2
+            for w in line:
+                fill = (0, 0, 0) if shade else T.PALETTES[0]["fill"] if w[:1].isdigit() else (255, 255, 255)
+                draw.text((x + dx, top + i * pitch + dy), w, font=font, fill=(*fill, 235 if shade else 255),
+                          stroke_width=max(3, size // 26), stroke_fill=(0, 0, 0, 235 if shade else 255), anchor="la")
+                x += draw.textlength(w + " ", font=font)
+
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    block(ImageDraw.Draw(shadow), 6, 8, True)
+    img = Image.alpha_composite(img, shadow.filter(ImageFilter.GaussianBlur(8)))
+    draw = ImageDraw.Draw(img)
+    block(draw, 0, 0, False)
+    if year:
+        yfont = T.load_font(58, path)
+        yw, y = draw.textlength(year, font=yfont), top + pitch * len(lines) + 22
+        draw.rectangle(((SW - yw) / 2 - 22, y, (SW + yw) / 2 + 22, y + 74), fill=(*T.BRAND_RED, 255))
+        draw.text((SW / 2, y + 37), year, font=yfont, fill=(255, 255, 255, 255), anchor="mm")
+    return img
+
+
+def _save_cover(img: Image.Image, out: Path) -> Path:
     final = img.convert("RGB")
     out.parent.mkdir(parents=True, exist_ok=True)
     for q in (90, 85, 80, 72, 64):                  # YouTube kapak sınırı (2 MB)
