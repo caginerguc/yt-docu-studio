@@ -395,7 +395,7 @@ class VideoRenderer:
         by_k: dict[int, list[ShotJob]] = {}
         for j in jobs:
             by_k.setdefault(j.k, []).append(j)
-        counts = {"case": 0, "stamp": 0, "exhibit": 0, "ai": 0, "stock": 0, "timeline": 0}
+        counts = {"case": 0, "stamp": 0, "exhibit": 0, "context": 0, "ai": 0, "stock": 0, "timeline": 0}
 
         # 1) Açılış kartı: kanalın imza cümlesinde ('Öffnen wir die Akte.'; açılış vaadi ve sorudan sonra gelir);
         #    imza yoksa eski kural: ilk perdenin ilk üç cümlesinden grafik olmayan ilkinde, konuşma başlarken
@@ -449,7 +449,11 @@ class VideoRenderer:
                 continue
             o = origins.get(j.src.name) or {}
             kind = o.get("kind", "")
-            if kind == "archive":
+            if kind == "archive" and o.get("context"):     # aynı konunun dönem filmi: kart kesit boyunca durur
+                p, x, y = art.context_card(o.get("title", ""), o.get("year", ""), o["context"], o.get("source", ""))
+                j.overlays.append(Overlay(p, str(x), y, 0.0, j.dur))
+                counts["context"] += 1
+            elif kind == "archive":
                 ref = o.get("url") or o.get("title") or j.src.name
                 t0 = max(0.4, j.fade_in * 0.7)
                 t1 = min(t0 + 4.5, j.dur - 0.3)
@@ -500,8 +504,9 @@ class VideoRenderer:
                     j.overlays.append(Overlay(mk[0], x, mk[2], 0.0, j.dur, fi, fo))
                 counts["timeline"] += 1
                 prev_year = yr
-        log.info("Ekran imzaları: açılış kartı %d, damga %d, Beweisstück %d, KI-etiketi %d, Symbolbild %d, "
-                 "zaman şeridi %d cümle%s", counts["case"], counts["stamp"], counts["exhibit"], counts["ai"],
+        log.info("Ekran imzaları: açılış kartı %d, damga %d, Beweisstück %d, Vergleichsfilm %d, KI-etiketi %d, "
+                 "Symbolbild %d, zaman şeridi %d cümle%s", counts["case"], counts["stamp"], counts["exhibit"],
+                 counts["context"], counts["ai"],
                  counts["stock"], counts["timeline"], f" ({rng[0]}–{rng[1]})" if rng else "")
 
     def _prepare_still(self, src: Path) -> Path:
@@ -656,6 +661,8 @@ class VideoRenderer:
                                        j.fade_out, j.out.with_name(f"{stem}.mp4"), j.graphic, j.k, j.t_abs)
                 continue
             kind = (origins.get(j.src.name) or {}).get("kind") or ("blank" if j.src.name == "black.jpg" else None)
+            if (origins.get(j.src.name) or {}).get("context"):      # dönem filmi etiketsiz gösterilmez
+                kind = "stock"
             if origins and kind in ("stock", "ai", "blank"):
                 act = self.timings[j.k].sentence.act_id
                 free = [c for c in pool if c[2].name not in used]

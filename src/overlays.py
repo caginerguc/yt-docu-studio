@@ -31,14 +31,17 @@ TL_LINE = 56
 
 TEXT = {
     "de": {"exhibit": "BEWEISSTÜCK", "source": "Quelle", "ai": "KI-ILLUSTRATION", "stock": "SYMBOLBILD",
+           "context": "VERGLEICHSFILM", "not_case": "Zeigt nicht den Fall selbst",
            "case": "AKTE", "channel": "VOR DER REALITÄT",
            "kinds": {"map": "KARTE", "letter": "BRIEF", "doc": "DOKUMENT", "poster": "PLAKAT", "paper": "ZEITUNG",
                      "photo": "FOTO", "film": "FILM"}},
     "en": {"exhibit": "EXHIBIT", "source": "Source", "ai": "AI ILLUSTRATION", "stock": "ILLUSTRATIVE FOOTAGE",
+           "context": "COMPARISON FILM", "not_case": "Does not show the case itself",
            "case": "FILE", "channel": "VOR DER REALITÄT",
            "kinds": {"map": "MAP", "letter": "LETTER", "doc": "DOCUMENT", "poster": "POSTER", "paper": "NEWSPAPER",
                      "photo": "PHOTO", "film": "FILM"}},
     "tr": {"exhibit": "BELGE", "source": "Kaynak", "ai": "YAPAY ZEKÂ GÖRSELİ", "stock": "TEMSİLİ GÖRÜNTÜ",
+           "context": "KARŞILAŞTIRMA FİLMİ", "not_case": "Olayın kendisini göstermez",
            "case": "DOSYA", "channel": "VOR DER REALITÄT",
            "kinds": {"map": "HARİTA", "letter": "MEKTUP", "doc": "DOKÜMAN", "poster": "AFİŞ", "paper": "GAZETE",
                      "photo": "FOTOĞRAF", "film": "FİLM"}},
@@ -129,22 +132,34 @@ class OverlayArt:
         """Kâğıt dokulu küçük kart: BEWEISSTÜCK 3 · FOTO · 1962 / Quelle: Wikimedia Commons
         (arşiv filminde: BEWEISSTÜCK 4 · FILM · 1961 / Quelle: Internet Archive)."""
         head = f"{self.t['exhibit']} {n}  ·  {exhibit_kind(title, self.lang, media)}" + (f"  ·  {year}" if year else "")
-        src = f"{self.t['source']}: {source or 'Wikimedia Commons'}"
+        return self._paper_card("exhibit", head, [f"{self.t['source']}: {source or 'Wikimedia Commons'}"])
+
+    def context_card(self, title: str, year: str, place: str = "", source: str = "") -> tuple[Path, int, int]:
+        """Aynı konunun dönem filmi (olayın kendi görüntüsü değil): VERGLEICHSFILM · 1958 / „Atomic Power at
+        Shippingport“ · Shippingport, USA / Zeigt nicht den Fall selbst · Quelle: Internet Archive."""
+        from src.context_film import film_name
+        head = self.t["context"] + (f"  ·  {year}" if year else "")
+        name = f"„{film_name(title)}“" + (f" · {place}" if place and place != "-" else "")
+        return self._paper_card("context", head, [name, f"{self.t['not_case']} · {self.t['source']}: "
+                                                        f"{source or 'Internet Archive'}"])
+
+    def _paper_card(self, name: str, head: str, lines: list[str]) -> tuple[Path, int, int]:
         hf, sf = font("mono_bold", 30), font("mono", 22)
         probe = ImageDraw.Draw(Image.new("L", (1, 1)))
-        w = int(max(probe.textlength(head, font=hf) + 2 * len(head), probe.textlength(src, font=sf))) + 72
-        h = 104
+        w = int(max(probe.textlength(head, font=hf) + 2 * len(head), *(probe.textlength(x, font=sf) for x in lines))) + 72
+        h = 104 + 32 * (len(lines) - 1)
         card = paper_texture(w, h, seed=11).convert("RGBA")
         d = ImageDraw.Draw(card)
         d.rectangle((0, 0, 9, h), fill=RED + (255,))
         spaced_text(d, (34, 18), head, hf, INK, 2)
-        d.text((34, 64), src, font=sf, fill=(90, 82, 70))
+        for i, x in enumerate(lines):
+            d.text((34, 64 + 32 * i), x, font=sf, fill=(90, 82, 70))
         shadow = Image.new("RGBA", (w + 24, h + 24), (0, 0, 0, 0))
         sm = Image.new("L", (w + 24, h + 24), 0)
         ImageDraw.Draw(sm).rectangle((12, 14, w + 12, h + 14), fill=150)
         shadow.putalpha(sm.filter(ImageFilter.GaussianBlur(8)))
         shadow.alpha_composite(card, (8, 6))
-        p = self._save("exhibit", shadow)
+        p = self._save(name, shadow)
         return p, MARGIN_X - 8, TL_TOP - 26 - shadow.height
 
     def source_tag(self, kind: str) -> tuple[Path, int, int] | None:

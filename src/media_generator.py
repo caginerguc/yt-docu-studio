@@ -45,7 +45,7 @@ from urllib.parse import quote, unquote
 import requests
 from PIL import Image
 
-from src import config, primary_sources, stilbuch
+from src import config, context_film, primary_sources, stilbuch
 from src.archives import LOC_MAX_ITEMS, Archives, cc_by, plain
 from src.image_check import FIT, NO, OK, SKIP, ImageCheck
 from src.plan import GraphicItem, PlanFact, PlanGraphic, PlanShot, ProductionPlan
@@ -465,6 +465,12 @@ class MediaGenerator:
         self._ia_lock = threading.Lock()
         self._ia_films: dict[str, dict] = {}      # kimlik -> {"path", "dur", "uses", "title", "year", "url"} | {"bad"}
         self.film_clips = 0                        # bu videodaki dönem filmi kesitleri (ARCHIVE_FILM_CLIPS_MAX)
+        self._context: list[dict] | None = None    # aynı konunun dönem filmleri (ilk ihtiyaçta bir kez aranır)
+        self._context_lock = threading.Lock()
+        self._context_no: set[str] | None = None   # dönem filmi girmeyen cümleler (açılış, Short)
+        self._context_seen: set[tuple[str, str, int]] = set()      # (cümle, film, bölüm): denendi
+        self._context_acts: Counter = Counter()
+        self.context_clips = 0
         self.film_for_stock = 0                    # bunların kaçı stok (Symbolbild) kesitinin yerine geçti
         self.film_year = era_year(plan)            # konunun yılı; FILM_ERA_START'tan önceyse film aranmaz
         self._film_anchors: dict[str, str] | None = None
@@ -1144,7 +1150,8 @@ class MediaGenerator:
             film = self._ia_films.get(ident)
             if film is not None:
                 return None if film.get("bad") else film
-            if sum(1 for f in self._ia_films.values() if not f.get("bad")) >= ARCHIVE_FILM_MAX:
+            era = bool(cand.get("era"))        # dönem filmi olayın kendi filmlerine ayrılan yeri kullanmaz
+            if not era and self._own_films() >= ARCHIVE_FILM_MAX:
                 return None
             self._ia_films[ident] = {"bad": True}       # başarısızsa tekrar denenmesin
             meta = self._ia_pick_file(ident)
@@ -1175,9 +1182,12 @@ class MediaGenerator:
                 dst.unlink(missing_ok=True)
                 return None
             film = {"path": dst, "dur": dur, "aspect": w / h, "uses": 0, "title": cand["title"],
-                    "year": cand["year"], "url": cand["url"], "max_uses": film_uses(dur)}
+                    "year": cand["year"], "url": cand["url"], "max_uses": film_uses(dur), "era": era}
             self._ia_films[ident] = film
             return film
+
+    def _own_films(self) -> int:
+        return sum(1 for f in self._ia_films.values() if not f.get("bad") and not f.get("era"))
 
     def _film_fits(self, film: dict, use: int, path: Path) -> bool:
         """Film konuya ve yıla göre seçildi; burada yalnızca ilgisiz kesit (jenerik, boş kare) elenir."""
@@ -1224,6 +1234,98 @@ class MediaGenerator:
                 return True
             with self._ia_lock:
                 self.film_clips -= 1
+        return False
+
+    # ------------------------------------------------------------------ #
+    # Aynı konunun dönem filmi (src/context_film.py): yalnızca olayın kendi filmi bulunamayan kesitte
+    # ------------------------------------------------------------------ #
+    def _context_search(self, params: list[tuple[str, str]]) -> list[dict]:
+        r = self._get("https://archive.org/advancedsearch.php", "internet-archive", params=params, timeout=30)
+        try:
+            docs = r.json().get("response", {}).get("docs", []) if r is not None else []
+        except ValueError:
+            docs = []
+        out = []
+        for doc in docs:
+            title, ident = self._ia_text(doc.get("title")), str(doc.get("identifier", ""))
+            reel = _IA_REEL.search(context_film.PART.sub("", title))     # iki bölümlük film makara değildir
+            if ident and "publicdomain" in self._ia_text(doc.get("licenseurl")).lower() and not reel:
+                about = re.sub(r"<[^>]+>", " ", self._ia_text(doc.get("description")))
+                out.append({"id": ident, "title": title, "year": self._ia_year(doc), "about": " ".join(about.split())[:900],
+                            "era": True,
+                            "url": f"https://archive.org/details/{ident}"})
+        return out
+
+    def _context_list(self) -> list[dict]:
+        with self._context_lock:
+            if self._context is None:
+                self._context = context_film.find(self.plan, self.film_year, self._context_search, _IA_COLLECTIONS)
+            return self._context
+
+    def _context_free(self, sentence_id: str) -> bool:
+        """Dönem filmi bu cümlede kullanılabilir mi: açılış ve Short dışında. Short etiketsiz görüntüden kesilir; Short
+        cümlesinin ardından gelen cümle de kuyruk payı olarak ona girer."""
+        if self._context_no is None:
+            ids = [s.id for s in self.plan.sentences()]
+            short = getattr(self.plan, "short", None)
+            cut = set(short.sentence_ids) if short else set()
+            self._context_no = self._opening_ids() | cut | {b for a, b in zip(ids, ids[1:]) if a in cut}
+        return sentence_id not in self._context_no
+
+    def _context_film(self, sentence_id: str, path: Path) -> bool:
+        """Aynı konunun dönem filminden bir kesit. Filmin bölümleri sırayla denenir; cümleye uymayan bölüm başka cümleye
+        kalır, üç cümleye uymayan bölüm bırakılır. Görsel denetimi kapalıysa kullanılmaz."""
+        if not (config.CONTEXT_FILM and self.ia_ok and self.check.ok and self.film_year
+                and FILM_ERA_START <= self.film_year and self._context_free(sentence_id)):
+            return False
+        act = sentence_id.split("-")[0]
+        tries = 0
+
+        def full() -> bool:
+            return (self.context_clips >= config.CONTEXT_FILM_CLIPS_MAX
+                    or self.context_clips + self.film_clips >= ARCHIVE_FILM_CLIPS_MAX
+                    or self._context_acts[act] >= config.CONTEXT_FILM_PER_ACT)
+
+        if full():
+            return False
+        for cand in self._context_list():
+            if tries >= 3:
+                return False
+            film = self._ia_film(cand)
+            if film is None:
+                continue
+            slots = max(1, min(12, int(film["dur"] // 25)))
+            refused = film.setdefault("refused", Counter())
+            taken = film.setdefault("taken", set())
+            while tries < 3:
+                with self._ia_lock:
+                    if full():
+                        return False
+                    slot = next((s for s in range(slots) if s not in taken and refused[s] < 3
+                                 and (sentence_id, film["url"], s) not in self._context_seen), None)
+                    if slot is None or len(taken) >= min(4, film["max_uses"]):
+                        break
+                    taken.add(slot)
+                    self._context_seen.add((sentence_id, film["url"], slot))
+                    self.context_clips += 1
+                    self._context_acts[act] += 1
+                tries += 1
+                start = clip_start(film["dur"], slot, slots)
+                if cut_film(film["path"], path, start, min(ARCHIVE_CLIP_S, film["dur"]), film["aspect"]):
+                    v, _ = self.check.verdict(path.name.split("_shot")[0], path, film["title"], "archive_org")
+                    if v in (FIT, OK):
+                        self._credit(Credit("archive_org", film["title"], film["url"], "Public Domain"))
+                        self._origin(path, "archive", film["title"], film["year"], film["url"], media="film",
+                                     source="Internet Archive", context=cand.get("place") or "-")
+                        self._count("context_film")
+                        return True
+                    path.unlink(missing_ok=True)
+                    self.archives.count("archive_org", "uymuyor")
+                with self._ia_lock:
+                    taken.discard(slot)
+                    refused[slot] += 1
+                    self.context_clips -= 1
+                    self._context_acts[act] -= 1
         return False
 
     # ================================================================== #
@@ -1574,14 +1676,18 @@ class MediaGenerator:
         # Film döneminde her iki kesitten birinde dönem filmi önce denenir (fotoğraflarla dönüşümlü); kişinin
         # portresi istenen kesitte fotoğraf önce gelir.
         film_turn = self._film_turn(n)
-        if film_turn and not (depicts_person(archive_q) or depicts_person(stock_q)):
-            real = [film, *photos, (CARD, None)]
+        person = depicts_person(archive_q) or depicts_person(stock_q)
+        # Kanal sahibinin sırası (23.12.2026): olayın kendi filmi, yoksa aynı konunun dönem filmi, sonra fotoğraflar.
+        # Kişi kesitinde dönem filmi yok: başka insanların yüzü anlatılan kişi sanılır.
+        era = [] if person else [("dönem filmi (aynı konu)", lambda: self._context_film(sentence_id, vid))]
+        if film_turn and not person:
+            real = [film, *era, *photos, (CARD, None)]
         else:
-            real = [*photos, film, (CARD, None)]
+            real = [*photos, film, *era, (CARD, None)]
         # Denetimde "idare eder" bulunan arşiv görseli: kanıt kartı konamıyorsa stok ve yapay zekâdan önce
         spare = ("arşiv (idare eder)", lambda: self._use_spare(img))
         # Stok kesitinde denetimden geçen görüntü yoksa: önce anlatılan konunun gerçek arşiv görseli, sonra kart
-        card = [("arşiv (konunun kendisi)", lambda: self._topic_archive(sentence_id, img)),
+        card = [("arşiv (konunun kendisi)", lambda: self._topic_archive(sentence_id, img)), *era,
                 (CARD, None)] if self.check.ok else []
         if shot.source == "archive_photo" and depicts_person(stock_q):
             # Adı geçen kişinin arşiv fotoğrafı yoksa rastgele bir stok yüz yanıltıcı olur: kart, siluet veya belge.
@@ -1605,7 +1711,7 @@ class MediaGenerator:
             # görüntü, BEWEISSTÜCK kartıyla); konu, cümlenin ya da perdedeki en yakın arşiv kesitinin konusu.
             anchor = self._film_anchor(sentence_id) if film_turn else ""
             if anchor:
-                chain.insert(0, ("arşiv filmi", lambda: self._archive_film(anchor, vid, instead_of_stock=True)))
+                chain[:0] = [("arşiv filmi", lambda: self._archive_film(anchor, vid, instead_of_stock=True)), *era]
         else:
             # AI kesiti bile önce gerçek görüntü dener; yapay zekâ son çare (etiketli)
             chain = [("stok fotoğraf", lambda: self._stock_photo(stock_q, img)),
@@ -1933,8 +2039,10 @@ class MediaGenerator:
     def _fill_missing(self, tasks: list[tuple], status: list[str]) -> None:
         """Eksik kesitleri en yakın başarılı kesitin görüntüsüyle doldurur (boş tuval son çare)."""
         # kanıt kartı kopyalanmaz: her olgu bir kez gösterilir
+        # dönem filmi de kopyalanmaz: başka yerin görüntüsü olayın kendi kayıtlarından çok yer tutmasın
         good = [(i, p) for i, p in ((i, self._existing(t[0], t[1])) for i, t in enumerate(tasks))
-                if p is not None and (self.origins.get(p.name) or {}).get("kind") != "card"]
+                if p is not None and (self.origins.get(p.name) or {}).get("kind") != "card"
+                and not (self.origins.get(p.name) or {}).get("context")]
         reuse: Counter = Counter()
         ai = self._ai_shots(tasks, status, good)
         for i, t in enumerate(tasks):
@@ -2016,8 +2124,11 @@ class MediaGenerator:
         log.info("Görsel tedariki bitti (%.0f sn). Dağılım: %s", time.monotonic() - t0, dict(self.stats))
         if self.film_clips:
             log.info("Dönem filmi: %d filmden %d kesit (%d tanesi stok görüntünün yerine).",
-                     sum(1 for f in self._ia_films.values() if not f.get("bad")), self.film_clips,
+                     self._own_films(), self.film_clips,
                      self.film_for_stock)
+        if self.context_clips:
+            log.info("Ayrıca %d kesit aynı konunun dönem filminden (olayın kendi filmi değil, ekranda VERGLEICHSFILM).",
+                     self.context_clips)
         self.log_funnel()
         shutil.rmtree(self.scenes_dir / "_films", ignore_errors=True)     # kesitler kesildi; tam filmler yer kaplamasın
         for f in self.scenes_dir.glob("_weak_*"):                          # kullanılmayan yedek stoklar
@@ -2286,16 +2397,19 @@ class MediaGenerator:
 
     def report(self) -> dict:
         total = sum(self.stats.values()) or 1
-        real = sum(self.stats.get(k, 0) for k in ("stock_video", "stock_photo", "archive_photo", "archive_film"))
+        real = sum(self.stats.get(k, 0) for k in ("stock_video", "stock_photo", "archive_photo", "archive_film",
+                                                  "context_film"))
         archive = self.stats.get("archive_photo", 0) + self.stats.get("archive_film", 0)
         weak = self.stats.get("reused", 0) + self.stats.get("fallback_canvas", 0)
         return {
             "distribution": dict(self.stats),
             "real_footage_share": round(real / total, 2),
             "archive_share": round(archive / total, 2),
-            "archive_films": sum(1 for f in self._ia_films.values() if not f.get("bad")),
+            "archive_films": self._own_films(),
             "archive_film_clips": self.film_clips,
             "archive_film_for_stock": self.film_for_stock,
+            "context_film_clips": self.context_clips,
+            "context_films": [{k: c.get(k, "") for k in ("title", "year", "place", "url")} for c in self._context or []],
             "film_era_year": self.film_year,
             "archive_sources": dict(self.archive_sources.most_common()),
             "archives": self.archives.providers(),
