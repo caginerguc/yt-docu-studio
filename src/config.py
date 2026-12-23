@@ -368,6 +368,11 @@ IMAGE_REUSE_LIMIT = 0.23
 IMAGE_FIT_FILL = 0.22
 # Konunun Wikimedia Commons'taki bütün serbest fotoğrafları, kesitler aranmadan önce tek seferde toplanır
 TOPIC_POOL_MAX = _env_int("TOPIC_POOL_MAX", 60)
+# Olayın kendi filmi yoksa aynı konunun gerçek dönem filmi, VERGLEICHSFILM kartıyla (src/context_film.py). Videoda en çok
+# bu kadar kesit, bölüm başına en çok CONTEXT_FILM_PER_ACT; açılışta, kişi kesitlerinde ve Short cümlelerinde kullanılmaz.
+CONTEXT_FILM = _env_bool("CONTEXT_FILM", True)
+CONTEXT_FILM_CLIPS_MAX = _env_int("CONTEXT_FILM_CLIPS_MAX", 10)
+CONTEXT_FILM_PER_ACT = 3
 # Birincil kaynaklar (src/primary_sources.py): Wikipedia'nın yanında belgelerin kendisi. Bonus: bulunamazsa konu
 # yalnızca Wikipedia ile üretilir. Gazete sayfası yalnızca görüntü (Fraktur OCR'ından alıntı yok).
 PRIMARY_SOURCES = _env_bool("PRIMARY_SOURCES", True)

@@ -390,6 +390,29 @@ listesi.
   - Almanya'nın savaşlar arası ve savaş sonrası olaylarının (1923 enflasyonu, Reichstag yangını, 17 Haziran 1953,
     Mauerfall) açık lisanslı filmi hiçbir kaynakta bulunamadı. Bu konular fotoğraf ve belgeyle anlatılır.
 
+### Aynı konunun dönem filmi: VERGLEICHSFILM (23.12.2026)
+
+Olayın kendi filmi yoksa aynı tür yerin, makinenin ya da mesleğin gerçek filmi gösterilir. Örnek: Gundremmingen 1977'nin
+serbest filmi yok, ama Shippingport santralinin 1958 tarihli kamu malı filmi var (`src/context_film.py`).
+
+- **Sıra (kanal sahibinin kararı):** 1. olayın kendi filmi, 2. aynı konunun dönem filmi, 3. fotoğraf, kanıt kartı, stok,
+  yapay zekâ. Birincisi her kesitte önce aranır ve kotası (20 kesit, 10 film) ayrıdır: dönem filmi onun yerini alamaz.
+  Fotoğrafla dönüşüm sürer: film sırası olmayan kesitte önce fotoğraflara bakılır.
+- **Etiket:** kesit boyunca duran kart: "VERGLEICHSFILM · yıl / „filmin adı“ · yer / Zeigt nicht den Fall selbst ·
+  Quelle: Internet Archive". BEWEISSTÜCK numarası almaz. Yer yalnızca filmin arşiv kaydında geçiyorsa yazılır.
+- **Seçim:** Flash-Lite önce 3-6 arama terimi verir ("atomic power"), sonra bulunan filmlerden uygun olanları seçer (video
+  başına 2 istek; yazar ve eleştirmen modellerinin hakkına dokunmaz). Kaynaklar ve lisans şartı yukarıdakiyle aynı, yıl
+  penceresi olaydan 20 yıl önce - 10 yıl sonra. Patlama, savaş, yaralı, oyunculu film ve çok haberlik makara alınmaz.
+  Olayın kendisini gösteren film bu etiketle kullanılmaz (etiket yanlış olurdu).
+- **Kesit denetimi:** Decision 2 her kesiti cümleyle karşılaştırır; uymayan ya da denetlenemeyen kesit kullanılmaz.
+- **Nerede yok:** açılış, kişi kesitleri (başkasının yüzü anlatılan kişi sanılır), Short cümleleri (Short etiketsiz
+  görüntüden kesilir), kapak ve başka kesitlere kopyalama.
+- **Sınırlar:** en çok 10 kesit (`CONTEXT_FILM_CLIPS_MAX`), bölüm başına 3, bir filmden 4; kendi filmiyle birlikte en çok 20.
+  Kapatma: `CONTEXT_FILM=0`.
+- **Beklenti:** her konuda film çıkmaz. 23.12.2026 taramasında nükleer santral, zeplin ve casusluk için uygun film var;
+  maden kazası, banka soygunu, çiçek salgını, sahtecilik ve hızlı tren için yok ya da çok az.
+- **Log:** "Aynı konunun dönem filmi: N aday, M uygun …"; `media_report.json`: `context_film_clips`, `context_films`.
+
 ## Senaryo: modeller, kota ve zamanlama (21.12.2026)
 
 Ücretsiz Gemini katmanında her güçlü modelin günde yalnızca 20 isteği var; 503 ("yoğun") ile dönen istek de haktan
