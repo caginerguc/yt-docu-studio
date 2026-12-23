@@ -5,10 +5,12 @@ Paganini metninde Helium 43 sn'de belirgin biçimde daha canlı yazdı; o güne 
 3.6 Flash) 170-187 sn'de tekdüze yazıyor ve adları tekrarlıyordu.
 
   * Asıl yazarların (Helium, Hydrogen) kotası yalnızca senaryo içindir: başka hiçbir iş onları kullanmaz.
-  * Biri yoğunsa (503) hemen öbürüne geçilir. İkisi de yoğunsa beklenip en çok 3 tur denenir: başarısız istek de
-    günlük haktan düştüğü için beklemek ısrar etmekten ucuzdur, senaryo zaten bir gün önceden yazılıyor.
-  * 3 tur da boşa çıkarsa o çağrıyı 3.6 Flash, olmazsa 3.8 Flash yazar.
-  * Flash-Lite senaryo yazmaz. Hiçbir güçlü model yazamazsa LLMError yükselir; çalışma sonraki saatte yeniden dener.
+  * Biri yoğunsa (503) hemen öbürüne geçilir. İkisi de yoğunsa uzun aralıklarla (5 ve 15 dk) en çok 3 tur
+    denenir: başarısız istek de günlük haktan düştüğü için beklemek ısrar etmekten ucuzdur. Bir çalışmada toplam
+    bekleme WRITER_WAIT_TOTAL_S ile sınırlıdır.
+  * Bütün turlar boşa çıkarsa o çağrıyı 3.6 Flash, olmazsa 3.8 Flash yazar.
+  * Flash-Lite senaryo yazmaz. Hiçbir güçlü model yazamazsa LLMError yükselir; sonraki saat biten bölümlerden devam
+    eder (src/held.py, yarım senaryo).
 
 Her çağrıyı hangi modelin yazdığı kaydedilir (plan.critique["writer"]); eleştirmen bu modelleri sona alır.
 """
@@ -38,7 +40,7 @@ class WriterChain:
         self.llm = llm or LLM(timeout_s=config.WRITER_TIMEOUT_S)
         self.used: dict[str, list[str]] = {}       # model -> yazdığı çağrıların etiketleri (arc, act1, ...)
         self.last_model = ""
-        self._rest_until = 0.0                     # asıl yazarlar 3 turda da yanıt vermediyse: bu ana kadar tek tur
+        self._rest_until = 0.0                     # asıl yazarlar hiçbir turda yanıt vermediyse: bu ana kadar tek tur
 
     @property
     def calls(self) -> int:
@@ -51,9 +53,18 @@ class WriterChain:
         """Senaryonun çoğunu yazan model (en çok çağrı)."""
         return max(self.used, key=lambda m: len(self.used[m]), default="")
 
+    def _waits(self) -> tuple[float, ...]:
+        """Turlar arası beklemeler: çalışmanın bekleme payına sığan kadarı, en az ilki."""
+        left, out = config.WRITER_WAIT_TOTAL_S - getattr(self.llm, "waited_s", 0.0), []
+        for w in config.WRITER_ROUND_WAITS_S:
+            if out and sum(out) + w > left:
+                break
+            out.append(w)
+        return tuple(out)
+
     def generate_json(self, prompt: str, schema: type[T], *, label: str = "json", **kw: Any) -> T:
         t0 = time.monotonic()
-        waits = () if t0 < self._rest_until else config.WRITER_ROUND_WAITS_S
+        waits = () if t0 < self._rest_until else self._waits()
         out = self.llm.generate_json(prompt, schema, label=label, main=self.main, last_resort=self.reserve,
                                      waits=waits, **kw)
         model = self.last_model = self.llm.last_model

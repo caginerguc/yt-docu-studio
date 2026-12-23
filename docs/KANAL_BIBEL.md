@@ -403,7 +403,14 @@ hak yeniden yazmaya harcanıyor, sonraki senaryoyu Flash-Lite yazıyordu (20.12.
 | Küçük işlerde son çare | Flash-Lite (günde 500) | iş atlanır |
 
 - Helium ve Hydrogen başka hiçbir işte kullanılmaz: bütün hakları senaryonundur.
-- Flash-Lite **hiçbir zaman senaryo yazmaz**. Güçlü modellerin hiçbiri yanıt vermezse çalışma sonraki saatte dener.
+- Flash-Lite **hiçbir zaman senaryo yazmaz**. Güçlü modellerin hiçbiri yanıt vermezse çalışma sonraki saatte
+  kaldığı yerden devam eder.
+- **Yarım senaryo saklanır (23.12.2026):** olgular, anlatı planı ve biten her bölüm hemen `data/held_plan.json`'a
+  yazılır. Çalışma yarıda kalırsa sonraki saat yalnızca eksik bölümleri yazar. O sabah olgular ve iki bölüm hazırdı,
+  3. bölümde bütün modeller yoğun olunca hepsi atılmıştı. Yarım senaryo hiçbir zaman yayınlanmaz; konu yayınlanınca,
+  5 gün geçince ya da 6 denemede hiç ilerlemeyince atılır.
+- İki yazar da yoğunsa 5, sonra 15 dakika beklenir (en çok 3 tur, bir çalışmada toplam yaklaşık 1 saat). Eskiden 1 ve
+  3 dakikaydı: haklar aynı yoğunluğun içinde tükeniyordu.
 - Bir metni yazan model onu puanlamaz.
 - 503'te aynı modelde ısrar edilmez, hemen sıradakine geçilir. Aynı modele iki istek arasında en az 12,5 sn.
 - Her çalışmanın sonunda log: "Harcanan günlük haklar (model başına istek)".

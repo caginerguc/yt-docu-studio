@@ -188,7 +188,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #52 | 21.12.2026 | Kota paketi: işler modellere bölündü (Helium yazar), senaryo bir gün önceden yazılır, zayıf senaryo onarılır, NVIDIA kaldırıldı |
 | #53 | 21.12.2026 | Görsel denetimi: videoya girecek her arşiv ve stok görüntüsü cümleyle karşılaştırılır, uymayan kullanılmaz; kanıt kartları videoya eşit yayılır |
 | #54 | 22.12.2026 | Yedek kapak: yapay zekâ kapağı üretilemezse kullanılan gerçek portrelerde (gravür, kalem çizimi) yüz artık beyazlamıyor |
-| #55 | – | Senaryo: ana kaynağın tamamı okunur, "bilinmiyor" cümleleri kaynakla karşılaştırılır ve sınırlanır, olguları denetlenmemiş senaryo üretim günü aynı konuda baştan yazılır, hikâyeyle ilgisiz olgular ayıklanır |
+| #55 | 22.12.2026 | Senaryo: ana kaynağın tamamı okunur, "bilinmiyor" cümleleri kaynakla karşılaştırılır ve sınırlanır, olguları denetlenmemiş senaryo üretim günü aynı konuda baştan yazılır, hikâyeyle ilgisiz olgular ayıklanır |
+| #56 | – | Senaryo: biten her adım saklanır, yarıda kalan çalışma sonraki saatte oradan devam eder; yazar modelleri yoğunken 1 ve 3 yerine 5 ve 15 dakika beklenir |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

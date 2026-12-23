@@ -171,7 +171,10 @@ HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
 # Flash-Lite listede yok: zayıf metin yazdırmaktansa senaryo sonraki saate kalır.
 WRITER_MODELS = _env_list("WRITER_MODELS", [HELIUM, HYDROGEN, FLASH_36, FLASH_38])
 WRITER_MAIN_COUNT = _env_int("WRITER_MAIN_COUNT", 2)
-WRITER_ROUND_WAITS_S = (60, 180)                          # asıl yazarların turları arası bekleme (3 tur)
+# Asıl yazarların turları arası bekleme (3 tur). 503 de haktan düştüğü için tur sayısı değil, aralık uzun: 23.12.2026
+# sabahı (60, 180) ile 3. bölümün bütün turları birkaç dakikada, aynı yoğunluğun içinde tükendi.
+WRITER_ROUND_WAITS_S = (300, 900)
+WRITER_WAIT_TOTAL_S = _env_int("WRITER_WAIT_TOTAL_S", 3600)   # bir çalışmada toplam; aşılırsa yalnızca ilk bekleme
 WRITER_TIMEOUT_S = _env_int("WRITER_TIMEOUT_S", 300)
 WRITER_REST_S = _env_int("WRITER_REST_S", 600)            # 3 tur boşa çıktıysa bu süre boyunca yalnızca 1 tur denenir
 
@@ -581,6 +584,7 @@ HOLD_MIN_SCORE = _env_int("HOLD_MIN_SCORE", 5)   # eleştirmen sert: "ortalama 5
 OPEN_CLAIMS_MAX = _env_int("OPEN_CLAIMS_MAX", 3)
 HELD_MAX_REPAIRS = _env_int("HELD_MAX_REPAIRS", 2)
 HELD_MAX_AGE_DAYS = _env_int("HELD_MAX_AGE_DAYS", 5)      # kullanılmayan senaryo sonraki üretim gününe de kalır
+DRAFT_MAX_TRIES = _env_int("DRAFT_MAX_TRIES", 6)          # yarım senaryo hiç ilerlemeden bu kadar açılırsa atılır
 HELD_MAX_FAILURES = _env_int("HELD_MAX_FAILURES", 3)      # aynı senaryoyla üretim bu kadar hata verirse senaryo atılır
 WEAK_WRITERS = _env_list("WEAK_WRITERS", LITE_MODELS)
 LAST_SLOT_UTC_HOUR = _env_int("LAST_SLOT_UTC_HOUR", 16)

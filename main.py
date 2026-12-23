@@ -213,8 +213,28 @@ def is_last_slot(now: datetime | None = None) -> bool:
     return (now or datetime.now(timezone.utc)).hour >= config.LAST_SLOT_UTC_HOUR
 
 
-def write_script(lang: str):
-    """Araştırma + senaryo (yaklaşık 30 istek). Döner: (plan, araştırma dosyası)."""
+def write_or_resume(llm, writer, lang: str, research, topic_id: str = ""):
+    """Senaryoyu yazar ve her biten adımı (araştırma, plan, bölüm) saklar; yarım kalmış kayıt varsa oradan sürer.
+    research: araştırma dosyasını hazırlayan işlev (yarım kayıt yoksa çağrılır). Döner: (plan, araştırma dosyası)."""
+    from src.agents_editorial import EditorialCrew
+
+    got = held.load_draft(lang, topic_id)
+    if got:
+        dossier, state = got
+        log.info("Yarım kalan senaryo bulundu, araştırma yeniden yapılmıyor: %s (%d olgu).",
+                 dossier.candidate.topic_id, len(dossier.facts))
+    else:
+        dossier, state = research(), None
+        held.save_draft(lang, dossier)
+    plan = EditorialCrew(writer, lang, judge=llm).produce(dossier, draft=state,
+                                                          save=lambda s: held.save_draft(lang, dossier, s))
+    held.drop_draft()
+    return plan, dossier
+
+
+def write_script(lang: str, resume: bool = False):
+    """Araştırma + senaryo (yaklaşık 30 istek). Döner: (plan, araştırma dosyası). resume: zamanlanmış çalışma; biten
+    adımlar saklanır, yarım kalan senaryodan devam edilir. Elle başlatılan çalışma o kayda dokunmaz."""
     from src.agent_researcher import ResearchAgent
     from src.agents_editorial import EditorialCrew
     from src.llm import LLM
@@ -223,8 +243,12 @@ def write_script(lang: str):
     llm = LLM()                            # araştırma, eleştirmen ve yardımcı işler: model işin etiketinden seçilir
     writer = WriterChain()                 # senaryo: kendi kotası olan yazar modelleri
     log.info("Yazar: %s", writer.describe())
-    dossier = ResearchAgent(llm, lang).run()
-    plan = EditorialCrew(writer, lang, judge=llm).produce(dossier)
+    agent = ResearchAgent(llm, lang)
+    if resume:
+        plan, dossier = write_or_resume(llm, writer, lang, agent.run)
+    else:
+        dossier = agent.run()
+        plan = EditorialCrew(writer, lang, judge=llm).produce(dossier)
     plan.save()
     log.info("Plan: '%s' — %d kelime, ~%.1f dk, %d kesit", plan.seo.title, plan.word_count, plan.est_minutes,
              plan.shot_count())
@@ -246,23 +270,26 @@ def rebuild_script(h: held.Held, lang: str):
     (~30 istek). Cümle onarımı böyle bir metni düzeltmiyor: temeli eksik (22.12.2026 denemesi, puan 6 -> 4).
     Döner: (plan, araştırma dosyası). Güçlü model yine yanıt vermezse hata yükselir."""
     from src.agent_researcher import ResearchAgent
-    from src.agents_editorial import EditorialCrew
     from src.llm import LLM
     from src.llm_writer import WriterChain
 
     llm = LLM()
-    log.info("Olgular hiç denetlenmemiş: aynı konu tam kaynakla baştan araştırılıyor: %s", h.plan.topic_id)
-    dossier = ResearchAgent(llm, lang).build_dossier(h.dossier.candidate, strong_only=True)
-    if dossier is None:
-        raise RuntimeError("aynı konu için yeterli kaynak ya da olgu alınamadı")
-    dossier.save()
-    return EditorialCrew(WriterChain(), lang, judge=llm).produce(dossier), dossier
+
+    def research():
+        log.info("Olgular hiç denetlenmemiş: aynı konu tam kaynakla baştan araştırılıyor: %s", h.plan.topic_id)
+        dossier = ResearchAgent(llm, lang).build_dossier(h.dossier.candidate, strong_only=True)
+        if dossier is None:
+            raise RuntimeError("aynı konu için yeterli kaynak ya da olgu alınamadı")
+        dossier.save()
+        return dossier
+
+    return write_or_resume(llm, WriterChain(), lang, research, h.plan.topic_id)
 
 
 def repair_script(h: held.Held, lang: str) -> None:
     """Saklanan senaryoyu düzeltir, iyisini saklar: olguları denetlenmemişse aynı konu baştan yazılır, yoksa zayıf
     cümleleri onarılır. Çalışmazsa eski metin kalır (üretim durmaz). Yapılamayan yeniden yazım onarım hakkından
-    düşmez: güçlü modeller yoğunsa günün sonraki saatinde yine denenir."""
+    düşmez: güçlü modeller yoğunsa günün sonraki saatinde biten bölümlerden devam edilir."""
     from src.agents_editorial import EditorialCrew
     from src.llm import LLM
     from src.llm_writer import WriterChain
@@ -287,7 +314,7 @@ def prewrite(lang: str) -> int:
     """Üretimden bir gün önce (Salı, Cumartesi): senaryoyu yazar ve saklar. Hazır senaryo varsa yenisi yazılmaz."""
     h = held.load(lang)
     if h is None:
-        plan, dossier = write_script(lang)
+        plan, dossier = write_script(lang, resume=True)
         held.save(plan, dossier, reason="; ".join(hold_reasons(plan)))
         history.set_status(plan.topic_id, "held", hold_reason="önceden yazıldı, üretim gününü bekliyor")
     elif needs_repair(h) and can_repair(h) and h.day != config.today_local_str():
@@ -303,7 +330,7 @@ def scheduled_script(lang: str):
     onarım hakkı varsa ve günün son saati değilse sonraki saate bekletilir (None döner)."""
     h = held.load(lang)
     if h is None:
-        plan, dossier = write_script(lang)
+        plan, dossier = write_script(lang, resume=True)
         h = held.Held(plan, dossier)
         # hemen saklanır: üretim yarıda kalırsa yeniden deneme senaryoyu baştan yazmaz
         held.save(plan, dossier, reason="; ".join(hold_reasons(plan)))

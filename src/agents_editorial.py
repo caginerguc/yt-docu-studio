@@ -20,6 +20,7 @@ import os
 import re
 import zlib
 from collections import Counter
+from collections.abc import Callable
 from typing import Literal
 
 from pydantic import BaseModel
@@ -2146,15 +2147,50 @@ corrected_text = the full corrected text); an empty list if all are correct.
                      sum(words_of(a) for a in acts), need_total, target)
         return changed
 
-    def write_draft(self, d: Dossier, arc_by_id: dict[int, ArcAct], variant: str, target: int) -> list[PlanAct]:
-        """İlk taslak: bölümler sırayla, her biri öncekilerin tamamını görerek yazılır."""
-        acts: list[PlanAct] = []
+    def write_draft(self, d: Dossier, arc_by_id: dict[int, ArcAct], variant: str, target: int,
+                    acts: list[PlanAct] | None = None,
+                    done: Callable[[list[PlanAct]], None] | None = None) -> list[PlanAct]:
+        """İlk taslak: bölümler sırayla, her biri öncekilerin tamamını görerek yazılır. acts: yarım kalan çalışmada
+        yazılmış ilk bölümler (yeniden yazılmaz); done: her biten bölümden sonra çağrılır."""
+        acts = list(acts or [])
+        have = {a.act_id for a in acts}
         for cfg in config.ACTS:
+            if cfg["id"] in have:
+                continue
             sents = self.write_act(cfg, arc_by_id[cfg["id"]], d, round(target * cfg["share"]), variant=variant,
                                    **self.act_context(acts, cfg["id"], arc_by_id))
             acts.append(PlanAct(act_id=cfg["id"], name=cfg["name"], sentences=sents))
             renumber(acts)
+            if done is not None:
+                done(acts)
         return acts
+
+    def restore_draft(self, draft: dict | None, d: Dossier) -> tuple[str, int, ArcPlan, list[PlanAct]] | None:
+        """Yarım kalan çalışmanın yapısı, bütçesi, planı ve biten bölümleri. Plan bu olgulara uymuyorsa ya da kayıt
+        bozuksa None (senaryo baştan yazılır; araştırma yine kullanılır)."""
+        if not draft or not draft.get("arc"):
+            return None
+        try:
+            variant, target = str(draft["variant"]), int(draft["target"])
+            arc = ArcPlan.model_validate(draft["arc"])
+            acts = [PlanAct.model_validate(a) for a in draft.get("acts") or []]
+            ids = {f.id for f in d.facts}
+            used = {f for a in acts for s in a.sentences for f in s.fact_ids}
+            order = [c["id"] for c in config.ACTS]
+            if variant not in STRUCTURE_VARIANTS or target <= 0 or used - ids or \
+                    set(order) - {a.act_id for a in arc.acts} or \
+                    [a.act_id for a in acts] != order[:len(acts)] or not all(a.sentences for a in acts):
+                raise ValueError("plan ya da bölümler araştırma dosyasına uymuyor")
+            writer = {str(m): list(v) for m, v in (draft.get("writer") or {}).items()}
+        except Exception as e:  # noqa: BLE001 - bozuk kayıt senaryoyu durdurmaz
+            log.warning("Yarım kalan senaryo kullanılamadı, baştan yazılıyor: %s", " ".join(str(e).split())[:200])
+            return None
+        if isinstance(getattr(self.llm, "used", None), dict):
+            for m, labels in writer.items():       # önceki bölümleri yazan modeller de sayılır
+                self.llm.used.setdefault(m, [])[:0] = labels
+        log.info("Yarım kalan senaryodan devam: plan ve %d bölüm hazır (%d kelime).", len(acts),
+                 sum(s.words for a in acts for s in a.sentences))
+        return variant, target, arc, acts
 
     def revise(self, acts: list[PlanAct], d: Dossier, floor: int = 0) -> tuple[list[PlanAct], dict]:
         """Eleştirmen puanlar, zayıf cümleler tek istekte onarılır, yeniden puanlanır (MAX_REVISIONS tur). En yüksek
@@ -2254,21 +2290,37 @@ corrected_text = the full corrected text); an empty list if all are correct.
                 "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()}}
 
     # -- ana akış -------------------------------------------------------------- #
-    def produce(self, d: Dossier) -> ProductionPlan:
+    def produce(self, d: Dossier, draft: dict | None = None,
+                save: Callable[[dict], None] | None = None) -> ProductionPlan:
+        """draft: aynı araştırma dosyasıyla yarım kalan çalışmanın kaydı (held.load_draft); save: anlatı planı ve
+        her biten bölümden sonra kaydedilecek ara durumla çağrılır."""
         cand = d.candidate
-        variant, why = choose_variant(d, history.recent_structures(self.lang.code))
+        kept = self.restore_draft(draft, d)
+        if kept:
+            variant, why = kept[0], "yarım kalan çalışmanın yapısı"
+        else:
+            variant, why = choose_variant(d, history.recent_structures(self.lang.code))
         if getattr(cand, "legend", "") and not legend_supported(d):
             log.info("Efsane olgularda yok, normal yapı kullanılıyor: %s", cand.legend)
         floor, _, _, wpm = length_targets(self.lang.code)
-        target = word_budget(len(d.facts), self.lang.code)
+        target = kept[1] if kept else word_budget(len(d.facts), self.lang.code)
         log.info("Üretim: %s | yapı=%s (%s) | hedef=%d kelime (bitmiş senaryoda en az %d; ölçülen hız %.0f "
                  "kelime/dk)", cand.topic_id, variant, why, target, floor, wpm)
 
-        arc = self.plan_arc(d, variant, target)
+        arc = kept[2] if kept else self.plan_arc(d, variant, target)
         self._title = arc.working_title
         arc_by_id = {a.act_id: a for a in arc.acts}
         case_place, case_year = case_header(arc, d)
-        acts = self.write_draft(d, arc_by_id, variant, target)
+
+        def keep(done: list[PlanAct]) -> None:
+            if save is not None:
+                save({"variant": variant, "target": target, "arc": arc.model_dump(),
+                      "acts": [a.model_dump(mode="json") for a in done],
+                      "writer": {m: list(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}})
+
+        if not kept:
+            keep([])
+        acts = self.write_draft(d, arc_by_id, variant, target, kept[3] if kept else None, keep)
 
         acts, scores = self.revise(acts, d, floor)
         self.ensure_length(acts, d, arc_by_id, target, variant, floor, config.LENGTH_MARGIN)
