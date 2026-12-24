@@ -2313,6 +2313,7 @@ class MediaGenerator:
         seo = self.plan.seo
         acts = getattr(self.plan, "acts", [])
         opening = {s.id for s in acts[0].sentences[:4]} if acts else set()
+        striking = False
         try:
             # gazete sayfası kapak olmaz (Fraktur sütunları telefonda okunmaz)
             pool = {n: o for n, o in self.origins.items() if o.get("media") != "paper"}
@@ -2330,6 +2331,7 @@ class MediaGenerator:
                                   rejected=self.thumb_rejected, person=person,
                                   year=year if config.THUMB_PORTRAIT else None)
             best = got.path if got else None
+            striking = bool(got and got.striking)
         except Exception as e:  # noqa: BLE001 - kapak seçimi üretimi durdurmaz: eski kural (en büyük görsel)
             log.warning("Kapak seçimi başarısız, en büyük arşiv görseli kullanılacak: %s", e)
             best = self._largest_archive()
@@ -2338,7 +2340,7 @@ class MediaGenerator:
         shutil.copyfile(best, dst)
         self.thumb_origin = dict(self.origins[best.name])
         # Short'un açılışı kapağın kaynağını buradan okur (yalnızca seçilmiş arşiv kapağı; tedarik iş parçacıkları bitti)
-        self.origins[dst.name] = {**self.thumb_origin, "thumb": True}
+        self.origins[dst.name] = {**self.thumb_origin, "thumb": True, "striking": striking}
         log.info("Kapak arka planı arşiv görselinden: %s (%s)", best.name, self.origins[best.name].get("source", ""))
         return True
 

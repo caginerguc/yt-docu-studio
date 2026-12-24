@@ -116,8 +116,11 @@ ok(
     and A.methods(P(short_prompt="Valve", short_own_event=True), "h")[0] == ("2", "scene"),
     "başka olayı anlatan Short: önce kendi nesnesi",
 )
-ok(A.methods(P(short_prompt="Valve"), "v")[0] == ("2", "scene"), "aynı olay: gerçek görsel önce")
-ok(A.methods(P(ref_is_person=True, person="X", person_state="dead"), "v")[0] == ("2", "person"), "portre kuralı aynı")
+ok(A.methods(P(short_prompt="Valve", striking=True), "v")[0] == ("2", "scene"), "aynı olay, ilgi çekici görsel: önce o")
+ok(
+    A.methods(P(ref_is_person=True, person="X", person_state="dead", striking=True), "v")[0] == ("2", "person"),
+    "portre kuralı aynı",
+)
 
 
 def run(subject, verdicts, orients=("h", "v")):
@@ -156,7 +159,7 @@ ok(
     and c[1][2] == ["Rusted valve in a boiler room"],
     "Short kendi istemiyle; denetim istenen nesneyi bilir",
 )
-r, g, c = run(P(), [[True, True]])
+r, g, c = run(P(striking=True), [[True, True]])
 ok(len(c) == 1 and r.method == {"h": "2", "v": "2"}, "aynı olay: tek denetim çağrısı (kota aynı)")
 r, g, c = run(P(short_prompt="Valve", short_own_event=True), [[False], [True, True]])
 ok(len(g) == 3 and len(c) == 2 and r.method == {"h": "3", "v": "3"}, "ilk yöntem olmazsa ikincisi, tek denetimde")

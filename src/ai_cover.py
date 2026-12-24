@@ -6,9 +6,13 @@ gerçek arşiv önce gelir, stok ve yapay zekâ kuralı aynen sürer (docs/GELIS
 Yöntem 2 (gerçek görsele dayalı): kapak seçicinin seçtiği gerçek arşiv görseli (thumb_bg.jpg) Cloudflare Workers AI
   FLUX.2'ye referans olarak verilir.
   - Görsel merkezdeki kişinin portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni.
-  - Değilse: aynı sahne/nesne fotogerçekçi ve renkli; insanlar küçük, arkadan ya da silüet (tanınabilir yüz yok).
+  - Değilse: aynı sahne/nesne fotogerçekçi ve renkli. Görseldeki insanlar da çizilir (24.12.2026, kanal sahibinin
+    izni): aynı yer, duruş ve giysiyle; yüzleri tanınmaz (arkası dönük, gölgede ya da bulanık), çünkü kim oldukları
+    ve yaşayıp yaşamadıkları bilinmiyor.
 Yöntem 3 (tamamen yapay zekâ): gerçek görsel yoksa ya da 2 olmazsa planın kapak istemi (thumbnail_prompt_en: tek
   nesne/yer/silüet, gerçek kişinin yüzü yok).
+Short kapağında (config.COVER_OWN_FIRST, 24.12.2026) sıra başka: gerçek görsele yalnızca kapak seçici onu "ilgi
+  çekici" bulduysa dayanılır; değilse olayın kendi nesnesi (yöntem 3), olmazsa aynı nesne bir kez daha.
 Kapağın nesnesi (23.12.2026, kanal sahibinin kendi kapaklarından): istem olayın KENDİ nesnesini tarif eder (sıcak su
   kazası: vana), genel bir simge değil. Short'un kendi istemi var (ShortPlan.cover_prompt_en); Short belgeselinkinden
   başka bir olayı anlatıyorsa belgeselin görseline değil önce kendi nesnesine bakılır.
@@ -54,6 +58,9 @@ WIKI_UA = (f"MakroKontextBot/3.2 (https://github.com/caginerguc/yt-docu-studio; 
 
 IDENTITY = ("Use the reference image for this person's identity: keep the face, facial proportions, nose, eyes, "
             "age and hair exactly as in the reference. ")
+REF_PEOPLE = (" People in the reference may be shown too: the same number of people, in the same place, posture and "
+              "clothing, doing the same thing; add nobody. Their faces stay unrecognizable: turned away, in shadow or "
+              "softly out of focus.")
 NO_FACES = " Any people appear only small, from behind or in silhouette, never as recognizable faces."
 COMPOSITION = {
     ("person", "h"): "Cinematic 16:9 composition: the person on the right third of the frame, the left third dark, "
@@ -99,7 +106,7 @@ def scene_prompt(year: str, orient: str) -> str:
     when = f" ({year})" if year else ""
     return ("Turn the historical image in the reference into a sharp, photorealistic cinematic color photograph of the "
             f"same subject{when}: keep the subject, its shape, its details and the composition; improve light, color, "
-            "depth and contrast." + NO_FACES + " " + COMPOSITION[("scene", orient)] + TAIL)
+            "depth and contrast." + REF_PEOPLE + " " + COMPOSITION[("scene", orient)] + TAIL)
 
 
 def text_prompt(plan_prompt: str, orient: str) -> str:
@@ -233,7 +240,8 @@ def check_prompt(k: int, with_ref: bool, person: str, title: str, wanted: list[s
     who = (f"The reference shows {person}. A generated image must show the SAME person (same face, same features); "
            "a different-looking person is a mismatch.\n" if with_ref and person else
            "A generated image must show the same subject (same object, same place, same kind of scene) as the "
-           "reference; a different subject is a mismatch.\n" if with_ref else
+           "reference; a different subject is a mismatch. People from the reference may appear in it, in the same "
+           "situation; a sharp, recognizable face, an added person or a changed action is a mismatch.\n" if with_ref else
            "WANTED SUBJECTS:\n" + "\n".join(f"- image {i}: {w}" for i, w in enumerate(wanted, 1)) +
            "\nAn image whose main object is something else, or cannot be recognized at a glance on a phone, is a "
            "mismatch.\n" if wanted else "")
@@ -296,6 +304,7 @@ class Subject:
     plan_prompt: str = ""                  # yöntem 3 istemi (nesne/yer/silüet, gerçek yüz yok)
     ref: Image.Image | None = None         # gerçek arşiv görseli (yoksa yalnızca yöntem 3)
     ref_is_person: bool = False            # referans merkezdeki kişinin portresi mi
+    striking: bool = False                 # kapak seçici: gerçek görsel yazısız da ilgi çekici
     person: str = ""
     person_state: str = "none"             # person_status()
     year: str = ""
@@ -322,8 +331,9 @@ def object_prompt(s: Subject, orient: str) -> str:
 
 
 def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
-    """Denenecek yöntemler sırayla: ('2', 'person'|'scene') ve/veya ('3', 'text'). Short başka bir olayı anlatıyorsa
-    belgeselin görseli yanlış olayı gösterir: önce Short'un kendi nesnesi."""
+    """Denenecek yöntemler sırayla: ('2', 'person'|'scene') ve/veya ('3', 'text'); en çok iki.
+    COVER_OWN_FIRST yöneliminde (Short) gerçek görsel yalnızca ilgi çekiciyse kullanılır, değilse kendi nesnesi iki kez
+    denenir. Short başka bir olayı anlatıyorsa belgeselin görseli yanlış olayı gösterir: önce Short'un kendi nesnesi."""
     out: list[tuple[str, str]] = []
     if s.ref is not None:
         if s.ref_is_person:
@@ -332,7 +342,10 @@ def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
         else:
             out.append(("2", "scene"))
     if object_prompt(s, orient):
-        out.append(("3", "text"))
+        own = ("3", "text")
+        if orient in config.COVER_OWN_FIRST and not (s.striking and out):
+            return [own, own]
+        out.append(own)
     if orient == "v" and s.short_own_event and s.short_prompt.strip():
         out.sort(key=lambda m: m[0] != "3")
     return out
@@ -347,7 +360,7 @@ def prompt_for(s: Subject, kind: str, orient: str) -> str:
 
 
 def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = None, llm=None) -> CoverResult:
-    """Yöntem 2, olmazsa 3. Her turda aynı yöntemi bekleyen yönelimler (yatay/dikey) üretilir ve tek çağrıda
+    """methods() sırasıyla. Her turda aynı yöntemi bekleyen yönelimler (yatay/dikey) üretilir ve tek çağrıda
     denetlenir; yönelim başına en çok iki üretim."""
     out_dir = Path(out_dir or config.THUMB_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -432,6 +445,7 @@ def subject_from_plan(plan, origins: dict) -> Subject:
                 s.ref = ImageOps.exif_transpose(im).convert("RGB")
         except OSError:
             s.ref = None
+        s.striking = bool(o.get("striking"))
         s.ref_is_person = bool(person) and thumb_pick.is_person_image(person, o.get("title", ""))
         if s.ref_is_person:
             s.person_state = person_status(person, year)
@@ -449,6 +463,9 @@ def make_for_plan(plan, origins: dict, vertical: bool = False, llm=None) -> Cove
     if not config.COVER_AI:
         return CoverResult(notes=["COVER_AI kapalı"])
     s = subject_from_plan(plan, origins)
+    if vertical and s.ref is not None:
+        log.info("Short kapağı: %s", "gerçek görsel yapay zekâyla yeniden çizilecek"
+                 if methods(s, "v")[:1] and methods(s, "v")[0][0] == "2" else "önce olayın kendi nesnesi çizilecek")
     res = make(s, ("h", "v") if vertical else ("h",), llm=llm)
     log.info("Kapak görseli: %s", res.summary())
     return res

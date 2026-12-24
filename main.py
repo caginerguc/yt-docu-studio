@@ -438,6 +438,7 @@ def main() -> int:
         thumb: Path | None = None
         bg = config.SCENES_DIR / "thumb_bg.jpg"
         # Yapay zekâ kapağı (src/ai_cover.py): yöntem 2 (gerçek görsele dayalı), olmazsa 3; yalnızca kapak dosyaları.
+        # Short'ta gerçek görsel yalnızca ilgi çekiciyse (COVER_OWN_FIRST), değilse olayın kendi nesnesi.
         # thumb_bg.jpg videonun açılış kesitinde gerçek arşiv olarak kalır. Olmazsa kapak eskisi gibi thumb_bg'den.
         cover_method = "arşiv" if bg.exists() else ""
         if config.COVER_AI:

@@ -98,7 +98,10 @@ kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv g�
   ücret yazılmaz; 00:00 UTC'de yenilenir). Bir üretim en çok 4 görsel kullanır (yatay + dikey, en çok iki tur).
   - Görsel merkezdeki kişinin portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni; planın
     kapak isteminden hikâyenin nesnesi (ör. keman) arka planda ya da elde.
-  - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli; insanlar küçük, arkadan ya da silüet.
+  - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli. Görseldeki insanlar da çizilir (24.12.2026, kanal
+    sahibinin izni): aynı sayıda, aynı yer, duruş ve giysiyle, aynı işi yaparken; yüzleri tanınmaz (arkası dönük,
+    gölgede ya da bulanık). Kim oldukları ve yaşayıp yaşamadıkları bilinmediği için tanınır yüz üretilmez. Tanınır
+    yüz, eklenen kişi ya da değişen eylem denetimden geçmez.
 - **Yöntem 3, tamamen yapay zekâ:** gerçek görsel yoksa ya da yöntem 2 denetimden geçmezse planın kapak istemi
   (`thumbnail_prompt_en`: tek nesne, yer ya da silüet). Gerçek kişinin yüzü çizilmez: denemede referanssız model
   Paganini'yi karikatürleştirdi, Flick için ilgisiz bir yüz çizdi.
@@ -110,8 +113,12 @@ kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv g�
   kullanılmaz; kapak eskisi gibi gerçek arşiv görselinden.
 - **Düzen aynı:** yazı, etiket, yıl, renkler `src/thumbnail.py` ile basılır (yapay zekâ görselde yazı yazmaz).
   Yatay görsel 1024x576, dikey 576x1024 üretilip büyütülür.
-- **Short kapağı:** dikey yapay zekâ görseli denetimden geçtiyse Short kapağı ondan; yoksa açılış karesinden (eskisi
-  gibi).
+- **Short kapağı (24.12.2026, `COVER_OWN_FIRST=v`):** gerçek görsele dayalı kapak varsayılan değil. Kapak seçici
+  (`src/thumb_pick.py`) seçtiği görsel için aynı cevapta "yazısız da ilgi çekici mi" der: görünen çarpıcı bir olay,
+  etkileyici bir yüz ya da soru uyandıran bir nesne. Sıradan bina, hava fotoğrafı, makine salonu, belge ve harita
+  değildir; kararsızsa hayır. İlgi çekiciyse yöntem 2, olmazsa kendi nesnesi; değilse kendi nesnesi (yöntem 3),
+  olmazsa aynı nesne bir kez daha. İkisi de geçmezse, Cloudflare kotası bittiyse ya da denetim yapılamazsa kapak
+  açılış karesinden (gerçek arşiv görseli) basılır: elde başka görsel kalmamıştır. Uzun videonun sırası değişmedi.
 - **Merkezdeki ad bir yer ya da kurumsa** ("Kernkraftwerk Gundremmingen") görsel portre değil sahnedir ve yöntem 2
   denenir (23.12.2026; Vikipedi maddesi kişi değilse). Önceden santral, yaşayıp yaşamadığı bilinmeyen bir kişi sanıldı,
   gerçek fotoğrafa dayalı yöntem atlandı ve Short kapağında ilgisiz izolatörler çıktı. Madde okunamazsa ad kişi
@@ -140,10 +147,10 @@ vanalar, Short'ta "265 Grad heißes Wasser: Der vergessene AKW-Unfall von 1975" 
   tipi (Anton, SIL OFL, `assets/fonts/short/`), sayı sarı, gerisi beyaz, yıl altta kırmızı kutuda. Yazım denetiminden
   geçer. Cümle kurallara uymazsa Short'un başlığı aynı düzende basılır.
 - **Short'un görüntüsü** kendi isteminden (`cover_prompt_en`). Short belgeselinkinden başka yılda bir olayı
-  anlatıyorsa önce kendi nesnesi çizilir, çünkü belgeselin gerçek görseli yanlış olayı gösterir. Aynı olaysa sıra
-  değişmez: gerçek görsele dayalı (yöntem 2), olmazsa yöntem 3.
+  anlatıyorsa önce kendi nesnesi çizilir, çünkü belgeselin gerçek görseli yanlış olayı gösterir. Aynı olaysa gerçek
+  görsele yalnızca ilgi çekiciyse dayanılır (24.12.2026, yukarıda "Short kapağı").
 - **Denetim:** yöntem 3 görselinde istenen nesne ilk bakışta tanınmalı; kana benzeyen kırmızı leke ve sıçrama elenir.
-  Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 3 (Short başka olayı anlatmıyorsa 2).
+  Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 3.
 
 **Eski kapakları yenileme** (`src/cover_refresh.py`, Actions > "Eski kapakları yenile"): yalnızca herkese açık uzun
 belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundremmingen; `KEEP`) ve daha önce yenilenenler atlanır.

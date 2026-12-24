@@ -9,7 +9,8 @@ Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
   (Europeana, Library of Congress, Wikimedia Commons, Smithsonian, Met, Internet Archive); videonun içinde yapay
   zekâ görseli yalnızca son çare olarak Cloudflare Workers AI (FLUX).
 - **Kapak istisnası (21.12.2026):** uzun video ve Short KAPAK dosyalarında gerçek görsele dayalı yapay zekâ (yöntem 2),
-  olmazsa tamamen yapay zekâ (yöntem 3); `src/ai_cover.py`. Video içeriği kuralı değişmedi.
+  olmazsa tamamen yapay zekâ (yöntem 3); `src/ai_cover.py`. Video içeriği kuralı değişmedi. Short kapağında
+  (24.12.2026) önce olayın kendi nesnesi; gerçek görsel yalnızca ilgi çekiciyse yapay zekâyla yeniden çizilir.
 
 ## Kanal-Bibel
 - Kanal kimliği, outro akışı, YouTube Studio bitiş ekranı yerleşimi ve ses kaynaklarının lisans durumu:
