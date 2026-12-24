@@ -96,6 +96,8 @@ class SeoPlan(BaseModel):
     thumbnail_text: str
     thumbnail_tag: str
     thumbnail_prompt_en: str
+    thumbnail_device: str = ""           # kapaktaki özel tarihî cihazın adı ("CX-52"); yalnızca gerçek fotoğrafından çizilir
+    thumbnail_place_en: str = ""         # o cihazın gerçek fotoğrafı yoksa çizilecek yer
     music_mood: str
     shorts_hook: str
     discussion_question: str = ""        # kanalın ilk yorumu (elle sabitlenir; API sabitlemeye izin vermez)
@@ -108,6 +110,8 @@ class ShortPlan(BaseModel):
     title: str
     cover_text: str = ""    # Short'un kendi kapak yazısı (belgeselin kapağı başka bir olayı anlatabilir)
     cover_prompt_en: str = ""    # Short kapağının görüntüsü: seçilen cümlelerin kendi nesnesi (src/ai_cover.py)
+    cover_device: str = ""       # SeoPlan.thumbnail_device ve thumbnail_place_en'in Short'taki karşılığı
+    cover_place_en: str = ""
 
     @classmethod
     def fallback(cls, acts: list["PlanAct"], seo: "SeoPlan", max_s: float = 46.0) -> "ShortPlan":

@@ -100,6 +100,7 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
     olan sıradan insanlar, düz bina, hava fotoğrafı, makine salonu, belge ve harita değildir; kararsızsa hayır.
   - İlgi çekiciyse yöntem 2, olmazsa yöntem 3. Değilse yöntem 3; geçmezse ya da sönük kalırsa (`dull`) bir kez daha,
     başka açıdan. Sönük olan yedekte bekler, daha iyisi çıkmazsa kullanılır.
+  - Soluk çizim (`colorfulness`, `COVER_MIN_COLOR=12`: gri 0, canlı çizimler 20-50) da sönük sayılır; bunu kod ölçer.
   - Konunun en önemli kısmı yazının altında kalıyorsa (`covered`) da bir kez daha, daha uzaktan çizilir; ikisinden az
     kusurlu olan kullanılır.
   - Hiçbiri geçmezse, Cloudflare kotası bittiyse ya da denetim yapılamazsa kapak gerçek arşiv görselinden basılır.
@@ -108,11 +109,18 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
 - **Gerçeğine uyan cihaz ve araçlar (24.12.2026, `REAL_THINGS`):** anlatımdaki cihaz, araç, gemi ya da yapı gerçek
   türüyle tarif edilir (marka, model, sınıf, yıl). Neye benzediği bilinmiyorsa uydurulmaz, olayın yeri ya da görünüşü
   bilinen başka bir nesnesi seçilir. Uydurma ya da döneme uymayan cihaz (`invented`) kullanılmaz; ikinci deneme yeri
-  gösterir, cihaz uzakta ve sade kalır. Örnek: Rubikon denemesinde Crypto AG'nin cihazı yerine süslü dişlili bir
-  makine çizilmişti.
-- **Hafif işleme (24.12.2026, `COVER_NATURAL=1`):** yapay zekâ görselinin ışığı ve rengi olduğu gibi kalır; yalnızca
-  yazının arkası karartılır, çok hafif kumlanma eklenir. Yakınlaştırma yok; uzun kapakta yazı en çok genişliğin %54'ü,
-  konu sağ yarıda. Sert kontrast, sarı ton ve keskinleştirme yalnızca gerçek arşiv görselinden basılan kapakta.
+  gösterir, cihaz uzakta ve sade kalır.
+- **Özel cihaz yalnızca gerçek fotoğrafından (24.12.2026):** şifre makinesi, ilk bilgisayar, ölçü aleti gibi kendine
+  özgü bir cihazda senaryo cihazın adını (`thumbnail_device`, Short'ta `cover_device`) ve yedek olarak olayın yerini
+  (`thumbnail_place_en`, `cover_place_en`) yazar. Videonun arşiv fotoğraflarından birinin adında cihaz geçiyorsa o
+  fotoğraf referans verilir (yöntem 2) ve denetim ikisini karşılaştırır. Fotoğraf yoksa ya da çizim cihaza benzemezse
+  kapakta yer görünür. Eski kapak yenilemede fotoğraf maddeden aranır (kamu malı ya da CC0). Örnek: Rubikon
+  denemelerinde Crypto AG'nin cihazı yerine iki kez uydurma bir makine çizildi, denetim ikincisini yakalayamadı.
+- **Canlılık (24.12.2026, `VIVID_LIGHT`, `COVER_VIVID=1`):** kapak gerçekçi ama sönük olmaz. İstem güçlü ışık ve sahnede
+  gerçekten olan bir renk karşıtlığı ister; yangın, duman ya da fırtına anlatımda varsa o an çizilir. Kapak düzeni
+  konuyu aydınlatır, kontrastı ve rengi güçlendirir, yalnızca yazının arkasını karartır; Short kapağında aynı işleme.
+  Yakınlaştırma yok; uzun kapakta yazı en çok genişliğin %54'ü, konu sağ yarıda. Sarı ton ve sert keskinleştirme
+  yalnızca gerçek arşiv görselinden basılan kapakta: çizimi yapay gösteriyordu.
 - **Yöntem 2, gerçek görsele dayalı:** kapak seçicinin seçtiği gerçek arşiv görseli (`thumb_bg.jpg`) Cloudflare
   Workers AI FLUX.2'ye (`COVER_AI_MODELS`: flux-2-dev, yedek flux-2-klein-9b) referans olarak verilir. Ücretsiz
   günlük kota yalnızca **~7 flux-2-dev görseli** (21.12.2026 denemesinde doldu; ücretsiz planda istek reddedilir,
@@ -167,7 +175,7 @@ vanalar, Short'ta "265 Grad heißes Wasser: Der vergessene AKW-Unfall von 1975" 
   anlatıyorsa önce kendi nesnesi çizilir, çünkü belgeselin gerçek görseli yanlış olayı gösterir. Aynı olaysa sıra
   uzun kapağınkiyle aynı.
 - **Denetim:** yöntem 3 görselinde istenen nesne ilk bakışta tanınmalı; kana benzeyen kırmızı leke ve sıçrama elenir.
-  Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 3.
+  Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 4.
 
 **Eski kapakları yenileme** (`src/cover_refresh.py`, Actions > "Eski kapakları yenile"): yalnızca herkese açık uzun
 belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundremmingen; `KEEP`) ve daha önce yenilenenler atlanır.

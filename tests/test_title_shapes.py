@@ -58,6 +58,8 @@ title, asks = build(old, good, thumbnail_object="Isolator")
 ok(title == good and len(asks) == 1 and "thumbnail_object" in asks[0], "başlık ve nesne aynı istekte sorulur")
 title, asks = build("Warum ein Kurzschluss diesen Reaktor für immer stilllegte", good)
 ok(title == good and "central figure" in asks[0], "merkezdeki ad kuralı sürer")
+title, asks = build(good, good, thumbnail_device="CX-52")
+ok(title == good and len(asks) == 1 and "thumbnail_place_en" in asks[0], "cihazın yedek yeri bir kez sorulur, durdurmaz")
 p = crew.judge.prompt
 ok("TITLE SHAPES" in p and "Open with the name" not in p, "istemde üç kalıp var, 'adla başla' yok")
 ok("{" not in p.split("TITLE SHAPES")[1].split("FIGURES IN")[0], "istemde doldurulmamış alan yok")

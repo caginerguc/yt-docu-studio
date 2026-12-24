@@ -15,8 +15,11 @@ Sıra (config.COVER_OWN_FIRST, 24.12.2026): gerçek görsele yalnızca kapak se�
   (konunun kendisini gösteriyor ve yazısız da dikkat çekiyor; konuyla ilgisi olan sıradan insanlar değil). Değilse
   olayın kendi yeri ya da nesnesi (yöntem 3), olmazsa ya da sönük kalırsa bir kez daha, başka açıdan.
 Gerçekçilik: istem gerçek bir basın fotoğrafı tarif eder (REALISM); ilk bakışta yapay duran görsel denetimden geçmez.
-  Tarihî cihaz ve araçlar gerçeğine uyar (REAL_THINGS), uydurma cihaz elenir. Konu yazının altında kalıyorsa bir kez
-  daha denenir. Kapak düzeni bu görselleri yalnızca hafif işler (config.COVER_NATURAL, src/thumbnail.py).
+  Tarihî cihaz ve araçlar gerçeğine uyar (REAL_THINGS), uydurma cihaz elenir. Özel bir cihaz (şifre makinesi, ilk
+  bilgisayar) yalnızca gerçek fotoğrafı referans verilerek çizilir (Device), fotoğraf yoksa kapakta olayın yeri olur.
+Canlılık (24.12.2026, kanal sahibi: gerçekçi ama sönük kapak tıklatmıyor): güçlü ışık ve renk karşıtlığı istenir
+  (VIVID_LIGHT), soluk çizim (colorfulness) ve konusu yazının altında kalan çizim bir kez daha denenir; kapak düzeni
+  görseli canlı işler (config.COVER_VIVID, src/thumbnail.py).
 Kapağın nesnesi (23.12.2026, kanal sahibinin kendi kapaklarından): istem olayın KENDİ nesnesini tarif eder (sıcak su
   kazası: vana), genel bir simge değil. Short'un kendi istemi var (ShortPlan.cover_prompt_en); Short belgeselinkinden
   başka bir olayı anlatıyorsa belgeselin görseline değil önce kendi nesnesine bakılır.
@@ -42,6 +45,7 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel
 
 from src import config
+from src.thumbnail import colorfulness
 
 log = logging.getLogger("makrokontext.aicover")
 
@@ -71,13 +75,28 @@ COVER_IMAGE_RULES = """ONE strong subject, the most striking thing of the story 
   is about. Never ordinary people who merely had to do with it, never a generic symbol that would fit a hundred other
   stories (cable, insulator, gears, hourglass, chess piece, empty corridor, wall of files). Show the whole subject,
   large, in its real surroundings and period, and describe it like a real photograph: time of day, weather, light,
-  material, traces of use; no fantasy glow, no collage. Only what the narration supports: no fire, explosion, ruin or
-  damage that it does not state. A device, vehicle, ship, weapon or building of the time is the REAL
+  material, traces of use; no fantasy glow, no collage. Make it VIVID: one strong light and a clear colour contrast that
+  the scene really has (warm lamp light against blue dusk, low sun on brass and rust), the subject bright against a
+  darker background; never a grey, flat or murky view. If the narration tells of fire, smoke, storm or flood, that
+  moment is the picture. Only what the narration supports: no fire, explosion, ruin or damage that it does not state.
+  A device, vehicle, ship, weapon or building of the time is the REAL
   one: write its exact type as the narration names it (maker, model, class, year) and describe the plain shape,
   material and parts the real one has. Never invent one: if you are not sure what the real one looked like, take the
   place, or another object of the story whose look you know. Avoid objects that need readable writing or a scale
   (newspaper, clock face, gauge, map): the image must contain no letters or numbers. No real person's face, no blood,
   no stains that look like blood."""
+
+
+
+def device_rules(device: str, place: str) -> str:
+    """Kapağın cihaz alanları (senaryo ve eski kapak yenileme): özel cihaz yalnızca gerçek fotoğrafından çizilir."""
+    return f"""- {device}: fill it ONLY when the object is a special technical device with its own look, which an image
+  generator would invent (cipher machine, early computer, measuring instrument, prototype, rocket or weapon type): its
+  short type name as photo titles write it ('CX-52', 'Enigma', 'Zuse Z3'). Empty for everything else (valve, door,
+  crate, ship, building).
+- {place}: only together with {device}, otherwise empty: a second image prompt by the same rules for the PLACE of the
+  story, without that device. It is used when no real photograph of the device exists."""
+
 
 IDENTITY = ("Use the reference image for this person's identity: keep the face, facial proportions, nose, eyes, "
             "age and hair exactly as in the reference. ")
@@ -85,6 +104,8 @@ REF_PEOPLE = (" People in the reference may be shown too: the same number of peo
               "clothing, doing the same thing; add nobody. Their faces stay unrecognizable: turned away, in shadow or "
               "softly out of focus.")
 NO_FACES = " Any people appear only small, from behind or in silhouette, never as recognizable faces."
+VIVID_LIGHT = ("Dramatic light with high contrast, rich saturated colors, the subject bright and crisp, never grey or "
+               "murky; subtle film grain.")
 COMPOSITION = {
     ("person", "h"): "Cinematic 16:9 composition: the person on the right third of the frame, the left third dark, "
                      "calm and empty. Photorealistic, natural skin texture, shallow depth of field, subtle film "
@@ -93,17 +114,16 @@ COMPOSITION = {
                      "third dark, calm and empty. Photorealistic, natural skin texture, shallow depth of field, "
                      "subtle film grain, moody low-key light.",
     ("scene", "h"): "16:9 composition: the main subject, whole and large, stands completely in the right half of the "
-                    "frame; the left half shows only calm, darker surroundings. Strong natural light, subtle film "
-                    "grain.",
+                    "frame; the left half shows only calmer, darker surroundings. " + VIVID_LIGHT,
     ("scene", "v"): "Vertical 9:16 composition: the main subject, whole and large, stands in the lower two thirds; the "
-                    "top third shows only calm, darker surroundings. Strong natural light, subtle film grain.",
+                    "top third shows only calmer, darker surroundings. " + VIVID_LIGHT,
 }
 REALISM = (" It must look like a real photograph taken on location by a press photographer with a 35mm camera: true "
            "proportions, real materials with wear, dirt and small irregularities, believable light. Not a 3D render, "
            "not CGI, not an illustration or painting; no plastic surfaces, no neon glow, no perfect symmetry.")
 REAL_THINGS = (" Machines, vehicles, ships and buildings look exactly like the real ones of that time: correct type, "
                "plain working equipment, no added gears or ornaments, no steampunk.")
-SECOND_VIEW = " Choose a bolder view than the obvious one: closer, from a low camera angle, with strong light and shadow."
+SECOND_VIEW = " Choose a bolder view than the obvious one: closer, from a low camera angle, with strong light and a vivid color contrast."
 # İkinci denemenin istemi ilkinin kusuruna göre: uydurma cihazda yakın çekim uydurma ayrıntıyı büyütür, yazının
 # altında kalan konuda da yakın çekim konuyu daha çok yayar.
 PLAIN_VIEW = " Show the place itself, large; the device is seen from a distance, simple in shape, no visible mechanism."
@@ -144,6 +164,13 @@ def scene_prompt(year: str, orient: str) -> str:
     return ("Turn the historical image in the reference into a sharp, photorealistic cinematic color photograph of the "
             f"same subject{when}: keep the subject, its shape, its details and the composition; improve light, color, "
             "depth and contrast." + REF_PEOPLE + " " + COMPOSITION[("scene", orient)] + REALISM + TAIL)
+
+
+def device_prompt(d: "Device", orient: str) -> str:
+    base = " ".join(d.prompt.split()).rstrip(" .")
+    return (f"The reference image is a real photograph of the historical device {d.name}. Show exactly this device in a "
+            "new photograph: the same shape, proportions, parts, materials and colors; change and add nothing on it. "
+            f"Scene: {base[:600]}." + NO_FACES + " " + COMPOSITION[("scene", orient)] + REALISM + TAIL)
 
 
 def text_prompt(plan_prompt: str, orient: str, again: str = "") -> str:
@@ -276,12 +303,15 @@ class CoverVerdict(BaseModel):
 
 
 def check_prompt(k: int, with_ref: bool, person: str, title: str, wanted: list[str] | None = None,
-                 orients: list[str] | None = None) -> str:
+                 orients: list[str] | None = None, device: str = "") -> str:
     zones = "".join(f"\n  image {i}: {TEXT_ZONE[o]};" for i, o in enumerate(orients or [], 1))
     ref = ("IMAGE 1 is a REAL archive image (the reference). The following images are AI-generated from it.\n"
            if with_ref else "All images are AI-generated (no reference).\n")
     who = (f"The reference shows {person}. A generated image must show the SAME person (same face, same features); "
            "a different-looking person is a mismatch.\n" if with_ref and person else
+           f"The reference shows the real device {device}. A generated image must show the SAME device: same shape, "
+           "proportions and main parts; the surroundings may differ. Another or an altered device is a mismatch.\n"
+           if with_ref and device else
            "A generated image must show the same subject (same object, same place, same kind of scene) as the "
            "reference; a different subject is a mismatch. People from the reference may appear in it, in the same "
            "situation; a sharp, recognizable face, an added person or a changed action is a mismatch.\n" if with_ref else
@@ -304,8 +334,8 @@ For EACH generated image return:
   machines, clearly not the type named above, or clearly from another period. A plain, plausible object of the right
   kind and time is false, even if you cannot confirm the exact model; places and landscapes are false;
 - mismatch: see above (false when neither a reference nor a wanted subject is given);
-- dull: true if a stranger scrolling on a phone would not stop: an ordinary view, nothing stands out, the subject is
-  small or lost in the dark;
+- dull: true if a stranger scrolling on a phone would not stop: an ordinary view, nothing stands out, the image is
+  grey, murky or nearly without color, or the subject is small or lost in the dark;
 - covered: true if the headline would hide the most important part of the main subject:{zones or " false"}
 - reason: one short Turkish sentence about what you see.
 Return images as a list with one entry per generated image (n = 1-{k})."""
@@ -313,7 +343,7 @@ Return images as a list with one entry per generated image (n = 1-{k})."""
 
 def check(images: list[Image.Image], ref: Image.Image | None, person: str, title: str,
           llm=None, wanted: list[str] | None = None,
-          orients: list[str] | None = None) -> list[ImageVerdict] | None:
+          orients: list[str] | None = None, device: str = "") -> list[ImageVerdict] | None:
     """Tek çağrıda tüm üretimler. Denetim yapılamazsa None (o zaman yapay zekâ kapağı kullanılmaz)."""
     from src.llm import LLM, call_with_deadline
     k = len(images)
@@ -333,7 +363,7 @@ def check(images: list[Image.Image], ref: Image.Image | None, person: str, title
     try:
         llm = llm or LLM(timeout_s=90)
         got = call_with_deadline(
-            lambda: llm.generate_json(check_prompt(k, ref is not None, person, title, wanted, orients),
+            lambda: llm.generate_json(check_prompt(k, ref is not None, person, title, wanted, orients, device),
                                       CoverVerdict, temperature=0.1, validate=validate, images=data, label="ai-cover-check"),
             CHECK_DEADLINE_S, name="ai-cover-check")
         return sorted(got.images, key=lambda v: v.n)
@@ -359,6 +389,14 @@ def retry_text(v: ImageVerdict, orient: str) -> str:
 # Karar ve üretim
 # --------------------------------------------------------------------------- #
 @dataclass
+class Device:
+    """Kapaktaki özel tarihî cihaz ve onun gerçek fotoğrafı (yöntem 2'nin referansı)."""
+    name: str
+    prompt: str
+    ref: Image.Image
+
+
+@dataclass
 class Subject:
     """Kapağın konusu: hem yeni üretim (plan) hem eski kapak yenileme (src/cover_refresh.py) bunu doldurur."""
     title: str
@@ -371,6 +409,7 @@ class Subject:
     year: str = ""
     short_prompt: str = ""                 # Short'un kendi yöntem 3 istemi (boşsa plan_prompt)
     short_own_event: bool = False          # Short belgeselinkinden başka bir yılın olayını anlatıyor
+    device: dict[str, Device] = field(default_factory=dict)    # yönelim -> gerçek fotoğrafı bulunan cihaz
 
 
 @dataclass
@@ -392,7 +431,8 @@ def object_prompt(s: Subject, orient: str) -> str:
 
 
 def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
-    """Denenecek yöntemler sırayla: ('2', 'person'|'scene') ve/veya ('3', 'text'); en çok iki.
+    """Denenecek yöntemler sırayla: ('2', 'person'|'scene'|'device') ve/veya ('3', 'text'); en çok iki. Olayın kendisi
+    özel bir cihazsa önce gerçek fotoğrafından çizilir ('device'), olmazsa yer (istem subject_from_plan'da değişir).
     COVER_OWN_FIRST yönelimlerinde gerçek görsel yalnızca ilgi çekiciyse kullanılır, değilse olayın kendi yeri ya da
     nesnesi iki kez denenir. Short başka bir olayı anlatıyorsa belgeselin görseli yanlış olayı gösterir: önce Short'un kendi nesnesi."""
     out: list[tuple[str, str]] = []
@@ -402,13 +442,13 @@ def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
                 out.append(("2", "person"))
         else:
             out.append(("2", "scene"))
-    if object_prompt(s, orient):
-        own = ("3", "text")
+    if object_prompt(s, orient) or orient in s.device:
+        own = ("2", "device") if orient in s.device else ("3", "text")
         if orient in config.COVER_OWN_FIRST and not (s.striking and out):
-            return [own, own]
+            return [own, ("3", "text")] if object_prompt(s, orient) else [own]
         out.append(own)
-    if orient == "v" and s.short_own_event and s.short_prompt.strip():
-        out.sort(key=lambda m: m[0] != "3")
+        if orient == "v" and s.short_own_event and s.short_prompt.strip():
+            out.sort(key=lambda m: m != own)
     return out
 
 
@@ -417,6 +457,8 @@ def prompt_for(s: Subject, kind: str, orient: str, again: str = "") -> str:
         return person_prompt(s.person, s.year, story_detail(s.plan_prompt), orient)
     if kind == "scene":
         return scene_prompt(s.year, orient)
+    if kind == "device":
+        return device_prompt(s.device[orient], orient)
     return text_prompt(object_prompt(s, orient), orient, again)
 
 
@@ -450,12 +492,18 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
 
     while pending := [o for o in orients if o not in res.method and queue[o]]:
         method, kind = queue[pending[0]][0]
+
+        def ref_for(o: str) -> Image.Image | None:
+            return None if method == "3" else s.device[o].ref if kind == "device" else s.ref
+
         need = [o for o in pending if queue[o][0] == (method, kind)]
+        ref = ref_for(need[0])
+        need = [o for o in need if ref_for(o) is ref]                  # tek denetim çağrısında tek referans
         for o in need:
             queue[o].pop(0)
         made: dict[str, Image.Image] = {}
         for o in need:
-            img, note = generate(prompt_for(s, kind, o, again=again.get(o, "")), s.ref if method == "2" else None,
+            img, note = generate(prompt_for(s, kind, o, again=again.get(o, "")), ref,
                                  H_SIZE if o == "h" else V_SIZE)
             if method == "3":
                 again[o] = SECOND_VIEW
@@ -468,14 +516,16 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
         if not made:
             continue
         order = list(made)
-        verdicts = check([made[o] for o in order], s.ref if method == "2" else None,
+        verdicts = check([made[o] for o in order], ref,
                          s.person if kind == "person" else "", s.title, llm=llm,
                          wanted=[story_detail(object_prompt(s, o)) for o in order] if method == "3" else None,
-                         orients=order)
+                         orients=order, device=s.device[order[0]].name if kind == "device" else "")
         if verdicts is None:
             res.notes.append("görsel denetim yapılamadı")
             break
         for o, v in zip(order, verdicts):
+            if passed(v) and not v.dull and (color := colorfulness(made[o])) < config.COVER_MIN_COLOR:
+                v.dull, v.reason = True, f"{v.reason} (soluk renk: {color:.0f})"
             if method == "3":
                 again[o] = retry_text(v, o)
             if passed(v) and flaws(v) and queue[o]:
@@ -502,6 +552,46 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
 # --------------------------------------------------------------------------- #
 # Yeni üretim: plan + medya kökenleri
 # --------------------------------------------------------------------------- #
+def names_device(name: str, title: str) -> bool:
+    """Fotoğrafın adı cihazı taşıyor mu: 'CX-52' ~ 'Crypto-cx-52-enter-museum.jpg'. Bütün sözcükler geçmeli."""
+    words = [re.findall(r"[^\W\d_]+|\d+", w.lower()) for w in name.split()]
+    words = [w for w in words if w]
+    return bool(words) and all(
+        re.search(r"(?<![^\W_])" + r"[\W_]*".join(map(re.escape, w)) + ("" if len(w[-1]) >= 5 else r"(?![^\W_])"),
+                  title.lower()) for w in words)
+
+
+def device_photo(name: str, origins: dict) -> Image.Image | None:
+    """Videonun kendi arşiv fotoğraflarından cihazın gerçek fotoğrafı (en büyüğü). Yeni arama yapılmaz: bu görsellerin
+    kaynağı ve lisansı açıklamada zaten yazılı."""
+    best = None
+    for file, o in list(origins.items()):
+        path = config.SCENES_DIR / file
+        if o.get("kind") != "archive" or o.get("media") in ("film", "paper") or path.suffix != ".jpg" \
+                or not names_device(name, o.get("title", "")):
+            continue
+        try:
+            with Image.open(path) as im:
+                if best is None or im.width * im.height > best.width * best.height:
+                    best = ImageOps.exif_transpose(im).convert("RGB")
+        except OSError:
+            continue
+    return best
+
+
+def set_device(s: Subject, orient: str, name: str, place: str, photo: Image.Image | None) -> None:
+    """Kapağın nesnesi özel bir cihaz: gerçek fotoğrafı varsa ondan çizilir. İstemin yerine her durumda yer geçer:
+    cihaz fotoğrafsız çizilmez (24.12.2026: Crypto AG'nin cihazı yerine iki kez uydurma bir makine çıktı)."""
+    if photo is not None:
+        s.device[orient] = Device(name, object_prompt(s, orient), photo)
+    if orient == "h":
+        s.plan_prompt = place
+    else:
+        s.short_prompt = place
+    log.info("Kapak cihazı (%s): %s, %s", ORIENT[orient], name,
+             "gerçek fotoğrafından çizilir" if photo is not None else "gerçek fotoğrafı yok, kapakta olayın yeri")
+
+
 def subject_from_plan(plan, origins: dict) -> Subject:
     from src import packaging, thumb_pick
     seo = plan.seo
@@ -513,11 +603,22 @@ def subject_from_plan(plan, origins: dict) -> Subject:
     except Exception:  # noqa: BLE001 - eski plan biçimi
         person = ""
     s = Subject(title=title, plan_prompt=getattr(seo, "thumbnail_prompt_en", "") or "", person=person, year=year)
-    short = getattr(plan, "short", None)
+    short, short_name = getattr(plan, "short", None), ""
     if short is not None and getattr(short, "cover_prompt_en", ""):
         from src.short_renderer import short_cover_text
         s.short_prompt = short.cover_prompt_en
         s.short_own_event = short_cover_text(plan, short)[1] != year
+        short_name = getattr(short, "cover_device", "")
+    name = getattr(seo, "thumbnail_device", "")
+    # aynı cihazda aynı görsel nesnesi: iki kapak tek denetim çağrısında kalır
+    photos = {n: device_photo(n, origins) for n in {name, short_name} if n}
+    if short_name:
+        set_device(s, "v", short_name, getattr(short, "cover_place_en", ""), photos[short_name])
+    if name:
+        shared = not s.short_prompt and "v" not in s.device            # Short'un kendi istemi yoksa uzun kapağınki
+        set_device(s, "h", name, getattr(seo, "thumbnail_place_en", ""), photos[name])
+        if shared and "h" in s.device:
+            s.device["v"] = s.device["h"]
     bg = config.SCENES_DIR / "thumb_bg.jpg"
     o = origins.get(bg.name) or {}
     # yalnızca kapak seçicinin seçtiği gerçek arşiv kaydı referans olur (gazete sayfası olmaz)
@@ -548,7 +649,7 @@ def make_for_plan(plan, origins: dict, vertical: bool = False, llm=None) -> Cove
     s = subject_from_plan(plan, origins)
     orients = ("h", "v") if vertical else ("h",)
     log.info("Yapay zekâ kapağı: %s", ", ".join(
-        f"{ORIENT[o]} " + ("gerçek görselden" if m[0][0] == "2" else "olayın kendi yeri ya da nesnesi")
+        f"{ORIENT[o]} " + {"2": "gerçek görselden", "3": "olayın kendi yeri ya da nesnesi"}[m[0][0]]
         for o in orients if (m := methods(s, o))) or "istem yok")
     res = make(s, orients, llm=llm)
     log.info("Kapak görseli: %s", res.summary())
