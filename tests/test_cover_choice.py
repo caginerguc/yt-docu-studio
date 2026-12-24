@@ -5,8 +5,7 @@ import types
 from common import TMP as tmp, config, done, load_plan, ok
 from PIL import Image
 
-from src import ai_cover as A, thumb_pick as TP
-from src.agents_editorial import COVER_IMAGE_RULES
+from src import ai_cover as A, cover_refresh as CR, thumb_pick as TP
 from src.media_generator import MediaGenerator
 
 OWN, SCENE, FACE = ("3", "text"), ("2", "scene"), ("2", "person")
@@ -90,7 +89,9 @@ ok(not r.h and not r.v and len(g) == 4, "hepsi bozuksa yapay zekâ kapağı yok"
 long = A.text_prompt("Reactor building at dusk. " * 60, "v", again=True)
 ok("real photograph" in long and long.endswith(A.TAIL) and len(long) <= 2000, "uzun istemde de gerçekçilik kuralı")
 ok("artificial at first glance" in A.check_prompt(1, False, "", "t"), "yapay duran görsel elenir")
-ok("PLACE the film is about" in COVER_IMAGE_RULES and "ordinary people" in COVER_IMAGE_RULES, "yer ya da nesne")
+rules = A.COVER_IMAGE_RULES
+ok("PLACE the film is about" in rules and "ordinary people" in rules, "yer ya da nesne")
+ok(rules in CR.read_prompt("t", ""), "eski kapakları yenileme aynı kuralı kullanır")
 ok("two\nmen" in TP.judge_prompt(2, "t", "h"), "konuyla ilgisi olan sıradan insanlar ilgi çekici sayılmaz")
 # --- insanlar: çizilir, yüzleri tanınmaz
 p = A.scene_prompt("1977", "v")

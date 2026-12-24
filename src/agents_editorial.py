@@ -26,6 +26,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from src import config, history, learning, packaging, stilbuch
+from src.ai_cover import COVER_IMAGE_RULES
 from src.agent_researcher import Dossier, FactOut, ResearchAgent, next_fact_id, same_fact
 from src.grounding import numbers_in, numbers_missing, quote_supported
 from src.llm import LLM, LLMError, usage_summary
@@ -386,21 +387,6 @@ def object_named(name: str, said: str) -> bool:
     low = said.lower()
     words = [w.lower() for w in re.findall(r"[^\W\d_]{4,}", name or "")]
     return any(w[:max(4, len(w) - 2)] in low for w in words)
-
-
-# Kapak görseli (23.12.2026): kanal sahibinin kendi kapakları (Gundremmingen: 280 °C ve paslı vanalar; Short: 265 Grad
-# ve basınç göstergesi) botunkinden (genel bir izolatör) açıkça daha iyiydi.
-COVER_IMAGE_RULES = """ONE strong subject, the most striking thing of the story itself: either the PLACE the film is about (a
-  nuclear power plant: its reactor building at dusk, seen from below) or the OBJECT the narration names at the decisive
-  moment (hot water escapes at a valve: rusted steel valves with handwheels; a bank robbery: the vault door; a forged
-  diary: the bound notebooks). Take the one that makes a stranger stop scrolling and understand at once what the story
-  is about. Never ordinary people who merely had to do with it, never a generic symbol that would fit a hundred other
-  stories (cable, insulator, gears, hourglass, chess piece, empty corridor, wall of files). Show the whole subject,
-  large, in its real surroundings and period, and describe it like a real photograph: time of day, weather, light,
-  material, traces of use; no fantasy glow, no collage. Only what the narration supports: no fire, explosion, ruin or
-  damage that it does not state. Avoid objects that need
-  readable writing or a scale (newspaper, clock face, gauge, map): the image must contain no letters or numbers. No
-  real person's face, no blood, no stains that look like blood."""
 
 
 def _content_stems(text: str) -> set[str]:
