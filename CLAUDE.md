@@ -17,7 +17,8 @@ Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
 
 ## Kontroller ve proje skill'leri
 - Kod değişikliğinden sonra `python tests/run.py` (yaklaşık yarım dakika; internet ve anahtar gerekmez, yapay zekâ hakkı
-  harcamaz). Yeni davranışa kontrol ekle.
+  harcamaz). Yeni davranışa kontrol ekle. Aynı kontroller her PR'da GitHub'da kendiliğinden çalışır
+  (`.github/workflows/kontroller.yml`).
 - `.claude/skills/uretim-sonucu`: son üretimin ya da senaryonun sonucunu gösterme. `.claude/skills/pr-paketi`: onaylanan
   değişikliği PR olarak hazırlama. Bir adım değişirse skill metnini de güncelle.
 

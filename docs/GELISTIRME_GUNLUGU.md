@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 24.12.2026 | Kontroller her PR'da **GitHub'da kendiliğinden çalışır** (`kontroller.yml`). Yalnızca bilgi verir, birleştirmeyi engellemez. | Kanal sahibi onayladı ("Evet, otomatik çalışsın"). Kodu okumadan, birleştirmeden önce yeşil ya da kırmızı işareti telefonda görür. Herkese açık depoda ücretsiz; gizli anahtar kullanmaz. |
 | 24.12.2026 | Kontroller (`tests/`) ve projeye özel iki skill (`.claude/skills/`: sonucu gösterme, PR paketi) **depoda tutulur**. | Kanal sahibi onayladı ("Evet, PR hazırla"). Kontroller o güne kadar yalnızca oturumun geçici alanındaydı ve oturumla birlikte silinirdi; iş adımlarının bir kısmını yalnızca uzun sohbet biliyordu. Botun çalışması değişmedi. |
 | 23.12.2026 | Videoda **yapay zekâ görseli en çok %10** (`AI_IMAGE_MAX_SHARE`); önce konunun bütün gerçek fotoğrafları toplanır. Short kapağının yazısı ve yılı Short'un kendi olayından. | Kanal sahibi onayladı ("Olur"). Gundremmingen belgeselinde (#91) 98 kesitin 37'si yapay zekâydı, önceki videolarda %0-3. Kalite kapısının eşikleri değişmedi; gerçek görüntü hiç yetmezse sınır aşılabilir ve logda uyarı çıkar. |
 | 23.12.2026 | Senaryo yazımını **modellerin sakin olduğu saatlere alma ertelendi**, reddedilmedi. | Kanal sahibi: "ileride bizde çalışma saatlerimizi yoğun olmayan saatlere çekebiliriz ama önce bir elimizdeki işleri bitirelim". Ölçüm (güçlü modeller, Berlin saati, 13.-23.12.2026; yoğunluktan reddedilen istek payı): 09-10 %56 (62 istek; kotalar 09:00'da sıfırlanıyor), 10-11 %41 (32), 13-16 %35 (26), 00-02 %0 (12, tek gece). Fikir: senaryo gece, önceki günün kalan hakkıyla yazılır; yayın saati değişmez. |
@@ -198,7 +199,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #57 | 23.12.2026 | Görsel: konunun bütün serbest Commons fotoğrafları, yapay zekâ sınırı %10, stok fotoğrafına ayrı deneme hakkı. Short kapağı kendi olayının yazısı ve yılıyla; yer adı artık kişi sanılmıyor. Onarım yan olgu eklemez, son bölümün adı içeriğine uyar |
 | #58 | 23.12.2026 | Görsel: olayın kendi filmi yoksa aynı konunun kamu malı dönem filmi, kesit boyunca VERGLEICHSFILM kartıyla (ad, yer, yıl) |
 | #59 | 23.12.2026 | Kapak tarzı: ana olayın sayısı, olayın kendi nesnesi (kod metinde geçtiğini denetler), Short kapağında cümle ve kendi görüntüsü; Gundremmingen'in elle yapılan kapağı yenileme aracından korunur |
-| #60 | – | Kontroller depoya alındı (`python tests/run.py`), iki proje skill'i: üretim sonucunu gösterme ve PR paketi hazırlama; botun kodu değişmedi |
+| #60 | 24.12.2026 | Kontroller depoya alındı (`python tests/run.py`), iki proje skill'i: üretim sonucunu gösterme ve PR paketi hazırlama; botun kodu değişmedi |
+| #61 | – | Kontroller her PR'da GitHub'da kendiliğinden çalışır, sonuç PR sayfasında yeşil ya da kırmızı işaret; botun kodu değişmedi |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
