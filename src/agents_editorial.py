@@ -2119,8 +2119,8 @@ TASK
 - thumbnail_object: the thing or place shown on the thumbnail, named exactly as the narration names it (one word, 'Ventil').
 - thumbnail_prompt_en: English image prompt, 1-3 sentences, first sentence = the object and its surroundings:
   {COVER_IMAGE_RULES}
-  The object fills the right half of the frame, brightly rim-lit with crisp detail against a dark background; the left
-  40% is darker and calm for text.
+  The whole object stands large in the right half of the frame, lit by the real light of the place; the left half shows
+  only calm, darker surroundings (the headline is printed there).
 - music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
 - discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
   180 characters, about the video's central unresolved point or the evidence behind it, so that people who
