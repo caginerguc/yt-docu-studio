@@ -58,8 +58,8 @@ Bunu **keşif oturumu** arar. Arada ortaya çıkan sessiz bozulmaları **sağlı
      - Kod değişmez, PR açılmaz.
    - **Eşiği geçen varsa** (en fazla bir gelişme):
      1. **Kanıt:** Mümkünse küçük bir örnek hazırla: ses örneği, tek sahnelik deneme ya da ölçüm.
-     2. **Uygulama:** Kodu ayrı bir dalda yaz. Mevcut testleri ve yeni testleri çalıştır, Kanal-Bibel'i
-        güncelle.
+     2. **Uygulama:** Kodu ayrı bir dalda yaz. Mevcut ve yeni kontrolleri çalıştır (`python tests/run.py`),
+        Kanal-Bibel'i güncelle.
      3. **Deneme üretimi:** Üretim günü değilse `run_bot.yml`'i o dalda `dry_run=true` ile başlat
         (YouTube'a yükleme yapmaz). Sonucu PR'a yaz.
      4. **PR:** Türkçe yaz. İçinde şunlar olsun:
@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 24.12.2026 | Kontroller (`tests/`) ve projeye özel iki skill (`.claude/skills/`: sonucu gösterme, PR paketi) **depoda tutulur**. | Kanal sahibi onayladı ("Evet, PR hazırla"). Kontroller o güne kadar yalnızca oturumun geçici alanındaydı ve oturumla birlikte silinirdi; iş adımlarının bir kısmını yalnızca uzun sohbet biliyordu. Botun çalışması değişmedi. |
 | 23.12.2026 | Videoda **yapay zekâ görseli en çok %10** (`AI_IMAGE_MAX_SHARE`); önce konunun bütün gerçek fotoğrafları toplanır. Short kapağının yazısı ve yılı Short'un kendi olayından. | Kanal sahibi onayladı ("Olur"). Gundremmingen belgeselinde (#91) 98 kesitin 37'si yapay zekâydı, önceki videolarda %0-3. Kalite kapısının eşikleri değişmedi; gerçek görüntü hiç yetmezse sınır aşılabilir ve logda uyarı çıkar. |
 | 23.12.2026 | Senaryo yazımını **modellerin sakin olduğu saatlere alma ertelendi**, reddedilmedi. | Kanal sahibi: "ileride bizde çalışma saatlerimizi yoğun olmayan saatlere çekebiliriz ama önce bir elimizdeki işleri bitirelim". Ölçüm (güçlü modeller, Berlin saati, 13.-23.12.2026; yoğunluktan reddedilen istek payı): 09-10 %56 (62 istek; kotalar 09:00'da sıfırlanıyor), 10-11 %41 (32), 13-16 %35 (26), 00-02 %0 (12, tek gece). Fikir: senaryo gece, önceki günün kalan hakkıyla yazılır; yayın saati değişmez. |
 | 23.12.2026 | Olayın kendi filmi yoksa **aynı konunun gerçek dönem filmi**, ekranda filmin adı, yeri ve yılıyla (VERGLEICHSFILM). Sıra: olayın kendi filmi, dönem filmi, sonra fotoğraf, kart, stok, yapay zekâ. | Kanal sahibi onayladı ("Evet, bu sırayla PR'ı hazırla"); şartı: "ben bulabilirse ilgili gerçek video kayıtlarına da yer versin isterim". Gundremmingen belgeselinde (#91) hiç film kesiti yoktu, oysa 1957-58 tarihli kamu malı santral filmleri var. Olayın kendi filmlerinin kotası ayrı tutulur. |
@@ -196,7 +197,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #56 | 23.12.2026 | Senaryo: biten her adım saklanır, yarıda kalan çalışma sonraki saatte oradan devam eder; yazar modelleri yoğunken 1 ve 3 yerine 5 ve 15 dakika beklenir |
 | #57 | 23.12.2026 | Görsel: konunun bütün serbest Commons fotoğrafları, yapay zekâ sınırı %10, stok fotoğrafına ayrı deneme hakkı. Short kapağı kendi olayının yazısı ve yılıyla; yer adı artık kişi sanılmıyor. Onarım yan olgu eklemez, son bölümün adı içeriğine uyar |
 | #58 | 23.12.2026 | Görsel: olayın kendi filmi yoksa aynı konunun kamu malı dönem filmi, kesit boyunca VERGLEICHSFILM kartıyla (ad, yer, yıl) |
-| #59 | – | Kapak tarzı: ana olayın sayısı, olayın kendi nesnesi (kod metinde geçtiğini denetler), Short kapağında cümle ve kendi görüntüsü; Gundremmingen'in elle yapılan kapağı yenileme aracından korunur |
+| #59 | 23.12.2026 | Kapak tarzı: ana olayın sayısı, olayın kendi nesnesi (kod metinde geçtiğini denetler), Short kapağında cümle ve kendi görüntüsü; Gundremmingen'in elle yapılan kapağı yenileme aracından korunur |
+| #60 | – | Kontroller depoya alındı (`python tests/run.py`), iki proje skill'i: üretim sonucunu gösterme ve PR paketi hazırlama; botun kodu değişmedi |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

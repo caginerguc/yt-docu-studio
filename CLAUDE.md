@@ -15,6 +15,12 @@ Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
 - Kanal kimliği, outro akışı, YouTube Studio bitiş ekranı yerleşimi ve ses kaynaklarının lisans durumu:
   `docs/KANAL_BIBEL.md`. Koddaki değerler `src/config.py` kanal ayarlarından okunur.
 
+## Kontroller ve proje skill'leri
+- Kod değişikliğinden sonra `python tests/run.py` (yaklaşık yarım dakika; internet ve anahtar gerekmez, yapay zekâ hakkı
+  harcamaz). Yeni davranışa kontrol ekle.
+- `.claude/skills/uretim-sonucu`: son üretimin ya da senaryonun sonucunu gösterme. `.claude/skills/pr-paketi`: onaylanan
+  değişikliği PR olarak hazırlama. Bir adım değişirse skill metnini de güncelle.
+
 ## Karar günlüğü, keşif oturumu ve sağlık alarmı
 - **Değişiklik önermeden önce `docs/GELISTIRME_GUNLUGU.md`'yi oku.** Kanal sahibinin kararları (reddedilen
   öneriler dahil), büyük güncellemelerin eşiği ve dokunulmazlar orada. Reddedilen bir öneri, orada yazan koşul
