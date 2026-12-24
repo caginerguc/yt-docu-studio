@@ -1,0 +1,48 @@
+name: Kontroller
+
+# Her PR'da python tests/run.py çalışır; sonuç PR sayfasında yeşil ya da kırmızı işaret olarak görünür.
+# Gizli anahtar kullanmaz, YouTube'a ve yapay zekâ servislerine bağlanmaz, hiçbir şeyi değiştirmez.
+# Yalnızca bilgi verir: kırmızı işaret birleştirmeyi teknik olarak engellemez, botun çalışmasına da dokunmaz.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontroller-${{ github.ref }}     # aynı PR'a yeni commit gelirse eskisi durur; üretim kuyruğundan ayrı
+  cancel-in-progress: true
+
+jobs:
+  kontroller:
+    name: Kontroller
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: FFmpeg ve fontlar
+        # Üretimdeki (run_bot.yml) paketlerle aynı
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core fonts-dejavu-extra
+
+      - name: Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Bağımlılıklar
+        run: pip install -q -r requirements.txt
+
+      - name: Kontrolleri çalıştır
+        shell: bash     # pipefail: kontrol tutmazsa adım kırmızı olur
+        run: |
+          python tests/run.py | tee sonuc.txt || code=$?
+          { echo '```'; cat sonuc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "${code:-0}"

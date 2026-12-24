@@ -53,6 +53,10 @@ gh api repos/caginerguc/yt-docu-studio/pulls -f title="…" -f head=<dal> -f bas
 Türkçe ve sade metin; başlıklar: **Değişenler**, **Değişmeyenler**, **Denenenler** ve **Denenmeyenler**. Gerçek
 modellerle ya da gerçek üretimle denenmediyse bunu yaz.
 
+PR açılınca GitHub aynı kontrolleri kendisi çalıştırır ("Kontroller" işareti, `.github/workflows/kontroller.yml`). Sonucu
+`gh api repos/caginerguc/yt-docu-studio/commits/<commit>/check-runs` ile oku ve kanal sahibine söyle. Kırmızıysa nedenini
+bul ve düzelt; henüz bitmediyse geçti deme.
+
 **PR'ı birleştirme;** bunu kanal sahibi yapar. Sohbette tam bağlantıyı ver, ne değiştiğini kod terimi olmadan anlat ve
 birleştirmenin son saatini söyle.
 
