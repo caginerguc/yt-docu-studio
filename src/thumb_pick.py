@@ -16,6 +16,8 @@ insanların minicik göründüğü geniş bir sokak fotoğrafı da seçilebiliyo
   6. Merkezdeki kişi (20.12.2026, src/packaging.py): görselin kendi adı o kişiyi taşıyorsa artı alır; dikey
      portresi de aday olur (kapakta portre düzeni: yüz sağda, yazı solda). Model o yüzü tercih eder. Adı taşıyan
      yer ya da kurum ('Konrad-Adenauer-Brücke') kişi sayılmaz.
+  7. Çarpıcı mı (24.12.2026): model aynı cevapta seçilen görselin konuyu bilmeyen birini de durdurup durdurmayacağını
+     söyler (ek istek yok). Yapay zekâ kapağı gerçek görsele yalnızca o zaman dayanır (src/ai_cover.py).
 """
 from __future__ import annotations
 
@@ -48,6 +50,7 @@ class Candidate:
     sid: str = ""
     score: float = 0.0
     notes: list[str] = field(default_factory=list)
+    striking: bool = False             # görsel model: yazısız da ilgi çekici (model cevap vermediyse False)
 
 
 class ThumbChoice(BaseModel):
@@ -55,6 +58,7 @@ class ThumbChoice(BaseModel):
     reason: str
     unsafe: list[int] = []             # yasak sembol / ceset / kan / şiddet anı gösteren adaylar (1 tabanlı)
     unsafe_reason: str = ""
+    striking: bool = False             # seçilen görsel, yazısı olmadan da konuyu bilmeyen birini durdurur mu
 
 
 # --------------------------------------------------------------------------- #
@@ -175,8 +179,17 @@ uniforms, banners, buildings and vehicles). List in unsafe every candidate that 
   (German law § 86a StGB: such symbols must never be used to attract attention on a thumbnail), even if small;
 - a dead body, corpses, blood, wounds, an execution or the moment of violence.
 The chosen thumbnail must NOT be one of them. If every candidate is unsafe, return choice 0.
-Return choice (1-{n}, or 0), reason: one short sentence in Turkish naming what the chosen image shows and why it
-wins, unsafe: the candidate numbers that failed the safety check (empty list if none) and unsafe_reason: one short
+
+STRIKING: judge the chosen picture alone, WITHOUT its printed text. striking = true only if BOTH hold:
+- it shows the title's own subject itself: the event, its place, its object or the central figure;
+- it makes a stranger who knows nothing about the topic stop scrolling: a dramatic event visible in it (fire, wreck,
+  flood, a crowd in motion), an imposing place in a dramatic light, the expressive face of the central figure, or an
+  unusual object that raises a question.
+striking = false for ordinary people who merely had to do with the topic (a film about a power plant, a photo of two
+men), and for plain views of buildings, aerial views, streets, machine halls, offices, stiff group photos, documents,
+maps and coins. Being authentic or fitting the title is not enough. When in doubt: false.
+Return choice (1-{n}, or 0), striking, reason: one short sentence in Turkish naming what the chosen image shows and why
+it wins, unsafe: the candidate numbers that failed the safety check (empty list if none) and unsafe_reason: one short
 Turkish sentence saying what you saw on them (empty if none)."""
 
 
@@ -274,8 +287,9 @@ def pick(scenes_dir: Path, origins: dict, *, title: str, headline: str, tag: str
             log.warning("Kapak adaylarının hepsi güvenlik denetimine takıldı (tur %d).", rnd + 1)
             continue
         idx = choice.choice - 1
-        log.info("Kapak seçimi (görsel model): %d. aday %s. Gerekçe: %s", choice.choice, top[idx].path.name,
-                 " ".join(choice.reason.split())[:300])
+        top[idx].striking = bool(choice.striking)
+        log.info("Kapak seçimi (görsel model): %d. aday %s (%s). Gerekçe: %s", choice.choice, top[idx].path.name,
+                 "ilgi çekici" if choice.striking else "sıradan", " ".join(choice.reason.split())[:300])
         contact_sheet(previews, top, idx, config.THUMB_DIR / "candidates.jpg")
         return top[idx]
     log.warning("Güvenli arşiv kapağı bulunamadı; yedek kapak kaynağına geçiliyor.")

@@ -147,9 +147,9 @@ Return:
 - person: the ONE historical person the video is about, if the title is about a person, as the exact title of the
   German Wikipedia article (e.g. 'Friedrich Flick'); prefer the historical founder or main actor over living
   relatives; empty if the video is about an event, place or object.
-- prompt_en: ONE striking image for a new thumbnail background, built around a single, instantly recognizable
-  subject from the story (an object, a place or a silhouette) in close-up, brightly rim-lit with crisp detail
-  against a dark background, period-accurate. No real person's face, no text, no symbols of extremist groups."""
+- prompt_en: English image prompt for a new thumbnail background, 1-3 sentences, first sentence = the subject and its
+  surroundings: {ai_cover.COVER_IMAGE_RULES}
+  No symbols of extremist groups."""
 
 
 def read_cover(img: Image.Image, title: str, wiki_main: str, llm=None) -> OldCover | None:
@@ -283,6 +283,7 @@ def subject_for(v: dict, read: OldCover) -> tuple[ai_cover.Subject, dict]:
             img, info = find_image(person, [person.split()[-1]], person=person)
             if img is not None:
                 s.ref, s.ref_is_person, s.person, s.person_state = img, True, person, "dead"
+                s.striking = True                 # kişi videosunda merkezdeki kişinin portresi (önizleme zaten onaylanır)
                 return s, {**info, "mode": "kişi", "person": person}
         info = {"person": person, "person_state": state}
     main = v.get("wiki_main", "")

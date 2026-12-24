@@ -8,8 +8,9 @@ Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
 - **Pollinations kullanılmıyor** (görselleri kanal için zayıf bulundu). Yerine gerçek arşiv görselleri
   (Europeana, Library of Congress, Wikimedia Commons, Smithsonian, Met, Internet Archive); videonun içinde yapay
   zekâ görseli yalnızca son çare olarak Cloudflare Workers AI (FLUX).
-- **Kapak istisnası (21.12.2026):** uzun video ve Short KAPAK dosyalarında gerçek görsele dayalı yapay zekâ (yöntem 2),
-  olmazsa tamamen yapay zekâ (yöntem 3); `src/ai_cover.py`. Video içeriği kuralı değişmedi.
+- **Kapak istisnası (24.12.2026):** uzun video ve Short KAPAK dosyaları yapay zekâyla, gerçek fotoğraf gibi: olayın kendi
+  yeri ya da nesnesi (yöntem 3); gerçek görsel yalnızca konunun kendisini gösteriyor ve ilgi çekiciyse yeniden çizilir
+  (yöntem 2). `src/ai_cover.py`. Video içeriği kuralı değişmedi.
 
 ## Kanal-Bibel
 - Kanal kimliği, outro akışı, YouTube Studio bitiş ekranı yerleşimi ve ses kaynaklarının lisans durumu:

@@ -69,14 +69,14 @@ def sub(cats, name="Kernkraftwerk Gundremmingen", year="1977", title=None):
     ai_cover.wiki_categories = lambda t: cats
     pl = plan.model_copy(update={"central_figure": name, "case_year": year})
     pl.seo = plan.seo.model_copy(update={"title": f"{name}: Test", "thumbnail_tag": "AKTE"})
-    o = {"thumb_bg.jpg": {**org["thumb_bg.jpg"], "title": title or org["thumb_bg.jpg"]["title"]}}
+    o = {"thumb_bg.jpg": {**org["thumb_bg.jpg"], "striking": True, "title": title or org["thumb_bg.jpg"]["title"]}}
     return ai_cover.subject_from_plan(pl, o)
 
 
 s1 = sub(["Kategorie:Kernkraftwerk in Bayern"])
 ok(ai_cover.methods(s1)[0] == ("2", "scene"), f"santral: gerçek fotoğrafa dayalı sahne: {ai_cover.methods(s1)}")
 s2 = sub(["Kategorie:Mann", "Kategorie:Geboren 1950"], "Peter Berg", title="Peter Berg 1980 portrait")
-ok(ai_cover.methods(s2) == [("3", "text")], "yaşayan 'Peter Berg': yüz üretilmez")
+ok(set(ai_cover.methods(s2)) == {("3", "text")}, "yaşayan 'Peter Berg': yüz üretilmez")
 s3 = sub(None, "Peter Berg", title="Peter Berg 1980 portrait")
 ok(("2", "scene") not in ai_cover.methods(s3), "madde okunamadı: yüz üretilmez")
 s4 = sub(["Kategorie:Schloss in Bayern"], "Schloss Neuschwanstein", "1886", "Schloss Neuschwanstein 1886")
