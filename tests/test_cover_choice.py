@@ -1,10 +1,10 @@
 """Kapak: önce olayın kendi yeri ya da nesnesi; gerçek görsel yalnızca ilgi çekiciyse yeniden çizilir (PR #63).
-Hafif işleme, konunun yazıdan uzak durması ve gerçeğine uyan cihazlar (PR #64)."""
+Konunun yazıdan uzak durması ve gerçeğine uyan cihazlar (PR #64); canlı kapak, cihaz yalnızca gerçek fotoğrafından (PR #65)."""
 
 import types
 
 from common import TMP as tmp, config, done, load_plan, ok
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from src import ai_cover as A, cover_refresh as CR, thumb_pick as TP, thumbnail as T
 from src.media_generator import MediaGenerator
@@ -35,19 +35,21 @@ config.COVER_OWN_FIRST = ["h", "v"]
 G, B, D, I, C = "iyi", "bozuk", "sönük", "uydurma", "yazının altında"
 
 
-prompts = []
+prompts, refs = [], []
+GRAY = (90, 92, 95)
 
 
 # --- üretim: çizilen görseller ve denetim sayısı
-def run(s, verdicts):
+def run(s, verdicts, gray=()):
     gens, it = [], iter(verdicts)
-    prompts.clear()
+    prompts.clear(), refs.clear()
     old = A.generate, A.check
 
     def gen(prompt, ref, size):
+        refs.append(ref)
         gens.append(("v" if size == A.V_SIZE else "h", ref is not None, "bolder view" in prompt))
         prompts.append(prompt)
-        return Image.new("RGB", size, (len(gens) * 40, 0, 0)), "test"
+        return Image.new("RGB", size, GRAY if len(gens) in gray else (len(gens) * 40, 0, 0)), "test"
 
     def check(images, *a, **k):
         got = next(it)
@@ -167,24 +169,88 @@ for given, want in ((True, True), (False, False), (None, False)):
 ok(len(seen) == 3 and "STRIKING" in seen[0] and "When in doubt: false" in seen[0], "seçim başına tek istek")
 origins["thumb_bg.jpg"].pop("striking")
 ok(A.subject_from_plan(plan, origins).striking is False, "eski kayıt: ilgi çekici sayılmaz")
-# --- hafif işleme: yalnızca yapay zekâ kapağı; ışık ve renk değişmez, yazı sol yarıda kalır
+# --- soluk çizim: denetim beğense de bir kez daha; canlı olan kullanılır
+r, g = run(subject(), [[G, G], [G]], gray={1})
+ok(red(r.h) == 3 and len(g) == 3 and g[2][0] == "h", "soluk çizim bir kez daha denenir")
+r, g = run(subject(), [[G, G], [B]], gray={1})
+ok(r.method["h"] == "3" and len(g) == 3, "ikincisi bozuksa soluk olan yine kullanılır")
+ok("murky" in A.VIVID_LIGHT and "VIVID" in rules and "nearly without color" in q, "istem ve denetim canlılık ister")
+# --- özel cihaz: yalnızca gerçek fotoğrafından, yoksa olayın yeri
+for name, title, want in (
+    ("CX-52", "Crypto-cx-52-enter-museum.jpg", True),
+    ("CX-52", "Crypto CX 520 Prospekt", False),
+    ("Enigma", "Enigmamaschine im Museum", True),
+    ("Zuse Z3", "Z3 von Konrad Zuse, Nachbau", True),
+    ("Zuse Z3", "Konrad Zuse 1975", False),
+    ("", "Halle", False),
+):
+    ok(A.names_device(name, title) is want, f"cihaz adı: {name or '-'} / {title}: {want}")
+photo = config.SCENES_DIR / "a2s1_shot1.jpg"
+Image.new("RGB", (1400, 900), (10, 20, 200)).save(photo)
+known = {photo.name: {"kind": "archive", "title": "Crypto-cx-52-enter-museum.jpg"}}
+
+
+def with_device(origins, place="Office building in Zug at dusk", short=False):
+    p = load_plan()
+    seo = p.seo.model_copy(
+        update={"thumbnail_prompt_en": "CX-52 cipher machine on a desk", "thumbnail_device": "CX-52"}
+        | {"thumbnail_place_en": place}
+    )
+    more = {"cover_prompt_en": "CX-52 in a case", "cover_device": "CX-52", "cover_place_en": "Border post"}
+    return A.subject_from_plan(
+        p.model_copy(update={"seo": seo, "short": p.short.model_copy(update=more if short else {})}), origins
+    )
+
+
+s = with_device(known)
+ok(A.methods(s, "h") == [("2", "device"), OWN] and s.device["v"] is s.device["h"], "fotoğraf varsa cihaz ondan çizilir")
+r, g = run(s, [[G, G]])
+ok(r.method == {"h": "2", "v": "2"} and refs[0].size == (1400, 900) and "exactly this device" in prompts[0], "referans odur")
+r, g = run(s, [[B, G], [G]])
+ok(r.method["h"] == "3" and "Zug at dusk" in prompts[2] and "CX-52" not in prompts[2], "olmazsa yer, cihaz uydurulmaz")
+for origins in ({}, {photo.name: {**known[photo.name], "media": "film"}}, {photo.name: {"kind": "ai", "title": "CX-52"}}):
+    s = with_device(origins)
+    ok(not s.device and A.methods(s, "h") == [OWN, OWN] and "Zug" in s.plan_prompt, "gerçek fotoğraf yoksa yer")
+s = with_device(known, short=True)
+run(s, [[G, G]])
+ok("CX-52 in a case" in prompts[1] and s.short_prompt == "Border post", "Short kendi cihaz istemiyle")
+ok(A.methods(with_device({}, place=""), "h") == [], "ne fotoğraf ne yer varsa cihaz yine uydurulmaz")
+ok("real device CX-52" in A.check_prompt(1, True, "", "t", device="CX-52"), "denetim cihazı fotoğrafla karşılaştırır")
+ok(all(len(A.device_prompt(A.Device("CX-52", "x " * 500, None), o)) <= 2000 for o in "hv"), "cihaz istemi kesilmez")
+ok("place_en" in CR.read_prompt("t", "") and "thumbnail_device" in A.device_rules("thumbnail_device", "p"), "alanlar istemde")
+old = CR.find_image, A.person_status
+A.person_status = lambda *a, **k: "none"
+for found, want in ((True, [("2", "device"), OWN]), (False, [OWN, OWN])):
+    CR.find_image = lambda art, keys, person="", device="": (
+        (Image.new("RGB", (900, 600)), {"file": "cx-52.jpg"}) if device and found else (None, {"error": "yok"})
+    )
+    cov = CR.OldCover(headline="WER HÖRTE ZU?", prompt_en="CX-52 on a desk", device="CX-52", place_en="Villa in Pullach")
+    s, info = CR.subject_for({"title": "Operation Rubikon", "wiki_main": "Operation Rubikon"}, cov)
+    ok(A.methods(s, "h") == want and s.plan_prompt == "Villa in Pullach", f"eski kapak, cihaz fotoğrafı {found}")
+CR.find_image, A.person_status = old
+# --- canlı işleme: yalnızca yapay zekâ kapağı; yazı sol yarıda kalır
 flat = Image.new("RGB", (1024, 576), (120, 110, 100))
+murky = Image.linear_gradient("L").resize((1024, 576)).point(lambda v: v // 5).convert("RGB")
+ImageDraw.Draw(murky).rectangle((600, 150, 960, 450), fill=(70, 50, 38))
 
 
-def cover(natural, text="WARNUNG IGNORIERT?"):
-    return Image.open(T.build_thumbnail(flat, text, 0, "AKTE 1941", tmp / "n.jpg", year="1941", natural=natural)).convert("RGB")
+def cover(ai, text="WARNUNG IGNORIERT?", img=flat):
+    return Image.open(T.build_thumbnail(img, text, 0, "AKTE 1941", tmp / "n.jpg", year="1941", ai=ai)).convert("RGB")
 
 
-def far(img):  # sağ yarının ortasındaki renk ile çizimin rengi arasındaki en büyük fark
-    box = img.crop((900, 200, 1100, 300)).resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
-    return max(abs(a - b) for a, b in zip(box, (120, 110, 100)))
+def spot(img):
+    return img.crop((900, 250, 1100, 350)).resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
 
 
-ok(far(cover(True)) <= 4 < 15 < far(cover(False)), "yapay zekâ görselinin rengi korunur, arşiv görselininki eskisi gibi")
+lo, hi = (70, 50, 38), spot(cover(True, img=murky))
+ok(sum(hi) > 1.6 * sum(lo) and hi[0] - hi[2] > 1.5 * (lo[0] - lo[2]), f"karanlık konu parlar ve canlanır: {hi}")
+ok(T.colorfulness(flat.convert("L").convert("RGB")) == 0 < T.colorfulness(murky), "renk ölçüsü")
+ok(T.vivid(Image.new("RGB", (1080, 1920), (60, 40, 30)), (0.1, 0.33, 0.9, 0.95)).size == (1080, 1920), "Short boyutu")
 for text in ("WARNUNG IGNORIERT?", "LETZTE EXPLOSION", "280 °C GEFLUTET"):
     right = cover(True, text).crop((round(1280 * 0.58), 150, 1280, 720))
     ok(all(abs(hi - lo) < 90 for lo, hi in right.getextrema()), f"sağda yazı yok: {text}")
-config.COVER_NATURAL = False
-ok(far(cover(True)) > 15, "ayarla eski işlemeye dönülür")
-config.COVER_NATURAL = True
+same = cover(False).tobytes()
+config.COVER_VIVID = False
+ok(cover(True).tobytes() == same, "ayarla arşiv işlemesine dönülür")
+config.COVER_VIVID = True
 done()

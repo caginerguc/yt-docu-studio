@@ -132,6 +132,8 @@ class OldCover(BaseModel):
     year: str = ""         # yazının altındaki ya da etiketteki yıl
     person: str = ""       # kapakta olması gereken tarihsel kişi (de.wikipedia madde adı) ya da boş
     prompt_en: str         # yöntem 3 için tek güçlü görsel (nesne/yer/silüet; gerçek kişinin yüzü yok; yazı yok)
+    device: str = ""       # kapaktaki özel tarihî cihaz (yalnızca gerçek fotoğrafından çizilir) ve yedeği: yer
+    place_en: str = ""
 
 
 def read_prompt(title: str, wiki_main: str) -> str:
@@ -149,7 +151,9 @@ Return:
   relatives; empty if the video is about an event, place or object.
 - prompt_en: English image prompt for a new thumbnail background, 1-3 sentences, first sentence = the subject and its
   surroundings: {ai_cover.COVER_IMAGE_RULES}
-  No symbols of extremist groups."""
+  There is no narration here: instead of it, what is historically documented about this event counts.
+  No symbols of extremist groups.
+{ai_cover.device_rules("device", "place_en")}"""
 
 
 def read_cover(img: Image.Image, title: str, wiki_main: str, llm=None) -> OldCover | None:
@@ -218,10 +222,12 @@ def commons_info(name: str) -> dict | None:
     return (page.get("imageinfo") or [None])[0]
 
 
-def find_image(article: str, keys: list[str], person: str = "") -> tuple[Image.Image | None, dict]:
+def find_image(article: str, keys: list[str], person: str = "",
+               device: str = "") -> tuple[Image.Image | None, dict]:
     """Kamu malı / CC0 ve en az REF_MIN_SIDE. Aday sırası: de ve en ana görseli, sonra de maddesinde adında anahtar
     sözcük geçenler. person verilirse (kişi modu) yalnızca dikey ya da kareye yakın, anıt/plaket/pul olmayan görsel;
-    ana görsel dışındakilerin adı da o kişiyi taşımalı (Zuse: anıt, Flick: mahkeme salonu seçilmişti)."""
+    ana görsel dışındakilerin adı da o kişiyi taşımalı (Zuse: anıt, Flick: mahkeme salonu seçilmişti). device verilirse
+    yalnızca adında o cihaz geçen fotoğraf."""
     from src import thumb_pick
     names: list[str] = []
     leads: set[str] = set()
@@ -237,12 +243,14 @@ def find_image(article: str, keys: list[str], person: str = "") -> tuple[Image.I
             leads.add(lead.replace("_", " "))
         if lang == "de":
             imgs = found
-    names += [n for n in imgs if any(k.lower() in n.lower() for k in keys if k)]
+    names += [n for n in imgs if device or any(k.lower() in n.lower() for k in keys if k)]
     tried = []
     for name in dict.fromkeys(n.replace("_", " ") for n in names):
         if len(tried) >= 10:
             break
         if not name.lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff")):
+            continue
+        if device and not ai_cover.names_device(device, name):
             continue
         if person and (_NOT_PORTRAIT.search(name)
                        or (name not in leads and not thumb_pick.is_person_image(person, name))):
@@ -287,6 +295,13 @@ def subject_for(v: dict, read: OldCover) -> tuple[ai_cover.Subject, dict]:
                 return s, {**info, "mode": "kişi", "person": person}
         info = {"person": person, "person_state": state}
     main = v.get("wiki_main", "")
+    if device := read.device.strip():
+        for article in dict.fromkeys(a for a in (main, device) if a):
+            img, got = find_image(article, [], device=device)
+            if img is not None:
+                info = {**info, "device": device, "device_photo": got["file"]}
+                break
+        ai_cover.set_device(s, "h", device, read.place_en, img)
     if main and main != person:
         state = ai_cover.person_status(main, "")
         if state == "none":                       # kişi maddesi değil: sahne/nesne referansı
@@ -389,7 +404,7 @@ def preview(wanted: list[str], limit: int, yt=None, llm=None) -> list[dict]:
         year, tag = packaging.thumb_year_tag(read.tag, read.year, v.get("case_no", 0), v["title"])
         tag = tag or DEFAULT_TAG
         out = OUT_DIR / f"{vid}_new.jpg"
-        build_thumbnail(res.h, read.headline, 0, tag, out, seed=7, year=year or None, natural=True)
+        build_thumbnail(res.h, read.headline, 0, tag, out, seed=7, year=year or None, ai=True)
         e.update({"file": out.name, "method": res.method["h"], "headline": read.headline, "tag": tag,
                   "year": year, "person": s.person})
         log.info("Yeni kapak: yöntem %s, '%s' %s", res.method["h"], read.headline, year)

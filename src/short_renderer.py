@@ -733,6 +733,9 @@ class ShortRenderer:
             with Image.open(src) as im:
                 im = ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"), (SW, SH), Image.LANCZOS,
                                   centering=(0.5, 0.6))
+            if config.COVER_VIVID:                   # uzun kapakla aynı canlı işleme; konu alt üçte ikide
+                from src.thumbnail import vivid
+                im = vivid(im, (0.1, 0.33, 0.9, 0.95))
             out = self.work / "short_thumb_bg.jpg"
             im.save(out, "JPEG", quality=92)
             _verify_frame(out)

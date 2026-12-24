@@ -432,9 +432,10 @@ COVER_AI = _env_bool("COVER_AI", True)
 # Bu yönelimlerde (h = uzun video, v = Short) kapak önce olayın kendi yeri ya da nesnesi (yöntem 3); gerçek görsel
 # yalnızca konunun kendisini gösteriyor ve ilgi çekiciyse yapay zekâyla yeniden çizilir (yöntem 2). 24.12.2026.
 COVER_OWN_FIRST = _env_list("COVER_OWN_FIRST", ["h", "v"])
-# Yapay zekâ kapağı hafif işlenir (24.12.2026): sert kontrast, sarı ton ve keskinleştirme gerçekçi çizimi yapay
-# gösteriyordu. 0 = arşiv görselleriyle aynı güçlü işleme.
-COVER_NATURAL = _env_bool("COVER_NATURAL", True)
+# Yapay zekâ kapağının canlı işlemesi (24.12.2026, src/thumbnail.py): parlak konu ve canlı renk, sarı ton ve sert
+# keskinleştirme olmadan. 0 = arşiv görselleriyle aynı işleme.
+COVER_VIVID = _env_bool("COVER_VIVID", True)
+COVER_MIN_COLOR = _env_int("COVER_MIN_COLOR", 12)        # çizimin renk canlılığı bundan azsa sönük sayılır (0: kapalı)
 COVER_AI_MODELS = _env_list("COVER_AI_MODELS", ["@cf/black-forest-labs/flux-2-dev",
                                                 "@cf/black-forest-labs/flux-2-klein-9b"])
 COVER_AI_STEPS = _env_int("COVER_AI_STEPS", 20)          # FLUX.2 dev adım sayısı (21.12 denemesinde 20 adım ~9 sn)

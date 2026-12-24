@@ -132,11 +132,11 @@ def run(subject, verdicts, orients=("h", "v")):
 
     def gen(prompt, ref, size):
         gens.append(("v" if size == A.V_SIZE else "h", ref is not None, prompt))
-        return Image.effect_noise(size, 50).convert("RGB"), "test"
+        return Image.merge("RGB", [Image.effect_noise(size, 50) for _ in "rgb"]), "test"
 
     it = iter(verdicts)
 
-    def chk(images, ref, person, title, llm=None, wanted=None, orients=None):
+    def chk(images, ref, person, title, llm=None, wanted=None, orients=None, device=""):
         checks.append((len(images), ref is not None, wanted))
         good = next(it)
         return (

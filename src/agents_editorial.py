@@ -26,7 +26,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from src import config, history, learning, packaging, stilbuch
-from src.ai_cover import COVER_IMAGE_RULES
+from src.ai_cover import COVER_IMAGE_RULES, device_rules
 from src.agent_researcher import Dossier, FactOut, ResearchAgent, next_fact_id, same_fact
 from src.grounding import numbers_in, numbers_missing, quote_supported
 from src.llm import LLM, LLMError, usage_summary
@@ -239,6 +239,8 @@ class ShortOut(BaseModel):
     cover_text: str
     cover_object: str            # kapaktaki nesnenin seçilen cümlelerdeki adı ("Ventildeckel"); kod denetler
     cover_prompt_en: str
+    cover_device: str = ""
+    cover_place_en: str = ""
 
 
 class ShotOut(BaseModel):
@@ -288,6 +290,8 @@ class SeoOut(BaseModel):
     thumbnail_tag: str
     thumbnail_object: str        # kapaktaki nesnenin anlatımdaki adı; kod denetler
     thumbnail_prompt_en: str
+    thumbnail_device: str = ""
+    thumbnail_place_en: str = ""
     music_mood: Literal["cinematic_tension", "serious_news", "ambient_tech"]
     shorts_hook: str
     discussion_question: str = ""
@@ -1751,6 +1755,8 @@ SENTENCES TO FIX:
             if not asked and not object_named(o.cover_object, told):
                 errs.append(f"cover_object '{o.cover_object}' does not occur in the picked sentences: copy the name of "
                             "a thing these sentences mention and show that thing in cover_prompt_en")
+            if not asked and o.cover_device.strip() and not o.cover_place_en.strip():
+                errs.append("cover_place_en is missing: with a cover_device, describe the place of the story too")
             asked = asked or bool(errs)
             bad = [i for i in o.sentence_ids if i not in by_id]
             if bad:
@@ -1815,6 +1821,7 @@ RULES
   'Ventildeckel').
 - cover_prompt_en: English image prompt for the cover, 1-2 sentences, first sentence = the object and its surroundings:
   {COVER_IMAGE_RULES}
+{device_rules("cover_device", "cover_place_en")}
 - Timeless: no current year, no 'aktuell', 'jetzt', 'this year'.
 
 FULL FILM TITLE: {seo.title}
@@ -1831,7 +1838,9 @@ SCRIPT (id (~seconds, evidence): text):
             log.info("Short kapağı: '%s' | nesne: %s%s", cover or "-", o.cover_object or "-",
                      "" if picture else " (seçilen cümlelerde yok, belgeselin görüntüsü kullanılır)")
             return ShortPlan(sentence_ids=o.sentence_ids, hook_text=o.hook_text.strip(), title=o.title.strip(),
-                             cover_text=cover, cover_prompt_en=picture)
+                             cover_text=cover, cover_prompt_en=picture,
+                             cover_device=o.cover_device.strip() if picture else "",
+                             cover_place_en=" ".join(o.cover_place_en.split()) if picture else "")
         except LLMError as e:
             log.warning("Short seçimi yapılamadı, 1. perdeden varsayılan seçim kullanılacak: %s", e)
             return ShortPlan.fallback(acts, seo)
@@ -1993,15 +2002,18 @@ SCRIPT:
 
     # -- 6. SEO --------------------------------------------------------------- #
     def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str, central: str = "") -> SeoOut:
-        asked_object = asked_title = False
+        asked_object = asked_title = asked_place = False
 
         def validate(o: SeoOut) -> None:
-            nonlocal asked_object, asked_title
+            nonlocal asked_object, asked_title, asked_place
             errs = []
             if not asked_object and not object_named(o.thumbnail_object, narration):
                 asked_object = True                     # bir kez sorulur: kapak nesnesi paketi durdurmaz
                 errs.append(f"thumbnail_object '{o.thumbnail_object}' does not occur in the narration: copy the name of "
                             "a thing the narration mentions and show that thing in thumbnail_prompt_en")
+            if not asked_place and o.thumbnail_device.strip() and not o.thumbnail_place_en.strip():
+                asked_place = True                      # bir kez sorulur
+                errs.append("thumbnail_place_en is missing: with a thumbnail_device, describe the place of the story too")
             if not 20 <= len(o.title) <= 95:
                 errs.append("title must be 20-95 characters")
             label = stilbuch.title_label(o.title)
@@ -2119,8 +2131,9 @@ TASK
 - thumbnail_object: the thing or place shown on the thumbnail, named exactly as the narration names it (one word, 'Ventil').
 - thumbnail_prompt_en: English image prompt, 1-3 sentences, first sentence = the object and its surroundings:
   {COVER_IMAGE_RULES}
-  The whole object stands large in the right half of the frame, lit by the real light of the place; the left half shows
-  only calm, darker surroundings (the headline is printed there).
+  The whole object stands large and brightly lit in the right half of the frame; the left half shows only calmer, darker
+  surroundings (the headline is printed there).
+{device_rules("thumbnail_device", "thumbnail_place_en")}
 - music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
 - discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
   180 characters, about the video's central unresolved point or the evidence behind it, so that people who
@@ -2493,6 +2506,8 @@ corrected_text = the full corrected text); an empty list if all are correct.
             seo=SeoPlan(title=seo.title, description_intro=seo.description_intro, tags=seo.tags[:15],
                         hashtags=seo.hashtags[:3], thumbnail_text=seo.thumbnail_text,
                         thumbnail_tag=seo.thumbnail_tag, thumbnail_prompt_en=seo.thumbnail_prompt_en,
+                        thumbnail_device=seo.thumbnail_device.strip(),
+                        thumbnail_place_en=" ".join(seo.thumbnail_place_en.split()),
                         music_mood=seo.music_mood, shorts_hook=seo.shorts_hook,
                         discussion_question=seo.discussion_question),
             short=short,
