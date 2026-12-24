@@ -6,7 +6,7 @@ Kanal sahibinin kararı; gerekçe rakip kanal analizi ve YouTube'un resmî "algo
   * Kişiselleştirme izleyicinin bir kanalı ya da konuyu ne kadar izlediğine ve hangi videoların birlikte
     izlendiğine bakar. Serinin yeni bölümü eskilerini de izletir.
 
-1. Başlık: merkezdeki ad + çelişki ('Warum [Name] …?'). Merkezdeki ad (central_figure) anlatımda en çok cümlede
+1. Başlık: merkezdeki ad + çelişki ('Warum [Name] …?'), başta iki noktalı konu etiketi olmadan. Merkezdeki ad (central_figure) anlatımda en çok cümlede
    geçen ana kişidir; kişi yoksa nesne, yer ya da kurum.
 2. Kapak: o adın gerçek arşiv portresi (dikey de olsa; yüz sağda, yazı solda), 2-3 kelime ve yıl
    (thumb_year_tag: açılış kartının yılı, kapak yazısının altında).

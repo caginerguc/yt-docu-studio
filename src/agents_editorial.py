@@ -2003,10 +2003,10 @@ SCRIPT:
 
     # -- 6. SEO --------------------------------------------------------------- #
     def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str, central: str = "") -> SeoOut:
-        asked_object = False
+        asked_object = asked_title = False
 
         def validate(o: SeoOut) -> None:
-            nonlocal asked_object
+            nonlocal asked_object, asked_title
             errs = []
             if not asked_object and not object_named(o.thumbnail_object, narration):
                 asked_object = True                     # bir kez sorulur: kapak nesnesi paketi durdurmaz
@@ -2014,6 +2014,16 @@ SCRIPT:
                             "a thing the narration mentions and show that thing in thumbnail_prompt_en")
             if not 20 <= len(o.title) <= 95:
                 errs.append("title must be 20-95 characters")
+            label = stilbuch.title_label(o.title)
+            hidden = stilbuch.hidden_unbacked(o.title, narration, self.lang.code)
+            if not asked_title and (label or hidden):
+                asked_title = True                      # bir kez sorulur: başlık kalıbı paketi durdurmaz
+                if label:
+                    errs.append(f"the title starts with the topic label '{label}:'. Write ONE sentence that carries the "
+                                "name inside it (TITLE SHAPES), without a label and a colon")
+                if hidden:
+                    errs.append(f"the title says '{hidden}' but the narration never does: use a lost/hidden word only "
+                                "when the film itself shows it")
             if len(o.chapter_titles) != 5:
                 errs.append("chapter_titles needs exactly 5 entries")
             if len(o.tags) < 8:
@@ -2038,7 +2048,7 @@ SCRIPT:
                 errs.append("the title must promise what the OPENING (first ~10 seconds) delivers: name its subject")
             if central_first and not packaging.mentions(central, o.title):
                 errs.append(f"NAME + CONTRADICTION: the title must name the central figure '{central}' "
-                            "(open with the name, then the contradiction the film resolves)")
+                            "(inside the sentence, not as a label with a colon) and the contradiction the film resolves")
             invented = _unbacked_numbers(o, acts)
             if invented:
                 errs.append(f"number(s) {', '.join(invented)} in title/thumbnail_text/thumbnail_tag do not occur in "
@@ -2074,17 +2084,28 @@ dunkles Geheimnis, niemand spricht darüber, 'Die Wahrheit über'. Never call an
 unless the narration itself shows it.
 
 NAME + CONTRADICTION (channel decision): YouTube shows a video to people and then measures whether they choose
-it. Titles that win in this niche open with a well-known NAME and set it against a CONTRADICTION the film resolves:
+it. Titles that win in this niche take a well-known NAME and set it against a CONTRADICTION the film resolves:
 'Warum [Name] [tat das Unerwartete]?', '[Name] [tat A] – warum dann [B]?', 'Der wahre Grund, warum [Name] [...]'.
 The name is the central figure above (a person; if the story has none, the object, place or institution itself).
 The contradiction is the film's main thread and stands in the narration: a decision against the person's own
-interest, a fact against the legend, a result against the plan. Open with the name, not with a topic label and a
-colon ('Metropolis 1927: ...'). Never invent the contradiction: if the narration does not support one, ask the
-film's main question about the name instead.
+interest, a fact against the legend, a result against the plan. Never invent the contradiction: if the narration
+does not support one, ask the film's main question about the name instead.
+
+TITLE SHAPES (channel decision): the title is ONE sentence that carries the name inside it and sounds like something
+a person would ask aloud. Never start with a topic label and a colon ('Metropolis 1927: ...', 'Operation X: Warum
+...'): the label spends the first words, the ones people read, on a heading instead of on the question. Choose the ONE
+shape that fits the film's main thread:
+1. WHY / HOW with the most unexpected detail (the default): 'Warum [Name] ausgerechnet [das Unerwartete] brauchte',
+   'Wie [Name] auf [Ereignis] reagierte', 'Warum [tat Name das Unerwartete]?'. One question, one concrete detail.
+2. LOST OR HIDDEN THING: only when the film itself is about something lost, hidden, secret or found. Name the thing
+   and its place: 'Was [Name] unter [Ort] versteckte', 'Der Fund in [Ort], der [Annahme] widerlegt'. Concrete words
+   from the narration, no vague mystery.
+3. TWO STEPS, joined by a dash: a striking fact, then what became of it: '[Name] [tat A] – was wurde aus [B]?'. Only
+   when at least one whole act tells that aftermath, so that the film answers the question.
 
 TASK
 - title: curiosity-driven but FULLY answerable inside the video; no false promise, no ALL-CAPS, no 'SCHOCK' bait;
-  max 95 characters. Formula: NAME + CONTRADICTION (above).
+  max 95 characters. Formula: NAME + CONTRADICTION in one of the TITLE SHAPES (above).
 - Advertiser-friendly packaging: title, thumbnail_text, thumbnail_tag, shorts_hook and description_intro never
   dwell on violence or death in graphic words (Leiche, Blutbad, Folter, Hinrichtung, grausam ...). Name a violent
   event soberly by what it was and what the documents say.
@@ -2128,7 +2149,10 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
             log.warning("SEO kurallara uygun üretilemedi, düzeltmeli üretim: %s", e)
             o = self.judge.generate_json(prompt, SeoOut, system=self.system, temperature=0.7,
                                          validate=None, label="seo-free")
-        return self._sanitize_seo(o, acts, arc, self.lang.code)
+        o = self._sanitize_seo(o, acts, arc, self.lang.code)
+        label = stilbuch.title_label(o.title)
+        log.info("Başlık: '%s'%s", o.title, f" (konu etiketi kaldı: {label})" if label else "")
+        return o
 
     @staticmethod
     def _sanitize_seo(o: SeoOut, acts: list[PlanAct], arc: ArcPlan, lang: str = "de") -> SeoOut:
