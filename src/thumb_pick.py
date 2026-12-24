@@ -17,7 +17,7 @@ insanların minicik göründüğü geniş bir sokak fotoğrafı da seçilebiliyo
      portresi de aday olur (kapakta portre düzeni: yüz sağda, yazı solda). Model o yüzü tercih eder. Adı taşıyan
      yer ya da kurum ('Konrad-Adenauer-Brücke') kişi sayılmaz.
   7. Çarpıcı mı (24.12.2026): model aynı cevapta seçilen görselin konuyu bilmeyen birini de durdurup durdurmayacağını
-     söyler (ek istek yok). Short kapağı gerçek görsele yalnızca o zaman dayanır (src/ai_cover.py).
+     söyler (ek istek yok). Yapay zekâ kapağı gerçek görsele yalnızca o zaman dayanır (src/ai_cover.py).
 """
 from __future__ import annotations
 
@@ -180,11 +180,14 @@ uniforms, banners, buildings and vehicles). List in unsafe every candidate that 
 - a dead body, corpses, blood, wounds, an execution or the moment of violence.
 The chosen thumbnail must NOT be one of them. If every candidate is unsafe, return choice 0.
 
-STRIKING: judge the chosen picture alone, WITHOUT its printed text and without knowing the topic. striking = true only
-if the picture itself makes a stranger stop scrolling: a dramatic event visible in it (fire, wreck, flood, a crowd in
-motion), an expressive face, or an unusual object that raises a question. striking = false for ordinary buildings,
-aerial views, streets, machine halls, offices, stiff group photos, documents, maps and coins. Being authentic or
-fitting the title is not enough. When in doubt: false.
+STRIKING: judge the chosen picture alone, WITHOUT its printed text. striking = true only if BOTH hold:
+- it shows the title's own subject itself: the event, its place, its object or the central figure;
+- it makes a stranger who knows nothing about the topic stop scrolling: a dramatic event visible in it (fire, wreck,
+  flood, a crowd in motion), an imposing place in a dramatic light, the expressive face of the central figure, or an
+  unusual object that raises a question.
+striking = false for ordinary people who merely had to do with the topic (a film about a power plant, a photo of two
+men), and for plain views of buildings, aerial views, streets, machine halls, offices, stiff group photos, documents,
+maps and coins. Being authentic or fitting the title is not enough. When in doubt: false.
 Return choice (1-{n}, or 0), striking, reason: one short sentence in Turkish naming what the chosen image shows and why
 it wins, unsafe: the candidate numbers that failed the safety check (empty list if none) and unsafe_reason: one short
 Turkish sentence saying what you saw on them (empty if none)."""

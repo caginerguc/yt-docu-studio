@@ -283,6 +283,7 @@ def subject_for(v: dict, read: OldCover) -> tuple[ai_cover.Subject, dict]:
             img, info = find_image(person, [person.split()[-1]], person=person)
             if img is not None:
                 s.ref, s.ref_is_person, s.person, s.person_state = img, True, person, "dead"
+                s.striking = True                 # kişi videosunda merkezdeki kişinin portresi (önizleme zaten onaylanır)
                 return s, {**info, "mode": "kişi", "person": person}
         info = {"person": person, "person_state": state}
     main = v.get("wiki_main", "")

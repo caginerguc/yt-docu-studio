@@ -88,10 +88,21 @@ yapay zekâ görseliyle basılır (aşağıda "Yapay zekâ kapağı"); videonun 
 
 ### Yapay zekâ kapağı (21.12.2026)
 
-Kanal sahibinin kararı: "Yapabiliyorsa 2 yapamıyorsa 3", **yalnızca uzun belgeselin ve Short'un kapak dosyaları**
-için (`src/ai_cover.py`, `COVER_AI=1`). Videonun içi değişmez: görüntüde gerçek arşiv önce, stok ve yapay zekâ
-kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
+Kanal sahibinin kararı, **yalnızca uzun belgeselin ve Short'un kapak dosyaları** için; sıra 24.12.2026'da değişti
+(`src/ai_cover.py`, `COVER_AI=1`). Videonun içi değişmez: görüntüde gerçek arşiv önce, stok ve yapay zekâ kuralı
+aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
 
+- **Sıra (24.12.2026, `COVER_OWN_FIRST=h,v`):** kapak konunun kendisini gösterir ve her anlamıyla ilgi çekicidir.
+  Nükleer santral filminde yalnızca iki sıradan insanın fotoğrafı bulunduysa o fotoğraf çizilmez, santralin kendisi
+  çizilir.
+  - Kapak seçici (`src/thumb_pick.py`) seçtiği gerçek görsel için aynı cevapta "ilgi çekici mi" der (`striking`): hem
+    başlığın konusunu göstermeli (olay, yer, nesne ya da merkezdeki kişi) hem yazısız da durdurmalı. Konuyla ilgisi
+    olan sıradan insanlar, düz bina, hava fotoğrafı, makine salonu, belge ve harita değildir; kararsızsa hayır.
+  - İlgi çekiciyse yöntem 2, olmazsa yöntem 3. Değilse yöntem 3; geçmezse ya da sönük kalırsa (`dull`) bir kez daha,
+    başka açıdan. Sönük olan yedekte bekler, daha iyisi çıkmazsa kullanılır.
+  - Hiçbiri geçmezse, Cloudflare kotası bittiyse ya da denetim yapılamazsa kapak gerçek arşiv görselinden basılır.
+- **Gerçekçilik:** istem gerçek bir basın fotoğrafı tarif eder (`REALISM`: doğru oranlar, aşınmış malzeme, inandırıcı
+  ışık; 3B çizim, illüstrasyon ve plastik yüzey yok). İlk bakışta yapay duran görsel denetimden geçmez.
 - **Yöntem 2, gerçek görsele dayalı:** kapak seçicinin seçtiği gerçek arşiv görseli (`thumb_bg.jpg`) Cloudflare
   Workers AI FLUX.2'ye (`COVER_AI_MODELS`: flux-2-dev, yedek flux-2-klein-9b) referans olarak verilir. Ücretsiz
   günlük kota yalnızca **~7 flux-2-dev görseli** (21.12.2026 denemesinde doldu; ücretsiz planda istek reddedilir,
@@ -102,9 +113,9 @@ kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv g�
     sahibinin izni): aynı sayıda, aynı yer, duruş ve giysiyle, aynı işi yaparken; yüzleri tanınmaz (arkası dönük,
     gölgede ya da bulanık). Kim oldukları ve yaşayıp yaşamadıkları bilinmediği için tanınır yüz üretilmez. Tanınır
     yüz, eklenen kişi ya da değişen eylem denetimden geçmez.
-- **Yöntem 3, tamamen yapay zekâ:** gerçek görsel yoksa ya da yöntem 2 denetimden geçmezse planın kapak istemi
-  (`thumbnail_prompt_en`: tek nesne, yer ya da silüet). Gerçek kişinin yüzü çizilmez: denemede referanssız model
-  Paganini'yi karikatürleştirdi, Flick için ilgisiz bir yüz çizdi.
+- **Yöntem 3, tamamen yapay zekâ:** planın kapak istemi (`thumbnail_prompt_en`: olayın kendi yeri ya da nesnesi).
+  Gerçek kişinin yüzü çizilmez: denemede referanssız model Paganini'yi karikatürleştirdi, Flick için ilgisiz bir yüz
+  çizdi.
 - **Yaşayan kişi:** yaşayan (ya da yaşayıp yaşamadığı Vikipedi'den anlaşılamayan) kişinin yüzü üretilmez; portre
   modu yerine yöntem 3. Olay 1900'den eskiyse sorgu yapılmaz; değilse de.wikipedia kategorileri (Gestorben …).
 - **Denetim:** her üretim görsel modele (Gemini, referansla birlikte) gösterilir: § 86a sembolleri, kan, ceset,
@@ -113,14 +124,9 @@ kuralı aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv g�
   kullanılmaz; kapak eskisi gibi gerçek arşiv görselinden.
 - **Düzen aynı:** yazı, etiket, yıl, renkler `src/thumbnail.py` ile basılır (yapay zekâ görselde yazı yazmaz).
   Yatay görsel 1024x576, dikey 576x1024 üretilip büyütülür.
-- **Short kapağı (24.12.2026, `COVER_OWN_FIRST=v`):** gerçek görsele dayalı kapak varsayılan değil. Kapak seçici
-  (`src/thumb_pick.py`) seçtiği görsel için aynı cevapta "yazısız da ilgi çekici mi" der: görünen çarpıcı bir olay,
-  etkileyici bir yüz ya da soru uyandıran bir nesne. Sıradan bina, hava fotoğrafı, makine salonu, belge ve harita
-  değildir; kararsızsa hayır. İlgi çekiciyse yöntem 2, olmazsa kendi nesnesi; değilse kendi nesnesi (yöntem 3),
-  olmazsa aynı nesne bir kez daha. İkisi de geçmezse, Cloudflare kotası bittiyse ya da denetim yapılamazsa kapak
-  açılış karesinden (gerçek arşiv görseli) basılır: elde başka görsel kalmamıştır. Uzun videonun sırası değişmedi.
-- **Merkezdeki ad bir yer ya da kurumsa** ("Kernkraftwerk Gundremmingen") görsel portre değil sahnedir ve yöntem 2
-  denenir (23.12.2026; Vikipedi maddesi kişi değilse). Önceden santral, yaşayıp yaşamadığı bilinmeyen bir kişi sanıldı,
+- **Short kapağı:** dikey yapay zekâ görseli denetimden geçtiyse ondan; yoksa açılış karesinden (gerçek arşiv).
+- **Merkezdeki ad bir yer ya da kurumsa** ("Kernkraftwerk Gundremmingen") görsel portre değil sahnedir; ilgi
+  çekiciyse yöntem 2 denenir (23.12.2026; Vikipedi maddesi kişi değilse). Önceden santral, yaşayıp yaşamadığı bilinmeyen bir kişi sanıldı,
   gerçek fotoğrafa dayalı yöntem atlandı ve Short kapağında ilgisiz izolatörler çıktı. Madde okunamazsa ad kişi
   sayılmaya devam eder: yaşayan birinin yüzü üretilmez.
 - **Kayıt:** log "Kapak görseli: uzun: yöntem 2, Short: yöntem 2"; `history.json` içinde `cover` (`yz2`, `yz3`,
@@ -139,16 +145,17 @@ vanalar, Short'ta "265 Grad heißes Wasser: Der vergessene AKW-Unfall von 1975" 
   ("280 °C GEFLUTET", "3 METER WASSER"). Anlatımdaki sayılar cümleleriyle isteme eklenir. Yan ayrıntının sayısı
   kullanılmaz; kişi hikâyesinde kişiyle ilgili sözcükler daha güçlüdür. Kapaktaki her sayı (tek haneli de) anlatımda
   rakamla geçmeli. Sayı ve birimi aynı satırda kalır.
-- **Görüntüdeki nesne** olayın kendisinden (`COVER_IMAGE_RULES`): sıcak su kazasında vana, banka soygununda kasa
-  kapısı. Genel simge (kablo, izolatör, dişli, kum saati) yok. Model nesnenin adını anlatımdan yazar
+- **Görüntüdeki konu** olayın kendisinden (`COVER_IMAGE_RULES`), hangisi daha ilgi çekiciyse: filmin yeri (nükleer
+  santral: alacakaranlıkta reaktör binası) ya da belirleyici andaki nesne (sıcak su kazasında vana, banka soygununda
+  kasa kapısı). Anlatımın söylemediği yangın, patlama ya da yıkım çizilmez. Genel simge (kablo, izolatör, dişli, kum saati) yok. Model nesnenin adını anlatımdan yazar
   (`thumbnail_object`, `cover_object`), kod metinde geçtiğini denetler; geçmiyorsa bir kez geri gönderir. Yazı ya da
   ölçek gerektiren nesneler (gazete, saat, basınç göstergesi) istenmez: yapay zekâ rakamları bozuyor.
 - **Short kapağı** merak uyandıran bir cümle taşır (`cover_text`, 4-10 sözcük, en çok 62 karakter): dar kalın yazı
   tipi (Anton, SIL OFL, `assets/fonts/short/`), sayı sarı, gerisi beyaz, yıl altta kırmızı kutuda. Yazım denetiminden
   geçer. Cümle kurallara uymazsa Short'un başlığı aynı düzende basılır.
 - **Short'un görüntüsü** kendi isteminden (`cover_prompt_en`). Short belgeselinkinden başka yılda bir olayı
-  anlatıyorsa önce kendi nesnesi çizilir, çünkü belgeselin gerçek görseli yanlış olayı gösterir. Aynı olaysa gerçek
-  görsele yalnızca ilgi çekiciyse dayanılır (24.12.2026, yukarıda "Short kapağı").
+  anlatıyorsa önce kendi nesnesi çizilir, çünkü belgeselin gerçek görseli yanlış olayı gösterir. Aynı olaysa sıra
+  uzun kapağınkiyle aynı.
 - **Denetim:** yöntem 3 görselinde istenen nesne ilk bakışta tanınmalı; kana benzeyen kırmızı leke ve sıçrama elenir.
   Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 3.
 

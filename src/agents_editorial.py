@@ -390,11 +390,15 @@ def object_named(name: str, said: str) -> bool:
 
 # Kapak görseli (23.12.2026): kanal sahibinin kendi kapakları (Gundremmingen: 280 °C ve paslı vanalar; Short: 265 Grad
 # ve basınç göstergesi) botunkinden (genel bir izolatör) açıkça daha iyiydi.
-COVER_IMAGE_RULES = """ONE strong object that belongs to the event itself: the thing the narration names at the decisive
+COVER_IMAGE_RULES = """ONE strong subject, the most striking thing of the story itself: either the PLACE the film is about (a
+  nuclear power plant: its reactor building at dusk, seen from below) or the OBJECT the narration names at the decisive
   moment (hot water escapes at a valve: rusted steel valves with handwheels; a bank robbery: the vault door; a forged
-  diary: the bound notebooks). Never a generic symbol that would fit a hundred other stories (cable, insulator, gears,
-  hourglass, chess piece, empty corridor, wall of files). Show the whole object, large, in its real surroundings and
-  period, so that a viewer on a phone knows at once what it is and what the story is about. Avoid objects that need
+  diary: the bound notebooks). Take the one that makes a stranger stop scrolling and understand at once what the story
+  is about. Never ordinary people who merely had to do with it, never a generic symbol that would fit a hundred other
+  stories (cable, insulator, gears, hourglass, chess piece, empty corridor, wall of files). Show the whole subject,
+  large, in its real surroundings and period, and describe it like a real photograph: time of day, weather, light,
+  material, traces of use; no fantasy glow, no collage. Only what the narration supports: no fire, explosion, ruin or
+  damage that it does not state. Avoid objects that need
   readable writing or a scale (newspaper, clock face, gauge, map): the image must contain no letters or numbers. No
   real person's face, no blood, no stains that look like blood."""
 
@@ -1821,7 +1825,7 @@ RULES
   concrete contradiction or fact from these sentences. It tells the event of the sentences YOU picked, not the full
   film's theme, without a year (printed below it), without graphic words, and never 'vergessen' or 'verschwiegen'
   unless the script itself shows that.
-- cover_object: the thing shown on that cover, named exactly as in one of the picked sentences (one word,
+- cover_object: the thing or place shown on that cover, named exactly as in one of the picked sentences (one word,
   'Ventildeckel').
 - cover_prompt_en: English image prompt for the cover, 1-2 sentences, first sentence = the object and its surroundings:
   {COVER_IMAGE_RULES}
@@ -2126,7 +2130,7 @@ TASK
   words: the words may refer to that person as ER/SIE/IHN ('ALLE WARNTEN IHN', 'ER ZAHLTE TROTZDEM'), never repeat
   the title and never add a year (the year is printed separately).
 - thumbnail_tag: a short truthful label for the corner banner (e.g. 'AKTE 1943', 'UNGELÖST'); no invented claims.
-- thumbnail_object: the thing shown on the thumbnail, named exactly as the narration names it (one word, 'Ventil').
+- thumbnail_object: the thing or place shown on the thumbnail, named exactly as the narration names it (one word, 'Ventil').
 - thumbnail_prompt_en: English image prompt, 1-3 sentences, first sentence = the object and its surroundings:
   {COVER_IMAGE_RULES}
   The object fills the right half of the frame, brightly rim-lit with crisp detail against a dark background; the left

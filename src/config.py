@@ -424,14 +424,14 @@ SHORT_END_TEXT = _env_bool("SHORT_END_TEXT", True)
 SHORT_COVER_OPEN = _env_bool("SHORT_COVER_OPEN", True)
 SHORT_ARCHIVE_SWAP = _env_bool("SHORT_ARCHIVE_SWAP", True)
 SHORT_THUMB = _env_bool("SHORT_THUMB", True)
-# Yapay zekâ kapağı (21.12.2026, kanal sahibinin kararı: "Yapabiliyorsa 2 yapamıyorsa 3"; src/ai_cover.py).
+# Yapay zekâ kapağı (21.12.2026, kanal sahibinin kararı; sıra 24.12.2026'da değişti: COVER_OWN_FIRST; src/ai_cover.py).
 # Yalnızca uzun belgeselin ve Short'un KAPAK dosyaları: 2 = kapak seçicinin gerçek arşiv görseline dayalı yapay
 # zekâ (yüz/nesne referanstan), 3 = tamamen yapay zekâ (planın kapak istemi, gerçek kişinin yüzü yok). Videonun içi
 # değişmez (açılış kesiti dahil gerçek arşiv; stok ve yapay zekâ kuralı aynen). Denetimden geçmezse eski kapak kalır.
 COVER_AI = _env_bool("COVER_AI", True)
-# Bu yönelimlerde (h = uzun video, v = Short) kapak önce olayın kendi nesnesi (yöntem 3); gerçek görsel yalnızca ilgi
-# çekiciyse yapay zekâyla yeniden çizilir (yöntem 2). 24.12.2026, kanal sahibinin Short kapağı kararı.
-COVER_OWN_FIRST = _env_list("COVER_OWN_FIRST", ["v"])
+# Bu yönelimlerde (h = uzun video, v = Short) kapak önce olayın kendi yeri ya da nesnesi (yöntem 3); gerçek görsel
+# yalnızca konunun kendisini gösteriyor ve ilgi çekiciyse yapay zekâyla yeniden çizilir (yöntem 2). 24.12.2026.
+COVER_OWN_FIRST = _env_list("COVER_OWN_FIRST", ["h", "v"])
 COVER_AI_MODELS = _env_list("COVER_AI_MODELS", ["@cf/black-forest-labs/flux-2-dev",
                                                 "@cf/black-forest-labs/flux-2-klein-9b"])
 COVER_AI_STEPS = _env_int("COVER_AI_STEPS", 20)          # FLUX.2 dev adım sayısı (21.12 denemesinde 20 adım ~9 sn)

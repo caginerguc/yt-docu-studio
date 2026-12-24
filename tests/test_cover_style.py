@@ -1,5 +1,6 @@
 """Kapak tarzı: olayın sayısı ve kendi nesnesi, Short kapağında cümle, elle yapılan kapakların korunması (PR #59)."""
 
+import dataclasses
 from types import SimpleNamespace as NS
 
 from common import TMP as tmp, FakeJudge, config, done, load_plan, ok
@@ -108,19 +109,22 @@ ok(
     and len(crew.judge.asks) == 1,
     "nesne kuralı paketi durdurmaz",
 )
+
+
 # --- görüntü sırası
-P = lambda **k: A.Subject(title="t", plan_prompt="Flooded reactor hall", ref=Image.new("RGB", (900, 600)), **k)
-ok(A.methods(P(), "h") == [("2", "scene"), ("3", "text")], "uzun video: gerçek görsele dayalı önce (karar değişmedi)")
+def P(**k):
+    s = A.Subject(title="t", plan_prompt="Flooded reactor hall", ref=Image.new("RGB", (900, 600)), striking=True)
+    return dataclasses.replace(s, **k)
+
+
+ok(A.methods(P(), "h") == [("2", "scene"), ("3", "text")], "uzun video: ilgi çekici gerçek görsel önce")
 ok(
     A.methods(P(short_prompt="Valve", short_own_event=True), "v")[0] == ("3", "text")
     and A.methods(P(short_prompt="Valve", short_own_event=True), "h")[0] == ("2", "scene"),
     "başka olayı anlatan Short: önce kendi nesnesi",
 )
-ok(A.methods(P(short_prompt="Valve", striking=True), "v")[0] == ("2", "scene"), "aynı olay, ilgi çekici görsel: önce o")
-ok(
-    A.methods(P(ref_is_person=True, person="X", person_state="dead", striking=True), "v")[0] == ("2", "person"),
-    "portre kuralı aynı",
-)
+ok(A.methods(P(short_prompt="Valve"), "v")[0] == ("2", "scene"), "aynı olay, ilgi çekici görsel: önce o")
+ok(A.methods(P(ref_is_person=True, person="X", person_state="dead"), "v")[0] == ("2", "person"), "portre kuralı aynı")
 
 
 def run(subject, verdicts, orients=("h", "v")):
@@ -159,7 +163,7 @@ ok(
     and c[1][2] == ["Rusted valve in a boiler room"],
     "Short kendi istemiyle; denetim istenen nesneyi bilir",
 )
-r, g, c = run(P(striking=True), [[True, True]])
+r, g, c = run(P(), [[True, True]])
 ok(len(c) == 1 and r.method == {"h": "2", "v": "2"}, "aynı olay: tek denetim çağrısı (kota aynı)")
 r, g, c = run(P(short_prompt="Valve", short_own_event=True), [[False], [True, True]])
 ok(len(g) == 3 and len(c) == 2 and r.method == {"h": "3", "v": "3"}, "ilk yöntem olmazsa ikincisi, tek denetimde")
