@@ -100,9 +100,19 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
     olan sıradan insanlar, düz bina, hava fotoğrafı, makine salonu, belge ve harita değildir; kararsızsa hayır.
   - İlgi çekiciyse yöntem 2, olmazsa yöntem 3. Değilse yöntem 3; geçmezse ya da sönük kalırsa (`dull`) bir kez daha,
     başka açıdan. Sönük olan yedekte bekler, daha iyisi çıkmazsa kullanılır.
+  - Konunun en önemli kısmı yazının altında kalıyorsa (`covered`) da bir kez daha, daha uzaktan çizilir; ikisinden az
+    kusurlu olan kullanılır.
   - Hiçbiri geçmezse, Cloudflare kotası bittiyse ya da denetim yapılamazsa kapak gerçek arşiv görselinden basılır.
 - **Gerçekçilik:** istem gerçek bir basın fotoğrafı tarif eder (`REALISM`: doğru oranlar, aşınmış malzeme, inandırıcı
   ışık; 3B çizim, illüstrasyon ve plastik yüzey yok). İlk bakışta yapay duran görsel denetimden geçmez.
+- **Gerçeğine uyan cihaz ve araçlar (24.12.2026, `REAL_THINGS`):** anlatımdaki cihaz, araç, gemi ya da yapı gerçek
+  türüyle tarif edilir (marka, model, sınıf, yıl). Neye benzediği bilinmiyorsa uydurulmaz, olayın yeri ya da görünüşü
+  bilinen başka bir nesnesi seçilir. Uydurma ya da döneme uymayan cihaz (`invented`) kullanılmaz; ikinci deneme yeri
+  gösterir, cihaz uzakta ve sade kalır. Örnek: Rubikon denemesinde Crypto AG'nin cihazı yerine süslü dişlili bir
+  makine çizilmişti.
+- **Hafif işleme (24.12.2026, `COVER_NATURAL=1`):** yapay zekâ görselinin ışığı ve rengi olduğu gibi kalır; yalnızca
+  yazının arkası karartılır, çok hafif kumlanma eklenir. Yakınlaştırma yok; uzun kapakta yazı en çok genişliğin %54'ü,
+  konu sağ yarıda. Sert kontrast, sarı ton ve keskinleştirme yalnızca gerçek arşiv görselinden basılan kapakta.
 - **Yöntem 2, gerçek görsele dayalı:** kapak seçicinin seçtiği gerçek arşiv görseli (`thumb_bg.jpg`) Cloudflare
   Workers AI FLUX.2'ye (`COVER_AI_MODELS`: flux-2-dev, yedek flux-2-klein-9b) referans olarak verilir. Ücretsiz
   günlük kota yalnızca **~7 flux-2-dev görseli** (21.12.2026 denemesinde doldu; ücretsiz planda istek reddedilir,

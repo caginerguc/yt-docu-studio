@@ -456,7 +456,8 @@ def main() -> int:
                                                 plan.seo.title)
             if not config.THUMB_PORTRAIT:
                 year, tag = "", plan.seo.thumbnail_tag
-            thumbs = build_thumbnails(bg, plan.seo.thumbnail_text, tag or None, year=year or None)
+            thumbs = build_thumbnails(bg, plan.seo.thumbnail_text, tag or None, year=year or None,
+                                      natural=cover_method.startswith("yz"))
             thumb = thumbs[0] if thumbs else None
 
         # 5) Render

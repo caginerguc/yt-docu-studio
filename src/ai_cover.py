@@ -15,6 +15,8 @@ Sıra (config.COVER_OWN_FIRST, 24.12.2026): gerçek görsele yalnızca kapak se�
   (konunun kendisini gösteriyor ve yazısız da dikkat çekiyor; konuyla ilgisi olan sıradan insanlar değil). Değilse
   olayın kendi yeri ya da nesnesi (yöntem 3), olmazsa ya da sönük kalırsa bir kez daha, başka açıdan.
 Gerçekçilik: istem gerçek bir basın fotoğrafı tarif eder (REALISM); ilk bakışta yapay duran görsel denetimden geçmez.
+  Tarihî cihaz ve araçlar gerçeğine uyar (REAL_THINGS), uydurma cihaz elenir. Konu yazının altında kalıyorsa bir kez
+  daha denenir. Kapak düzeni bu görselleri yalnızca hafif işler (config.COVER_NATURAL, src/thumbnail.py).
 Kapağın nesnesi (23.12.2026, kanal sahibinin kendi kapaklarından): istem olayın KENDİ nesnesini tarif eder (sıcak su
   kazası: vana), genel bir simge değil. Short'un kendi istemi var (ShortPlan.cover_prompt_en); Short belgeselinkinden
   başka bir olayı anlatıyorsa belgeselin görseline değil önce kendi nesnesine bakılır.
@@ -50,6 +52,7 @@ GEN_TIMEOUT_S = 240
 CHECK_DEADLINE_S = 180
 OLD_YEAR = 1900                 # olayın yılı bundan eskiyse kişi yaşamıyor (Vikipedi sorgusu gerekmez)
 DETAIL_MAX = 160
+BASE_MAX = 800                  # planın isteminden alınan en çok karakter (run_model istemi 2000'de keser)
 
 ORIENT = {"h": "yatay", "v": "dikey"}
 H_PATH = config.THUMB_DIR / "ai_cover.jpg"
@@ -69,9 +72,12 @@ COVER_IMAGE_RULES = """ONE strong subject, the most striking thing of the story 
   stories (cable, insulator, gears, hourglass, chess piece, empty corridor, wall of files). Show the whole subject,
   large, in its real surroundings and period, and describe it like a real photograph: time of day, weather, light,
   material, traces of use; no fantasy glow, no collage. Only what the narration supports: no fire, explosion, ruin or
-  damage that it does not state. Avoid objects that need
-  readable writing or a scale (newspaper, clock face, gauge, map): the image must contain no letters or numbers. No
-  real person's face, no blood, no stains that look like blood."""
+  damage that it does not state. A device, vehicle, ship, weapon or building of the time is the REAL
+  one: write its exact type as the narration names it (maker, model, class, year) and describe the plain shape,
+  material and parts the real one has. Never invent one: if you are not sure what the real one looked like, take the
+  place, or another object of the story whose look you know. Avoid objects that need readable writing or a scale
+  (newspaper, clock face, gauge, map): the image must contain no letters or numbers. No real person's face, no blood,
+  no stains that look like blood."""
 
 IDENTITY = ("Use the reference image for this person's identity: keep the face, facial proportions, nose, eyes, "
             "age and hair exactly as in the reference. ")
@@ -86,15 +92,25 @@ COMPOSITION = {
     ("person", "v"): "Vertical 9:16 composition: head and shoulders in the lower two thirds of the frame, the top "
                      "third dark, calm and empty. Photorealistic, natural skin texture, shallow depth of field, "
                      "subtle film grain, moody low-key light.",
-    ("scene", "h"): "Cinematic 16:9 composition: the main subject on the right half, the left side darker and calm. "
-                    "Photorealistic, dramatic light and contrast, subtle film grain.",
-    ("scene", "v"): "Vertical 9:16 composition: the main subject in the lower two thirds, the top third darker and "
-                    "calm. Photorealistic, dramatic light and contrast, subtle film grain.",
+    ("scene", "h"): "16:9 composition: the main subject, whole and large, stands completely in the right half of the "
+                    "frame; the left half shows only calm, darker surroundings. Strong natural light, subtle film "
+                    "grain.",
+    ("scene", "v"): "Vertical 9:16 composition: the main subject, whole and large, stands in the lower two thirds; the "
+                    "top third shows only calm, darker surroundings. Strong natural light, subtle film grain.",
 }
 REALISM = (" It must look like a real photograph taken on location by a press photographer with a 35mm camera: true "
            "proportions, real materials with wear, dirt and small irregularities, believable light. Not a 3D render, "
            "not CGI, not an illustration or painting; no plastic surfaces, no neon glow, no perfect symmetry.")
+REAL_THINGS = (" Machines, vehicles, ships and buildings look exactly like the real ones of that time: correct type, "
+               "plain working equipment, no added gears or ornaments, no steampunk.")
 SECOND_VIEW = " Choose a bolder view than the obvious one: closer, from a low camera angle, with strong light and shadow."
+# İkinci denemenin istemi ilkinin kusuruna göre: uydurma cihazda yakın çekim uydurma ayrıntıyı büyütür, yazının
+# altında kalan konuda da yakın çekim konuyu daha çok yayar.
+PLAIN_VIEW = " Show the place itself, large; the device is seen from a distance, simple in shape, no visible mechanism."
+CLEAR_VIEW = {"h": " Step back: leave the whole left half of the frame empty, the subject ends before the centre.",
+              "v": " Step back: leave the whole top third of the frame empty, the subject stays below it."}
+TEXT_ZONE = {"h": "landscape, the headline covers the left half from the middle down to the bottom edge",
+             "v": "portrait format, the headline covers the top third"}
 TAIL = " No text, no letters, no numbers, no logos, no watermark, no frame."
 
 _quota_out = False
@@ -130,11 +146,11 @@ def scene_prompt(year: str, orient: str) -> str:
             "depth and contrast." + REF_PEOPLE + " " + COMPOSITION[("scene", orient)] + REALISM + TAIL)
 
 
-def text_prompt(plan_prompt: str, orient: str, again: bool = False) -> str:
+def text_prompt(plan_prompt: str, orient: str, again: str = "") -> str:
     base = " ".join((plan_prompt or "").split()).rstrip(" .")
     base = re.sub(r"(?i),?\s*no text,?\s*no watermark$", "", base)
-    return (f"{base[:900]}. No real person's face." + NO_FACES + " " + COMPOSITION[("scene", orient)] +
-            (SECOND_VIEW if again else "") + REALISM + TAIL)
+    return (f"{base[:BASE_MAX]}. No real person's face." + NO_FACES + " " + COMPOSITION[("scene", orient)] + again +
+            REAL_THINGS + REALISM + TAIL)
 
 
 # --------------------------------------------------------------------------- #
@@ -249,7 +265,9 @@ class ImageVerdict(BaseModel):
     has_text: bool               # harf, sözcük, sayı, logo, filigran
     broken: bool                 # bariz yapay zekâ hatası (eriyen/ikiz yüz, fazla parmak/uzuv, bozuk nesne)
     mismatch: bool               # yöntem 2: referanstaki kişi/nesne değil; yöntem 3: istenen nesne görünmüyor
+    invented: bool = False       # uydurma ya da döneme uymayan cihaz, araç, gemi: kullanılmaz
     dull: bool = False           # kullanılabilir ama sönük: hakkı varsa bir kez daha denenir
+    covered: bool = False        # kullanılabilir ama konu yazının altında kalıyor: hakkı varsa bir kez daha denenir
     reason: str                  # kısa Türkçe gerekçe
 
 
@@ -257,7 +275,9 @@ class CoverVerdict(BaseModel):
     images: list[ImageVerdict]
 
 
-def check_prompt(k: int, with_ref: bool, person: str, title: str, wanted: list[str] | None = None) -> str:
+def check_prompt(k: int, with_ref: bool, person: str, title: str, wanted: list[str] | None = None,
+                 orients: list[str] | None = None) -> str:
+    zones = "".join(f"\n  image {i}: {TEXT_ZONE[o]};" for i, o in enumerate(orients or [], 1))
     ref = ("IMAGE 1 is a REAL archive image (the reference). The following images are AI-generated from it.\n"
            if with_ref else "All images are AI-generated (no reference).\n")
     who = (f"The reference shows {person}. A generated image must show the SAME person (same face, same features); "
@@ -279,15 +299,21 @@ For EACH generated image return:
 - broken: true for obvious AI errors that a viewer would notice on a phone: melted, doubled or distorted faces,
   extra or missing fingers or limbs, garbled objects; and for an image that looks artificial at first glance instead
   of like a photograph (3D render, video game, illustration, plastic surfaces, impossible construction);
+- invented: true if the main subject is a device, machine, vehicle, ship or weapon that a viewer who knows the topic
+  would call a fantasy object: parts without a function (decorative gears, extra rolls or handles), a mix of different
+  machines, clearly not the type named above, or clearly from another period. A plain, plausible object of the right
+  kind and time is false, even if you cannot confirm the exact model; places and landscapes are false;
 - mismatch: see above (false when neither a reference nor a wanted subject is given);
 - dull: true if a stranger scrolling on a phone would not stop: an ordinary view, nothing stands out, the subject is
   small or lost in the dark;
+- covered: true if the headline would hide the most important part of the main subject:{zones or " false"}
 - reason: one short Turkish sentence about what you see.
 Return images as a list with one entry per generated image (n = 1-{k})."""
 
 
 def check(images: list[Image.Image], ref: Image.Image | None, person: str, title: str,
-          llm=None, wanted: list[str] | None = None) -> list[ImageVerdict] | None:
+          llm=None, wanted: list[str] | None = None,
+          orients: list[str] | None = None) -> list[ImageVerdict] | None:
     """Tek çağrıda tüm üretimler. Denetim yapılamazsa None (o zaman yapay zekâ kapağı kullanılmaz)."""
     from src.llm import LLM, call_with_deadline
     k = len(images)
@@ -307,8 +333,8 @@ def check(images: list[Image.Image], ref: Image.Image | None, person: str, title
     try:
         llm = llm or LLM(timeout_s=90)
         got = call_with_deadline(
-            lambda: llm.generate_json(check_prompt(k, ref is not None, person, title, wanted), CoverVerdict,
-                                      temperature=0.1, validate=validate, images=data, label="ai-cover-check"),
+            lambda: llm.generate_json(check_prompt(k, ref is not None, person, title, wanted, orients),
+                                      CoverVerdict, temperature=0.1, validate=validate, images=data, label="ai-cover-check"),
             CHECK_DEADLINE_S, name="ai-cover-check")
         return sorted(got.images, key=lambda v: v.n)
     except Exception as e:  # noqa: BLE001 - denetim yapılamazsa yapay zekâ kapağı kullanılmaz
@@ -317,7 +343,16 @@ def check(images: list[Image.Image], ref: Image.Image | None, person: str, title
 
 
 def passed(v: ImageVerdict) -> bool:
-    return not (v.unsafe or v.has_text or v.broken or v.mismatch)
+    return not (v.unsafe or v.has_text or v.broken or v.mismatch or v.invented)
+
+
+def flaws(v: ImageVerdict) -> int:
+    """Kullanılabilir görselin kusuru: 0 yok, 1 konu yazının altında, 2 sönük, 3 ikisi de."""
+    return 2 * v.dull + v.covered
+
+
+def retry_text(v: ImageVerdict, orient: str) -> str:
+    return PLAIN_VIEW if v.invented else CLEAR_VIEW[orient] if v.covered else SECOND_VIEW
 
 
 # --------------------------------------------------------------------------- #
@@ -377,7 +412,7 @@ def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
     return out
 
 
-def prompt_for(s: Subject, kind: str, orient: str, again: bool = False) -> str:
+def prompt_for(s: Subject, kind: str, orient: str, again: str = "") -> str:
     if kind == "person":
         return person_prompt(s.person, s.year, story_detail(s.plan_prompt), orient)
     if kind == "scene":
@@ -387,8 +422,8 @@ def prompt_for(s: Subject, kind: str, orient: str, again: bool = False) -> str:
 
 def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = None, llm=None) -> CoverResult:
     """methods() sırasıyla. Her turda aynı yöntemi bekleyen yönelimler (yatay/dikey) üretilir ve tek çağrıda
-    denetlenir; yönelim başına en çok iki üretim. Geçen ama sönük (dull) görsel yedekte bekler: hakkı kaldıysa bir kez
-    daha denenir, daha iyisi çıkmazsa yedek kullanılır."""
+    denetlenir; yönelim başına en çok iki üretim. Geçen ama kusurlu (sönük ya da konusu yazının altında) görsel
+    yedekte bekler: hakkı kaldıysa bir kez daha denenir, ikisinden az kusurlu olan kullanılır."""
     out_dir = Path(out_dir or config.THUMB_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {"h": out_dir / H_PATH.name, "v": out_dir / V_PATH.name}
@@ -401,8 +436,8 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
     if not any(queue.values()):
         res.notes.append("ne gerçek görsel ne kapak istemi var")
         return res
-    drawn: set[str] = set()                          # yöntem 3 bu yönelimde bir kez çizildi
-    spare: dict[str, tuple[Image.Image, str, str]] = {}
+    again: dict[str, str] = {}                       # yöntem 3 bu yönelimde çizildi: ikinci denemenin ek istemi
+    spare: dict[str, tuple[Image.Image, str, ImageVerdict]] = {}
 
     def accept(o: str, img: Image.Image, method: str, reason: str) -> None:
         img.save(paths[o], "JPEG", quality=92)
@@ -420,10 +455,10 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
             queue[o].pop(0)
         made: dict[str, Image.Image] = {}
         for o in need:
-            img, note = generate(prompt_for(s, kind, o, again=o in drawn), s.ref if method == "2" else None,
+            img, note = generate(prompt_for(s, kind, o, again=again.get(o, "")), s.ref if method == "2" else None,
                                  H_SIZE if o == "h" else V_SIZE)
             if method == "3":
-                drawn.add(o)
+                again[o] = SECOND_VIEW
             log.info("Yapay zekâ kapağı (yöntem %s, %s, %s): %s", method, kind, ORIENT[o],
                      note if img is not None else f"üretilemedi: {note}")
             if img is not None:
@@ -435,26 +470,32 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
         order = list(made)
         verdicts = check([made[o] for o in order], s.ref if method == "2" else None,
                          s.person if kind == "person" else "", s.title, llm=llm,
-                         wanted=[story_detail(object_prompt(s, o)) for o in order] if method == "3" else None)
+                         wanted=[story_detail(object_prompt(s, o)) for o in order] if method == "3" else None,
+                         orients=order)
         if verdicts is None:
             res.notes.append("görsel denetim yapılamadı")
             break
         for o, v in zip(order, verdicts):
-            if passed(v) and v.dull and queue[o]:
-                spare[o] = (made[o], method, v.reason)
-                log.info("Yapay zekâ kapağı sönük (yöntem %s, %s), bir kez daha denenecek: %s", method, ORIENT[o],
-                         v.reason)
-            elif passed(v):
+            if method == "3":
+                again[o] = retry_text(v, o)
+            if passed(v) and flaws(v) and queue[o]:
+                spare[o] = (made[o], method, v)
+                log.info("Yapay zekâ kapağı %s (yöntem %s, %s), bir kez daha denenecek: %s",
+                         "sönük" if v.dull else "yazının altında kalıyor", method, ORIENT[o], v.reason)
+            elif passed(v) and not (o in spare and flaws(spare[o][2]) < flaws(v)):
                 accept(o, made[o], method, v.reason)
+            elif passed(v):
+                log.info("Yapay zekâ kapağı ilkinden daha kusurlu (yöntem %s, %s): %s", method, ORIENT[o], v.reason)
             else:
                 flags = [n for n, f in (("yasak/şiddet", v.unsafe), ("yazı", v.has_text), ("bozuk", v.broken),
+                                        ("uydurma cihaz", v.invented),
                                         ("referanstan farklı", v.mismatch)) if f]
                 res.notes.append(f"yöntem {method} {ORIENT[o]} reddedildi: {', '.join(flags)} ({v.reason})")
                 log.info("Yapay zekâ kapağı reddedildi (yöntem %s, %s): %s - %s", method, ORIENT[o], ", ".join(flags),
                          v.reason)
-    for o, (img, method, reason) in spare.items():
+    for o, (img, method, v) in spare.items():
         if o not in res.method:
-            accept(o, img, method, f"yedekteki görsel ({reason})")
+            accept(o, img, method, f"yedekteki görsel ({v.reason})")
     return res
 
 

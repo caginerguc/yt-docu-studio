@@ -389,7 +389,7 @@ def preview(wanted: list[str], limit: int, yt=None, llm=None) -> list[dict]:
         year, tag = packaging.thumb_year_tag(read.tag, read.year, v.get("case_no", 0), v["title"])
         tag = tag or DEFAULT_TAG
         out = OUT_DIR / f"{vid}_new.jpg"
-        build_thumbnail(res.h, read.headline, 0, tag, out, seed=7, year=year or None)
+        build_thumbnail(res.h, read.headline, 0, tag, out, seed=7, year=year or None, natural=True)
         e.update({"file": out.name, "method": res.method["h"], "headline": read.headline, "tag": tag,
                   "year": year, "person": s.person})
         log.info("Yeni kapak: yöntem %s, '%s' %s", res.method["h"], read.headline, year)

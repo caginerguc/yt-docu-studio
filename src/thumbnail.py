@@ -42,6 +42,8 @@ PORTRAIT_MAX_W = 0.52  # portre en çok kapağın bu kadarını kaplar; daha gen
 PORTRAIT_TEXT_OVER = 0.14  # yazı, portrenin zemine karışan sol kenarına bu oranda taşabilir (yazı daha büyük olur)
 GLARE_LEVEL = 0.72     # portrede bundan parlak (0-1) pikseller kontrast ve spot ışıktan sonra bembeyaz olur
 GLARE_FROM, GLARE_FULL = 0.12, 0.45   # yüz çevresinde böyle piksellerin payı: ilkinden sonra kontrast ve ışık azalır
+NATURAL_TEXT_W = 0.54  # yapay zekâ kapağında yazı en çok bu genişlikte: sağ yarıdaki konu açıkta kalır
+NATURAL_GRAIN = 2.0    # yapay zekâ kapağında çok hafif kumlanma (arşiv görselinde 4.5 ve keskinleştirme)
 # (odak x, odak y, yerleşim, max metin genişliği oranı, max metin yüksekliği oranı)
 LAYOUTS = (
     (0.64, 0.40, "left",   0.62, 0.50),
@@ -79,9 +81,9 @@ def sanitize_headline(text: str, max_words: int = 3, max_chars: int = 20) -> str
     return out or "GEHEIMAKTE"
 
 
-def _cover_resize(img: Image.Image, focus: tuple[float, float]) -> Image.Image:
+def _cover_resize(img: Image.Image, focus: tuple[float, float], zoom: float = ZOOM) -> Image.Image:
     img = img.convert("RGB")
-    scale = max(W / img.width, H / img.height) * ZOOM
+    scale = max(W / img.width, H / img.height) * zoom
     nw, nh = max(W, round(img.width * scale)), max(H, round(img.height * scale))
     img = img.resize((nw, nh), Image.Resampling.LANCZOS)
     left = int(min(max(focus[0] * nw - W / 2, 0), nw - W))
@@ -197,11 +199,26 @@ def _process_base(img: Image.Image, palette: dict, focus: tuple[float, float], l
     return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
 
 
-def _grain_and_sharpen(img: Image.Image, seed: int) -> Image.Image:
+def _natural_base(img: Image.Image, layout: str) -> Image.Image:
+    """Yapay zekâ kapağının hafif işlemesi (24.12.2026): görselin ışığı ve rengi olduğu gibi kalır, yalnızca yazının
+    arkası karartılır (solda ve sol altta; ortalı yerleşimde altta)."""
+    arr = np.asarray(img, dtype=np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dark = 0.45 * np.clip((yy - H * 0.45) / (H * 0.55), 0, 1) ** 1.4
+    if layout == "left":
+        dark = dark * np.clip(1.25 - xx / W, 0, 1)
+        dark = np.maximum(dark, 0.40 * np.clip(1 - xx / (W * 0.62), 0, 1) ** 1.3)
+    arr = arr * (1 - dark[..., None])
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
+
+
+def _grain_and_sharpen(img: Image.Image, seed: int, natural: bool = False) -> Image.Image:
     rng = np.random.default_rng(seed)
     arr = np.asarray(img.convert("RGB"), dtype=np.float32)
-    arr = arr + rng.normal(0, 4.5, (H, W, 1)).astype(np.float32)
+    arr = arr + rng.normal(0, NATURAL_GRAIN if natural else 4.5, (H, W, 1)).astype(np.float32)
     out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    if natural:
+        return out
     out = out.filter(ImageFilter.UnsharpMask(radius=10, percent=35, threshold=2))   # netlik: nesne öne çıkar
     return out.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=3))
 
@@ -306,17 +323,25 @@ def build_thumbnail(
     out_path: Path | str | None = None,
     seed: int = 0,
     year: str | None = None,
+    natural: bool = False,
 ) -> Path:
+    """natural: yapay zekâ görseli (config.COVER_NATURAL açıksa); hafif işlenir, yakınlaştırılmaz, yazı dar kalır."""
+    natural = natural and config.COVER_NATURAL
     palette = PALETTES[variant % len(PALETTES)]
     fx, fy, layout, w_ratio, h_ratio = LAYOUTS[variant % len(LAYOUTS)]
     font_path = find_font_path()
 
     img = Image.open(bg) if isinstance(bg, (str, Path)) else bg
-    base, (fx, fy), free_x = compose_base(img, (fx, fy))
+    if natural:
+        base, free_x = _cover_resize(img, (fx, fy), zoom=1.0), W
+        w_ratio = min(w_ratio, NATURAL_TEXT_W) if layout == "left" else w_ratio
+    else:
+        base, (fx, fy), free_x = compose_base(img, (fx, fy))
     if free_x < W:                     # portre sağda: yazı solda kalır, yüzün üstüne taşmaz
         layout = "left"
         w_ratio = min(w_ratio, max(0.40, (free_x + PORTRAIT_TEXT_OVER * (W - free_x) - 70) / W))
-    canvas = _process_base(base, palette, (fx, fy), layout, portrait=free_x < W)
+    canvas = (_natural_base(base, layout) if natural else
+              _process_base(base, palette, (fx, fy), layout, portrait=free_x < W))
 
     text = sanitize_headline(headline)
     year = (year or "").strip()
@@ -374,7 +399,7 @@ def build_thumbnail(
         draw.text((64, 70), tag, font=tfont, fill=(255, 255, 255, 255), anchor="lm")
     # Kanal adı kapakta yok: telefonda okunmuyordu, nesnenin alanını işgal ediyordu (YouTube adı zaten gösteriyor).
 
-    final = _grain_and_sharpen(canvas, seed + variant)
+    final = _grain_and_sharpen(canvas, seed + variant, natural)
 
     out_path = Path(out_path or (config.THUMB_DIR / f"thumb_v{variant + 1}.jpg"))
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -394,10 +419,12 @@ def build_thumbnails(
     variants: int | None = None,
     seed: int = 0,
     year: str | None = None,
+    natural: bool = False,
 ) -> list[Path]:
     out_dir = Path(out_dir or config.THUMB_DIR)
     n = variants or config.THUMB_VARIANTS
-    return [build_thumbnail(bg, headline, v, tag, out_dir / f"thumb_v{v + 1}.jpg", seed, year) for v in range(n)]
+    return [build_thumbnail(bg, headline, v, tag, out_dir / f"thumb_v{v + 1}.jpg", seed, year, natural)
+            for v in range(n)]
 
 
 if __name__ == "__main__":
