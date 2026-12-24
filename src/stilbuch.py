@@ -278,6 +278,34 @@ def title_banned(text: str, lang: str = "de") -> str | None:
     return next((w for w in TITLE_BANNED_DE if w in t), None)
 
 
+# Başlık kalıpları (24.12.2026): 'Metropolis 1927: Wie …' gibi konu etiketi ilk sözcükleri harcar
+_TITLE_LABEL = re.compile(r"^\s*([^:?!]{2,60}):\s+\S")
+# Kayıp/gizli/unutulmuş diyen başlık: anlatım da aynı şeyi söylemeli (bir gruptan herhangi bir kök yeter)
+_HIDDEN_DE = (
+    ("verscholl", "verschwand", "verschwund", "verschwind", "verlor"),
+    ("verborg", "versteck", "geheim", "verheimlich", "vertusch", "verschwieg", "verschweig"),
+    ("vergess", "vergaß"),
+)
+
+
+def title_label(title: str) -> str:
+    """Başlığın başındaki konu etiketi ('Iran-Contra' <- 'Iran-Contra: Warum …?'); yoksa boş."""
+    m = _TITLE_LABEL.match(title or "")
+    return m.group(1).strip() if m else ""
+
+
+def hidden_unbacked(title: str, narration: str, lang: str = "de") -> str | None:
+    """Başlıktaki kayıp/gizli/unutulmuş sözcüğü, anlatımda karşılığı yoksa (ilk bulunan)."""
+    if lang != "de":
+        return None
+    low = (narration or "").lower()
+    for word in re.findall(r"[^\W\d_]+", title or ""):
+        group = next((g for g in _HIDDEN_DE if any(k in word.lower() for k in g)), None)
+        if group and not any(k in low for k in group):
+            return word
+    return None
+
+
 def packaging_graphic(text: str, lang: str = "de") -> str | None:
     """Başlık, kapak yazısı ve açıklamada reklam uygunluğunu bozan şiddet/vahşet sözcüğü (ilk bulunan)."""
     if lang != "de":

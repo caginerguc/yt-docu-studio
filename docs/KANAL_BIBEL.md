@@ -182,8 +182,22 @@ izlenmesini sağlar. Kanal analitiğinde (22.11–19.12.2026) gösterim başına
   (`looks_like_person`): Metropolis denemesinde (#84) yedek yol filmin adını merkezdeki kişi sanmıştı.
 - **Başlık formülü: AD + ÇELİŞKİ.** Merkezdeki ad 1. bölümde geçiyorsa başlık o adı taşımak zorunda (kod denetimi).
   Kalıplar: „Warum [Ad] [beklenmeyeni yaptı]?“, „[Ad] [A yaptı] – warum dann [B]?“, „Der wahre Grund, warum [Ad] …“.
-  Başta iki noktalı konu etiketi yok; çelişki uydurulmaz, belgelerden gelir. Tıklama tuzağı sözcükleri
-  (`stilbuch.TITLE_BANNED_DE`) ve tamamı büyük harfli başlık yasağı sürer.
+  Çelişki uydurulmaz, belgelerden gelir. Tıklama tuzağı sözcükleri (`stilbuch.TITLE_BANNED_DE`) ve tamamı büyük
+  harfli başlık yasağı sürer.
+- **Başlık kalıpları (24.12.2026).** Kaynak: YouTube Studio'nun kanala verdiği analiz (son 30 gün, bu nişte kendi
+  kanalının ortalamasını en az ikiye katlayan 89 video). Başlık, adı içinde taşıyan TEK cümledir; filmin ana hattına
+  uyan kalıp seçilir:
+  1. **Neden / Nasıl** (varsayılan): en beklenmedik somut ayrıntı tek soruda.
+  2. **Kayıp ya da gizli şey:** yalnızca film gerçekten kayıp, saklı ya da bulunmuş bir şeyi anlatıyorsa; şey ve yer
+     adıyla, belirsiz gizem sözü olmadan.
+  3. **İki aşama:** çarpıcı olgu, tire, sonra ne olduğu („[Ad] [A yaptı] – was wurde aus [B]?“). Yalnızca en az bir
+     bölüm bu sonrasını anlatıyorsa.
+
+  Kod denetimi: başta iki noktalı konu etiketi (`stilbuch.title_label`) ve anlatımda karşılığı olmayan
+  „verschollen / geheim / vergessen“ sözü (`stilbuch.hidden_unbacked`) **bir kez** geri gönderilir; ikinci cevapta
+  hâlâ varsa üretim durmaz, log'da „konu etiketi kaldı“ yazar. Neden: 24.12.2026'da analitikteki 16 belgeselin
+  16'sı da etiketle başlıyordu („Iran-Contra: Warum …“), YouTube'un 9 örneğinden 1'i. Etiket yasağı 20.12.2026'dan
+  beri istemdeydi ama aynı istem „adla başla“ diyordu ve kod bakmıyordu. Short başlıkları değişmedi.
 - **Kapak yazısı:** başlığı tekrar etmez, yıl taşımaz; ER/SIE/IHN kullanabilir („ALLE WARNTEN IHN“).
 - **Kapak portresi:** merkezdeki kişinin gerçek arşiv portresi. Görselin başlığı kişiyi adlandırmalı; yalnızca
   aranan sorgu olması yetmez. Kapak denemelerinde (20.12.2026) arşiv araması „Fritz Lang“ için iki giysi („Hemd,

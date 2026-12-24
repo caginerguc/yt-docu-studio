@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 24.12.2026 | **Uzun video başlığında üç kalıp:** Neden/Nasıl sorusu, kayıp ya da gizli şey, iki aşama ("– was wurde aus …?"). Başta iki noktalı konu etiketi yok. AD + ÇELİŞKİ ve doğruluk kuralları aynen sürer. | Kanal sahibi YouTube Studio'nun analizini verdi ("Youtube un bu analizini dikkate alalım"). Yayındaki 16 belgeselin 16'sı etiketle başlıyordu, YouTube'un 9 örneğinden 1'i. Analiz yalnızca başarılı videoları sayıyor ve örneklerin çoğu İngilizce; etkisi birkaç videonun tıklama oranında görülecek. Ayrıntı: `docs/KANAL_BIBEL.md` "Ambalaj". |
 | 24.12.2026 | Kontroller her PR'da **GitHub'da kendiliğinden çalışır** (`kontroller.yml`). Yalnızca bilgi verir, birleştirmeyi engellemez. | Kanal sahibi onayladı ("Evet, otomatik çalışsın"). Kodu okumadan, birleştirmeden önce yeşil ya da kırmızı işareti telefonda görür. Herkese açık depoda ücretsiz; gizli anahtar kullanmaz. |
 | 24.12.2026 | Kontroller (`tests/`) ve projeye özel iki skill (`.claude/skills/`: sonucu gösterme, PR paketi) **depoda tutulur**. | Kanal sahibi onayladı ("Evet, PR hazırla"). Kontroller o güne kadar yalnızca oturumun geçici alanındaydı ve oturumla birlikte silinirdi; iş adımlarının bir kısmını yalnızca uzun sohbet biliyordu. Botun çalışması değişmedi. |
 | 23.12.2026 | Videoda **yapay zekâ görseli en çok %10** (`AI_IMAGE_MAX_SHARE`); önce konunun bütün gerçek fotoğrafları toplanır. Short kapağının yazısı ve yılı Short'un kendi olayından. | Kanal sahibi onayladı ("Olur"). Gundremmingen belgeselinde (#91) 98 kesitin 37'si yapay zekâydı, önceki videolarda %0-3. Kalite kapısının eşikleri değişmedi; gerçek görüntü hiç yetmezse sınır aşılabilir ve logda uyarı çıkar. |
@@ -200,7 +201,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #58 | 23.12.2026 | Görsel: olayın kendi filmi yoksa aynı konunun kamu malı dönem filmi, kesit boyunca VERGLEICHSFILM kartıyla (ad, yer, yıl) |
 | #59 | 23.12.2026 | Kapak tarzı: ana olayın sayısı, olayın kendi nesnesi (kod metinde geçtiğini denetler), Short kapağında cümle ve kendi görüntüsü; Gundremmingen'in elle yapılan kapağı yenileme aracından korunur |
 | #60 | 24.12.2026 | Kontroller depoya alındı (`python tests/run.py`), iki proje skill'i: üretim sonucunu gösterme ve PR paketi hazırlama; botun kodu değişmedi |
-| #61 | – | Kontroller her PR'da GitHub'da kendiliğinden çalışır, sonuç PR sayfasında yeşil ya da kırmızı işaret; botun kodu değişmedi |
+| #61 | 24.12.2026 | Kontroller her PR'da GitHub'da kendiliğinden çalışır, sonuç PR sayfasında yeşil ya da kırmızı işaret; botun kodu değişmedi |
+| #62 | – | Uzun video başlığında üç kalıp; konu etiketi ve anlatımda karşılığı olmayan "kayıp/gizli" sözü bir kez geri gönderilir |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
