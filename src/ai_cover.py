@@ -134,6 +134,9 @@ TEXT_ZONE = {"h": "landscape, the headline covers the left half from the middle 
 TAIL = " No text, no letters, no numbers, no logos, no watermark, no frame."
 
 _quota_out = False
+_busy_waited = 0.0                        # bu çalışmada dolu sunucu için beklenen süre (sn)
+BUSY_WAITS_S = (15, 45)                   # aynı istek için beklemeler
+BUSY_TOTAL_S = 180                        # bir çalışmada toplam sınır: kapak üretimi uzatmasın
 
 
 # --------------------------------------------------------------------------- #
@@ -227,11 +230,30 @@ def _ref_bytes(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
+def cf_error(r) -> tuple[str, str]:
+    """Cloudflare hatası: ("quota" | "busy" | "", "kod: ileti"). 429 iki ayrı şeydir: günlük ücretsiz hak bitti (3036,
+    4006) ya da sunucu geçici olarak dolu (3040, "please try again"). 25.12.2026'ya kadar ikisi de kota sayılıyordu."""
+    body = " ".join(r.text.split())
+    codes, note = set(), body
+    try:
+        errs = [e for e in r.json().get("errors") or [] if isinstance(e, dict)]
+        codes = {str(e.get("code")) for e in errs}
+        note = "; ".join(f"{e.get('code')}: {e.get('message')}" for e in errs) or body
+    except (ValueError, AttributeError):
+        pass
+    low = body.lower()
+    if codes & {"3036", "4006"} or any(w in low for w in ("neuron", "daily", "quota")):
+        return "quota", note[:240]
+    return "busy" if r.status_code in (429, 502, 503, 504) else "", note[:240]
+
+
 def run_model(model: str, prompt: str, ref: bytes | None, size: tuple[int, int]) -> tuple[Image.Image | None, str]:
-    """Tek üretim. (görsel, not). Günlük ücretsiz kota bittiyse bu çalışmada bir daha denenmez."""
-    global _quota_out
+    """Tek üretim. (görsel, not). Günlük ücretsiz kota bittiyse bu çalışmada bir daha denenmez; sunucu doluysa kısa
+    beklemelerle yeniden denenir."""
+    global _quota_out, _busy_waited
     url = f"https://api.cloudflare.com/client/v4/accounts/{config.CF_ACCOUNT_ID}/ai/run/{model}"
-    for with_steps in (True, False):
+    with_steps, waits = True, list(BUSY_WAITS_S)
+    while True:
         form = {"prompt": (None, prompt[:2000]), "width": (None, str(size[0])), "height": (None, str(size[1]))}
         if with_steps and "dev" in model:
             form["steps"] = (None, str(config.COVER_AI_STEPS))
@@ -256,15 +278,20 @@ def run_model(model: str, prompt: str, ref: bytes | None, size: tuple[int, int])
                 return img.convert("RGB"), f"{time.monotonic() - t0:.0f} sn"
             except OSError:
                 return None, "görsel okunamadı"
-        body = " ".join(r.text.split())[:240]
-        low = body.lower()
-        if r.status_code == 429 or "neuron" in low or "daily" in low or "quota" in low:
+        kind, note = cf_error(r)
+        if kind == "quota":
             _quota_out = True
-            return None, f"kota doldu (HTTP {r.status_code})"
-        if r.status_code == 400 and with_steps and "steps" in low:
+            return None, f"kota doldu (HTTP {r.status_code}, {note})"
+        if kind == "busy" and waits and _busy_waited + waits[0] <= BUSY_TOTAL_S:
+            wait = waits.pop(0)
+            _busy_waited += wait
+            log.info("Cloudflare dolu (HTTP %d, %s); %d sn sonra yeniden.", r.status_code, note, wait)
+            time.sleep(wait)
             continue
-        return None, f"HTTP {r.status_code} {body}"
-    return None, "başarısız"
+        if r.status_code == 400 and with_steps and "steps" in note.lower():
+            with_steps = False
+            continue
+        return None, f"{'sunucu dolu, ' if kind == 'busy' else ''}HTTP {r.status_code} {note}"
 
 
 def generate(prompt: str, ref_img: Image.Image | None, size: tuple[int, int]) -> tuple[Image.Image | None, str]:

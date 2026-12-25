@@ -1,6 +1,9 @@
 """Kapak: önce olayın kendi yeri ya da nesnesi; gerçek görsel yalnızca ilgi çekiciyse yeniden çizilir (PR #63).
-Konunun yazıdan uzak durması ve gerçeğine uyan cihazlar (PR #64); canlı kapak, cihaz yalnızca gerçek fotoğrafından (PR #65)."""
+Konunun yazıdan uzak durması ve gerçeğine uyan cihazlar (PR #64); canlı kapak, cihaz yalnızca gerçek fotoğrafından (PR #65).
+Cloudflare'ın dolu sunucusu ile biten günlük hakkı ayrılır (PR #67)."""
 
+import io
+import json
 import types
 
 from common import TMP as tmp, config, done, load_plan, ok
@@ -253,4 +256,71 @@ same = cover(False).tobytes()
 config.COVER_VIVID = False
 ok(cover(True).tobytes() == same, "ayarla arşiv işlemesine dönülür")
 config.COVER_VIVID = True
+
+
+# --- Cloudflare 429: günlük hak bitti ile sunucu geçici dolu ayrılır
+class Reply:
+    def __init__(self, status, code=0, message=""):
+        buf = io.BytesIO()
+        flat.save(buf, "JPEG")
+        self.status_code, self.content = status, buf.getvalue()
+        self.headers = {"Content-Type": "application/json" if code else "image/jpeg"}
+        self.data = {"errors": [{"code": code, "message": message}]}
+        self.text = json.dumps(self.data)
+
+    def json(self):
+        return self.data
+
+
+FULL = (429, 4006, "you have used up your daily free allocation of 10,000 neurons")
+BUSY = (429, 3040, "Capacity temporarily exceeded, please try again.")
+STEPS = (400, 5006, "unknown field steps")
+posts, slept = [], []
+real = A.requests.post, A.time.sleep, config.CF_ACCOUNT_ID, config.CF_API_TOKEN
+config.CF_ACCOUNT_ID = config.CF_API_TOKEN = "test"
+A.time.sleep = slept.append
+
+
+def draw(*replies, waited=0.0):
+    """Sıradaki yanıtlarla tek çizim: (görsel var mı, istek sayısı, beklemeler, kota bitti mi, not)."""
+    todo = [Reply(*r) for r in replies]
+    posts.clear(), slept.clear()
+    A._quota_out, A._busy_waited = False, waited
+    A.requests.post = lambda url, files, **k: (posts.append((url, dict(files))), todo.pop(0))[1]
+    img, note = A.generate("Harbor", None, A.H_SIZE)
+    return img is not None, len(posts), list(slept), A._quota_out, note
+
+
+got = draw(FULL)
+ok(got[:4] == (False, 1, [], True) and "4006" in got[4], f"günlük hak bitti: beklenmez, kod yazılır: {got[4]}")
+ok(draw((429, 3036, "Account limited"))[:4] == (False, 1, [], True), "3036 da günlük haktır")
+ok(draw(BUSY, (200,))[:4] == (True, 2, [15], False), "sunucu dolu: kısa bekleyip yeniden dener")
+got = draw(*[BUSY] * 6)
+ok(got[:4] == (False, 6, [15, 45] * 2, False) and "3040" in got[4], "hep dolu: öbür model de denenir, kota sayılmaz")
+ok(draw(BUSY, BUSY, waited=A.BUSY_TOTAL_S)[:4] == (False, 2, [], False), "toplam bekleme sınırlı")
+got = draw(STEPS, (200,))
+ok(got[:2] == (True, 2) and "steps" in posts[0][1] and "steps" not in posts[1][1], "adım sayısı kabul edilmezse onsuz")
+A.requests.post, A.time.sleep, config.CF_ACCOUNT_ID, config.CF_API_TOKEN = real
+A._quota_out, A._busy_waited = False, 0.0
+
+
+# --- eski kapak: cihaz var, yer yok -> bir kez geri sorulur
+class Reader:
+    def __init__(self, places):
+        self.places, self.errors = list(places), []
+
+    def generate_json(self, prompt, schema, validate=None, **k):
+        while True:
+            o = schema(headline="WER HÖRTE ZU?", prompt_en="CX-52", device="CX-52", place_en=self.places.pop(0))
+            try:
+                validate(o)
+                return o
+            except ValueError as e:
+                self.errors.append(str(e))
+
+
+for places, want in ((["", "Villa in Pullach"], "Villa in Pullach"), (["", ""], ""), (["Villa"], "Villa")):
+    r = Reader(places)
+    ok(CR.read_cover(flat, "Operation Rubikon", "", llm=r).place_en == want and len(r.errors) == len(places) - 1,
+       f"yer tarifi: {places}")
 done()
