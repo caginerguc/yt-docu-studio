@@ -211,7 +211,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #63 | 24.12.2026 | Kapak: olayın kendi yeri ya da nesnesi, gerçek fotoğraf gibi; gerçek görsel yalnızca ilgi çekiciyse yeniden çizilir (insanlar olabilir, yüzleri tanınmaz); sönük görsel bir kez daha denenir |
 | #64 | 24.12.2026 | Kapak gerçekçiliği: yapay zekâ kapağında hafif işleme, konu sağ yarıda ve yazıdan uzak, uydurma cihaz elenir |
 | #65 | 24.12.2026 | Canlı kapak: güçlü ışık ve renk, soluk çizim yeniden denenir; özel cihaz yalnızca gerçek fotoğrafından, yoksa olayın yeri |
-| #66 | – | Short'un yayın saati 18:00 yerine 10:00 (ertesi gün, Berlin) |
+| #66 | 25.12.2026 | Short'un yayın saati 18:00 yerine 10:00 (ertesi gün, Berlin) |
+| #67 | – | Kapak çizimi: Cloudflare'ın geçici dolu sunucusu artık "kota bitti" sayılmaz, kısa bekleyip yeniden denenir; eski kapakta eksik yer tarifi bir kez geri sorulur |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

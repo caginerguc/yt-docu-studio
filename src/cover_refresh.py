@@ -158,8 +158,10 @@ Return:
 
 def read_cover(img: Image.Image, title: str, wiki_main: str, llm=None) -> OldCover | None:
     from src.llm import LLM, call_with_deadline
+    asked_place = False
 
     def validate(o: OldCover) -> None:
+        nonlocal asked_place
         o.headline = " ".join(o.headline.upper().split())
         if not o.headline or len(o.headline) > 20 or len(o.headline.split()) > 3:
             raise ValueError("headline must be 1-3 words and at most 20 characters")
@@ -167,6 +169,9 @@ def read_cover(img: Image.Image, title: str, wiki_main: str, llm=None) -> OldCov
             raise ValueError("year must be a 3-4 digit year or empty")
         if not o.prompt_en.strip():
             raise ValueError("prompt_en is required")
+        if not asked_place and o.device.strip() and not o.place_en.strip():
+            asked_place = True                    # bir kez sorulur: yer yoksa fotoğrafsız cihazda kapak çizilemez
+            raise ValueError("place_en is missing: with a device, describe the place of the story too")
 
     buf = io.BytesIO()
     small = img.copy()

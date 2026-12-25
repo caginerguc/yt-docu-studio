@@ -125,6 +125,8 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
   Workers AI FLUX.2'ye (`COVER_AI_MODELS`: flux-2-dev, yedek flux-2-klein-9b) referans olarak verilir. Ücretsiz
   günlük kota yalnızca **~7 flux-2-dev görseli** (21.12.2026 denemesinde doldu; ücretsiz planda istek reddedilir,
   ücret yazılmaz; 00:00 UTC'de yenilenir). Bir üretim en çok 4 görsel kullanır (yatay + dikey, en çok iki tur).
+  HTTP 429 iki ayrı şeydir (25.12.2026): 3036/4006 = günlük hak bitti, o çalışmada bir daha denenmez; 3040 = sunucu
+  geçici dolu, 15 ve 45 sn sonra yeniden denenir (çalışma başına en çok 3 dakika bekleme). Kayıtta kod ve ileti yazar.
   - Görsel merkezdeki kişinin portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni; planın
     kapak isteminden hikâyenin nesnesi (ör. keman) arka planda ya da elde.
   - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli. Görseldeki insanlar da çizilir (24.12.2026, kanal
@@ -187,6 +189,8 @@ belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundr
    - Kişi portresi: de ve en Vikipedi ana görseli, sonra adında kişinin adı geçenler; dikey ya da kareye yakın
      olmalı, anıt, heykel, büst, mezar, plaket, pul, imza, bina, para atlanır (ilk denemede Zuse'ye anıt, Flick'e
      yatay mahkeme salonu seçilmişti).
+   - Kapakta özel cihaz varsa olayın yeri de istenir; eksikse bir kez geri sorulur (25.12.2026: Rubikon'da yer
+     tarifi boş gelince kapak hiç çizilmedi).
    - Cloudflare kotası (~7 görsel/gün) dolunca durur, kalanlar sonraki önizlemede: yenileme birkaç güne yayılır.
    - Üretim günlerinde (Çarşamba, Pazar; Berlin) çalışmaz: kotalar belgesele kalır. En iyi saat UTC 08-10 (öğleden
      sonra Gemini sık sık 503 veriyor).
