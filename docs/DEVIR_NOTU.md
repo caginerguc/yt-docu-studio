@@ -1,0 +1,69 @@
+# Devir notu
+
+Yalnızca sohbette kalan bilgiler: çalışma biçimi, onaylar, korunan videolar ve yarım işler. Yeni konuşma buradan devam
+eder. Bitince silinir, açık kalan eklenir. Durum: 25.12.2026.
+
+## Çalışma biçimi
+
+- Kanal sahibi programcı değildir, telefondan bağlanır. Türkçe, kısa ve sade yaz; önce sonuç. Dosya adı yerine ne işe
+  yaradığını söyle.
+- Kapak ve görseller sohbette gösterilir (`SendUserFile`); indirme bağlantısı verme.
+- **Soru sorulduğunda yalnızca cevap ver, kod yazma.** "Komut verene kadar bir şey yapma" denirse yalnızca oku.
+- Her paket bir PR. Birleştirmeyi kanal sahibi yapar.
+- Ücretsiz çözüm seçilir. Her videoda elle iş çıkaran öneri reddedildi.
+- Uzun süren üretim sorun değildir, kanal sahibinin acelesi yok.
+- Her büyük iş için yeni konuşma açılır.
+
+## Onaylar
+
+**Sormadan yapılabilir** (25.12.2026, kalıcı):
+- Pazartesi, Perşembe ve Cuma ücretsiz hak içinde kapak önizlemesi;
+- bulunan hatalar için düzeltme PR'ı hazırlamak.
+
+**Her seferinde sorulur:**
+- YouTube'a yükleme ve kapak değiştirme;
+- video üretimi, deneme üretimi dahil;
+- kanalın tarzı, kuralları, yazar zinciri, anlatıcı sesi, eşikler ve yayın günleri;
+- botun ihtiyacı olan Gemini hakkını harcayan her iş.
+
+## Korunan videolar
+
+| Video | Kural |
+|---|---|
+| Paganini Short `IWF4iwaVBfI` | Kanal sahibi kendisi yükledi. Silme, değiştirme |
+| Paganini belgeseli `6BmgdCDcCOM` | Kapağına dokunma |
+| Gundremmingen belgeseli `sDbIgdeEjpM` ve Short `8tZxNisVswU` | Kapaklarına dokunma, kanal sahibinin kendi kapakları |
+
+Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
+
+## Yarım işler
+
+1. **Üç eski kapak, canlı tarzla:** Rubikon `UEX6ecWnXU8`, Pearl Harbor `Cl0zuiE9ALw`, Bleiazid `J0nXem5FNjs`.
+   - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
+   - Sıradaki uygun gün: Pazartesi 28.12. "Eski kapakları yenile" akışı (`cover_refresh.yml`),
+     `islem=onizleme`, `videolar=` üç video.
+   - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
+2. **Senaryo saati:** MacroDroid'de 09:30 yerine gece 00:30 önerildi (yoğunluk daha az). Kanal sahibi henüz cevap
+   vermedi. Kod değişikliği gerekmez.
+3. **Sonuç bildirimleri:** Cumartesi 26.12. (senaryo) ve Pazar 27.12. (video) saat 11:12 kontrolleri eski konuşmaya
+   bağlı. Yeni konuşmada yeniden kurulur.
+4. **Kalan eski kapaklar:** ilk üçü beğenilirse öbür uzun videolar, korunanlar hariç.
+5. **Pazar 27.12. videosunda ilk kez gerçek üretimde görülecekler:** VERGLEICHSFILM (aynı konunun dönem filmi), canlı
+   kapak tarzı, Short'un dikey kapağı, Short'un Pazartesi 10:00 yayını, Cloudflare doluyken bekleme.
+
+## Fikir aşamasında, onaylanmadı
+
+Arşiv ölçümünden çıkanlar (`docs/KURALLAR.md`, bölüm 3). Kanal sahibi istemeden başlama:
+- **Library of Congress:** çoğu üretimde yanıt vermiyor. Kapatmak ya da bekleme süresini kısaltmak.
+- **Smithsonian:** bazı aramalarda yanıtı okuma hatası var (`'list' object has no attribute 'get'`, #66 ve #71).
+- **Europeana:** müzenin sunucusu dosyayı vermeyince Europeana'nın kendi önizleme görselini denemek.
+- **Konuya göre kaynak seçimi:** Met ve Smithsonian'a yalnızca sanat, alet ya da ABD konularında sormak.
+- **Konu seçimi:** arşivde yeterli gerçek görseli olan konulara öncelik vermek.
+
+## Oturum için teknik notlar
+
+- GitHub'a yalnızca `gh api` (REST) ile erişilir, `gh pr` gibi komutlar çalışmaz. Çalışma günlüğü:
+  `actions/jobs/<iş no>/logs`. Ekler: `actions/artifacts/<no>/zip`.
+- `.github/workflows/show_plan.yml` dosyasını değiştirme: değişiklik dala gönderilince çalışma başlatır.
+- Cloudflare'ın belge sayfaları buradan açılmıyor, web araması kullanılabilir.
+- Anahtar ve token değerleri sohbete, koda ya da kayda yazılmaz; günlükte görünürse tekrarlanmaz.

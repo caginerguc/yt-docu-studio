@@ -19,7 +19,7 @@ Bunu **keşif oturumu** arar. Arada ortaya çıkan sessiz bozulmaları **sağlı
 
 ### Adımlar
 
-1. **Hazırlık:** `CLAUDE.md`, `docs/KANAL_BIBEL.md` ve bu dosyayı oku. Önceki keşif raporlarını da oku:
+1. **Hazırlık:** `CLAUDE.md`, `docs/KURALLAR.md`, `docs/KANAL_BIBEL.md` ve bu dosyayı oku. Önceki keşif raporlarını da oku:
    "Keşif raporu" başlıklı GitHub issue'ları ve bunlara bağlı, birleştirilmeden kapatılmış PR'lar
    (reddedilmiş öneriler).
 2. **Üretim günü kontrolü:** Çarşamba ve Pazar üretim, Salı ve Cumartesi senaryo günüdür (Berlin). Bu günlerde
@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 25.12.2026 | **Değişmez kurallar tek sayfada:** `docs/KURALLAR.md` ve `docs/DEVIR_NOTU.md` her oturumda kendiliğinden yüklenir; her büyük iş için yeni konuşma açılır. | Kanal sahibi, uzayan konuşmada önceki işlerin unutulduğunu gördü: "belli başlı kuralları hiç unutmaman için". Arşivlerin gerçek durumu da karta istendi. Skill'ler yalnızca adım adım işler için kalır. |
 | 25.12.2026 | **Short, belgeselden bir gün sonra saat 10:00'da yayınlanır** (Berlin; önceden 18:00). | Kanal sahibi istedi ("Hayır shortu saat 10.00 a çekelim"). 18:00'in kayıtlı bir gerekçesi yoktu. 18:00'de çıkan Short'lar 6 ile 689 arasında izlendi; veri belirli bir saati öne çıkarmıyor. |
 | 25.12.2026 | **Kalıcı onay:** üretim ve senaryo günleri dışında, ücretsiz hak içinde kapak önizlemesi ve bulunan hatalar için düzeltme PR'ı **sormadan** yapılır. | Kanal sahibi onayladı ("Evet yapabilirsin"). YouTube'a yükleme, kapak değiştirme, video üretimi başlatma ve kanalın tarzını ya da kurallarını değiştirme için yine sorulur; PR'ları kanal sahibi birleştirir. |
 | 24.12.2026 | **Kapak gerçekçi ama canlı olmalı:** parlak konu, güçlü ışık, canlı renk. Özel tarihî cihaz yalnızca gerçek fotoğrafı örnek alınarak çizilir, fotoğraf yoksa kapakta olayın yeri. Aşağıdaki "hafif işleme"nin yerine geçer; yazı ve uydurma cihaz kuralları sürer. | Kanal sahibi ikinci denemeyi görünce istedi ("ondan önceki kapak daha ilgi çekici, renkler daha canlı … karşı tarafa tıklamayı teşvik ediyor. Ama … son görsel gerçekçi ama sönük kalmış") ve onayladı ("Evet, canlı tarzı PR olarak hazırla"). Kumlu doku, sarı ton ve sert keskinleştirme geri gelmedi. |
@@ -212,7 +213,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #64 | 24.12.2026 | Kapak gerçekçiliği: yapay zekâ kapağında hafif işleme, konu sağ yarıda ve yazıdan uzak, uydurma cihaz elenir |
 | #65 | 24.12.2026 | Canlı kapak: güçlü ışık ve renk, soluk çizim yeniden denenir; özel cihaz yalnızca gerçek fotoğrafından, yoksa olayın yeri |
 | #66 | 25.12.2026 | Short'un yayın saati 18:00 yerine 10:00 (ertesi gün, Berlin) |
-| #67 | – | Kapak çizimi: Cloudflare'ın geçici dolu sunucusu artık "kota bitti" sayılmaz, kısa bekleyip yeniden denenir; eski kapakta eksik yer tarifi bir kez geri sorulur |
+| #67 | 25.12.2026 | Kapak çizimi: Cloudflare'ın geçici dolu sunucusu artık "kota bitti" sayılmaz, kısa bekleyip yeniden denenir; eski kapakta eksik yer tarifi bir kez geri sorulur |
+| #68 | – | Kural kartı, devir notu ve kartı ayarlarla karşılaştıran kontrol; botun davranışı değişmedi |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

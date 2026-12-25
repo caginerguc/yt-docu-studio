@@ -39,6 +39,8 @@ python tests/run.py
 ## 4. Belgeler
 
 - `docs/KANAL_BIBEL.md`: davranış değiştiyse ilgili bölüm.
+- `docs/KURALLAR.md`: bir sayı, sınır, saat ya da hata davranışı değiştiyse. `docs/DEVIR_NOTU.md`: biten işi sil, açık kalanı
+  ekle.
 - `docs/GELISTIRME_GUNLUGU.md`: yeni karar varsa kararlar tablosunun en üstüne tarih, karar ve kanal sahibinin kendi
   sözü. "Yapılanlar" tablosunda bir önceki PR'ın birleşme tarihini yaz, yeni PR'ı `–` ile ekle.
 
