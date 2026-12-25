@@ -2,7 +2,9 @@
 
 import os
 from collections import Counter
+from datetime import datetime
 from types import SimpleNamespace as NS
+from zoneinfo import ZoneInfo
 
 from common import TMP as tmp, FakeJudge, config, done, load_json, load_plan, ok
 from PIL import Image
@@ -334,4 +336,14 @@ ok(
     not g._candidate("v5", vid, "stock") and g._candidate("p1", img, "stock"),
     "dört video uymadıysa fotoğraflara yine bakılır",
 )
+# --- Short'un yayın anı: ertesi gün 10:00 (Berlin), kışın ve yazın; son üretim saatinden sonra da gelecekte
+real_now = config.now_local
+for now, utc, local in (
+    ((2026, 12, 27, 11, 5), "2026-12-28T09:00:00Z", "28.12.2026 10:00"),
+    ((2026, 12, 30, 21, 40), "2026-12-31T09:00:00Z", "31.12.2026 10:00"),
+    ((2027, 7, 7, 11, 5), "2027-07-08T08:00:00Z", "08.07.2027 10:00"),
+):
+    config.now_local = lambda now=now: datetime(*now, tzinfo=ZoneInfo("Europe/Berlin"))
+    ok(config.shorts_publish_at() == (utc, local), f"Short yayını: {local}")
+config.now_local = real_now
 done()

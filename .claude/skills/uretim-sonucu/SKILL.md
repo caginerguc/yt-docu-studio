@@ -24,7 +24,7 @@ tamamına bak: `gh api repos/caginerguc/yt-docu-studio/actions/jobs/<iş no>/log
 - **1-2 dakikalık çalışmalar normaldir:** o gün video zaten yüklenmiş ya da senaryo zaten hazırdır.
 - **Takvim (Berlin):** senaryo Salı ve Cumartesi 09:30; üretim Çarşamba ve Pazar 09:10, 13:10, 18:10. GitHub'ın kendi
   saatleri yedektir ve saatlerce gecikebilir.
-- **Short** ertesi gün 18:00'de yayına girer; o zamana kadar gizlidir, kapağı da dışarıdan görünmez.
+- **Short** ertesi gün 10:00'da yayına girer; o zamana kadar gizlidir, kapağı da dışarıdan görünmez.
 - **Eşikler:** puan en az 5, bölüm 1-4'te en çok 3 dayanaksız "bilinmiyor" cümlesi, süre en az 8:30, yapay zekâ görseli
   en çok %10. Gerekçeleri `docs/GELISTIRME_GUNLUGU.md`'de.
 - 503 satırları model yoğunluğudur, hata değildir. Önemli olan metni sonunda hangi modelin yazdığı ve hangi adımların
