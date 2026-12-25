@@ -86,6 +86,7 @@ jobs:
           # Sağlık kayıtları ve hazır senaryo da güncel olsun (dosya yoksa sessizce geçilir)
           git checkout FETCH_HEAD -- data/health.json 2>/dev/null || true
           git checkout FETCH_HEAD -- data/held_plan.json 2>/dev/null || true
+          git checkout FETCH_HEAD -- data/usage.json 2>/dev/null || true
 
       - name: FFmpeg ve fontlar
         run: |
@@ -142,6 +143,7 @@ jobs:
           UPLOAD_PRIVACY: ${{ inputs.privacy || 'public' }}
           LEARNING_ENABLED: ${{ vars.LEARNING_ENABLED }}
           PYTHONUNBUFFERED: '1'
+          USAGE_LOG: '1'     # yapay zekâ haklarının sayacı (src/usage.py -> data/usage.json)
           SCRIPT_CRON: '47 8,13 * * 2,6'
         run: |
           ARGS="--lang ${{ inputs.language || 'de' }} --privacy ${{ inputs.privacy || 'public' }}"
@@ -193,9 +195,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # Kaydedilen dosyalar: konu hafızası, sağlık kayıtları ve hazır senaryo (hangisi varsa)
+          # Kaydedilen dosyalar: konu hafızası, sağlık kayıtları, hazır senaryo ve hak sayacı (hangisi varsa)
           files=""
-          for f in history.json health.json held_plan.json; do
+          for f in history.json health.json held_plan.json usage.json; do
             if [ -f "data/$f" ]; then cp "data/$f" "$RUNNER_TEMP/$f"; files="$files $f"; fi
           done
           [ -n "$files" ] || exit 0
