@@ -127,6 +127,8 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
   ücret yazılmaz; 00:00 UTC'de yenilenir). Bir üretim en çok 4 görsel kullanır (yatay + dikey, en çok iki tur).
   HTTP 429 iki ayrı şeydir (25.12.2026): 3036/4006 = günlük hak bitti, o çalışmada bir daha denenmez; 3040 = sunucu
   geçici dolu, 15 ve 45 sn sonra yeniden denenir (çalışma başına en çok 3 dakika bekleme). Kayıtta kod ve ileti yazar.
+  Belgede yenilenme 00:00 UTC, gözlem başka: 21.12. 13:33 UTC'de biten hak 22.12. 08:29'da, 24.12. 20:03'te biten hak
+  25.12. 09:45'te hâlâ kapalıydı. Hak bittikten sonraki yaklaşık bir gün çizim bekleme.
   - Görsel merkezdeki kişinin portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni; planın
     kapak isteminden hikâyenin nesnesi (ör. keman) arka planda ya da elde.
   - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli. Görseldeki insanlar da çizilir (24.12.2026, kanal
