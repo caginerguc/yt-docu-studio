@@ -84,6 +84,8 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 | Gemini Decision 2 | görsel cümleye uyuyor mu | 10.000 istek; dakikada 50.000 token | 09:00 |
 | Cloudflare FLUX.2 | kapak çizimi; videoda son çare | ~7 görsel (10.000 neuron) | belgede 01:00; gözlem: 13-19 saat sonra hâlâ kapalı |
 
+- **Sayaç:** üretim ve kapak çalışmaları harcadıkları hakkı `data/usage.json`'a yazar (`src/usage.py`); kanal sahibinin
+  paneli kalan hakkı oradan gösterir. Yazar Karşılaştırması sayılmaz.
 - Gemini'de sınır **istek sayısıdır**. Güçlü modellerin günlük token sınırı kayıtlarda yok. Yoğunluktan (503) dönen istek
   de haktan düşer. İki istek arası `LLM_MIN_INTERVAL_S=12.5` sn (dakikada 5).
 - **Yoğun saatler** (güçlü modeller, reddedilen istek payı; ölçüldü 13.-23.12.2026): 09-10 %56, 10-11 %41, 13-16 %50.

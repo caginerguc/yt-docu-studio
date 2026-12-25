@@ -23,7 +23,7 @@ from typing import Any, Callable, TypeVar
 
 from pydantic import BaseModel
 
-from src import config
+from src import config, usage
 
 log = logging.getLogger("makrokontext.llm")
 T = TypeVar("T", bound=BaseModel)
@@ -211,9 +211,11 @@ class LLM:
             self._sleep(start - now)
 
     @staticmethod
-    def _count(model: str, ok: bool) -> None:
+    def _count(model: str, ok: bool, resp: Any = None) -> None:
         with _lock:
             USAGE.setdefault(config.quota_pool(model), {"ok": 0, "fail": 0})["ok" if ok else "fail"] += 1
+        usage.count(config.quota_pool(model), ok=ok,
+                    tokens=getattr(getattr(resp, "usage_metadata", None), "total_token_count", 0) or 0)
 
     @staticmethod
     def _backoff(attempt: int) -> float:
@@ -250,6 +252,8 @@ class LLM:
                     self._count(model, False)
                 if kind == "dead":
                     EXHAUSTED.add(config.quota_pool(model))
+                    if _DAILY_PAT.search(short):              # hak bitti (model kapatılmış değil)
+                        usage.count(config.quota_pool(model), 0, out=True)
                     log.warning("[%s] %s bu çalışmada bir daha denenmeyecek (günlük kota bitti ya da model yok): %s",
                                 label, model, short[:300])
                     raise _GiveUp(e, busy=False) from e
@@ -272,7 +276,7 @@ class LLM:
                 if kind in ("minute", "retry"):
                     raise _GiveUp(e, busy=True) from e
                 raise LLMError(f"[{label}] kalıcı hata ({model}): {e}") from e
-            self._count(model, True)
+            self._count(model, True, resp)
             try:
                 out = parse(text)
             except (ValueError, TypeError) as e:  # pydantic.ValidationError ve JSONDecodeError ValueError alt sınıfıdır

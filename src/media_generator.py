@@ -45,7 +45,7 @@ from urllib.parse import quote, unquote
 import requests
 from PIL import Image
 
-from src import config, context_film, primary_sources, stilbuch
+from src import config, context_film, primary_sources, stilbuch, usage
 from src.archives import LOC_MAX_ITEMS, Archives, cc_by, plain
 from src.image_check import FIT, NO, OK, SKIP, ImageCheck
 from src.plan import GraphicItem, PlanFact, PlanGraphic, PlanShot, ProductionPlan
@@ -2232,6 +2232,7 @@ class MediaGenerator:
                 time.sleep(2 * (attempt + 1))
                 continue
             if r.status_code == 200:
+                usage.count(usage.TTS, len(text))
                 data = base64.b64decode(r.json().get("audioContent", ""))
                 if len(data) > 2000:
                     tmp = out.with_suffix(".part.mp3")

@@ -32,7 +32,7 @@ from typing import Any, Callable
 import requests
 from PIL import Image
 
-from src import config
+from src import config, usage
 
 log = logging.getLogger("makrokontext.imagecheck")
 
@@ -118,6 +118,8 @@ class ImageCheck:
             self._wait_turn()
             try:
                 r = self._post(URL, headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=TIMEOUT_S)
+                if r.status_code != 429:                      # 429 haktan düşmez
+                    usage.count(config.IMAGE_CHECK_MODEL, ok=r.status_code == 200)
                 if r.status_code == 200:
                     a = r.json()["answers"]
                     return round((float(a["passt"]["noul"]) + float(a["stufe"]["score"]) / 4) / 2, 3)

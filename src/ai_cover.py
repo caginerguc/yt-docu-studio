@@ -44,7 +44,7 @@ import requests
 from PIL import Image, ImageOps
 from pydantic import BaseModel
 
-from src import config
+from src import config, usage
 from src.thumbnail import colorfulness
 
 log = logging.getLogger("makrokontext.aicover")
@@ -266,6 +266,7 @@ def run_model(model: str, prompt: str, ref: bytes | None, size: tuple[int, int])
         except requests.RequestException as e:
             return None, type(e).__name__
         if r.status_code == 200:
+            usage.count(usage.CLOUDFLARE)
             data = r.content
             if "json" in r.headers.get("Content-Type", ""):
                 try:
@@ -281,6 +282,7 @@ def run_model(model: str, prompt: str, ref: bytes | None, size: tuple[int, int])
         kind, note = cf_error(r)
         if kind == "quota":
             _quota_out = True
+            usage.count(usage.CLOUDFLARE, 0, out=True)
             return None, f"kota doldu (HTTP {r.status_code}, {note})"
         if kind == "busy" and waits and _busy_waited + waits[0] <= BUSY_TOTAL_S:
             wait = waits.pop(0)

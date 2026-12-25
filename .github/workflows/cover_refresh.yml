@@ -43,6 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Güncel hak sayacı
+        # Kuyrukta bekleyen çalışma, kendinden önceki üretimin sayılarını görsün
+        run: git fetch -q --depth=1 origin main && git checkout FETCH_HEAD -- data/usage.json 2>/dev/null || true
+
       - name: Fontlar
         run: |
           sudo apt-get update -qq
@@ -78,6 +82,7 @@ jobs:
           ISLEM: ${{ inputs.islem }}
           VIDEOLAR: ${{ inputs.videolar }}
           RUN_ID: ${{ inputs.onizleme_run }}
+          USAGE_LOG: '1'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
@@ -112,6 +117,27 @@ jobs:
             sleep $((i * 5))
           done
           echo "::warning::Kapak kaydı main'e yazılamadı."
+
+      - name: Hak sayacını kaydet
+        # Önizleme Cloudflare ve Gemini hakkı harcar (yükleme ve geri alma harcamaz); main'e yalnızca data/usage.json gider
+        if: ${{ always() && inputs.islem == 'onizleme' }}
+        continue-on-error: true
+        run: |
+          [ -f data/usage.json ] || exit 0
+          cp data/usage.json "$RUNNER_TEMP/usage.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q --depth=1 origin main
+            git checkout -q -f -B usage-save FETCH_HEAD
+            cp "$RUNNER_TEMP/usage.json" data/usage.json
+            git add data/usage.json
+            if git diff --staged --quiet; then exit 0; fi
+            git commit -q -m "chore(usage): yapay zekâ hak sayacı [skip ci]"
+            if git push -q origin HEAD:main; then echo "Hak sayacı kaydedildi."; exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::warning::Hak sayacı main'e yazılamadı."
 
       - name: Önizleme kaydı (30 gün)
         if: ${{ always() && inputs.islem == 'onizleme' }}
