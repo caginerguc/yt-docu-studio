@@ -50,6 +50,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 4. **Kalan eski kapaklar:** ilk üçü beğenilirse öbür uzun videolar, korunanlar hariç.
 5. **Pazar 27.12. videosunda ilk kez gerçek üretimde görülecekler:** VERGLEICHSFILM (aynı konunun dönem filmi), canlı
    kapak tarzı, Short'un dikey kapağı, Short'un Pazartesi 10:00 yayını, Cloudflare doluyken bekleme.
+6. **Hak sayacı (PR 70):** birleştikten sonraki ilk çalışmada `data/usage.json` oluştu mu, sayılar günlükteki "Harcanan
+   günlük haklar" satırıyla uyuşuyor mu, bak.
 
 ## Fikir aşamasında, onaylanmadı
 
