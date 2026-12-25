@@ -2,6 +2,17 @@
 
 Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
 
+## Her oturumda geçerli
+- **Kural kartı** (aşağıda kendiliğinden yüklenir; yüklenmediyse önce oku): süreler, görüntü payları, arşivlerin durumu,
+  yapay zekâ hakları ve yenilenme saatleri, yoğun saatler, zaman aşımları, hata kodları, yazı tipleri. Bu sayıları
+  hafızadan söyleme, karttan al. Bir ayar değişirse kartı da değiştir; `tests/test_kurallar.py` farkı yakalar.
+- **Devir notu** (o da yüklenir): kanal sahibiyle çalışma biçimi, verilmiş onaylar, korunan videolar, yarım işler. Bir iş
+  bitince ya da yeni bir iş açık kalınca güncelle.
+- Uzun konuşmada özetlemeden sonra emin olmadığın bir şey varsa bu iki dosyayı yeniden oku.
+
+@docs/KURALLAR.md
+@docs/DEVIR_NOTU.md
+
 ## Dış servisler: kesinleşmiş durum
 - **Pexels API anahtarı vermiyor.** Kullanıcıdan Pexels anahtarı yenilemesini ya da yeni anahtar almasını isteme.
   Pexels kodda varsayılan kapalı (`PEXELS_ENABLED=0`); stok görüntü Pixabay'den gelir.
