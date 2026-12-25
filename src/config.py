@@ -611,12 +611,20 @@ DRAFT_MAX_TRIES = _env_int("DRAFT_MAX_TRIES", 6)          # yarım senaryo hiç 
 HELD_MAX_FAILURES = _env_int("HELD_MAX_FAILURES", 3)      # aynı senaryoyla üretim bu kadar hata verirse senaryo atılır
 WEAK_WRITERS = _env_list("WEAK_WRITERS", LITE_MODELS)
 LAST_SLOT_UTC_HOUR = _env_int("LAST_SLOT_UTC_HOUR", 16)
+# Gece saati (00:30): üretim gününün İLK saatidir, son saat sayılmaz (UTC'ye göre önceki günün 22:30/23:30'u). Başka
+# bir günün gecesinde başlayan zamanlanmış çalışma ise önceki üretim gününün gecikmiş son saatidir.
+PRODUCTION_WEEKDAYS = (2, 6)                             # Çarşamba, Pazar (Pazartesi=0; run_bot.yml ve MacroDroid)
+NIGHT_END_HOUR = 8                                       # yerel saat; bundan önce başlayan çalışma gece çalışmasıdır
 PUBLIC_MAX_WEAK_VISUALS = float(_env("PUBLIC_MAX_WEAK_VISUALS", "0.25"))  # tekrar/boş kesit payı üst sınırı
 YT_CATEGORY_ID = _env("YT_CATEGORY_ID", "27")            # 27 = Education
 YT_MADE_FOR_KIDS = False
 YT_CONTAINS_SYNTHETIC_MEDIA = True                       # sentetik medya beyanı (zorunlu)
 PUBLISH_TZ = _env("PUBLISH_TZ", "Europe/Berlin")
 PUBLISH_LOCAL_TIME = _env("PUBLISH_LOCAL_TIME", "10:00")  # Short'un yerel yayın saati (25.12.2026'ya kadar 18:00)
+# Zamanlanmış üretim bu yerel saatten önce biterse belgesel gizli yüklenir ve bu saatte kendiliğinden yayına girer; sonra
+# biterse hemen yayınlanır. Kalan süre LONG_PUBLISH_LEAD_MIN dakikadan azsa beklenmez.
+LONG_PUBLISH_TIME = _env("LONG_PUBLISH_TIME", "10:00")
+LONG_PUBLISH_LEAD_MIN = 15
 VIDEOS_PER_WEEK = 2                                      # bilgi amaçlı; cron workflow'da
 
 
@@ -628,6 +636,16 @@ def shorts_publish_at() -> tuple[str, str]:
     """Short'un yayın anı: (YouTube için UTC ISO 'Z', log için yerel saat)."""
     hh, mm = (int(x) for x in PUBLISH_LOCAL_TIME.split(":"))
     local = (now_local() + timedelta(days=SHORTS_DELAY_DAYS)).replace(hour=hh, minute=mm, second=0, microsecond=0)
+    return local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), local.strftime("%d.%m.%Y %H:%M")
+
+
+def long_publish_at() -> tuple[str, str] | None:
+    """Belgeselin yayın anı (UTC ISO 'Z', yerel saat); LONG_PUBLISH_TIME geçtiyse ya da çok yakınsa None (hemen)."""
+    hh, mm = (int(x) for x in LONG_PUBLISH_TIME.split(":"))
+    now = now_local()
+    local = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if local - now < timedelta(minutes=LONG_PUBLISH_LEAD_MIN):
+        return None
     return local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), local.strftime("%d.%m.%Y %H:%M")
 
 

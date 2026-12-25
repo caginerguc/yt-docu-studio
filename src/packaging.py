@@ -209,7 +209,7 @@ def recorded_videos() -> list[dict]:
     out = []
     for it in history.load():
         vid = it.get("video_id")
-        if not vid or it.get("status") != "uploaded" or it.get("privacy") != "public" or vid in gone:
+        if not vid or it.get("status") != "uploaded" or not history.is_public(it) or vid in gone:
             continue
         a = known.get(vid, {})
         title = it.get("title") or (a.get("title") if a.get("kind", "doc") == "doc" else "")

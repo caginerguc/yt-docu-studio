@@ -14,7 +14,7 @@ yazılır.
   kalite ve bekletme eşikleri, yayın günleri yalnızca kanal sahibinin açık kararıyla değişir.
 - Onayın kapsamını belirle. Onaylanmamış bir şey gerekiyorsa pakete ekleme, sor.
 - Güncel `main`'den başla ve oturuma verilen dalda çalış. Bir paket, bir PR.
-- Birleştirme üretimden önce yetişmeli mi? Senaryo Salı ve Cumartesi 09:30'da, üretim Çarşamba ve Pazar 09:10'da başlar
+- Birleştirme üretimden önce yetişmeli mi? Senaryo Salı ve Cumartesi 00:30'da, üretim Çarşamba ve Pazar 00:30'da başlar
   (Berlin).
 
 ## 2. Uygula

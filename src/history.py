@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from src import config
@@ -85,6 +85,14 @@ def set_status(topic_id: str, status: str, **extra: Any) -> None:
             it["status"] = status
             it.update(extra)
     save(items)
+
+
+def is_public(it: dict[str, Any], now: datetime | None = None) -> bool:
+    """Video herkese açık mı? Gece yüklenen belgesel gizli kaydedilir, publish_at anında YouTube onu kendisi açar."""
+    if it.get("privacy") == "public":
+        return True
+    at = it.get("publish_at")
+    return bool(at) and datetime.fromisoformat(at.replace("Z", "+00:00")) <= (now or datetime.now(timezone.utc))
 
 
 LENGTH_SAMPLES = 5             # süre kalibrasyonu: son kaç videonun ölçümü
