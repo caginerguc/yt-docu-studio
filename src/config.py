@@ -616,7 +616,7 @@ YT_CATEGORY_ID = _env("YT_CATEGORY_ID", "27")            # 27 = Education
 YT_MADE_FOR_KIDS = False
 YT_CONTAINS_SYNTHETIC_MEDIA = True                       # sentetik medya beyanı (zorunlu)
 PUBLISH_TZ = _env("PUBLISH_TZ", "Europe/Berlin")
-PUBLISH_LOCAL_TIME = _env("PUBLISH_LOCAL_TIME", "18:00")  # yerel yayın saati (HH:MM)
+PUBLISH_LOCAL_TIME = _env("PUBLISH_LOCAL_TIME", "10:00")  # Short'un yerel yayın saati (25.12.2026'ya kadar 18:00)
 VIDEOS_PER_WEEK = 2                                      # bilgi amaçlı; cron workflow'da
 
 

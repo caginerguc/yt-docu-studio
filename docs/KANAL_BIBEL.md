@@ -604,6 +604,8 @@ Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 
 ## Short
 
+- **Yayın saati (25.12.2026, kanal sahibinin kararı):** belgeselle birlikte gizli yüklenir, ertesi gün saat **10:00**'da
+  (Berlin) kendiliğinden yayına girer (`PUBLISH_LOCAL_TIME`, `SHORTS_DELAY_DAYS=1`): Perşembe ve Pazartesi.
 - **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,
   ne sanılıyordu), sonra tek cümleyle anlamı. Kod denetimi: ilk cümle `belegt` ve olgu kimlikli olmalı, soru
   olamaz. „Öffnen wir die Akte.“ Short'ta kullanılmaz.
