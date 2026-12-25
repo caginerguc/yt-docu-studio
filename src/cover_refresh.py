@@ -31,7 +31,7 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 from pydantic import BaseModel
 
-from src import ai_cover, config, packaging
+from src import ai_cover, config, history, packaging
 
 log = logging.getLogger("makrokontext.coverrefresh")
 
@@ -90,7 +90,7 @@ def pick_videos(channel: list[dict] | None, wanted: list[str], limit: int) -> li
     hist = history_by_video()
     if channel is None:
         channel = [{"id": vid, "title": r.get("title") or r.get("headline", ""), "published": r.get("date", "")}
-                   for vid, r in hist.items() if r.get("status") == "uploaded" and r.get("privacy") == "public"]
+                   for vid, r in hist.items() if r.get("status") == "uploaded" and history.is_public(r)]
     done = {vid for vid, r in load_record().items() if r.get("status") == "yuklendi"}
     ctr = ctr_by_video()
     out = []

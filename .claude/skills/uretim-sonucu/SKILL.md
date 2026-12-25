@@ -22,8 +22,9 @@ tamamına bak: `gh api repos/caginerguc/yt-docu-studio/actions/jobs/<iş no>/log
 - **`success` video çıktı demek değildir.** Zayıf senaryoda video üretilmez, aynı gün sonraki saatte onarılır;
   günün son saatinde eldeki metin yine de yayınlanır. Bu, tasarımın parçasıdır. Video çıktıysa "Yüklendi:" satırı vardır.
 - **1-2 dakikalık çalışmalar normaldir:** o gün video zaten yüklenmiş ya da senaryo zaten hazırdır.
-- **Takvim (Berlin):** senaryo Salı ve Cumartesi 09:30; üretim Çarşamba ve Pazar 09:10, 13:10, 18:10. GitHub'ın kendi
+- **Takvim (Berlin):** senaryo Salı ve Cumartesi 00:30; üretim Çarşamba ve Pazar 00:30, 11:10, 18:10. GitHub'ın kendi
   saatleri yedektir ve saatlerce gecikebilir.
+- **Gece üretilen belgesel** 10:00'da yayına girer; o zamana kadar gizlidir, kapağı dışarıdan görünmeyebilir.
 - **Short** ertesi gün 10:00'da yayına girer; o zamana kadar gizlidir, kapağı da dışarıdan görünmez.
 - **Eşikler:** puan en az 5, bölüm 1-4'te en çok 3 dayanaksız "bilinmiyor" cümlesi, süre en az 8:30, yapay zekâ görseli
   en çok %10. Gerekçeleri `docs/GELISTIRME_GUNLUGU.md`'de.

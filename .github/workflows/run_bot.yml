@@ -13,7 +13,8 @@ on:
     # 13, 18 ve 20'de en yüksek (%55-72); gece 00-05 UTC hiç ölçülmedi. Elle tetiklemek için en iyi pencere UTC 08-10
     # (Berlin 09-11, Gemini günlük kotası 09:00 Berlin'de yenilenir). 3 slotlu düzenin ilk verisi 6 Aralık Pazar'dan sonra.
     # Elle/API ile tetiklenen çalışma (workflow_dispatch) kuyrukta beklemeden hemen başlar. Asıl tetikleyici artık dış
-    # zamanlayıcı (MacroDroid: Çarşamba ve Pazar 09:10 Berlin, GitHub API, zamanli=true); bu cron saatleri yedektir.
+    # zamanlayıcı (MacroDroid: Çarşamba ve Pazar 00:30, 11:10, 18:10 Berlin, GitHub API, zamanli=true); bu cron
+    # saatleri yedektir. 00:30 günün ilk saati sayılır (main.is_last_slot).
     #   POST https://api.github.com/repos/caginerguc/yt-docu-studio/actions/workflows/run_bot.yml/dispatches
     #   {"ref":"main","inputs":{"language":"de","privacy":"public","zamanli":"true"}}   -> başarılıysa HTTP 204
     #   Token: fine-grained, yalnızca bu depo, yalnızca "Actions: Read and write".

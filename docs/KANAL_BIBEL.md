@@ -522,8 +522,12 @@ hak yeniden yazmaya harcanıyor, sonraki senaryoyu Flash-Lite yazıyordu (20.12.
 
 | Gün | Ne olur |
 |---|---|
-| Salı, Cumartesi (~09:47, yedek 14:47) | Yalnızca senaryo yazılır; araştırma dosyasıyla `data/held_plan.json`'a konur. Video yok. |
-| Çarşamba, Pazar (09:10, 13:10, 18:10) | Hazır senaryoyla video üretilir. Hazır senaryo yoksa o çalışmada yazılır. |
+| Salı, Cumartesi (00:30, yedek ~09:47 ve 14:47) | Yalnızca senaryo yazılır; araştırma dosyasıyla `data/held_plan.json`'a konur. Video yok. |
+| Çarşamba, Pazar (00:30, 11:10, 18:10) | Hazır senaryoyla video üretilir. Hazır senaryo yoksa o çalışmada yazılır. |
+
+**Gece üretimi (25.12.2026):** modeller gece sakin olduğu için ilk saat 00:30'dur (`is_last_slot`: gece son saat sayılmaz,
+zayıf senaryo 11:10'a bekletilir). 10:00'dan önce biten belgesel gizli yüklenir ve **10:00**'da kendiliğinden yayına girer
+(`LONG_PUBLISH_TIME`). Gizli videoya yorum yazılamadığı için tartışma sorusunu günün sonraki çalışması (11:10) yazar.
 
 Böylece senaryo bir günün, onarım ve görsel işler öbür günün hakkını kullanır.
 

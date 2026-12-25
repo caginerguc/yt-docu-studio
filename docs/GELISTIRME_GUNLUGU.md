@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 25.12.2026 | **Senaryo ve video sakin saatlerde üretilir:** senaryo Salı ve Cumartesi 00:30, video Çarşamba ve Pazar 00:30, 11:10, 18:10 (önceden 09:30 ve 09:10, 13:10, 18:10). | Kanal sahibi istedi ("video saatlerinin de yoğunluğuna göre uygun saatlere alalım"). Reddedilen istek: 09-10 %56, 13-16 %50; gece 23-02 %0 (iki gece, 23 istek) ve 11-12 %0 (18 istek), ikisi de eski modelle. Video gece yarısı açılmasın diye 10:00'da yayına girer; 10:00 Claude'un önerisidir, Short'la aynı saat. 23.12.2026'daki erteleme kapandı. |
 | 25.12.2026 | **Değişmez kurallar tek sayfada:** `docs/KURALLAR.md` ve `docs/DEVIR_NOTU.md` her oturumda kendiliğinden yüklenir; her büyük iş için yeni konuşma açılır. | Kanal sahibi, uzayan konuşmada önceki işlerin unutulduğunu gördü: "belli başlı kuralları hiç unutmaman için". Arşivlerin gerçek durumu da karta istendi. Skill'ler yalnızca adım adım işler için kalır. |
 | 25.12.2026 | **Short, belgeselden bir gün sonra saat 10:00'da yayınlanır** (Berlin; önceden 18:00). | Kanal sahibi istedi ("Hayır shortu saat 10.00 a çekelim"). 18:00'in kayıtlı bir gerekçesi yoktu. 18:00'de çıkan Short'lar 6 ile 689 arasında izlendi; veri belirli bir saati öne çıkarmıyor. |
 | 25.12.2026 | **Kalıcı onay:** üretim ve senaryo günleri dışında, ücretsiz hak içinde kapak önizlemesi ve bulunan hatalar için düzeltme PR'ı **sormadan** yapılır. | Kanal sahibi onayladı ("Evet yapabilirsin"). YouTube'a yükleme, kapak değiştirme, video üretimi başlatma ve kanalın tarzını ya da kurallarını değiştirme için yine sorulur; PR'ları kanal sahibi birleştirir. |
@@ -214,7 +215,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #65 | 24.12.2026 | Canlı kapak: güçlü ışık ve renk, soluk çizim yeniden denenir; özel cihaz yalnızca gerçek fotoğrafından, yoksa olayın yeri |
 | #66 | 25.12.2026 | Short'un yayın saati 18:00 yerine 10:00 (ertesi gün, Berlin) |
 | #67 | 25.12.2026 | Kapak çizimi: Cloudflare'ın geçici dolu sunucusu artık "kota bitti" sayılmaz, kısa bekleyip yeniden denenir; eski kapakta eksik yer tarifi bir kez geri sorulur |
-| #68 | – | Kural kartı, devir notu ve kartı ayarlarla karşılaştıran kontrol; botun davranışı değişmedi |
+| #68 | 25.12.2026 | Kural kartı, devir notu ve kartı ayarlarla karşılaştıran kontrol; botun davranışı değişmedi |
+| #69 | – | Gece üretimi: 00:30 günün ilk saati sayılır, gece biten belgesel 10:00'da yayına girer, tartışma yorumu yayından sonra yazılır |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

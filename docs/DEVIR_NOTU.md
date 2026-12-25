@@ -43,10 +43,10 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    - Sıradaki uygun gün: Pazartesi 28.12. "Eski kapakları yenile" akışı (`cover_refresh.yml`),
      `islem=onizleme`, `videolar=` üç video.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
-2. **Senaryo saati:** MacroDroid'de 09:30 yerine gece 00:30 önerildi (yoğunluk daha az). Kanal sahibi henüz cevap
-   vermedi. Kod değişikliği gerekmez.
-3. **Sonuç bildirimleri:** Cumartesi 26.12. (senaryo) ve Pazar 27.12. (video) saat 11:12 kontrolleri eski konuşmaya
-   bağlı. Yeni konuşmada yeniden kurulur.
+2. **Gece saatleri:** senaryo Salı ve Cumartesi 00:30 (MacroDroid'de ayarlandı). Video için 00:30, 11:10, 18:10: önce PR 69
+   birleşir, **sonra** MacroDroid değişir. Tersi olursa bot 00:30'u günün son saati sanır ve zayıf senaryoyu da yayınlar.
+3. **Sonuç kontrolleri:** Cumartesi 26.12. ve Pazar 27.12. 11:12, "Devir notu ve 11:12 kontrolleri" konuşmasına bağlı.
+   Bakılacak: gece Helium'un kaç isteği yoğunluktan reddedildi; belgesel 10:00'da açıldı mı; yorum 11:10'da yazıldı mı.
 4. **Kalan eski kapaklar:** ilk üçü beğenilirse öbür uzun videolar, korunanlar hariç.
 5. **Pazar 27.12. videosunda ilk kez gerçek üretimde görülecekler:** VERGLEICHSFILM (aynı konunun dönem filmi), canlı
    kapak tarzı, Short'un dikey kapağı, Short'un Pazartesi 10:00 yayını, Cloudflare doluyken bekleme.

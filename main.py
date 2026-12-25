@@ -22,8 +22,9 @@ import logging
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from src import config, health, held, history, packaging
 from src.archives import strip_tracking_text
@@ -210,7 +211,11 @@ def hold_reasons(plan) -> list[str]:
 
 def is_last_slot(now: datetime | None = None) -> bool:
     """Günün son zamanlanmış saati mi? (GitHub gecikmesiyle son saatten sonra başlayan her çalışma da sayılır)"""
-    return (now or datetime.now(timezone.utc)).hour >= config.LAST_SLOT_UTC_HOUR
+    now = now or datetime.now(timezone.utc)
+    local = now.astimezone(ZoneInfo(config.PUBLISH_TZ))
+    if local.hour < config.NIGHT_END_HOUR:       # 00:30: üretim gününün ilk saati; başka gecede gecikmiş son saat
+        return local.weekday() not in config.PRODUCTION_WEEKDAYS
+    return now.hour >= config.LAST_SLOT_UTC_HOUR
 
 
 def write_or_resume(llm, writer, lang: str, research, topic_id: str = ""):
@@ -310,6 +315,24 @@ def repair_script(h: held.Held, lang: str) -> None:
     held.save(h.plan, h.dossier, repairs=h.repairs, failures=h.failures, reason="; ".join(hold_reasons(h.plan)))
 
 
+def post_pending_comments(lang: str) -> None:
+    """Gece yüklenen belgeselin tartışma sorusu: gizli videoya yorum yazılamadığı için, video yayına girdikten sonraki
+    ilk zamanlanmış çalışmada yazılır. Hata üretimi etkilemez; 3 günden eski videoda denenmez."""
+    try:
+        oldest = (config.now_local() - timedelta(days=3)).isoformat()
+        for it in history.load():
+            text = it.get("pending_comment")
+            if (not text or not it.get("video_id") or it.get("language", lang) != lang or not history.is_public(it)
+                    or str(it.get("date", "")) < oldest):
+                continue
+            from src.youtube_uploader import YouTubeUploader
+            comment_id = YouTubeUploader().post_comment(it["video_id"], text)
+            if comment_id:
+                history.set_status(it["topic_id"], it["status"], comment_id=comment_id, pending_comment=None)
+    except Exception as e:  # noqa: BLE001 - yorum isteğe bağlı
+        log.warning("Bekleyen yorum yazılamadı: %s", e)
+
+
 def prewrite(lang: str) -> int:
     """Üretimden bir gün önce (Salı, Cumartesi): senaryoyu yazar ve saklar. Hazır senaryo varsa yenisi yazılmaz."""
     h = held.load(lang)
@@ -390,6 +413,8 @@ def main() -> int:
     if args.skip_if_done and (history.is_done_today(args.lang)
                               or history.is_done_recently(config.SKIP_WINDOW_H, args.lang)):
         log.info("Bugün / son %d saatte %s dilinde zaten video yüklendi; çıkılıyor.", config.SKIP_WINDOW_H, args.lang)
+        if upload and config.POST_DISCUSSION_COMMENT:
+            post_pending_comments(args.lang)
         health.record_run("skipped")
         return 0
     if upload:   # token/kanal sorunu 30 dk üretimden sonra değil, en başta yakalansın
@@ -532,9 +557,15 @@ def main() -> int:
                                 "; ".join(reasons))
                     # GitHub Actions özet sayfasında sarı uyarı kutusu olarak görünür
                     print(f"::warning title=Kalite kapısı: video private::{' | '.join(reasons)[:900]}", flush=True)
+            # Gece biten zamanlanmış üretim gizli yüklenir, sabah kendiliğinden yayına girer (config.LONG_PUBLISH_TIME)
+            publish_at, publish_local = ((config.long_publish_at() if args.scheduled and privacy == "public" else None)
+                                         or (None, ""))
             up = YouTubeUploader()
-            vid = up.upload_video(video, VideoMeta(plan.seo.title, description, plan.seo.tags,
-                                                   plan.language, privacy))
+            vid = up.upload_video(video, VideoMeta(plan.seo.title, description, plan.seo.tags, plan.language,
+                                                   "private" if publish_at else privacy, publish_at=publish_at))
+            if publish_at:
+                log.info("Belgesel gizli yüklendi, %s (%s) itibarıyla kendiliğinden yayında olacak.", publish_local,
+                         config.PUBLISH_TZ)
             actual_privacy = getattr(up, "last_privacy", privacy)
             # Yükleme hemen hafızaya yazılır: sonraki adımlardan biri takılır ya da hata verirse işin yeniden
             # denemesi (--skip-if-done) aynı konuyu ikinci kez yüklemesin (27.11'de video yüklendikten sonra takıldı)
@@ -545,6 +576,7 @@ def main() -> int:
                                privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
                                case_no=plan.case_no, structure=plan.structure_variant, **length,
                                **({"cover": cover_method} if cover_method and thumb else {}),
+                               **({"publish_at": publish_at} if publish_at else {}),
                                **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
             held.release(plan.topic_id)      # saklanan senaryo kullanıldı
@@ -555,15 +587,18 @@ def main() -> int:
             up.set_thumbnail(vid, thumb)
             up.add_captions(vid, renderer.srt_path, plan.language)
             up.add_to_collection_playlist(vid, plan.collection_id)
-            if config.POST_DISCUSSION_COMMENT and plan.seo.discussion_question and actual_privacy == "public":
-                comment_id = up.post_comment(vid, plan.seo.discussion_question)
-                if comment_id:
-                    history.set_status(plan.topic_id, "uploaded", comment_id=comment_id)
+            if config.POST_DISCUSSION_COMMENT and plan.seo.discussion_question:
+                if publish_at:         # gizli videoya yorum yazılamaz: günün sonraki çalışması yazar
+                    history.set_status(plan.topic_id, "uploaded", pending_comment=plan.seo.discussion_question)
+                elif actual_privacy == "public":
+                    comment_id = up.post_comment(vid, plan.seo.discussion_question)
+                    if comment_id:
+                        history.set_status(plan.topic_id, "uploaded", comment_id=comment_id)
             meta["video_id"] = vid
             meta["privacy"] = actual_privacy
             config.METADATA_FILE.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
             # Belgesel public değilse (kalite kapısı ya da elle private/unlisted) Short da yayın tarihi almaz
-            produce_short(plan, renderer, vid, schedule=not gated and actual_privacy == "public")
+            produce_short(plan, renderer, vid, schedule=not gated and (actual_privacy == "public" or bool(publish_at)))
 
         log.info("=== Tamamlandı: %.1f dk ===", (time.monotonic() - t0) / 60)
         return 0

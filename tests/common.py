@@ -33,6 +33,7 @@ atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 from src import config  # noqa: E402  (ortam yukarıda hazırlanır)
 
 config.DATA_DIR = TMP / "data"
+config.HISTORY_FILE = config.DATA_DIR / "history.json"
 config.OUTPUT_DIR = TMP / "output"
 config.SCENES_DIR = config.OUTPUT_DIR / "scenes"
 config.CACHE_DIR = config.OUTPUT_DIR / "cache"

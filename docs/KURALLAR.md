@@ -86,16 +86,18 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 
 - Gemini'de sınır **istek sayısıdır**. Güçlü modellerin günlük token sınırı kayıtlarda yok. Yoğunluktan (503) dönen istek
   de haktan düşer. İki istek arası `LLM_MIN_INTERVAL_S=12.5` sn (dakikada 5).
-- **Yoğun saatler** (ölçüldü, 13.-23.12.2026, reddedilen istek payı): 09-10 %56, 10-11 %41, 13-16 %35, gece 00-02 %0
-  (tek gece, 12 istek).
+- **Yoğun saatler** (güçlü modeller, reddedilen istek payı; ölçüldü 13.-23.12.2026): 09-10 %56, 10-11 %41, 13-16 %50.
+  Sakin: gece 23-02 %0 (iki gece, 23 istek), 11-12 %0 (Kasım'da iki gün, 18 istek). Sakin saatler eski modelle ölçüldü;
+  Gemini 4 Helium gece ilk kez 26.12.2026'da çalışır.
 - Bir üretim en çok 4 kapak görseli çizer. Çizim hakkı bittikten sonraki yaklaşık bir gün çizim bekleme.
 
 ## 5. Takvim ve süre sınırları
 
 | Gün (Berlin) | Ne olur |
 |---|---|
-| Salı, Cumartesi 09:30 | Senaryo yazılır (MacroDroid; GitHub yedeği 08:47 ve 13:47 UTC) |
-| Çarşamba, Pazar 09:10, 13:10, 18:10 | Video üretilir (MacroDroid; yedek 08:17, 12:17, 16:17 UTC) |
+| Salı, Cumartesi 00:30 | Senaryo yazılır (MacroDroid; GitHub yedeği 08:47 ve 13:47 UTC) |
+| Çarşamba, Pazar 00:30, 11:10, 18:10 | Video üretilir (MacroDroid; yedek 08:17, 12:17, 16:17 UTC). 00:30 ilk, 18:10 son saattir |
+| Çarşamba, Pazar 10:00 | Gece üretilen belgesel yayına girer (`LONG_PUBLISH_TIME=10:00`); daha geç biten hemen yayınlanır |
 | Pazartesi, Perşembe, Cuma | Kapak önizlemesi yapılabilir |
 
 | Sınır | Değer |

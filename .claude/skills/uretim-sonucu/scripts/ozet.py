@@ -124,6 +124,8 @@ def main(args: list[str]) -> None:
     keys = ("date", "status", "title", "url", "total_s", "words", "structure", "cover", "privacy", "hold_reason",
             "short_video_id", "short_thumb")
     lines = [f"{k}: {last[k]}" for k in keys if last.get(k) not in (None, "")]
+    if last.get("publish_at"):
+        lines.append(f"Belgeselin yayını: {berlin(last['publish_at']):%d.%m.%Y %H:%M} Berlin (o ana kadar gizli)")
     if last.get("short_publish_at"):
         lines.append(f"Short yayını: {berlin(last['short_publish_at']):%d.%m.%Y %H:%M} Berlin")
     show("KONU HAFIZASINDAKİ SON KAYIT", lines)

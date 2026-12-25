@@ -165,7 +165,7 @@ def _recent_uploads(yt, ch: dict, rep: Report, n: int) -> None:
         extra = st.get("rejectionReason") or st.get("failureReason") or ""
         detail = f"https://youtu.be/{v['id']} | gizlilik={privacy} | durum={upload}" + (f" | neden={extra}" if extra else "")
         ours = wanted.get(v["id"])
-        if ours and ours.get("requested_privacy") == "public" and privacy == "private":
+        if ours and ours.get("requested_privacy") == "public" and privacy == "private" and not st.get("publishAt"):
             locked += 1
             rep.add("error", f"Public istendi ama private: {title}", detail)
         elif upload in ("rejected", "failed"):
