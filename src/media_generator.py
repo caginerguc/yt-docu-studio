@@ -1514,6 +1514,7 @@ class MediaGenerator:
                     time.sleep(5 * 2 ** attempt)
                     continue
                 if r.status_code == 200:
+                    usage.count(usage.CLOUDFLARE)
                     data = r.content
                     if "json" in r.headers.get("Content-Type", ""):
                         try:
@@ -1538,6 +1539,7 @@ class MediaGenerator:
                 if r.status_code == 429 or r.status_code >= 500:
                     if "daily" in r.text.lower() or "neurons" in r.text.lower():
                         self.cf_ok = False
+                        usage.count(usage.CLOUDFLARE, 0, out=True)
                         log.warning("Cloudflare Workers AI günlük ücretsiz kotası doldu; FLUX bu çalışmada kapalı.")
                         break
                     time.sleep(10 * 2 ** attempt)

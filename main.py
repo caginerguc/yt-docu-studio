@@ -218,6 +218,13 @@ def is_last_slot(now: datetime | None = None) -> bool:
     return now.hour >= config.LAST_SLOT_UTC_HOUR
 
 
+def is_production_time(now: datetime | None = None) -> bool:
+    """Üretim günü mü (Berlin)? Ertesi sabaha kadar (NIGHT_END_HOUR) başlayan çalışma o günün gecikmiş saatidir."""
+    local = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(config.PUBLISH_TZ))
+    late = local.hour < config.NIGHT_END_HOUR and (local.weekday() - 1) % 7 in config.PRODUCTION_WEEKDAYS
+    return local.weekday() in config.PRODUCTION_WEEKDAYS or late
+
+
 def write_or_resume(llm, writer, lang: str, research, topic_id: str = ""):
     """Senaryoyu yazar ve her biten adımı (araştırma, plan, bölüm) saklar; yarım kalmış kayıt varsa oradan sürer.
     research: araştırma dosyasını hazırlayan işlev (yarım kayıt yoksa çağrılır). Döner: (plan, araştırma dosyası)."""
@@ -366,7 +373,7 @@ def scheduled_script(lang: str):
     if weak and can_repair(h) and not is_last_slot():
         history.set_status(h.plan.topic_id, "held", hold_reason=weak)
         log.warning("Senaryo zayıf, video üretilmedi; günün sonraki saatinde aynı senaryo onarılacak: %s", weak)
-        health.record_run("held", topic_id=h.plan.topic_id)
+        health.record_run("held", topic_id=h.plan.topic_id, reason=weak)
         return None
     if weak:
         log.warning("Senaryo zayıf ama %s: yayınlanıyor (%s).",
@@ -385,6 +392,8 @@ def main() -> int:
     ap.add_argument("--plan", default=None, help="var olan plan.json ile devam et (1-2. aşamayı atla)")
     ap.add_argument("--scheduled", action="store_true",
                     help="zamanlanmış üretim: hazır senaryoyu kullan, zayıfsa onar ya da sonraki saate beklet")
+    ap.add_argument("--production-days-only", action="store_true",
+                    help="üretim günü değilse video üretmeden çık (dış zamanlayıcının yanlış günde başlattığı çalışma)")
     ap.add_argument("--script-only", action="store_true",
                     help="yalnızca araştırma + senaryo; sonraki üretim günü için saklanır, video üretilmez")
     args = ap.parse_args()
@@ -410,12 +419,18 @@ def main() -> int:
             log.exception("Senaryo önceden yazılamadı: %s", e)
             health.record_run("script_failed")      # üretim günü senaryo o çalışmada yazılır: alarm sayılmaz
             return 1
-    if args.skip_if_done and (history.is_done_today(args.lang)
-                              or history.is_done_recently(config.SKIP_WINDOW_H, args.lang)):
+    # deneme (dry-run) hiçbir şey yüklemez: yeni yayınlanan video onu engellemez
+    if upload and args.skip_if_done and (history.is_done_today(args.lang)
+                                         or history.is_done_recently(config.SKIP_WINDOW_H, args.lang)):
         log.info("Bugün / son %d saatte %s dilinde zaten video yüklendi; çıkılıyor.", config.SKIP_WINDOW_H, args.lang)
-        if upload and config.POST_DISCUSSION_COMMENT:
+        if config.POST_DISCUSSION_COMMENT:
             post_pending_comments(args.lang)
-        health.record_run("skipped")
+        health.record_run("skipped", reason="video zaten yüklendi")
+        return 0
+    if upload and args.production_days_only and not is_production_time():
+        log.warning("Bugün üretim günü değil; video üretilmedi. Bilerek başlatmak için: takvim_disi=true.")
+        print("::notice title=Üretim günü değil::Video üretilmedi. Bilerek başlatmak için takvim_disi=true.", flush=True)
+        health.record_run("skipped", reason="üretim günü değil")
         return 0
     if upload:   # token/kanal sorunu 30 dk üretimden sonra değil, en başta yakalansın
         from src.youtube_check import preflight
