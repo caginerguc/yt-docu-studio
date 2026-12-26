@@ -387,10 +387,15 @@ def figure_lines(sentences: list, limit: int = FIGURES_MAX) -> str:
 
 
 def object_named(name: str, said: str) -> bool:
-    """Kapaktaki nesnenin adı metinde geçiyor mu (çekim eki ve bileşik sözcük payıyla: 'Ventil' ~ 'Ventildeckel')."""
+    """Kapaktaki nesnenin adı metinde geçiyor mu (çekim eki ve bileşik sözcük payıyla: 'Ventil' ~ 'Ventildeckel').
+    Ters yön de sayılır: 'Radiomikrofon' bir 'Mikrofon'dur (26.12.2026: metindeki "Mikrofon" yetmemiş, kapağa konuyla
+    ilgisi zayıf bir gemi çıkmıştı). Almancada bileşik sözcüğün türünü son parça söyler, bu yüzden yalnızca son parça."""
     low = said.lower()
     words = [w.lower() for w in re.findall(r"[^\W\d_]{4,}", name or "")]
-    return any(w[:max(4, len(w) - 2)] in low for w in words)
+    if any(w[:max(4, len(w) - 2)] in low for w in words):
+        return True
+    nouns = {n.lower() for n in re.findall(r"\b[A-ZÄÖÜ][^\W\d_]{4,}", said)}
+    return any(w.endswith(n[:len(n) - k]) for w in words for n in nouns for k in range(3) if len(n) - k >= 5)
 
 
 def _content_stems(text: str) -> set[str]:
@@ -2592,6 +2597,7 @@ def central_name(acts: list[PlanAct], d: Dossier) -> str:
     anılmalı: 22.12.2026 denemesinde yalnızca 1975 kazasında geçen iki işçinin adı 1977 filminin başlığına çıktı."""
     texts = [s.text for a in acts for s in a.sentences]
     for names in (key_figure_names(d), searchable_names(d)):
+        names = [packaging.spoken_name(n, texts) for n in names]
         spread = [n for n in names if sum(any(packaging.mentions(n, s.text) for s in a.sentences) for a in acts) >= 2]
         if got := packaging.central_figure(spread, texts):
             return got

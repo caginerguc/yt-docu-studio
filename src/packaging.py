@@ -61,6 +61,23 @@ def mentions(name: str, text: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(last[0].upper() + last[1:])}(?:e?s)?(?!\w)", text) is not None
 
 
+def spoken_name(name: str, texts: list[str]) -> str:
+    """Kişinin anlatımda kullanılan adı. Kaynaktaki tam ad evlilik soyadıyla bitebilir: 'Iva Ikuko Toguri D’Aquino'
+    anlatımda 'Iva Toguri'dir. Soyad hiç geçmediği için film boyunca anlatılan kişi sıfır sayılmış, başlık yan kişiye
+    (Charles Cousens) kurulmuştu (26.12.2026). Kısa ad ancak anlatımda aynen geçiyorsa ve tam addan daha çok cümlede
+    anılıyorsa kullanılır; yoksa ad değişmez."""
+    parts = name_core(name).split()
+    best, most = name, sum(mentions(name, t) for t in texts)
+    for p in parts[1:-1]:
+        short = f"{parts[0]} {p}"
+        if len(p) < 4 or not any(re.search(rf"(?<!\w){re.escape(short)}(?:e?s)?(?!\w)", t) for t in texts):
+            continue
+        hits = sum(mentions(short, t) for t in texts)
+        if hits > most:
+            best, most = short, hits
+    return best
+
+
 def compact_mentions(name: str, text: str) -> bool:
     """Dosya adlarında boşluksuz yazım da sayılır ('AlfredHugenberg1933', 'Datei:Hugenberg_1933.jpg')."""
     if mentions(name, text) or mentions(name, re.sub(r"[_\-.]+", " ", text or "")):

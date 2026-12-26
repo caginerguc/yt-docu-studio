@@ -89,8 +89,8 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 - Gemini'de sınır **istek sayısıdır**. Güçlü modellerin günlük token sınırı kayıtlarda yok. Yoğunluktan (503) dönen istek
   de haktan düşer. İki istek arası `LLM_MIN_INTERVAL_S=12.5` sn (dakikada 5).
 - **Yoğun saatler** (güçlü modeller, reddedilen istek payı; ölçüldü 13.-23.12.2026): 09-10 %56, 10-11 %41, 13-16 %50.
-  Sakin: gece 23-02 %0 (iki gece, 23 istek), 11-12 %0 (Kasım'da iki gün, 18 istek). Sakin saatler eski modelle ölçüldü;
-  Gemini 4 Helium gece ilk kez 26.12.2026'da çalışır.
+  Gece 00:30-01:15 %32 (26.12.2026, 38 istek: Helium 7'de 1, 3.8 Flash 8'de 6, 3.6 Flash 17'de 5). Eski modelle gece
+  23-02 %0 (iki gece, 23 istek), 11-12 %0 (Kasım'da iki gün, 18 istek).
 - Bir üretim en çok 4 kapak görseli çizer. Çizim hakkı bittikten sonraki yaklaşık bir gün çizim bekleme.
 
 ## 5. Takvim ve süre sınırları

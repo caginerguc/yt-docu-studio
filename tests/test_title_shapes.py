@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 
 from common import FakeJudge, done, load_plan, ok
 
-from src import agents_editorial as E, stilbuch as S
+from src import agents_editorial as E, packaging as P, stilbuch as S
 
 # --- konu etiketi: yayındaki başlıklar (hepsi etiketliydi) ve üç yeni kalıp
 labelled = {
@@ -63,4 +63,19 @@ ok(title == good and len(asks) == 1 and "thumbnail_place_en" in asks[0], "cihaz�
 p = crew.judge.prompt
 ok("TITLE SHAPES" in p and "Open with the name" not in p, "istemde üç kalıp var, 'adla başla' yok")
 ok("{" not in p.split("TITLE SHAPES")[1].split("FIGURES IN")[0], "istemde doldurulmamış alan yok")
+# --- merkezdeki ad: tam ad evlilik soyadıyla bitse de anlatımdaki ad sayılır (26.12.2026, Iva Toguri)
+iva = "Iva Ikuko Toguri D’Aquino"
+told = [
+    ["Mit 750.000 Dollar war Iva Toguris Prozess teuer.", "Wie wurde Iva Toguri verurteilt?"],
+    ["Toguri lehnte die Staatsbürgerschaft ab.", "Major Charles Cousens schlägt Iva Toguri vor.", "Cousens war Major."],
+    ["Cousens will ihre Stimme.", "Toguri tritt am Mikrofon auf.", "Der Präsident begnadigte Toguri."],
+]
+acts = [NS(sentences=[NS(text=t) for t in a]) for a in told]
+flat = [t for a in told for t in a]
+ok(P.spoken_name(iva, flat) == "Iva Toguri", "anlatımdaki kısa ad bulunur")
+ok(E.central_name(acts, NS(key_figures=["Charles Cousens", iva], sources=[])) == "Iva Toguri", "başlık yan kişiye kaymaz")
+ok(P.spoken_name("Johann Wolfgang von Goethe", ["Goethe reist.", "Johann Wolfgang Goethe schreibt."])
+   == "Johann Wolfgang von Goethe", "soyadıyla anılan kişinin adı değişmez")
+ok(P.spoken_name("Wayne M. Collins", ["Wayne Collins half ihr."]) == "Wayne M. Collins", "ortadaki harf ad sayılmaz")
+ok(P.spoken_name(iva, ["Toguri kam an Bord."]) == iva, "kısa ad aynen geçmiyorsa uydurulmaz")
 done()
