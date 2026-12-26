@@ -22,7 +22,6 @@ import json
 import logging
 import os
 import threading
-import time
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -32,12 +31,10 @@ log = logging.getLogger("makrokontext.usage")
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
 KEEP = {"days": 21, "utc_days": 21, "months": 4}
-WRITE_EVERY_S = 20                # çalışma yarıda kesilse de (timeout) en çok bu kadarlık sayım kaybolur
 CLOUDFLARE, TTS = "cloudflare-flux", "google-tts"
 
 _lock = threading.Lock()
 _pending: list[tuple[str, str, str, dict]] = []
-_last_write = 0.0
 
 
 def _file():
@@ -67,8 +64,7 @@ def count(name: str, n: int = 1, *, ok: bool = True, tokens: int = 0, out: bool 
             add["out"] = now.isoformat(timespec="minutes")
         with _lock:
             _pending.append((*_period(name, now), name, add))
-            if time.monotonic() - _last_write >= WRITE_EVERY_S:
-                _flush()
+            _flush()        # her istekte: çalışma iptal edilirse sayım kaybolmasın (26.12.2026: #96'da son 20 sn eksikti)
     except Exception as e:  # noqa: BLE001 - sayaç üretimi asla durdurmaz
         log.warning("Hak sayacı yazılamadı: %s", e)
 
@@ -82,7 +78,6 @@ def flush() -> None:
 
 
 def _flush() -> None:
-    global _last_write
     if not _pending:
         return
     path = _file()
@@ -107,7 +102,6 @@ def _flush() -> None:
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     tmp.replace(path)
     _pending.clear()
-    _last_write = time.monotonic()
 
 
 atexit.register(flush)
