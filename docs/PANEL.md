@@ -15,7 +15,7 @@ bir oturum yönetir. **Buradaki alan adları değiştirilmez;** gerekirse yanın
 - `zamanli=true`: son 30 saatte bu dilde video yüklendiyse üretmez (yalnızca bekleyen yorumu yazar), hazır senaryoyu kullanır,
   zayıfsa onarır ya da sonraki saate bırakır. Çarşamba ve Pazar dışında (ertesi sabah 08:00'e kadar pay var) video üretmez.
 - `zamanli` olmadan başlatılan gerçek çalışma hiçbirini denetlemez: her zaman yeni senaryo yazar ve yükler. Panel kullanmaz.
-- Deneme hazır senaryoyu kullanmaz, yenisini yazar: güçlü modellerin yaklaşık 30 isteğini harcar ve konusu bir daha
+- Deneme hazır senaryoyu kullanmaz, yenisini yazar: güçlü modellerin yaklaşık 30 isteğini harcar ve konusu bir yıl
   seçilmez. Salı, Çarşamba, Cumartesi ve Pazar yapılmaz.
 - Üretim ve kapak yenileme aynı kuyruktadır: biri çalışır, en çok biri bekler; yeni gelen, bekleyenin yerini alır.
   Bekleyen çalışma başlarken güncel hafızayı okur, bu yüzden aynı günün ikinci videosu üretilmez.
