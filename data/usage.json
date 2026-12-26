@@ -1,0 +1,34 @@
+{
+ "days": {
+  "2026-12-25": {
+   "gemini-3-flash-preview": {
+    "n": 5,
+    "tok": 177696
+   },
+   "gemini-3.5-flash-lite": {
+    "n": 1,
+    "tok": 2655
+   },
+   "gemini-3.6-flash": {
+    "fail": 5,
+    "n": 17,
+    "tok": 127546
+   },
+   "gemini-3.8-flash": {
+    "fail": 6,
+    "n": 8,
+    "tok": 21699
+   },
+   "gemini-4-helium": {
+    "fail": 1,
+    "n": 7,
+    "tok": 159997
+   },
+   "gemini-4-hydrogen": {
+    "n": 1,
+    "tok": 30541
+   }
+  }
+ },
+ "updated": "2026-12-26T00:15+00:00"
+}

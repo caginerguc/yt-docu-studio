@@ -653,5 +653,35 @@
     "short_video_id": "8tZxNisVswU",
     "short_publish_at": "2026-12-24T17:00:00Z",
     "short_thumb": true
+  },
+  {
+    "topic_id": "tokyo-rose-iva-toguri-begnadigung-1977",
+    "headline": "Die Akte Tokyo Rose: Wie eine US-Bürgerin zum Staatsfeind erfunden wurde",
+    "wiki_main": "Tokyo Rose",
+    "collection": "dunkle_korridore",
+    "date": "2026-12-26T00:35:21+01:00",
+    "language": "de",
+    "status": "held",
+    "topic_score": {
+      "interest": 2.25,
+      "persistence": 5.45,
+      "images": 10.0,
+      "gap": 10.0,
+      "anniversary": 10.0,
+      "curiosity": 8.2,
+      "risk": "low",
+      "total": 6.97,
+      "factor": 1.0,
+      "rank": 6.97,
+      "notes": [
+        "de:Tokyo Rose ~8/gün",
+        "Commons 3829 dosya",
+        "yıldönümü 19.01.1977 (50 yıl)",
+        "YouTube: 0 büyük Almanca video"
+      ]
+    },
+    "learning": "waiting",
+    "anniversary": "19.01.1977",
+    "hold_reason": "önceden yazıldı, üretim gününü bekliyor"
   }
 ]
