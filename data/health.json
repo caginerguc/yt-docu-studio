@@ -16,5 +16,16 @@
     "topic_id": "gundremmingen-reaktor-unfall-1977",
     "video_id": "sDbIgdeEjpM",
     "problems": []
+  },
+  {
+    "date": "2026-12-26T10:07+01:00",
+    "run": "96",
+    "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/51924310071",
+    "kind": "failed",
+    "topic_id": "",
+    "video_id": "",
+    "problems": [
+      "üretim yarıda kaldı (zaman aşımı ya da iptal)"
+    ]
   }
 ]
