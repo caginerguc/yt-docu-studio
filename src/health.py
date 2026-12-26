@@ -38,7 +38,8 @@ log = logging.getLogger("makrokontext.health")
 
 RESULT_FILE = config.OUTPUT_DIR / "run_result.json"
 HEALTH_FILE = config.DATA_DIR / "health.json"
-KEEP = 40                         # data/health.json'da saklanan son kayıt sayısı
+RUNS_FILE = config.DATA_DIR / "runs.json"
+KEEP = 40                         # data/health.json ve data/runs.json'da saklanan son kayıt sayısı
 WEAK_SHARE = 0.5                  # son çare yazarın payı bu orana ulaşırsa sorun
 COMMENT_EVERY_H = 12              # açık alarma en sık bu aralıkla yorum
 ISSUE_TITLE = "Sağlık alarmı: üst üste iki üretimde sorun"
@@ -129,6 +130,23 @@ def build_record(result: dict | None, step_outcome: str, run_no: str = "", run_u
     reason = reason or FAIL_REASON.get(step_outcome) or "üretim hata verdi"
     return {**base, "kind": "failed", "topic_id": result.get("topic_id", ""), "video_id": "",
             "problems": [reason]}
+
+
+def log_run(result: dict | None, step_outcome: str, env: dict, now: datetime | None = None) -> dict:
+    """Her çalışmanın sonucu (data/runs.json), video çıkmayanlar dahil: kanal sahibinin paneli başlattığı çalışmanın
+    nasıl bittiğini buradan okur. Alarmı etkilemez. outcome: record_run'daki değerler ya da "cancelled"."""
+    result = result if isinstance(result, dict) else {}
+    outcome = result.get("outcome") or {"cancelled": "cancelled", "success": "unknown"}.get(step_outcome, "failed")
+    url = str(env.get("RUN_URL", ""))
+    rec = {"run": str(env.get("RUN_NO", "")), "run_id": url.rsplit("/", 1)[-1], "url": url,
+           "date": (now or config.now_local()).isoformat(timespec="minutes"), "outcome": outcome,
+           "reason": str(result.get("reason") or ""), "topic_id": result.get("topic_id", ""),
+           "video_id": result.get("video_id", ""), "problems": list(result.get("problems") or [])}
+    items = _read_json(RUNS_FILE, [])
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    RUNS_FILE.write_text(json.dumps(append(rec, items if isinstance(items, list) else []), ensure_ascii=False, indent=1),
+                         encoding="utf-8")
+    return rec
 
 
 def append(record: dict, items: list[dict]) -> list[dict]:
@@ -251,10 +269,14 @@ def notify(items: list[dict], gh: GitHub | None, owner: str = "", now: datetime 
 
 def run(env: dict | None = None) -> int:
     env = os.environ if env is None else env
+    result = _read_json(RESULT_FILE, None)
+    try:
+        log_run(result, env.get("PRODUCE_OUTCOME", "") or "success", env)
+    except (OSError, TypeError, ValueError) as e:       # panel bilgisi: alarmı engellemez
+        log.warning("Çalışma sonucu yazılamadı: %s", e)
     if str(env.get("DRY_RUN", "")).lower() == "true":
         log.info("Sağlık kontrolü: deneme çalışması (dry-run), sayılmaz.")
         return 0
-    result = _read_json(RESULT_FILE, None)
     rec = build_record(result, env.get("PRODUCE_OUTCOME", "") or "success", env.get("RUN_NO", ""),
                        env.get("RUN_URL", ""))
     if rec is None:

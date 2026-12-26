@@ -53,6 +53,11 @@ on:
         required: false
         default: false
         type: boolean
+      takvim_disi:
+        description: 'zamanli çalışma Çarşamba ve Pazar dışında da video üretsin (yalnızca bilerek)'
+        required: false
+        default: false
+        type: boolean
       senaryo:
         description: 'Yalnızca sonraki üretim gününün senaryosunu yaz ve sakla (video üretilmez, hazır senaryo varsa yenisi yazılmaz)'
         required: false
@@ -87,6 +92,7 @@ jobs:
           git checkout FETCH_HEAD -- data/health.json 2>/dev/null || true
           git checkout FETCH_HEAD -- data/held_plan.json 2>/dev/null || true
           git checkout FETCH_HEAD -- data/usage.json 2>/dev/null || true
+          git checkout FETCH_HEAD -- data/runs.json 2>/dev/null || true
           # Başlangıç kopyası: "Konu hafızasını kaydet" adımı yalnızca bu çalışmanın değiştirdiği dosyaları yazar
           mkdir -p "$RUNNER_TEMP/baslangic" && cp data/*.json "$RUNNER_TEMP/baslangic/" || true
 
@@ -157,6 +163,11 @@ jobs:
             ARGS="$ARGS --script-only"
           elif [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.zamanli }}" = "true" ]; then
             ARGS="$ARGS --skip-if-done --scheduled"
+            # Dış zamanlayıcı ya da panel yanlış günde başlatırsa video üretilmez (26.12.2026, #96). GitHub'ın kendi
+            # saatleri zaten yalnızca üretim günlerindedir, gecikse de denetlenmez.
+            if [ "${{ inputs.zamanli }}" = "true" ] && [ "${{ inputs.takvim_disi }}" != "true" ]; then
+              ARGS="$ARGS --production-days-only"
+            fi
           fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           # plan_run: araştırma ve senaryo atlanır (yapay zekâ çağrısı yok), yalnızca medya + render + yükleme
@@ -201,7 +212,7 @@ jobs:
           # Bu çalışmanın değiştirmediği dosya yazılmaz: 26.12.2026'da durdurulan #96, o sırada birleştirilen
           # düzeltilmiş senaryonun üstüne başlangıçtaki eski halini yazmıştı.
           files=""
-          for f in history.json health.json held_plan.json usage.json; do
+          for f in history.json health.json held_plan.json usage.json runs.json; do
             [ -f "data/$f" ] || continue
             if cmp -s "data/$f" "$RUNNER_TEMP/baslangic/$f"; then continue; fi
             cp "data/$f" "$RUNNER_TEMP/$f"; files="$files $f"

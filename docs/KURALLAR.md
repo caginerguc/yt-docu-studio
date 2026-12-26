@@ -109,6 +109,7 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 | Sessizlik | 20 dk hiç kayıt yazılmazsa teşhis dökümü yazılır, **çalışma durmaz** (`HANG_DUMP_S=1200`) |
 | Tek Gemini isteği | 5 dk sonra kesilir (`LLM_HARD_TIMEOUT_S=300`) |
 | Senaryo yazarı yoğunsa | 5 ve 15 dk beklenir (`WRITER_ROUND_WAITS_S=(300, 900)`), toplam en çok 1 saat (`WRITER_WAIT_TOTAL_S=3600`) |
+| Dışarıdan başlatma (MacroDroid, panel) | Çarşamba ve Pazar dışında video üretmez (`PRODUCTION_WEEKDAYS=(2, 6)`, ertesi sabah `NIGHT_END_HOUR=8`'e kadar pay); bilerek için `takvim_disi` |
 | Hazır senaryo | 5 gün geçerli, sonraki üretim gününe de kalır (`HELD_MAX_AGE_DAYS=5`) |
 
 Acele yok: üretimin uzun sürmesi sorun değildir. Depo herkese açık olduğu için GitHub süresi ücretsizdir.
