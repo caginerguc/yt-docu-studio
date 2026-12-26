@@ -1,7 +1,7 @@
 # Devir notu
 
 Yalnızca sohbette kalan bilgiler: çalışma biçimi, onaylar, korunan videolar ve yarım işler. Yeni konuşma buradan devam
-eder. Bitince silinir, açık kalan eklenir. Durum: 25.12.2026.
+eder. Bitince silinir, açık kalan eklenir. Durum: 26.12.2026.
 
 ## Çalışma biçimi
 
@@ -43,15 +43,13 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    - Sıradaki uygun gün: Pazartesi 28.12. "Eski kapakları yenile" akışı (`cover_refresh.yml`),
      `islem=onizleme`, `videolar=` üç video.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
-2. **Gece saatleri:** senaryo Salı ve Cumartesi 00:30 (MacroDroid'de ayarlandı). Video için 00:30, 11:10, 18:10: önce PR 69
-   birleşir, **sonra** MacroDroid değişir. Tersi olursa bot 00:30'u günün son saati sanır ve zayıf senaryoyu da yayınlar.
-3. **Sonuç kontrolleri:** Cumartesi 26.12. ve Pazar 27.12. 11:12, "Devir notu ve 11:12 kontrolleri" konuşmasına bağlı.
-   Bakılacak: gece Helium'un kaç isteği yoğunluktan reddedildi; belgesel 10:00'da açıldı mı; yorum 11:10'da yazıldı mı.
+2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
+   yapıldı (PR 71). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
+3. **Sonuç kontrolü:** Pazar 27.12. 11:12, "Devir notu ve 11:12 kontrolleri" konuşmasına bağlı. Bakılacak: PR 71'deki
+   düzeltilmiş senaryo mu kullanıldı; kapakta mikrofon var mı; belgesel 10:00'da açıldı mı; yorum 11:10'da yazıldı mı.
 4. **Kalan eski kapaklar:** ilk üçü beğenilirse öbür uzun videolar, korunanlar hariç.
 5. **Pazar 27.12. videosunda ilk kez gerçek üretimde görülecekler:** VERGLEICHSFILM (aynı konunun dönem filmi), canlı
    kapak tarzı, Short'un dikey kapağı, Short'un Pazartesi 10:00 yayını, Cloudflare doluyken bekleme.
-6. **Hak sayacı (PR 70):** birleştikten sonraki ilk çalışmada `data/usage.json` oluştu mu, sayılar günlükteki "Harcanan
-   günlük haklar" satırıyla uyuşuyor mu, bak.
 
 ## Fikir aşamasında, onaylanmadı
 

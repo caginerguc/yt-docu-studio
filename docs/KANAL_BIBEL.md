@@ -170,7 +170,8 @@ vanalar, Short'ta "265 Grad heißes Wasser: Der vergessene AKW-Unfall von 1975" 
 - **Görüntüdeki konu** olayın kendisinden (`COVER_IMAGE_RULES`), hangisi daha ilgi çekiciyse: filmin yeri (nükleer
   santral: alacakaranlıkta reaktör binası) ya da belirleyici andaki nesne (sıcak su kazasında vana, banka soygununda
   kasa kapısı). Anlatımın söylemediği yangın, patlama ya da yıkım çizilmez. Genel simge (kablo, izolatör, dişli, kum saati) yok. Model nesnenin adını anlatımdan yazar
-  (`thumbnail_object`, `cover_object`), kod metinde geçtiğini denetler; geçmiyorsa bir kez geri gönderir. Yazı ya da
+  (`thumbnail_object`, `cover_object`), kod metinde geçtiğini denetler; geçmiyorsa bir kez geri gönderir. Bileşik
+  sözcüğün son parçası yeter: metindeki „Mikrofon“ „Radiomikrofon“u karşılar. Yazı ya da
   ölçek gerektiren nesneler (gazete, saat, basınç göstergesi) istenmez: yapay zekâ rakamları bozuyor.
 - **Short kapağı** merak uyandıran bir cümle taşır (`cover_text`, 4-10 sözcük, en çok 62 karakter): dar kalın yazı
   tipi (Anton, SIL OFL, `assets/fonts/short/`), sayı sarı, gerisi beyaz, yıl altta kırmızı kutuda. Yazım denetiminden
@@ -215,7 +216,9 @@ Etiketler "önemli değil"; yükleme sıklığı ve saati uzun vadeli başarıyl
 izlenmesini sağlar. Kanal analitiğinde (22.11–19.12.2026) gösterim başına tıklama %2,55'ti.
 
 - **Merkezdeki ad** (`src/packaging.py`): anlatımda en çok cümlede geçen kişi (önce kilit kişiler, yoksa aranabilir
-  adlar; en az 3 cümle). Plan'a `central_figure` olarak yazılır. Log: "Merkezdeki ad (başlık ve kapak): …".
+  adlar; en az 3 cümle). Kaynaktaki tam ad anlatımda geçmiyorsa anlatımın kullandığı kısa ad sayılır (`spoken_name`:
+  „Iva Ikuko Toguri D’Aquino“ → „Iva Toguri“; 26.12.2026'da başlık bu yüzden yan kişiye kurulmuştu). Plan'a
+  `central_figure` olarak yazılır. Log: "Merkezdeki ad (başlık ve kapak): …".
   Alanı olmayan eski planlarda (plan_run) kesitlerin konu adlarından yalnızca kişi adı gibi olanlar sayılır
   (`looks_like_person`): Metropolis denemesinde (#84) yedek yol filmin adını merkezdeki kişi sanmıştı.
 - **Başlık formülü: AD + ÇELİŞKİ.** Merkezdeki ad 1. bölümde geçiyorsa başlık o adı taşımak zorunda (kod denetimi).

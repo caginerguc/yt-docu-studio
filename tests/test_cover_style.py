@@ -38,6 +38,13 @@ ok(
     and not E.object_named("", said),
     "nesne anlatımdan",
 )
+ok(
+    E.object_named("Radiomikrofon", "Toguri tritt am Mikrofon auf.")
+    and E.object_named("Banktresor", "Die Tresore standen offen.")
+    and not E.object_named("Radiomikrofon", "Das Radioprogramm lief auf dem Schiff.")
+    and not E.object_named("Dampfschiff", "Der Dampf entwich am Ventil."),
+    "bileşik sözcüğün son parçası yeter (Radiomikrofon ~ Mikrofon), ilk parçası yetmez",
+)
 # --- Short seçimi
 crew = E.EditorialCrew.__new__(E.EditorialCrew)
 crew.system = ""

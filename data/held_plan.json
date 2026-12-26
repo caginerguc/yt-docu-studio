@@ -14,7 +14,7 @@
   "structure_variant": "ermittlung",
   "trend_link": "Jahrestag 19.01.1977: Begnadigung von Iva Ikuko Toguri D’Aquino durch Gerald Ford",
   "target_words": 1276,
-  "word_count": 1239,
+  "word_count": 1232,
   "est_minutes": 9.9,
   "sources": [
    {
@@ -38,6 +38,14 @@
     "title": "Psychologische Kriegsführung",
     "url": "https://de.wikipedia.org/wiki/Psychologische_Kriegsf%C3%BChrung",
     "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S4",
+    "title": "Iva Toguri D'Aquino",
+    "url": "https://en.wikipedia.org/wiki/Iva_Toguri_D%27Aquino",
+    "lang": "en",
     "kind": "wikipedia",
     "meta": {}
    }
@@ -165,7 +173,7 @@
      {
       "id": "A1-05",
       "act_id": 1,
-      "text": "Die beiden Reporter bezeichnen die gesuchte Tokyo Rose als ein Phantom.",
+      "text": "Doch eine einzelne Tokyo Rose gibt es nicht: Sie ist ein Phantom.",
       "evidence": "belegt",
       "fact_ids": [
        "F30"
@@ -189,10 +197,11 @@
      {
       "id": "A1-06",
       "act_id": 1,
-      "text": "Amerikanische Journalisten loben hohe Geldbelohnungen für die angeblich einzelne Identität von Tokyo Rose aus.",
+      "text": "Um sie zu finden, setzt Brundidge eine Belohnung aus.",
       "evidence": "belegt",
       "fact_ids": [
-       "F13"
+       "F13",
+       "F31"
       ],
       "pause_before": "none",
       "shots": [
@@ -213,7 +222,7 @@
      {
       "id": "A1-07",
       "act_id": 1,
-      "text": "Brundidge bietet 250 Dollar für den Kontakt zur gesuchten Person.",
+      "text": "250 Dollar bietet er für den Kontakt zur gesuchten Person.",
       "evidence": "belegt",
       "fact_ids": [
        "F31"
@@ -285,7 +294,7 @@
      {
       "id": "A1-10",
       "act_id": 1,
-      "text": "Sie übergibt Manuskripte und stellt für Wochenschauen Sendefrequenzen nach.",
+      "text": "Sie übergibt ihre Manuskripte und spielt für die Wochenschau eine Szene der Sendung nach.",
       "evidence": "belegt",
       "fact_ids": [
        "F16"
@@ -940,20 +949,19 @@
      {
       "id": "A2-19",
       "act_id": 2,
-      "text": "Nach Kriegsende 1945 übergab Harry Brundidge Toguris Vertrag an General Elliott Thorpe von der amerikanischen Armee.",
+      "text": "Nach Kriegsende wollte das Magazin Cosmopolitan das versprochene Geld jedoch nicht zahlen.",
       "evidence": "belegt",
       "fact_ids": [
-       "F15",
-       "F32"
+       "F40"
       ],
       "pause_before": "long",
       "shots": [
        {
         "source": "archive_photo",
-        "stock_query_en": "journalist reporter portrait vintage photo",
-        "archive_query_en": "Harry Brundidge journalist portrait photo",
-        "archive_query_local": "Harry Brundidge Journalist Porträtfoto",
-        "archive_subject": "Harry Brundidge",
+        "stock_query_en": "vintage magazine printing press",
+        "archive_query_en": "Cosmopolitan magazine 1940s",
+        "archive_query_local": "Zeitschrift Cosmopolitan 1940er",
+        "archive_subject": "Cosmopolitan",
         "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "cut"
@@ -965,21 +973,21 @@
      {
       "id": "A2-20",
       "act_id": 2,
-      "text": "Gegenüber Thorpe behauptete der Journalist, die Amerikanerin sei eine Landesverräterin.",
+      "text": "Brundidge sollte die Summe selbst aufbringen, falls der Vertrag nicht annulliert würde.",
       "evidence": "belegt",
       "fact_ids": [
-       "F32"
+       "F40"
       ],
       "pause_before": "none",
       "shots": [
        {
-        "source": "stock_video",
-        "stock_query_en": "old office desk confidential file stamp dark room",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
+        "source": "archive_photo",
+        "stock_query_en": "journalist reporter portrait vintage photo",
+        "archive_query_en": "Harry Brundidge journalist portrait photo",
+        "archive_query_local": "Harry Brundidge Journalist Porträtfoto",
+        "archive_subject": "Harry Brundidge",
         "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
+        "camera": "pan_left_to_right",
         "transition": "cut"
        }
       ],
@@ -989,13 +997,37 @@
      {
       "id": "A2-21",
       "act_id": 2,
-      "text": "Öffentlich bezeichnete er das unterzeichnete Dokument zugleich als das Geständnis einer Landesverräterin.",
+      "text": "Daraufhin brachte er den Vertrag zu General Elliott Thorpe von der amerikanischen Armee.",
       "evidence": "belegt",
       "fact_ids": [
        "F15",
        "F32"
       ],
       "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "military headquarters office 1940s",
+        "archive_query_en": "General Elliott Thorpe Tokyo 1945",
+        "archive_query_local": "General Elliott Thorpe Tokio 1945",
+        "archive_subject": "Elliott Thorpe",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1945"
+     },
+     {
+      "id": "A2-22",
+      "act_id": 2,
+      "text": "Dort sagte er: „Sie ist eine Landesverräterin, und hier ist ihr Geständnis.“",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F32"
+      ],
+      "pause_before": "short",
       "shots": [
        {
         "source": "ai_image",
@@ -1012,7 +1044,7 @@
       "year": "1945"
      },
      {
-      "id": "A2-22",
+      "id": "A2-23",
       "act_id": 2,
       "text": "Doch stimmte dieses Bild einer Landesverräterin mit dem überein, was bei Radio Tokyo über den Äther ging?",
       "evidence": "spekulativ",
@@ -1102,12 +1134,12 @@
        "title": "Mythos und Realität",
        "items": [
         {
-         "key": "US-Behauptung",
-         "text": "Tokyo Rose war eine einzelne gezielte Propagandasprecherin von Radio Tokyo."
+         "key": "Verbreitetes Bild",
+         "text": "Tokyo Rose war eine einzelne Propagandasprecherin von Radio Tokyo."
         },
         {
          "key": "Dokumentiert",
-         "text": "Der Begriff war ein Sammelname für mindestens 20 Sprecherinnen, die den Namen nie nutzten."
+         "text": "Der Name war ein Sammelname für 20 Sprecherinnen, die ihn nie im Programm nutzten."
         }
        ],
        "fact_ids": [
@@ -1178,7 +1210,7 @@
      {
       "id": "A3-04",
       "act_id": 3,
-      "text": "An der Sendung The Zero Hour beteiligten sich 1943 mindestens 20 verschiedene Moderatorinnen.",
+      "text": "An der Sendung The Zero Hour waren insgesamt 20 Moderatorinnen beteiligt.",
       "evidence": "belegt",
       "fact_ids": [
        "F12"
@@ -1586,7 +1618,7 @@
      {
       "id": "A3-21",
       "act_id": 3,
-      "text": "Noch im Jahr 1943 erleidet Major Charles Cousens allerdings einen Herzinfarkt.",
+      "text": "Dann erleidet Major Charles Cousens einen Herzinfarkt und kommt in ein Krankenhaus.",
       "evidence": "belegt",
       "fact_ids": [
        "F29"
@@ -1605,7 +1637,7 @@
        }
       ],
       "graphic": null,
-      "year": "1943"
+      "year": ""
      },
      {
       "id": "A3-22",
@@ -1629,7 +1661,7 @@
        }
       ],
       "graphic": null,
-      "year": "1943"
+      "year": ""
      },
      {
       "id": "A3-23",
@@ -1653,7 +1685,7 @@
        }
       ],
       "graphic": null,
-      "year": "1943"
+      "year": ""
      }
     ]
    },
@@ -1665,38 +1697,40 @@
      {
       "id": "A4-00",
       "act_id": 4,
-      "text": "Der Journalist Harry Brundidge und das FBI forcierten 1948 nach einer landesweiten Kampagne Toguris erneute Verhaftung.",
+      "text": "Im Oktober 1945 wurde Iva Toguri in Japan zum ersten Mal verhaftet.",
       "evidence": "belegt",
       "fact_ids": [
-       "F38"
+       "F17"
       ],
       "pause_before": "none",
       "shots": [
        {
         "source": "archive_photo",
-        "stock_query_en": "journalist 1940s desk",
-        "archive_query_en": "Harry Brundidge portrait",
-        "archive_query_local": "Harry Brundidge Porträt",
-        "archive_subject": "Harry Brundidge",
+        "stock_query_en": "woman arrested 1940s",
+        "archive_query_en": "Iva Toguri arrest Yokohama 1945",
+        "archive_query_local": "Iva Toguri Verhaftung Yokohama 1945",
+        "archive_subject": "Iva Ikuko Toguri D’Aquino",
         "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "crossfade"
        }
       ],
       "graphic": null,
-      "year": "1948"
+      "year": "1945"
      },
      {
       "id": "A4-01",
       "act_id": 4,
-      "text": "Unmittelbar nach dem Kriegsende nahm die Entwicklung zunächst eine ganz andere Richtung.",
-      "evidence": "ueberleitung",
-      "fact_ids": [],
-      "pause_before": "short",
+      "text": "Gründe nannte ihr das amerikanische Militär nicht.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F49"
+      ],
+      "pause_before": "none",
       "shots": [
        {
         "source": "stock_video",
-        "stock_query_en": "old clock ticking wall",
+        "stock_query_en": "military office desk dark 1940s",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
@@ -1706,12 +1740,12 @@
        }
       ],
       "graphic": null,
-      "year": ""
+      "year": "1945"
      },
      {
       "id": "A4-02",
       "act_id": 4,
-      "text": "Im Oktober 1945 wurde die amerikanische Staatsbürgerin Iva Toguri in Japan erstmals verhaftet.",
+      "text": "Ein Jahr lang saß sie ohne Anklage in Haft, die meiste Zeit im Sugamo-Gefängnis.",
       "evidence": "belegt",
       "fact_ids": [
        "F17"
@@ -1735,36 +1769,12 @@
      {
       "id": "A4-03",
       "act_id": 4,
-      "text": "Anschließend verbrachte sie ein ganzes Jahr ohne jede Anklage im dortigen Sugamo-Gefängnis.",
+      "text": "Im Oktober 1946 kam sie überraschend und ohne Auflagen frei.",
       "evidence": "belegt",
       "fact_ids": [
        "F17"
       ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "prison cell bars shadow",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1945"
-     },
-     {
-      "id": "A4-04",
-      "act_id": 4,
-      "text": "Erst im Oktober 1946 kam die amerikanische Staatsbürgerin wieder auf freien Fuß.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F17"
-      ],
-      "pause_before": "none",
+      "pause_before": "short",
       "shots": [
        {
         "source": "archive_photo",
@@ -1781,9 +1791,9 @@
       "year": "1946"
      },
      {
-      "id": "A4-05",
+      "id": "A4-04",
       "act_id": 4,
-      "text": "Ihre alliierten Vorgesetzten Cousens und Ince wurden nach dem Krieg von Verratsvorwürfen freigesprochen.",
+      "text": "Ihre Vorgesetzten Cousens und Ince wurden vom Vorwurf des Verrats freigesprochen.",
       "evidence": "belegt",
       "fact_ids": [
        "F18"
@@ -1802,36 +1812,12 @@
        }
       ],
       "graphic": null,
-      "year": "1948"
+      "year": ""
      },
      {
-      "id": "A4-06",
+      "id": "A4-05",
       "act_id": 4,
-      "text": "Während Toguri noch inhaftiert war, erhielt ihr früherer Kollege Captain Ince eine Beförderung.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F33"
-      ],
-      "pause_before": "short",
-      "shots": [
-       {
-        "source": "ai_image",
-        "stock_query_en": "military uniform medals",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "Close up of a 1940s US military officer uniform, focus on gold rank insignia on the shoulder, dark moody lighting, cinematic shadows",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1946"
-     },
-     {
-      "id": "A4-07",
-      "act_id": 4,
-      "text": "Der freigesprochene Offizier stieg im Jahr 1946 in den Rang eines Majors auf.",
+      "text": "Captain Ince wurde außerdem zum Major befördert.",
       "evidence": "belegt",
       "fact_ids": [
        "F33"
@@ -1850,12 +1836,12 @@
        }
       ],
       "graphic": null,
-      "year": "1946"
+      "year": ""
      },
      {
-      "id": "A4-08",
+      "id": "A4-06",
       "act_id": 4,
-      "text": "Für Iva Toguri selbst währte die Freiheit nach ihrer Entlassung nur 2 Jahre.",
+      "text": "Für Toguri dauerte die Freiheit nur rund 2 Jahre.",
       "evidence": "belegt",
       "fact_ids": [
        "F17",
@@ -1875,17 +1861,90 @@
        }
       ],
       "graphic": null,
-      "year": "1945"
+      "year": "1948"
+     },
+     {
+      "id": "A4-07",
+      "act_id": 4,
+      "text": "1948 flog Harry Brundidge in Absprache mit amerikanischen Behörden noch einmal nach Japan.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F38"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "journalist 1940s desk",
+        "archive_query_en": "Harry Brundidge portrait",
+        "archive_query_local": "Harry Brundidge Porträt",
+        "archive_subject": "Harry Brundidge",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1948"
+     },
+     {
+      "id": "A4-08",
+      "act_id": 4,
+      "text": "Dort ließ er Toguri die alten Papiere erneut unterschreiben.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F38"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "signing old document fountain pen close up",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1948"
      },
      {
       "id": "A4-09",
       "act_id": 4,
-      "text": "Im Jahr 1948 wurde Toguri in Japan erneut verhaftet.",
+      "text": "Sie unterschrieb, weil sie zurück in ihre Heimat wollte.",
       "evidence": "belegt",
       "fact_ids": [
-       "F19"
+       "F38"
       ],
-      "pause_before": "long",
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "ocean horizon ship 1940s",
+        "archive_query_en": "Iva Toguri 1948",
+        "archive_query_local": "Iva Toguri 1948",
+        "archive_subject": "Iva Ikuko Toguri D’Aquino",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1948"
+     },
+     {
+      "id": "A4-10",
+      "act_id": 4,
+      "text": "3 Monate später wurde sie in ihrer Wohnung verhaftet.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19",
+       "F38"
+      ],
+      "pause_before": "short",
       "shots": [
        {
         "source": "archive_photo",
@@ -1902,9 +1961,9 @@
       "year": "1948"
      },
      {
-      "id": "A4-10",
+      "id": "A4-11",
       "act_id": 4,
-      "text": "Noch im selben Jahr wurde die Gefangene von dort in die Vereinigten Staaten transportiert.",
+      "text": "Ein Truppenschiff brachte sie nach Kalifornien.",
       "evidence": "belegt",
       "fact_ids": [
        "F19"
@@ -1914,35 +1973,11 @@
        {
         "source": "archive_photo",
         "stock_query_en": "military transport ship 1940s",
-        "archive_query_en": "US Navy ship 1948",
-        "archive_query_local": "US-Kriegsschiff 1948",
-        "archive_subject": "Psychologische Kriegsführung",
+        "archive_query_en": "US Army transport ship San Francisco 1948",
+        "archive_query_local": "Truppentransporter San Francisco 1948",
+        "archive_subject": "San Francisco",
         "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1948"
-     },
-     {
-      "id": "A4-11",
-      "act_id": 4,
-      "text": "Dort erhob das FBI Anklage wegen Hochverrats gegen die frühere Sprecherin von Radio Tokyo.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F19"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "fbi building facade night",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
+        "camera": "pan_right_to_left",
         "transition": "cut"
        }
       ],
@@ -1952,7 +1987,105 @@
      {
       "id": "A4-12",
       "act_id": 4,
-      "text": "Im Prozess des Jahres 1949 rügte der Richter die Geschworenen und drängte sie zu einem Urteil.",
+      "text": "Am 5. Juli 1949 begann dort ihr Prozess wegen Hochverrats.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F42",
+       "F19"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "exterior old courthouse building columns",
+        "archive_query_en": "San Francisco courthouse Seventh and Mission 1949",
+        "archive_query_local": "Gerichtsgebäude San Francisco 1949",
+        "archive_subject": "San Francisco",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1949"
+     },
+     {
+      "id": "A4-13",
+      "act_id": 4,
+      "text": "Auf den Tag genau 8 Jahre zuvor war sie nach Japan aufgebrochen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F24",
+       "F42"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "passenger ship ocean 1940s",
+        "archive_query_en": "Arabia Maru ship",
+        "archive_query_local": "Arabia Maru Schiff",
+        "archive_subject": "Arabia Maru",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1949"
+     },
+     {
+      "id": "A4-14",
+      "act_id": 4,
+      "text": "Cousens und Ince sagten vor Gericht für sie aus.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F43"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "courtroom witness stand vintage",
+        "archive_query_en": "Tokyo Rose trial witness Charles Cousens 1949",
+        "archive_query_local": "Prozess Tokyo Rose Zeuge Charles Cousens 1949",
+        "archive_subject": "Charles Cousens",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1949"
+     },
+     {
+      "id": "A4-15",
+      "act_id": 4,
+      "text": "Doch die Geschworenen konnten sich zunächst nicht auf ein Urteil einigen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F41"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "empty jury box courtroom wooden chairs",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1949"
+     },
+     {
+      "id": "A4-16",
+      "act_id": 4,
+      "text": "Der Richter rügte sie und verwies auf die bisherigen Kosten von 500.000 Dollar.",
       "evidence": "belegt",
       "fact_ids": [
        "F34"
@@ -1974,9 +2107,9 @@
       "year": "1949"
      },
      {
-      "id": "A4-13",
+      "id": "A4-17",
       "act_id": 4,
-      "text": "Dabei wies er auf die bereits entstandenen Verfahrenskosten von 500.000 Dollar hin.",
+      "text": "Er wies sie an, so schnell wie möglich zu entscheiden.",
       "evidence": "belegt",
       "fact_ids": [
        "F34"
@@ -1998,13 +2131,12 @@
       "year": "1949"
      },
      {
-      "id": "A4-14",
+      "id": "A4-18",
       "act_id": 4,
-      "text": "Bis zum Abschluss des Verfahrens stiegen diese Kosten noch auf die erwähnten 750.000 Dollar.",
+      "text": "Bis zum Abschluss des Verfahrens stiegen die Kosten auf 750.000 Dollar.",
       "evidence": "belegt",
       "fact_ids": [
-       "F20",
-       "F34"
+       "F20"
       ],
       "pause_before": "none",
       "shots": [
@@ -2023,38 +2155,14 @@
       "year": "1949"
      },
      {
-      "id": "A4-15",
+      "id": "A4-19",
       "act_id": 4,
-      "text": "Am 6. Oktober 1949 fiel in diesem Prozess schließlich das Urteil gegen Toguri.",
+      "text": "Am 29. September 1949 sprachen die Geschworenen Toguri in 7 von 8 Punkten frei.",
       "evidence": "belegt",
       "fact_ids": [
        "F21"
       ],
       "pause_before": "long",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "newspaper headline 1949",
-        "archive_query_en": "Newspaper headline Tokyo Rose verdict 1949",
-        "archive_query_local": "Zeitungsüberschrift Urteil Tokyo Rose 1949",
-        "archive_subject": "Tokyo Rose",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1949"
-     },
-     {
-      "id": "A4-16",
-      "act_id": 4,
-      "text": "In 7 Anklagepunkten sprach das Gericht die Angeklagte an diesem Tag frei.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F21"
-      ],
-      "pause_before": "none",
       "shots": [
        {
         "source": "archive_photo",
@@ -2071,9 +2179,9 @@
       "year": "1949"
      },
      {
-      "id": "A4-17",
+      "id": "A4-20",
       "act_id": 4,
-      "text": "Dennoch erfolgte am selben Tag ihre Verurteilung in einem einzigen verbliebenen Anklagepunkt.",
+      "text": "Schuldig befanden sie Toguri in einem einzigen Punkt.",
       "evidence": "belegt",
       "fact_ids": [
        "F21"
@@ -2095,21 +2203,21 @@
       "year": "1949"
      },
      {
-      "id": "A4-18",
+      "id": "A4-21",
       "act_id": 4,
-      "text": "Für diesen einzigen Punkt lautete die Strafe gegen sie auf 10 Jahre Haft.",
+      "text": "Dabei ging es um eine Radiomeldung über verlorene amerikanische Schiffe.",
       "evidence": "belegt",
       "fact_ids": [
-       "F21"
+       "F39"
       ],
       "pause_before": "none",
       "shots": [
        {
         "source": "archive_photo",
-        "stock_query_en": "woman mugshot 1940s",
-        "archive_query_en": "Iva Toguri mugshot",
-        "archive_query_local": "Iva Toguri Polizeifoto",
-        "archive_subject": "Iva Ikuko Toguri D’Aquino",
+        "stock_query_en": "warship ocean smoke vintage",
+        "archive_query_en": "US Navy ship sinking Pacific 1944",
+        "archive_query_local": "Sinkendes amerikanisches Schiff Pazifik 1944",
+        "archive_subject": "",
         "ai_prompt_en": "",
         "camera": "zoom_out",
         "transition": "cut"
@@ -2119,9 +2227,9 @@
       "year": "1949"
      },
      {
-      "id": "A4-19",
+      "id": "A4-22",
       "act_id": 4,
-      "text": "Zusätzlich wurde Iva Toguri zu einer Geldstrafe in Höhe von 10.000 Dollar verurteilt.",
+      "text": "Am 6. Oktober 1949 verkündete der Richter 10 Jahre Haft und 10.000 Dollar Geldstrafe.",
       "evidence": "belegt",
       "fact_ids": [
        "F21"
@@ -2129,13 +2237,13 @@
       "pause_before": "none",
       "shots": [
        {
-        "source": "stock_video",
-        "stock_query_en": "old typewriter typing numbers",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
+        "source": "archive_photo",
+        "stock_query_en": "newspaper headline 1949",
+        "archive_query_en": "Newspaper headline Tokyo Rose verdict 1949",
+        "archive_query_local": "Zeitungsüberschrift Urteil Tokyo Rose 1949",
+        "archive_subject": "Tokyo Rose",
         "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
+        "camera": "zoom_out",
         "transition": "cut"
        }
       ],
@@ -2143,9 +2251,9 @@
       "year": "1949"
      },
      {
-      "id": "A4-20",
+      "id": "A4-23",
       "act_id": 4,
-      "text": "Zur Verbüßung ihrer Haftstrafe wurde Iva Toguri zeitweise im amerikanischen Frauengefängnis Alderson untergebracht.",
+      "text": "Ihre Haft verbüßte Toguri im Frauengefängnis Alderson in West Virginia.",
       "evidence": "belegt",
       "fact_ids": [
        "F35"
@@ -2167,9 +2275,9 @@
       "year": "1949"
      },
      {
-      "id": "A4-21",
+      "id": "A4-24",
       "act_id": 4,
-      "text": "Dort befand sich zur selben Zeit auch eine Mitgefangene namens Mildred Gillars.",
+      "text": "Dort saß auch Mildred Gillars ein, bekannt als Axis Sally.",
       "evidence": "belegt",
       "fact_ids": [
        "F35"
@@ -2181,19 +2289,19 @@
         "stock_query_en": "woman portrait 1940s",
         "archive_query_en": "Mildred Gillars portrait",
         "archive_query_local": "Mildred Gillars Porträt",
-        "archive_subject": "Tokyo Rose",
+        "archive_subject": "Mildred Gillars",
         "ai_prompt_en": "",
         "camera": "pan_left_to_right",
         "transition": "cut"
        }
       ],
       "graphic": null,
-      "year": "1949"
+      "year": ""
      },
      {
-      "id": "A4-22",
+      "id": "A4-25",
       "act_id": 4,
-      "text": "Diese weitere Gefangene war damals unter dem Beinamen Axis Sally bekannt.",
+      "text": "Sie hatte beim Reichsrundfunk in Berlin an einer Propagandasendung mitgewirkt.",
       "evidence": "belegt",
       "fact_ids": [
        "F35"
@@ -2201,21 +2309,21 @@
       "pause_before": "none",
       "shots": [
        {
-        "source": "stock_video",
+        "source": "archive_photo",
         "stock_query_en": "vintage radio microphone",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
+        "archive_query_en": "Reichsrundfunk Berlin Haus des Rundfunks 1940",
+        "archive_query_local": "Haus des Rundfunks Berlin 1940",
+        "archive_subject": "Haus des Rundfunks",
         "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "cut"
        }
       ],
       "graphic": null,
-      "year": "1949"
+      "year": ""
      },
      {
-      "id": "A4-23",
+      "id": "A4-26",
       "act_id": 4,
       "text": "Was geschah nach der Haft mit einer Amerikanerin, die stellvertretend für ein Phantom verurteilt wurde?",
       "evidence": "spekulativ",
@@ -2246,7 +2354,7 @@
      {
       "id": "A5-00",
       "act_id": 5,
-      "text": "Im Januar 1956 wurde Iva Toguri aus der Haft entlassen.",
+      "text": "Am 28. Januar 1956 wurde Iva Toguri wegen guter Führung entlassen.",
       "evidence": "belegt",
       "fact_ids": [
        "F22"
@@ -2270,11 +2378,10 @@
      {
       "id": "A5-01",
       "act_id": 5,
-      "text": "Allerdings drohte ihr unmittelbar danach die Ausweisung aus ihrer Heimat.",
+      "text": "Noch am Ausgang erhielt sie den Bescheid, unverzüglich nach Japan auszureisen.",
       "evidence": "belegt",
       "fact_ids": [
-       "F2",
-       "F22"
+       "F44"
       ],
       "pause_before": "short",
       "shots": [
@@ -2290,12 +2397,12 @@
        }
       ],
       "graphic": null,
-      "year": "1941"
+      "year": "1956"
      },
      {
       "id": "A5-02",
       "act_id": 5,
-      "text": "Ihr Anwalt Wayne Collins verhinderte die behördlich angeordnete Deportation nach Japan über 2 Jahre hinweg.",
+      "text": "Ihr Anwalt Wayne Collins brauchte 2 Jahre, um die Abschiebung zu verhindern.",
       "evidence": "belegt",
       "fact_ids": [
        "F22"
@@ -2319,16 +2426,16 @@
      {
       "id": "A5-03",
       "act_id": 5,
-      "text": "Erst im Jahr 1976 wurde die öffentliche Aufmerksamkeit für ihren Fall erneut geweckt.",
+      "text": "Toguris Petitionen für eine Rehabilitierung wurden jahrelang abgelehnt.",
       "evidence": "belegt",
       "fact_ids": [
-       "F36"
+       "F45"
       ],
-      "pause_before": "long",
+      "pause_before": "none",
       "shots": [
        {
         "source": "stock_video",
-        "stock_query_en": "vintage television set 1970s dark living room",
+        "stock_query_en": "stack of old letters envelopes desk",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
@@ -2338,17 +2445,89 @@
        }
       ],
       "graphic": null,
-      "year": "1976"
+      "year": ""
      },
      {
       "id": "A5-04",
       "act_id": 5,
-      "text": "Auslöser dafür war ein öffentlicher Auftritt in der amerikanischen Fernsehsendung 60 Minutes.",
+      "text": "1976 gaben 2 Hauptzeugen der Anklage zu, vor Gericht falsch ausgesagt zu haben.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F47"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "newspaper office building 1970s",
+        "archive_query_en": "Chicago Tribune Tower 1970s",
+        "archive_query_local": "Chicago Tribune Tower 1970er",
+        "archive_subject": "Chicago Tribune",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1976"
+     },
+     {
+      "id": "A5-05",
+      "act_id": 5,
+      "text": "Nach eigener Aussage wurden Kenkichi Oki und George Mitsushio von den Ermittlern unter Druck gesetzt.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F48"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "interrogation room lamp table dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1976"
+     },
+     {
+      "id": "A5-06",
+      "act_id": 5,
+      "text": "Ihnen soll selbst ein Prozess wegen Hochverrats gedroht haben.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F48"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "empty courtroom wooden benches shadows",
+        "archive_query_en": "Federal courtroom San Francisco 1940s",
+        "archive_query_local": "Gerichtssaal San Francisco 1940er",
+        "archive_subject": "San Francisco",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1976"
+     },
+     {
+      "id": "A5-07",
+      "act_id": 5,
+      "text": "Im selben Jahr trat Toguri in der Fernsehsendung 60 Minutes auf.",
       "evidence": "belegt",
       "fact_ids": [
        "F36"
       ],
-      "pause_before": "none",
+      "pause_before": "short",
       "shots": [
        {
         "source": "archive_photo",
@@ -2365,33 +2544,9 @@
       "year": "1976"
      },
      {
-      "id": "A5-05",
+      "id": "A5-08",
       "act_id": 5,
-      "text": "Diese Fernsehsendung war damals landesweit in den Vereinigten Staaten bekannt.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F36"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "broadcast transmission tower dusk silhouette",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1976"
-     },
-     {
-      "id": "A5-06",
-      "act_id": 5,
-      "text": "Am 19. Januar 1977 handelte der amerikanische Präsident Gerald Ford.",
+      "text": "Am 19. Januar 1977 begnadigte sie der amerikanische Präsident Gerald Ford.",
       "evidence": "belegt",
       "fact_ids": [
        "F23"
@@ -2413,33 +2568,9 @@
       "year": "1977"
      },
      {
-      "id": "A5-07",
+      "id": "A5-09",
       "act_id": 5,
-      "text": "An diesem Tag sprach er eine offizielle Entschuldigung für Iva Toguri aus.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F23"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "presidential signature official document fountain pen",
-        "archive_query_en": "Gerald Ford signing pardon document 1977",
-        "archive_query_local": "Gerald Ford Unterzeichnung Begnadigung 1977",
-        "archive_subject": "Gerald Ford",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1977"
-     },
-     {
-      "id": "A5-08",
-      "act_id": 5,
-      "text": "Zugleich gewährte der Präsident ihr eine offizielle Begnadigung für das Urteil von 1949.",
+      "text": "Seit dem Urteil waren mehr als 27 Jahre vergangen.",
       "evidence": "belegt",
       "fact_ids": [
        "F21",
@@ -2476,7 +2607,7 @@
         },
         {
          "key": "1977",
-         "text": "Offizielle Begnadigung durch Präsident Ford"
+         "text": "Begnadigung durch Präsident Ford"
         }
        ],
        "fact_ids": [
@@ -2493,15 +2624,17 @@
        "case_no": 0,
        "label": ""
       },
-      "year": "1949"
+      "year": "1977"
      },
      {
-      "id": "A5-09",
+      "id": "A5-10",
       "act_id": 5,
-      "text": "Der Fall zeigt damit eine folgenreiche Verschiebung in der Nachkriegsöffentlichkeit und vor Gericht.",
-      "evidence": "ueberleitung",
-      "fact_ids": [],
-      "pause_before": "short",
+      "text": "Eine Entschädigung für ihre Haft erhielt sie nie.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F46"
+      ],
+      "pause_before": "none",
       "shots": [
        {
         "source": "archive_photo",
@@ -2518,9 +2651,34 @@
       "year": ""
      },
      {
-      "id": "A5-10",
+      "id": "A5-11",
       "act_id": 5,
-      "text": "Ein Sammelname für mindestens 20 Radiostimmen machte eine einzelne Amerikanerin zur angeblichen Verkörperung von Verrat.",
+      "text": "Am Anfang dieses Falls stand ein Interviewvertrag über 2.000 Dollar.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F14",
+       "F31"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old contract document on wooden table dark lighting",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1945"
+     },
+     {
+      "id": "A5-12",
+      "act_id": 5,
+      "text": "Ein Sammelname für 20 Radiostimmen machte eine einzelne Amerikanerin zur angeblichen Verkörperung von Verrat.",
       "evidence": "belegt",
       "fact_ids": [
        "F1",
@@ -2544,7 +2702,7 @@
       "year": "1943"
      },
      {
-      "id": "A5-11",
+      "id": "A5-13",
       "act_id": 5,
       "text": "Was wir nicht wissen: Wer genau prägte Anfang 1944 zuerst den Namen Tokyo Rose?",
       "evidence": "spekulativ",
@@ -2661,7 +2819,7 @@
    },
    {
     "id": "F12",
-    "claim": "Insgesamt waren mindestens 20 verschiedene Moderatorinnen an der Sendung 'The Zero Hour' beteiligt.",
+    "claim": "20 Moderatorinnen waren an der Sendung 'The Zero Hour' beteiligt.",
     "status": "belegt",
     "year": "1943",
     "source_id": "S1",
@@ -2669,7 +2827,7 @@
    },
    {
     "id": "F13",
-    "claim": "US-Journalisten setzten nach Kriegsende hohe Geldbelohnungen aus, um die angeblich einzelne Identität von 'Tokyo Rose' aufzudecken.",
+    "claim": "Der Journalist Harry Brundidge setzte nach Kriegsende eine Geldbelohnung aus, um 'Tokyo Rose' zu finden.",
     "status": "belegt",
     "year": "1945",
     "source_id": "S2",
@@ -2685,7 +2843,7 @@
    },
    {
     "id": "F15",
-    "claim": "Der Journalist Harry Brundidge reichte den Vertrag an die US-Armee weiter und bezeichnete das Dokument öffentlich als Geständnis einer Landesverräterin.",
+    "claim": "Der Journalist Harry Brundidge reichte den Vertrag an die US-Armee weiter und bezeichnete das Dokument gegenüber General Elliott Thorpe als Geständnis einer Landesverräterin.",
     "status": "belegt",
     "year": "1945",
     "source_id": "S2",
@@ -2693,7 +2851,7 @@
    },
    {
     "id": "F16",
-    "claim": "Toguri gab Reportern bereitwillig Auskunft, stellte Sendefrequenzen für Wochenschauen nach und übergab Manuskripte, da sie sich keiner Schuld bewusst war.",
+    "claim": "Toguri gab Reportern bereitwillig Auskunft, spielte für die Wochenschau eine Szene der Sendung 'The Zero Hour' nach und übergab ihre Skripte, da sie sich keiner Schuld bewusst war.",
     "status": "belegt",
     "year": "1945",
     "source_id": "S2",
@@ -2701,7 +2859,7 @@
    },
    {
     "id": "F17",
-    "claim": "Toguri wurde im Oktober 1945 in Japan verhaftet und ein Jahr lang ohne Anklage im Sugamo-Gefängnis inhaftiert, bevor sie im Oktober 1946 entlassen wurde.",
+    "claim": "Toguri wurde im Oktober 1945 in Japan verhaftet und ein Jahr lang ohne Anklage festgehalten, ab November im Sugamo-Gefängnis. Im Oktober 1946 wurde sie ohne Auflagen entlassen.",
     "status": "belegt",
     "year": "1945",
     "source_id": "S2",
@@ -2717,7 +2875,7 @@
    },
    {
     "id": "F19",
-    "claim": "Toguri wurde 1948 erneut in Japan festgenommen, in die USA transportiert und vom FBI wegen Hochverrats angeklagt.",
+    "claim": "Toguri wurde 1948 erneut in Japan festgenommen, in die USA gebracht und dort wegen Hochverrats vor Gericht gestellt.",
     "status": "belegt",
     "year": "1948",
     "source_id": "S1",
@@ -2733,15 +2891,15 @@
    },
    {
     "id": "F21",
-    "claim": "Toguri wurde am 6. Oktober 1949 trotz Freispruchs in sieben Anklagepunkten in einem Punkt zu zehn Jahren Haft und 10.000 US-Dollar Strafe verurteilt.",
+    "claim": "Die Geschworenen sprachen Toguri am 29. September 1949 in sieben von acht Anklagepunkten frei und in einem schuldig. Am 6. Oktober 1949 wurde die Strafe verkündet: zehn Jahre Haft und 10.000 US-Dollar.",
     "status": "belegt",
     "year": "1949",
-    "source_id": "S1",
+    "source_id": "S2",
     "quote": ""
    },
    {
     "id": "F22",
-    "claim": "Nach ihrer Haftentlassung im Januar 1956 verhinderte Toguris Anwalt Wayne Collins über zwei Jahre hinweg eine behördlich angeordnete Deportation nach Japan.",
+    "claim": "Nach ihrer Haftentlassung am 28. Januar 1956 brauchte Toguris Anwalt Wayne Collins zwei Jahre, um ihre Deportation nach Japan zu verhindern.",
     "status": "belegt",
     "year": "1956",
     "source_id": "S2",
@@ -2749,10 +2907,10 @@
    },
    {
     "id": "F23",
-    "claim": "Am 19. Januar 1977 sprach US-Präsident Gerald Ford eine offizielle Entschuldigung und Begnadigung für Iva Toguri aus.",
+    "claim": "Am 19. Januar 1977 begnadigte US-Präsident Gerald Ford Iva Toguri.",
     "status": "belegt",
     "year": "1977",
-    "source_id": "S1",
+    "source_id": "S2",
     "quote": ""
    },
    {
@@ -2799,13 +2957,13 @@
     "id": "F29",
     "claim": "Nachdem Major Cousens einen Herzinfarkt erlitten hatte, übernahm Toguri das Schreiben der Skripte für 'The Zero Hour' und versuchte, seinen flippigen Stil beizubehalten.",
     "status": "belegt",
-    "year": "1943",
+    "year": "",
     "source_id": "S2",
     "quote": ""
    },
    {
     "id": "F30",
-    "claim": "Die Journalisten Clark Lee (INS) und Harry Brundidge (Cosmopolitan) suchten nach Kriegsende gezielt nach 'Tokyo Rose', die sie als 'Phantom' bezeichneten.",
+    "claim": "Die Journalisten Clark Lee (INS) und Harry Brundidge (Cosmopolitan) suchten nach Kriegsende gezielt nach 'Tokyo Rose', doch eine einzelne Frau dieses Namens gab es nicht.",
     "status": "belegt",
     "year": "1945",
     "source_id": "S2",
@@ -2829,9 +2987,9 @@
    },
    {
     "id": "F33",
-    "claim": "Während Toguri inhaftiert wurde, wurde ihr Kollege Captain Ince nicht nur freigesprochen, sondern auch zum Major befördert.",
+    "claim": "Captain Wallace Ince wurde nicht nur freigesprochen, sondern auch zum Major befördert.",
     "status": "belegt",
-    "year": "1946",
+    "year": "",
     "source_id": "S2",
     "quote": ""
    },
@@ -2845,7 +3003,7 @@
    },
    {
     "id": "F35",
-    "claim": "Toguri war im Frauengefängnis Alderson zeitweise gemeinsam mit Mildred Gillars, bekannt als 'Axis Sally', inhaftiert.",
+    "claim": "Toguri verbüßte ihre Haft im Frauengefängnis Alderson in West Virginia. Dort saß auch Mildred Gillars ('Axis Sally') ein, die beim Reichsrundfunk in Berlin an einer Propagandasendung mitgewirkt hatte.",
     "status": "belegt",
     "year": "1949",
     "source_id": "S2",
@@ -2869,16 +3027,104 @@
    },
    {
     "id": "F38",
-    "claim": "Der Journalist Harry Brundidge und das FBI forcierten 1948 nach einer landesweiten Kampagne Toguris erneute Verhaftung.",
+    "claim": "1948 flog Harry Brundidge in Absprache mit amerikanischen Behörden nach Japan und ließ Toguri die alten Papiere erneut unterschreiben. Drei Monate später wurde sie verhaftet.",
     "status": "belegt",
     "year": "1948",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F39",
+    "claim": "Der einzige Schuldspruch gegen Toguri bezog sich auf eine Radiomeldung über verlorene amerikanische Schiffe.",
+    "status": "belegt",
+    "year": "1949",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F40",
+    "claim": "Der Verleger des Magazins Cosmopolitan wollte das Honorar nicht zahlen. Brundidge sollte die Summe selbst aufbringen, falls der Vertrag nicht annulliert würde.",
+    "status": "belegt",
+    "year": "1945",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F41",
+    "claim": "Die Geschworenen konnten sich im Prozess gegen Toguri zunächst nicht auf eine Entscheidung einigen.",
+    "status": "belegt",
+    "year": "1949",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F42",
+    "claim": "Der Prozess gegen Iva Toguri begann am 5. Juli 1949.",
+    "status": "belegt",
+    "year": "1949",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F43",
+    "claim": "Charles Cousens und Wallace Ince sagten im Prozess als Zeugen der Verteidigung aus.",
+    "status": "belegt",
+    "year": "1949",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F44",
+    "claim": "Bei ihrer Entlassung aus dem Gefängnis erhielt Toguri einen Deportationsbescheid, der sie anwies, unverzüglich nach Japan auszureisen.",
+    "status": "belegt",
+    "year": "1956",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F45",
+    "claim": "Toguris Petitionen für eine Rehabilitierung wurden jahrelang abgelehnt.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F46",
+    "claim": "Eine Haftentschädigung erhielt Toguri nie.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S2",
+    "quote": ""
+   },
+   {
+    "id": "F47",
+    "claim": "1976 räumten die Hauptzeugen der Anklage, Kenkichi Oki und George Mitsushio, gegenüber dem Reporter Ron Yates von der Chicago Tribune ein, vor Gericht falsch ausgesagt zu haben.",
+    "status": "belegt",
+    "year": "1976",
+    "source_id": "S4",
+    "quote": ""
+   },
+   {
+    "id": "F48",
+    "claim": "Nach eigener Aussage wurden Oki und Mitsushio vom FBI und der Besatzungspolizei unter Druck gesetzt. Ihnen soll selbst ein Hochverratsprozess gedroht haben.",
+    "status": "behauptet",
+    "year": "1976",
+    "source_id": "S4",
+    "quote": ""
+   },
+   {
+    "id": "F49",
+    "claim": "Bei Toguris Verhaftung im Oktober 1945 nannte das amerikanische Militär keine Gründe.",
+    "status": "belegt",
+    "year": "1945",
     "source_id": "S2",
     "quote": ""
    }
   ],
   "seo": {
-   "title": "Warum Charles Cousens ausgerechnet Iva Toguri ans Radiomikrofon holte",
-   "description_intro": "Im Jahr 1949 führte die amerikanische Justiz das bis dahin teuerste Gerichtsverfahren wegen Hochverrats. Die Angeklagte Iva Toguri galt als die berüchtigte Stimme von Tokyo Rose – doch der zugrundeliegende Radioname war in Wahrheit ein Phantom. Eine Rekonstruktion der Ereignisse rund um Kriegsgefangene, Radio Tokyo und eine verhängnisvolle Unterschrift.",
+   "title": "Warum wurde Iva Toguri als Tokyo Rose verurteilt, die es nie gab?",
+   "description_intro": "1949 wurde die Amerikanerin Iva Toguri wegen Hochverrats verurteilt. Für die Öffentlichkeit war sie Tokyo Rose, doch eine einzelne Frau mit diesem Namen gab es bei Radio Tokyo nicht. Eine Rekonstruktion von einem Interviewvertrag über 2.000 Dollar bis zum damals teuersten Prozess der Vereinigten Staaten.",
    "tags": [
     "Iva Toguri",
     "Tokyo Rose",
@@ -2900,14 +3146,14 @@
     "#Geschichte",
     "#Pazifikkrieg"
    ],
-   "thumbnail_text": "DAS TEUERSTE URTEIL",
+   "thumbnail_text": "DIE FALSCHE STIMME",
    "thumbnail_tag": "AKTE 1949",
-   "thumbnail_prompt_en": "The steel hull of a 1940s Japanese passenger ocean liner, the Arabia Maru, moored at a mist-covered port at dusk. Soft lantern light reflects off the wet deck and riveted iron side on the right side of the frame, while the left side drops into dark, atmospheric shadow., no text, no watermark",
+   "thumbnail_prompt_en": "A heavy 1940s chrome and black radio studio microphone on a table stand in a wartime Tokyo broadcasting studio, large and sharp in the right half of the frame, lit by one strong warm lamp, worn metal and fine scratches visible. Behind it deep blue night light falls through a studio window onto empty wooden chairs; the left half shows only calm, dark studio wall. No text, no letters, no numbers, no watermark.",
    "thumbnail_device": "",
    "thumbnail_place_en": "",
    "music_mood": "cinematic_tension",
    "shorts_hook": "Ein 750.000-Dollar-Prozess wegen Hochverrats – gegen eine Frau, die lediglich ein Phantom vertrat.",
-   "discussion_question": "Welches Beweismittel im Prozess von 1949 begründete die juristische Unterscheidung zwischen den erzwungenen Radiosendungen und tatsächlichem Hochverrat?"
+   "discussion_question": "Welcher Beleg hätte den Prozess von 1949 anders ausgehen lassen?"
   },
   "short": {
    "sentence_ids": [
@@ -2915,7 +3161,7 @@
     "A2-17",
     "A2-18",
     "A1-13",
-    "A5-10"
+    "A5-12"
    ],
    "hook_text": "Warum kostete dieser Prozess 750.000 Dollar?",
    "title": "Das 750.000-Dollar-Phantom: Der Fall Iva Toguri",
@@ -2986,7 +3232,7 @@
   "case_place": "Japan",
   "case_year": "1945",
   "case_no": 0,
-  "central_figure": "Charles Cousens"
+  "central_figure": "Iva Toguri"
  },
  "dossier": {
   "candidate": {
@@ -3046,6 +3292,15 @@
     "title": "Psychologische Kriegsführung",
     "url": "https://de.wikipedia.org/wiki/Psychologische_Kriegsf%C3%BChrung",
     "text": "Der Ausdruck psychologische Kriegsführung (englisch: psychological warfare (PSYWAR)) bezeichnet im Militärwesen und in der Kriegsführung alle Methoden und Maßnahmen zur Beeinflussung des Verhaltens und der Einstellung von gegnerischen Streitkräften sowie der Zivilbevölkerung im Rahmen oder im Vorfeld militärischer Operationen. Dabei wird durch gezielte Falschinformation Einfluss auf die strategischen Erwägungen des Gegners genommen. Unter anderem ist psychologische Kriegsführung Methode von Geheimdiensten, wie sie beispielsweise mit der sogenannten Zersetzung in der DDR durch das Ministerium für Staatssicherheit gegen ihre eigene Bevölkerung angewendet wurde und wie sie die Five Eyes trainieren.\n\n\nBegriff\nDer Begriff „psychologische Kriegsführung“ gilt als problematisch und anstößig. Der Einsatz von Militärmacht erstreckt sich zunehmend nicht mehr auf die Ebene des lokalen kriegerischen Konfliktes, sondern er globalisiert sich durch die Massenmedien. Häufig operiert man daher mit euphemistischen Begriffen wie „Befriedung“ oder „Stabilisierung“ in Spannungs- oder Konfliktgebieten (z. B. UN-Friedensmissionen) und bemüht sich, die bislang unverhüllte Terminologie entsprechend zu wandeln.\nIm NATO-Sprachgebrauch haben sich die Begriffe „Psychological Operations“ (PSYOPS) sowie „Cognitive Warfare“ durchgesetzt, als Paralleldisziplin zu MEDIAOPS (Media Operations), worunter im zivilen Sprachgebrauch Public Relations bzw. Medienarbeit zu verstehen ist. PSYOPS und MEDIAOPS sind Teilgebiete von INFOOPS (Informational Operations).\nDiesen begrifflichen Unterschieden und hierarchischen Zuordnungen entsprechen Entscheidungs- und Befehlswege. Die Bundeswehr hat als spezifische Form bzw. Doktrin der psychologischen Kriegsführung die Operative Information (OPINFO) entwickelt, was die NATO-Terminologie in gewisser Weise zusammenfasst.\n\n\nGeschichte\nErstmals entwickelt und in vollem Umfang angewandt wurde die psychologische Kriegsführung im Mittelalter in der mongolischen Kriegführung. Im Zuge der militärischen Reformen von Dschingis Khan, dem Anführer des mongolischen Reiches im 13. Jahrhundert n. Chr., wurden weniger subtile Methoden verwendet. Die Mongolen zogen es vor, den Willen des Feindes zu brechen, bevor sie angriffen. Sie forderten von den Siedlungen und Städten völlige Unterwerfung und bedrohten sie mit vollständiger Zerstörung, wenn sie sich weigerten. Wenn sie kämpfen mussten, um die jeweilige Siedlung zu erobern, erfüllten die mongolischen Generäle ihre Drohungen und massakrierten die Überlebenden zur Abschreckung. Geschichten der ziehenden Horde breiteten sich in die nächsten Dörfer aus und schufen eine Aura der Unsicherheit und Angst, die die Möglichkeit zukünftigen Widerstands untergrub.\nIm Zweiten Weltkrieg setzten sowohl die Achsenmächte als auch Alliierte auf die psychologische Kriegsführung.\n\nVon der Sowjetunion aus riefen Mitglieder des Nationalkomitees Freies Deutschland über Lautsprecher an der Front Wehrmachtsangehörige zum „Überlaufen“ bzw. zur freiwilligen Gefangennahme auf.\nDas sirenenartige Lärmgerät an dem Sturzkampfflugzeug Junkers Ju 87.\nNach der Maxime, es sei nicht wichtig, ob etwas wahr sei, es sei nur wichtig, ob etwas wirke, setzte Deutschland Astrologen wie Karl Ernst Krafft ein, worauf die Briten mit Louis de Wohl-Horoskopen und Nostradamus-Deutungen (und -Fälschungen) konterten, die in Form von Flugblättern verteilt wurden. So stellte man etwa die Generäle Erwin Rommel und Bernard Montgomery gegenüber.\nDas Material der Propagandatruppen diente im Nationalsozialismus unter anderem der Erstellung der Deutschen Wochenschau, mit der die Bevölkerung wie auch die Gegner des Regimes propagandistisch beeinflusst werden sollten.\n\n\nMethoden\nAls Methode der psychologischen Kriegsführung zählt alles, was die Moral der gegnerischen Kräfte stört, vermindert oder zerstört oder deren Wahrnehmung verfälscht. Propaganda und Gaslighting (auch: Reflexive Kontrolle) gehören ebenso wie brutale Abschreckungsbeispiele dazu. Auch der unmittelbare Einsatz militärischer Mittel kann Elemente psychologischer Kriegsführung enthalten. So können Manöver nahe des Hoheitsgebiets eines potenziellen Gegners dessen Kampfeswillen schwächen oder Überfälle im Hinterland zur Verunsicherung gegnerischer Truppen führen.\nKlassische Methoden bzw. Medien der psychologischen Kriegsführung sind auch das Verteilen von Handzetteln, das Betreiben von Sozialen Netzwerken (bspw. ZunZuneo), das Verbringen von Flugblättern per Flugzeug, Ballon, Granate oder Rakete, Lautsprecheraufrufe, das Manipulieren von Internetinhalten oder Hörfunksender. Dabei nutzt man die Erkenntnisse der modernen Werbepsychologie: Flugblätter wurden etwa im Zweiten Weltkrieg auch im Stil der jeweiligen Landeswährung gefertigt und waren auf den ersten Blick kaum von einem auf der Straße liegenden Geldschein zu unterscheiden.\n\n\nLiteratur\nPaul Linebarger: Psychological Warfare. Nachdruck der 2. Ausgabe von 1954. Arno Press, New York NY 1972, ISBN 0-405-04755-X.\nEllic Howe: Die schwarze Propaganda. Ein Insider-Bericht über die geheimsten Operationen des britischen Geheimdienstes im Zweiten Weltkrieg. C. H. Beck, München 1983, ISBN 3-406-09673-5.\nJohn R. MacArthur: Die Schlacht der Lügen. Wie die USA den Golfkrieg verkauften (= dtv. 30352). Deutscher Taschenbuchverlag, München 1993, ISBN 3-423-30352-2.\nEintrag: psychological warfare, in: Richard Holmes (Hg.): The Oxford companion to military history, Oxford University Press (Oxford u. a.) 2001, S. 741 f. ISBN 0-19-860696-6. ISBN 0-19-866209-2\nAnne Morelli: Die Prinzipien der Kriegspropaganda. zu Klampen, Springe am Deister 2004, ISBN 3-934920-43-8.\nGert Sommer, Albert Fuchs (Hrsg.): Krieg und Frieden. Handbuch der Konflikt- und Friedenspsychologie. Beltz, Weinheim u. a. 2004, ISBN 3-621-27536-3.\nAndreas Elter: Die Kriegsverkäufer. Geschichte der US-Propaganda 1917–2005 (= edition suhrkamp. 2415). Suhrkamp, Frankfurt am Main 2005, ISBN 3-518-12415-3.\nP. W. Singer, Emerson Brooking: Likewar the Weaponization of Social Media. Houghton Mifflin Harcourt, Boston 2019, ISBN 978-0-358-10847-4.\nMoritz Rauchhaus, Tobias Roth (Hrsg.): Eine Sammlung amerikanischer, britischer, deutscher, französischer und sowjetischer Feindflugblätter des Zweiten Weltkriegs. Verlag Das Kulturelle Gedächtnis, Berlin 2020, ISBN 978-3-946990-41-3.\nFührungsakademie der Bundeswehr: Krieg der Zukunft?! - Operative Herausforderungen des MultiDomain Battlefield für die Bundeswehr. Diese Hintergrundinformation ist im Lehrgang Generalstabs-/Admiralstabsdienst National 2020 an der Führungsakademie der Bundeswehr entstanden, Erscheinungsjahr 2022.\nJonas Tögel: Kognitive Kriegsführung. Neueste Manipulationstechniken als Waffengattung der NATO. Westend-Verlag, Frankfurt am Main 2023, ISBN 978-3-98791-024-1, ISBN 978-3-86489-422-0.\n\n\nWeblinks\n\n\nEinzelnachweise",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S4",
+    "lang": "en",
+    "title": "Iva Toguri D'Aquino",
+    "url": "https://en.wikipedia.org/wiki/Iva_Toguri_D%27Aquino",
+    "text": "Iva Ikuko Toguri D'Aquino (Japanese: 戸栗郁子 アイバ; July 4, 1916 – September 26, 2006) was an American citizen visiting Japan when World War II began. Unable to return to the United States, she risked her life smuggling food to American service men held in prisoner of war camps.\nThe Japanese authorities forced Toguri to work as a disc jockey and radio personality on English-language radio broadcasts transmitted by Radio Tokyo to Allied troops in the South Pacific during World War II on the Zero Hour radio show. Toguri refused to broadcast anti-American propaganda, and tried to make a farce of the broadcasts. Toguri called herself \"Orphan Annie\", but she quickly became inaccurately identified with the name \"Tokyo Rose\", coined by Allied soldiers and which predated her broadcasts.\nAfter the surrender of Japan, Toguri was detained for one year by the United States military for possible wrongdoing against the U.S. but was released for lack of evidence and U.S. Department of Justice officials agreed that her broadcasts were \"innocuous\".\nHowever, when Toguri tried to return to the U.S. a popular uproar ensued, prompting the Federal Bureau of Investigation to renew its investigation of her wartime activities. She was subsequently charged by the U.S. Attorney's Office with eight counts of treason, which were based on false testimony forced from witnesses by the prosecutors. Her 1949 trial resulted in a conviction on one count, for which she served more than six years, out of a ten-year sentence in prison.\nJournalistic and governmental investigators years later pieced together the history of irregularities with the indictment, trial, and conviction, including confessions from key witnesses that they had perjured themselves at the various stages of their testimonies due to government threats.\nToguri received a full pardon from President Gerald Ford in 1977.\n\n\n== Early life ==\nToguri was born in Los Angeles, and was a daughter of Japanese immigrants. Her father, Jun Toguri, had come to the U.S. in 1899, and her mother, Fumi, in 1913. Iva was a Girl Scout, and was raised as a Christian. She began grammar schools in Calexico and San Diego before returning with her family to complete her education in Los Angeles, where she attended Compton High School. Toguri graduated from the University of California, Los Angeles, in 1940 with a degree in zoology. She aspired to be a doctor. In 1940, she registered to vote as a Republican.\nOn July 5, 1941, Toguri sailed for Japan from the San Pedro, Los Angeles, area, to visit extended family and care for an ailing aunt. The U.S. State Department issued her a Certificate of Identification; she did not have a passport. In August, Toguri applied to the U.S. Vice Consul in Japan for a passport, stating she wished to return to her home in the U.S. Her request was forwarded to the State Department, but following the attack on Pearl Harbor (December 7, 1941), the State Department refused to certify her citizenship in 1942. She was stranded and forced to remain in Japan indefinitely, but was unable to read Japanese and \"spoke it spottily.\"\n\n\n== The Zero Hour ==\n\nToguri was pressured to renounce her United States citizenship by the Japanese central government with the beginning of American involvement in the Pacific War, like other Americans in Japanese territory. She refused to do so, and was subsequently declared an enemy alien and was refused a war ration card. To support herself, she found work as a typist at a Japanese news agency and eventually worked in a similar capacity for Radio Tokyo. She was also harassed by neighbours and authorities.\nIn November 1943, Allied prisoners of war were forced to broadcast propaganda, and she was selected to host portions of the one-hour radio show The Zero Hour. Her producer was Australian Army Major Charles Cousens, who had pre-war broadcast experience and had been captured at the Fall of Singapore. Cousens had been coerced to work on radio broadcasts, and worked with assistants U.S. Army Captain Wallace Ince and Philippine Army Lieutenant Normando Ildefonso \"Norman\" Reyes. Toguri had previously risked her life smuggling food into the nearby prisoner of war camp where Cousens and Ince were held, gaining the inmates' trust. Toguri refused to broadcast anti-American propaganda, but she was assured by Major Cousens and Captain Ince that they would not write scripts having her say anything against the United States. True to their word, no such propaganda was found in her broadcasts. After she went on air in November 1943, she and Cousens tried to make a farce of the broadcasts. Japanese propaganda officials had little feel for their nuance and double entendres.\n\nToguri performed in comedy sketches and introduced recorded music, but never participated in any newscasts, with on-air speaking time of generally about 2–3 minutes. She earned only 150 yen per month, or about $7 (equivalent to $130 in 2025), but she used some of her earnings to feed POWs, smuggling food in as she did before. She aimed most of her comments toward her fellow Americans (\"my fellow orphans\"), using American slang and playing American music. At no time did Toguri call herself \"Tokyo Rose\" during the war, and there was no evidence that any other broadcaster had done so. The name was a catch-all used by Allied forces for all of the women who were heard on Japanese propaganda radio and was in general use by the summer of 1943, months prior to Toguri's debut as a broadcast host. Toguri hosted about 340 broadcasts of The Zero Hour under the stage names \"Ann\" (for \"Announcer\") and later \"Orphan Annie\", in reference to the comic strip character Little Orphan Annie.\nIn April 1945, Toguri married Felipe D'Aquino, a Portuguese citizen of part-Japanese descent she had met at the radio station, and became Iva Toguri D'Aquino.\n\n\n== Postwar arrest and trial ==\n\n\n=== Arrest ===\n\nAfter Japan's surrender (August 15, 1945), reporters Harry T. Brundidge of Cosmopolitan Magazine and Clark Lee of Hearst's International News Service (INS) offered $2,000 (the equivalent of a year's wages in Occupied Japan) for an exclusive interview with \"Tokyo Rose\".\nToguri was in need of money and was still trying to get home, so she accepted the offer, but instead found herself arrested on September 5, 1945, in Yokohama. Brundidge reneged on the interview payment and tried to sell his transcript of the interview as Toguri's \"confession\". She was released after a year in prison when neither the FBI nor General Douglas MacArthur's staff found any evidence that she had aided the Japanese Axis forces. The American and Australian prisoners of war who wrote her scripts told her and the Allied headquarters that she had committed no wrongdoing.\nThe case history at the FBI's website states, \"The FBI's investigation of [D'Aquino's] activities had covered a period of some five years. During the course of that investigation, the FBI had interviewed hundreds of former members of the U.S. Armed Forces who had served in the South Pacific during World War II, unearthed forgotten Japanese documents, and turned up recordings of [D'Aquino's] broadcasts.\" Investigating with the U.S. Army's Counterintelligence Corps, they \"conducted an extensive investigation to determine whether [D'Aquino] had committed crimes against the U.S. By the following October, authorities decided that the evidence then known did not merit prosecution, and she was released\".\nShe requested to return to the United States in order to have her child born on American soil, but influential gossip columnist and radio host Walter Winchell lobbied against her. Her baby was born in Japan but died shortly after. Following her child's death, D'Aquino was rearrested by the U.S. military authorities and transported to San Francisco on September 25, 1948.\n\n\n=== Treason trial ===\n\nD'Aquino was charged by federal prosecutors with the crime of treason for \"adhering to, and giving aid and comfort to, the Imperial Government of Japan during World War II\"'. Her trial on eight \"overt acts\" of treason began on July 5, 1949, at the Federal District Court in San Francisco. It was the costliest and longest trial in American history at the time. D'Aquino was defended by a team of attorneys led by Wayne Mortimer Collins, a prominent advocate of Japanese-American rights. Collins enlisted the help of Theodore Tamba, who became one of D'Aquino's closest friends, a relationship which continued until his death in 1973. One of the defense witnesses was Charles Cousens, who himself had been acquitted of treason by Australian authorities in November 1946.\nOn September 29, 1949, the jury found D'Aquino guilty on a single charge: Count VI, which stated, \"That on a day during October, 1944, the exact date being to the Grand Jurors unknown, said defendant, at Tokyo, Japan, in a broadcasting studio of The Broadcasting Corporation of Japan, did speak into a microphone concerning the loss of ships.\" She was fined $10,000, given a 10-year prison sentence, and stripped of her citizenship, with Toguri's attorney Collins lambasting the verdict as \"Guilty without evidence\". She was sent to the Federal Reformatory for Women at Alderson, West Virginia. She was paroled after serving six years and two months, released January 28, 1956, and moved to Chicago.\n\n\n== Presidential pardon ==\nThe case against D'Aquino was fraught with legal difficulties. Grand jurors had been skeptical of the government's case. Tom DeWolfe, the Special Assistant Attorney General, was \"a veteran of radio treason prosecutions\" who complained that \"it was necessary for me to practically make a fourth of July speech in order to obtain [an] indictment\", leading him to urge the Department of Justice to further investigate and so \"shore up\" the case in Japan. The further work, however, \"created new problems for DeWolfe\", and soon after D'Aquino was indicted, government witness Hiromu Yagi \"admitted that his grand jury testimony was perjured\". The FBI's case history notes, \"Neither Brundidge [the Cosmopolitan Magazine reporter who tried to sell his transcript of the interview with D'Aquino] nor the [suborned] witness [Hiromu Yagi] testified at trial because of the taint of perjury. Nor was Brundidge prosecuted for subornation of perjury.\"\nIn 1976, an investigation by Chicago Tribune reporter Ron Yates discovered that Kenkichi Oki and George Mitsushio, who had given the most damaging testimony at D'Aquino's trial, had perjured themselves. They stated that FBI and U.S. occupation police had coached them for over two months about what they were to say on the stand, and had been threatened with treason trials themselves if they did not cooperate. This was followed up by a Morley Safer report on the television news program 60 Minutes.\nUS President Gerald Ford granted a full and unconditional pardon to Iva Toguri D'Aquino in 1977 based on these and earlier issues with the indictment, trial, and conviction,—on January 19, his last full day in office. The decision was supported by a unanimous vote in both houses of the California State Legislature, by the national Japanese American Citizens League, and by S. I. Hayakawa, then a United States senator from California. The pardon restored her U.S. citizenship, which had been abrogated as a result of her conviction. It was the first time in United States history that a full and unconditional presidential pardon had been granted in a treason conviction.\n\n\n== Later life ==\n\nToguri eventually settled in Chicago where she worked in her family's Japanese marketplace, J. Toguri Merchantile. The store was in operation for 65 years and closed in 2013.\nIn 1980, she reluctantly divorced Felipe, after he was repeatedly denied admission into the United States.\nOn January 15, 2006, the World War II Veterans Committee awarded Toguri its annual Edward J. Herlihy Citizenship Award, citing \"her indomitable spirit, love of country, and the example of courage she has given her fellow Americans\". According to one biographer, Toguri found it the most memorable day of her life.\nToguri died of natural causes in a Chicago hospital on September 26, 2006, at the age of 90. She was buried at Montrose Cemetery.\n\n\n== Legacy ==\nIva Toguri has been the subject of two movies and five documentaries:\n\n1946: Tokyo Rose, film; directed by Lew Landers. Lotus Long played a heavily fictionalized \"Tokyo Rose\", described on the film's posters as a \"seductive Jap traitress\"; Byron Barr played the G.I. protagonist who kidnaps the Japanese announcer. Blake Edwards appeared in a supporting part. The film espoused the general public's view of \"Tokyo Rose\" at the time of Toguri's arrest. The film's character was not referred to by her actual name, but Long was made to look like Toguri.\n1969: The Story of \"Tokyo Rose\", CBS-TV and WGN radio documentary written and produced by Bill Kurtis.\n1976: Tokyo Rose, CBS-TV documentary segment on 60 Minutes by Morley Safer.\n1995: U.S.A. vs. \"Tokyo Rose\", self-produced documentary by Antonio A. Montanari Jr., distributed by Cinema Guild.\n1995: Tokyo Rose: Victim of Propaganda, A&E Biography documentary hosted by Jack Perkins and featuring Toguri, Wayne Collins, Jr., Gerald Ford (archive footage), Bill Kurtis, and others.\n1999: Tokyo Rose: Victim of Propaganda, History International, produced by Scott Paddor.\nIn 2004, actor George Takei announced that he was working on a film titled Tokyo Rose, American Patriot about Toguri's activities during the war.\n2008: Frank Darabont was slated to direct a new film Tokyo Rose with Darkwoods Productions, which had been planned since 2003.\nOn July 20, 2009, History Detectives (Season 7, Episode 705) aired a 20-minute segment entitled Tokyo Rose Recording researched by Gwendolyn Wright tracing the recording of live coverage of Iva Toguri's September 25, 1948, arrival in San Francisco under military escort for trial. The investigation of the origins of this recording documents the involvement of self-serving reporter Harry T. Brundidge and his part in the fraudulent case against her.\n\n\n== See also ==\n\nAxis Sally, nickname for female radio personalities who broadcast English-language propaganda on behalf of the European Axis Powers\nHarold Harby, Los Angeles City Council member, 1939–1942, 1943–1957, urged the council to keep Tokyo Rose out of the United States\nList of people pardoned or granted clemency by the president of the United States\n\n\n== References ==\n\n\n== External links ==\n\nIva Toguri D'Aquino at IMDb\nEarthStation1: Orphan Ann Broadcast Audio\nMug shots of D'Aquino, thesmokinggun.com",
     "kind": "wikipedia",
     "meta": {}
    }
@@ -3152,7 +3407,7 @@
    },
    {
     "id": "F12",
-    "claim": "Insgesamt waren mindestens 20 verschiedene Moderatorinnen an der Sendung 'The Zero Hour' beteiligt.",
+    "claim": "20 Moderatorinnen waren an der Sendung 'The Zero Hour' beteiligt.",
     "source_id": "S1",
     "evidence_quote": "Ende 1943 begann sie als eine von 20 Moderatorinnen der Sendung The Zero Hour (deutsch „Die Stunde Null“), die schon bald Bestandteil der japanischen Propaganda wurde.",
     "status": "belegt",
@@ -3161,7 +3416,7 @@
    },
    {
     "id": "F13",
-    "claim": "US-Journalisten setzten nach Kriegsende hohe Geldbelohnungen aus, um die angeblich einzelne Identität von 'Tokyo Rose' aufzudecken.",
+    "claim": "Der Journalist Harry Brundidge setzte nach Kriegsende eine Geldbelohnung aus, um 'Tokyo Rose' zu finden.",
     "source_id": "S2",
     "evidence_quote": "Um sie zu finden, setzte Brundidge eine Belohnung aus: 250 $ (nach heutiger Kaufkraft etwa 4.200 $) für denjenigen, der ihn mit Tokyo Rose bekannt machte",
     "status": "belegt",
@@ -3179,7 +3434,7 @@
    },
    {
     "id": "F15",
-    "claim": "Der Journalist Harry Brundidge reichte den Vertrag an die US-Armee weiter und bezeichnete das Dokument öffentlich als Geständnis einer Landesverräterin.",
+    "claim": "Der Journalist Harry Brundidge reichte den Vertrag an die US-Armee weiter und bezeichnete das Dokument gegenüber General Elliott Thorpe als Geständnis einer Landesverräterin.",
     "source_id": "S2",
     "evidence_quote": "Dieser begab sich zu General Elliott Thorpe und überreichte ihm den Vertrag mit den Worten: „Sie ist eine Landesverräterin, und hier ist ihr Geständnis.“",
     "status": "belegt",
@@ -3188,16 +3443,16 @@
    },
    {
     "id": "F16",
-    "claim": "Toguri gab Reportern bereitwillig Auskunft, stellte Sendefrequenzen für Wochenschauen nach und übergab Manuskripte, da sie sich keiner Schuld bewusst war.",
+    "claim": "Toguri gab Reportern bereitwillig Auskunft, spielte für die Wochenschau eine Szene der Sendung 'The Zero Hour' nach und übergab ihre Skripte, da sie sich keiner Schuld bewusst war.",
     "source_id": "S2",
-    "evidence_quote": "Auf dieser Pressekonferenz stand Iva Ikuko Toguri D’Aquino vielen Reportern Rede und Antwort in dem Glauben, Tokyo Rose sei eine Sympathieperson in den USA",
+    "evidence_quote": "Sie ging sogar so weit, dass sie für die amerikanische Newsreel eine Zero-Hour-Situation nachspielte.",
     "status": "belegt",
     "year": "1945",
     "on_topic": true
    },
    {
     "id": "F17",
-    "claim": "Toguri wurde im Oktober 1945 in Japan verhaftet und ein Jahr lang ohne Anklage im Sugamo-Gefängnis inhaftiert, bevor sie im Oktober 1946 entlassen wurde.",
+    "claim": "Toguri wurde im Oktober 1945 in Japan verhaftet und ein Jahr lang ohne Anklage festgehalten, ab November im Sugamo-Gefängnis. Im Oktober 1946 wurde sie ohne Auflagen entlassen.",
     "source_id": "S2",
     "evidence_quote": "Im Folgemonat wurde sie in das Sugamo-Gefängnis gebracht und verblieb dort bis zum 25. Oktober 1946, als sie überraschend ohne Auflagen entlassen wurde.",
     "status": "belegt",
@@ -3215,7 +3470,7 @@
    },
    {
     "id": "F19",
-    "claim": "Toguri wurde 1948 erneut in Japan festgenommen, in die USA transportiert und vom FBI wegen Hochverrats angeklagt.",
+    "claim": "Toguri wurde 1948 erneut in Japan festgenommen, in die USA gebracht und dort wegen Hochverrats vor Gericht gestellt.",
     "source_id": "S1",
     "evidence_quote": "Doch 1948 wurde sie erneut verhaftet, in die USA gebracht und vom FBI wegen Hochverrats vor Gericht gestellt.",
     "status": "belegt",
@@ -3233,16 +3488,16 @@
    },
    {
     "id": "F21",
-    "claim": "Toguri wurde am 6. Oktober 1949 trotz Freispruchs in sieben Anklagepunkten in einem Punkt zu zehn Jahren Haft und 10.000 US-Dollar Strafe verurteilt.",
-    "source_id": "S1",
-    "evidence_quote": "Iva Toguri D'Aquino wurde zwar in sieben der acht Anklagepunkte freigesprochen, am 6. Oktober 1949 aber dennoch zu zehn Jahren Haft und einer Geldstrafe von 10.000 $ verurteilt.",
+    "claim": "Die Geschworenen sprachen Toguri am 29. September 1949 in sieben von acht Anklagepunkten frei und in einem schuldig. Am 6. Oktober 1949 wurde die Strafe verkündet: zehn Jahre Haft und 10.000 US-Dollar.",
+    "source_id": "S2",
+    "evidence_quote": "Die Entscheidung fiel am 29. September 1949 und lautete Freispruch in sieben Punkten, schuldig in einem Anklagepunkt.",
     "status": "belegt",
     "year": "1949",
     "on_topic": true
    },
    {
     "id": "F22",
-    "claim": "Nach ihrer Haftentlassung im Januar 1956 verhinderte Toguris Anwalt Wayne Collins über zwei Jahre hinweg eine behördlich angeordnete Deportation nach Japan.",
+    "claim": "Nach ihrer Haftentlassung am 28. Januar 1956 brauchte Toguris Anwalt Wayne Collins zwei Jahre, um ihre Deportation nach Japan zu verhindern.",
     "source_id": "S2",
     "evidence_quote": "Zwei Jahre benötigte ihr Anwalt Wayne Collins, bis es ihm gelang, die Deportation zu verhindern. In dieser Zeit konnte Iva Ikuko Toguri D’Aquino bei ihm wohnen.",
     "status": "belegt",
@@ -3251,9 +3506,9 @@
    },
    {
     "id": "F23",
-    "claim": "Am 19. Januar 1977 sprach US-Präsident Gerald Ford eine offizielle Entschuldigung und Begnadigung für Iva Toguri aus.",
-    "source_id": "S1",
-    "evidence_quote": "Nach etlichen Petitionsschreiben sprach Präsident Gerald Ford am 19. Januar 1977 eine präsidiale Entschuldigung aus. Eine Haftentschädigung hat sie allerdings nie erhalten.",
+    "claim": "Am 19. Januar 1977 begnadigte US-Präsident Gerald Ford Iva Toguri.",
+    "source_id": "S2",
+    "evidence_quote": "Infolgedessen gelang es ihr am 19. Januar 1977 schließlich, von US-Präsident Gerald Ford die geforderte Rehabilitation zu erhalten.",
     "status": "belegt",
     "year": "1977",
     "on_topic": true
@@ -3309,14 +3564,14 @@
     "source_id": "S2",
     "evidence_quote": "Nachdem Major Cousens einen Herzinfarkt erlitten hatte und in ein Krankenhaus eingeliefert worden war, übernahm Iva Ikuko Toguri das Schreiben der Skripte",
     "status": "belegt",
-    "year": "1943",
+    "year": "",
     "on_topic": true
    },
    {
     "id": "F30",
-    "claim": "Die Journalisten Clark Lee (INS) und Harry Brundidge (Cosmopolitan) suchten nach Kriegsende gezielt nach 'Tokyo Rose', die sie als 'Phantom' bezeichneten.",
+    "claim": "Die Journalisten Clark Lee (INS) und Harry Brundidge (Cosmopolitan) suchten nach Kriegsende gezielt nach 'Tokyo Rose', doch eine einzelne Frau dieses Namens gab es nicht.",
     "source_id": "S2",
-    "evidence_quote": "Harry Brundidge vom Cosmopolitan. Beide hatten sich zusammengetan, um die in Japan wohl begehrtesten Personen für ein Interview zu gewinnen: Hideki Tojo und Tokyo Rose.",
+    "evidence_quote": "aber Tokyo Rose war ein Phantom.",
     "status": "belegt",
     "year": "1945",
     "on_topic": true
@@ -3341,11 +3596,11 @@
    },
    {
     "id": "F33",
-    "claim": "Während Toguri inhaftiert wurde, wurde ihr Kollege Captain Ince nicht nur freigesprochen, sondern auch zum Major befördert.",
+    "claim": "Captain Wallace Ince wurde nicht nur freigesprochen, sondern auch zum Major befördert.",
     "source_id": "S2",
     "evidence_quote": "Captain Ince wurde nicht nur freigesprochen, sondern auch zum Major befördert.",
     "status": "belegt",
-    "year": "1946",
+    "year": "",
     "on_topic": true
    },
    {
@@ -3359,7 +3614,7 @@
    },
    {
     "id": "F35",
-    "claim": "Toguri war im Frauengefängnis Alderson zeitweise gemeinsam mit Mildred Gillars, bekannt als 'Axis Sally', inhaftiert.",
+    "claim": "Toguri verbüßte ihre Haft im Frauengefängnis Alderson in West Virginia. Dort saß auch Mildred Gillars ('Axis Sally') ein, die beim Reichsrundfunk in Berlin an einer Propagandasendung mitgewirkt hatte.",
     "source_id": "S2",
     "evidence_quote": "Haftgenossinnen war Mildred Gillars (Axis-Sally), die ebenfalls wegen Landesverrats einsaß",
     "status": "belegt",
@@ -3386,11 +3641,110 @@
    },
    {
     "id": "F38",
-    "claim": "Der Journalist Harry Brundidge und das FBI forcierten 1948 nach einer landesweiten Kampagne Toguris erneute Verhaftung.",
+    "claim": "1948 flog Harry Brundidge in Absprache mit amerikanischen Behörden nach Japan und ließ Toguri die alten Papiere erneut unterschreiben. Drei Monate später wurde sie verhaftet.",
     "source_id": "S2",
-    "evidence_quote": "Harry Brundidge, der nun für Nashville Tennessean arbeitete, kam mit dem FBI überein, nach Japan zu fliegen",
+    "evidence_quote": "unterschrieb sie tatsächlich, nur um wieder in die Heimat zurückzukönnen.",
     "status": "belegt",
     "year": "1948",
+    "on_topic": true
+   },
+   {
+    "id": "F39",
+    "claim": "Der einzige Schuldspruch gegen Toguri bezog sich auf eine Radiomeldung über verlorene amerikanische Schiffe.",
+    "source_id": "S2",
+    "evidence_quote": "Dieser bezog sich auf das Verkünden von verlorenen amerikanischen Schiffen im feindlichen Rundfunk",
+    "status": "belegt",
+    "year": "1949",
+    "on_topic": true
+   },
+   {
+    "id": "F40",
+    "claim": "Der Verleger des Magazins Cosmopolitan wollte das Honorar nicht zahlen. Brundidge sollte die Summe selbst aufbringen, falls der Vertrag nicht annulliert würde.",
+    "source_id": "S2",
+    "evidence_quote": "Brundidge sollte die Summe aus eigener Tasche begleichen, wenn es ihm nicht gelänge, den Vertrag zu annullieren.",
+    "status": "belegt",
+    "year": "1945",
+    "on_topic": true
+   },
+   {
+    "id": "F41",
+    "claim": "Die Geschworenen konnten sich im Prozess gegen Toguri zunächst nicht auf eine Entscheidung einigen.",
+    "source_id": "S2",
+    "evidence_quote": "Doch trotz aller Bemühungen konnten die Geschworenen nicht zu einer Entscheidung kommen.",
+    "status": "belegt",
+    "year": "1949",
+    "on_topic": true
+   },
+   {
+    "id": "F42",
+    "claim": "Der Prozess gegen Iva Toguri begann am 5. Juli 1949.",
+    "source_id": "S2",
+    "evidence_quote": "Er begann am 5. Juli 1949",
+    "status": "belegt",
+    "year": "1949",
+    "on_topic": true
+   },
+   {
+    "id": "F43",
+    "claim": "Charles Cousens und Wallace Ince sagten im Prozess als Zeugen der Verteidigung aus.",
+    "source_id": "S2",
+    "evidence_quote": "um als Zeugen der Verteidigung aufzutreten",
+    "status": "belegt",
+    "year": "1949",
+    "on_topic": true
+   },
+   {
+    "id": "F44",
+    "claim": "Bei ihrer Entlassung aus dem Gefängnis erhielt Toguri einen Deportationsbescheid, der sie anwies, unverzüglich nach Japan auszureisen.",
+    "source_id": "S2",
+    "evidence_quote": "Am Ausgang händigte ein Aufseher ihr eine Deportationsbescheinigung aus, die sie anwies, unverzüglich nach Japan auszureisen.",
+    "status": "belegt",
+    "year": "1956",
+    "on_topic": true
+   },
+   {
+    "id": "F45",
+    "claim": "Toguris Petitionen für eine Rehabilitierung wurden jahrelang abgelehnt.",
+    "source_id": "S2",
+    "evidence_quote": "um eine Rehabilitation zu erreichen, doch alle Eingaben wurden abgelehnt",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F46",
+    "claim": "Eine Haftentschädigung erhielt Toguri nie.",
+    "source_id": "S2",
+    "evidence_quote": "Eine Haftentschädigung erhielt sie allerdings nie.",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true
+   },
+   {
+    "id": "F47",
+    "claim": "1976 räumten die Hauptzeugen der Anklage, Kenkichi Oki und George Mitsushio, gegenüber dem Reporter Ron Yates von der Chicago Tribune ein, vor Gericht falsch ausgesagt zu haben.",
+    "source_id": "S4",
+    "evidence_quote": "Kenkichi Oki and George Mitsushio, who had given the most damaging testimony at D'Aquino's trial, had perjured themselves.",
+    "status": "belegt",
+    "year": "1976",
+    "on_topic": true
+   },
+   {
+    "id": "F48",
+    "claim": "Nach eigener Aussage wurden Oki und Mitsushio vom FBI und der Besatzungspolizei unter Druck gesetzt. Ihnen soll selbst ein Hochverratsprozess gedroht haben.",
+    "source_id": "S4",
+    "evidence_quote": "had been threatened with treason trials themselves if they did not cooperate",
+    "status": "behauptet",
+    "year": "1976",
+    "on_topic": true
+   },
+   {
+    "id": "F49",
+    "claim": "Bei Toguris Verhaftung im Oktober 1945 nannte das amerikanische Militär keine Gründe.",
+    "source_id": "S2",
+    "evidence_quote": "Gründe wurden nicht genannt, obwohl die Amerikaner die Verhaftung öffentlich bekannt gaben.",
+    "status": "belegt",
+    "year": "1945",
     "on_topic": true
    }
   ],
