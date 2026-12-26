@@ -44,9 +44,9 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
      `islem=onizleme`, `videolar=` üç video.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
-   yapıldı (PR 71). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
-3. **Sonuç kontrolü:** Pazar 27.12. 11:12, "Devir notu ve 11:12 kontrolleri" konuşmasına bağlı. Bakılacak: PR 71'deki
-   düzeltilmiş senaryo mu kullanıldı; kapakta mikrofon var mı; belgesel 10:00'da açıldı mı; yorum 11:10'da yazıldı mı.
+   yapıldı (PR 71, 72). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
+3. **Sonuç kontrolü:** Pazar 27.12. 11:12, "Devir notu ve 11:12 kontrolleri" konuşmasına bağlı. Bakılacak: PR 72 ile
+   geri konan düzeltilmiş senaryo mu kullanıldı; kapakta mikrofon var mı; belgesel 10:00'da açıldı mı; yorum 11:10'da yazıldı mı.
 4. **Kalan eski kapaklar:** ilk üçü beğenilirse öbür uzun videolar, korunanlar hariç.
 5. **Pazar 27.12. videosunda ilk kez gerçek üretimde görülecekler:** VERGLEICHSFILM (aynı konunun dönem filmi), canlı
    kapak tarzı, Short'un dikey kapağı, Short'un Pazartesi 10:00 yayını, Cloudflare doluyken bekleme.

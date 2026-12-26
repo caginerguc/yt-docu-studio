@@ -220,7 +220,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #68 | 25.12.2026 | Kural kartı, devir notu ve kartı ayarlarla karşılaştıran kontrol; botun davranışı değişmedi |
 | #69 | 25.12.2026 | Gece üretimi: 00:30 günün ilk saati sayılır, gece biten belgesel 10:00'da yayına girer, tartışma yorumu yayından sonra yazılır |
 | #70 | 25.12.2026 | Hak sayacı: üretim ve kapak önizlemesi harcadığı yapay zekâ haklarını `data/usage.json`'a yazar, kanal sahibinin paneli kalan hakkı oradan gösterir; botun davranışı değişmedi |
-| #71 | – | 27.12. senaryosu kaynağa göre düzeltildi (metin, başlık, kapak). Başlığın kişisi artık evlilik soyadı yüzünden kaçırılmıyor; kapak nesnesinde bileşik sözcük (Radiomikrofon ~ Mikrofon) kabul ediliyor |
+| #71 | 26.12.2026 | 27.12. senaryosu kaynağa göre düzeltildi (metin, başlık, kapak). Başlığın kişisi artık evlilik soyadı yüzünden kaçırılmıyor; kapak nesnesinde bileşik sözcük (Radiomikrofon ~ Mikrofon) kabul ediliyor |
+| #72 | – | #71'in senaryosu geri kondu: birleşme sırasında süren #96 numaralı çalışma durdurulunca eski senaryoyu üstüne yazmıştı. Çalışma artık yalnızca kendi değiştirdiği kayıt dosyalarını kaydeder |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
