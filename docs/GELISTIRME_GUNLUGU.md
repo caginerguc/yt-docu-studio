@@ -223,7 +223,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #70 | 25.12.2026 | Hak sayacı: üretim ve kapak önizlemesi harcadığı yapay zekâ haklarını `data/usage.json`'a yazar, kanal sahibinin paneli kalan hakkı oradan gösterir; botun davranışı değişmedi |
 | #71 | 26.12.2026 | 27.12. senaryosu kaynağa göre düzeltildi (metin, başlık, kapak). Başlığın kişisi artık evlilik soyadı yüzünden kaçırılmıyor; kapak nesnesinde bileşik sözcük (Radiomikrofon ~ Mikrofon) kabul ediliyor |
 | #72 | 26.12.2026 | #71'in senaryosu geri kondu: birleşme sırasında süren #96 numaralı çalışma durdurulunca eski senaryoyu üstüne yazmıştı. Çalışma artık yalnızca kendi değiştirdiği kayıt dosyalarını kaydeder |
-| #73 | – | Panel paketi: yanlış günde dışarıdan başlatılan çalışma video üretmez; her çalışmanın sonucu `data/runs.json`'da; deneme son videodan sonra da çalışır; videonun içindeki yapay zekâ çizimleri de sayılır |
+| #73 | 26.12.2026 | Panel paketi: yanlış günde dışarıdan başlatılan çalışma video üretmez; her çalışmanın sonucu `data/runs.json`'da; deneme son videodan sonra da çalışır; videonun içindeki yapay zekâ çizimleri de sayılır |
+| #74 | – | Hak sayacı eksiksiz: yanıtı zaman aşımına uğrayan görsel denetimi de sayılır, her istek hemen dosyaya yazılır (iptal edilen çalışmada son 20 saniye kayboluyordu). Google'ın 25.12. sayımıyla fark, sayaç kurulmadan önceki iki kapak denemesiydi. |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

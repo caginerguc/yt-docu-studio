@@ -7,7 +7,9 @@ from types import SimpleNamespace
 
 from common import done, ok
 
-from src import ai_cover, config, llm, usage
+import requests
+
+from src import ai_cover, config, image_check, llm, usage
 
 FILE = config.DATA_DIR / "usage.json"
 
@@ -64,6 +66,41 @@ row = read()["days"][day]["gemini-3.6-flash"]
 ok(row["n"] == 2 and row["fail"] == 1 and row["tok"] == 1200, "yanıt ve 503 sayılır, 429 sayılmaz; aynı hakkı kullanan ad birleşir")
 ok(bool(row.get("out")), "günlük hak bitince işaretlenir")
 llm.reset_state()
+
+# Görsel denetimi: yanıt, 503 ve zaman aşımı bir kez sayılır, 429 sayılmaz; bozuk yanıt iki kez sayılmaz
+class Reply:
+    def __init__(self, code, data=None):
+        self.status_code, self.data, self.text = code, data, "retry in 1s"
+
+    def json(self):
+        if self.data is None:
+            raise requests.exceptions.JSONDecodeError("bozuk", "", 0)
+        return self.data
+
+
+good = {"answers": {"passt": {"noul": 1}, "stufe": {"score": 4}}}
+config.IMAGE_CHECK, config.GEMINI_API_KEY = True, "x"
+plan = SimpleNamespace(sentences=lambda: [SimpleNamespace(id="A1-01", text="Satz.")])
+
+
+def checks(*rs):
+    rs = list(rs)
+
+    def post(*a, **k):
+        r = rs.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    before = read()["days"][day].get(config.IMAGE_CHECK_MODEL, {})
+    score = image_check.ImageCheck(plan, post=post, sleep=lambda s: None)._ask("A1-01", b"x", "")
+    after = json.loads(FILE.read_text(encoding="utf-8"))["days"][day][config.IMAGE_CHECK_MODEL]     # flush() olmadan
+    return score, after["n"] - before.get("n", 0), after.get("fail", 0) - before.get("fail", 0)
+
+
+ok(checks(Reply(200, good)) == (1.0, 1, 0), "görsel denetimi: yanıt sayılır ve hemen dosyaya yazılır (iptalde kaybolmaz)")
+ok(checks(requests.ReadTimeout(), Reply(503), Reply(200, good)) == (1.0, 3, 2), "görsel denetimi: zaman aşımı ve 503 sayılır")
+ok(checks(Reply(429), Reply(200), Reply(200, good)) == (1.0, 2, 0), "görsel denetimi: 429 sayılmaz, bozuk yanıt bir kez sayılır")
 
 # Kapak çizimi
 ai_cover.requests = SimpleNamespace(post=lambda *a, **k: SimpleNamespace(status_code=429, text='{"errors":[{"code":4006,"message":"daily free allocation"}]}', json=lambda: {"errors": [{"code": 4006, "message": "daily free allocation"}]}), RequestException=OSError)

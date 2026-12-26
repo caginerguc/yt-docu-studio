@@ -117,7 +117,11 @@ class ImageCheck:
         for attempt in range(3):
             self._wait_turn()
             try:
-                r = self._post(URL, headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=TIMEOUT_S)
+                try:
+                    r = self._post(URL, headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=TIMEOUT_S)
+                except requests.RequestException:             # istek gitti, yanıt gelmedi: Google yine de sayar
+                    usage.count(config.IMAGE_CHECK_MODEL, ok=False)
+                    raise
                 if r.status_code != 429:                      # 429 haktan düşmez
                     usage.count(config.IMAGE_CHECK_MODEL, ok=r.status_code == 200)
                 if r.status_code == 200:

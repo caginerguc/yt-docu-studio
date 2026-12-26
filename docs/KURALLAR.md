@@ -85,9 +85,10 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 | Cloudflare FLUX.2 | kapak çizimi; videoda son çare | ~7 görsel (10.000 neuron) | belgede 01:00; gözlem: 13-19 saat sonra hâlâ kapalı |
 
 - **Sayaç:** üretim ve kapak çalışmaları harcadıkları hakkı `data/usage.json`'a yazar (`src/usage.py`); kanal sahibinin
-  paneli kalan hakkı oradan gösterir. Yazar Karşılaştırması sayılmaz.
+  paneli Gemini sayısını 26.12.2026'dan beri Google'ın kendi ölçümünden okur; token, Cloudflare ve ses bu dosyadan gelir,
+  Google okunamazsa Gemini de. Yazar Karşılaştırması sayılmaz.
 - Gemini'de sınır **istek sayısıdır**. Güçlü modellerin günlük token sınırı kayıtlarda yok. Yoğunluktan (503) dönen istek
-  de haktan düşer. İki istek arası `LLM_MIN_INTERVAL_S=12.5` sn (dakikada 5).
+  de haktan düşer (25.12.2026'da Google'ın sayımıyla birebir doğrulandı: 3.6 Flash 14 yanıt + 6 yoğun = 20). İki istek arası `LLM_MIN_INTERVAL_S=12.5` sn (dakikada 5).
 - **Yoğun saatler** (güçlü modeller, reddedilen istek payı; ölçüldü 13.-23.12.2026): 09-10 %56, 10-11 %41, 13-16 %50.
   Gece 00:30-01:15 %32 (26.12.2026, 38 istek: Helium 7'de 1, 3.8 Flash 8'de 6, 3.6 Flash 17'de 5). Eski modelle gece
   23-02 %0 (iki gece, 23 istek), 11-12 %0 (Kasım'da iki gün, 18 istek).
@@ -100,7 +101,7 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 | Salı, Cumartesi 00:30 | Senaryo yazılır (MacroDroid; GitHub yedeği 08:47 ve 13:47 UTC) |
 | Çarşamba, Pazar 00:30, 11:10, 18:10 | Video üretilir (MacroDroid; yedek 08:17, 12:17, 16:17 UTC). 00:30 ilk, 18:10 son saattir |
 | Çarşamba, Pazar 10:00 | Gece üretilen belgesel yayına girer (`LONG_PUBLISH_TIME=10:00`); daha geç biten hemen yayınlanır |
-| Pazartesi, Perşembe, Cuma | Kapak önizlemesi yapılabilir |
+| Pazartesi, Perşembe, Cuma | Kapak önizlemesi yapılabilir. En uygunu Perşembe 09:00'dan sonra: Pazartesi ve Cuma günü harcanan Gemini hakkı, o gecenin senaryosunun hakkıdır |
 
 | Sınır | Değer |
 |---|---|

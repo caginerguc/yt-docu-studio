@@ -44,5 +44,7 @@ doldu), `failed`. Sorun olanlar yalnızca `failed`, `script_failed`, `cancelled`
 - **Hazır senaryo** `held_plan.json`'dan okunur. `history.json`'daki eski `held` kayıtları ve `hold_reason` yayından sonra da kalır.
 - **Hak günleri:** `days` ve `months` Pasifik saatiyle (`America/Los_Angeles`), `utc_days` UTC ile. Berlin'de 09:00'dan önce
   Gemini'nin günü hâlâ dündür. `cloudflare-flux` yalnızca `utc_days` içindedir.
+- **Google'ın sayısı `usage.json`'dan büyükse** hata olmayabilir: dosya yalnızca üretim ve kapak çalışmalarını sayar (sayaç
+  25.12.2026 23:14'ten beri var, Berlin), Yazar Karşılaştırması'nı saymaz; iptal edilen çalışmada o anda yolda olan istekler eksik kalır.
 - **Tarih biçimleri:** `history`, `health`, `runs` ISO ve saat farkıyla; `publish_at`, `short_publish_at`, `usage.updated` UTC;
   `analytics.updated` ise `25.12.2026 13:34` (Berlin).

@@ -40,7 +40,7 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 
 1. **Üç eski kapak, canlı tarzla:** Rubikon `UEX6ecWnXU8`, Pearl Harbor `Cl0zuiE9ALw`, Bleiazid `J0nXem5FNjs`.
    - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
-   - Sıradaki uygun gün: Pazartesi 28.12. "Eski kapakları yenile" akışı (`cover_refresh.yml`),
+   - Sıradaki uygun gün: Perşembe 31.12., 09:00'dan sonra (Pazartesi olmaz: aynı Gemini hakkıyla o gece senaryo yazılır). "Eski kapakları yenile" akışı (`cover_refresh.yml`),
      `islem=onizleme`, `videolar=` üç video.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
@@ -64,6 +64,9 @@ Arşiv ölçümünden çıkanlar (`docs/KURALLAR.md`, bölüm 3). Kanal sahibi i
 - **Europeana:** müzenin sunucusu dosyayı vermeyince Europeana'nın kendi önizleme görselini denemek.
 - **Konuya göre kaynak seçimi:** Met ve Smithsonian'a yalnızca sanat, alet ya da ABD konularında sormak.
 - **Konu seçimi:** arşivde yeterli gerçek görseli olan konulara öncelik vermek.
+- **3.6 Flash'ın yükü:** en sık dolan hak. Senaryo gecesi 17 isteğin 6'sı kesit seçimi ve grafik (26.12.). Gerekirse bu iki
+  işte 3 Flash'ı başa almak (o gün 20 hakkın 6'sını kullandı). Flash-Lite'a kaydırmak önerilmedi: kesit seçimi arşiv
+  aramalarını belirler. Hak bittiğinde yedek devreye giriyor (#88 ve #91'de görüldü), acil değil.
 
 ## Oturum için teknik notlar
 
