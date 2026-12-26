@@ -510,6 +510,8 @@ hak yeniden yazmaya harcanıyor, sonraki senaryoyu Flash-Lite yazıyordu (20.12.
 - Helium ve Hydrogen başka hiçbir işte kullanılmaz: bütün hakları senaryonundur.
 - Flash-Lite **hiçbir zaman senaryo yazmaz**. Güçlü modellerin hiçbiri yanıt vermezse çalışma sonraki saatte
   kaldığı yerden devam eder.
+- **Kayıt dosyaları (26.12.2026):** çalışma bitince yalnızca kendi değiştirdiği dosyaları `main`'e yazar. Üretim
+  sürerken birleştirilen bir senaryo düzeltmesi böylece silinmez; süren üretim yine de eski metni kullanır.
 - **Yarım senaryo saklanır (23.12.2026):** olgular, anlatı planı ve biten her bölüm hemen `data/held_plan.json`'a
   yazılır. Çalışma yarıda kalırsa sonraki saat yalnızca eksik bölümleri yazar. O sabah olgular ve iki bölüm hazırdı,
   3. bölümde bütün modeller yoğun olunca hepsi atılmıştı. Yarım senaryo hiçbir zaman yayınlanmaz; konu yayınlanınca,

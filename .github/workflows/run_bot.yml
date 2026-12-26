@@ -87,6 +87,8 @@ jobs:
           git checkout FETCH_HEAD -- data/health.json 2>/dev/null || true
           git checkout FETCH_HEAD -- data/held_plan.json 2>/dev/null || true
           git checkout FETCH_HEAD -- data/usage.json 2>/dev/null || true
+          # Başlangıç kopyası: "Konu hafızasını kaydet" adımı yalnızca bu çalışmanın değiştirdiği dosyaları yazar
+          mkdir -p "$RUNNER_TEMP/baslangic" && cp data/*.json "$RUNNER_TEMP/baslangic/" || true
 
       - name: FFmpeg ve fontlar
         run: |
@@ -195,10 +197,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # Kaydedilen dosyalar: konu hafızası, sağlık kayıtları, hazır senaryo ve hak sayacı (hangisi varsa)
+          # Kaydedilen dosyalar: konu hafızası, sağlık kayıtları, hazır senaryo ve hak sayacı (hangisi varsa).
+          # Bu çalışmanın değiştirmediği dosya yazılmaz: 26.12.2026'da durdurulan #96, o sırada birleştirilen
+          # düzeltilmiş senaryonun üstüne başlangıçtaki eski halini yazmıştı.
           files=""
           for f in history.json health.json held_plan.json usage.json; do
-            if [ -f "data/$f" ]; then cp "data/$f" "$RUNNER_TEMP/$f"; files="$files $f"; fi
+            [ -f "data/$f" ] || continue
+            if cmp -s "data/$f" "$RUNNER_TEMP/baslangic/$f"; then continue; fi
+            cp "data/$f" "$RUNNER_TEMP/$f"; files="$files $f"
           done
           [ -n "$files" ] || exit 0
           # Yalnızca hafıza dosyaları main'in EN SON haline eklenir. (Eski yöntem, yani eski sürüm üzerinden
