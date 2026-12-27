@@ -711,7 +711,9 @@ Paganini portresiyle yeniden yükledi.
 ## Outro
 
 Kanalın kapanış animasyonu, aynı zamanda YouTube bitiş ekranının zemini.
-- **Kod:** `src/outro.py`
+- **Kod:** `src/outro.py`, sahne `src/outro_scene.py`
+- **Sahne (27.12.2026):** duvarda arşiv çekmeceleri; masada eski ahşap televizyon (karlanma, sonra kanalın anahtar deliği ve
+  dosya numarası), dosya ve makaraları dönen bant kayıt cihazı. Hepsi kodla çizilir, dış görsel yok.
 - **Ölçü:** 20 sn, 1920x1080.
 - **Nerede kullanılıyor:** Her uzun belgeselin sonuna otomatik ekleniyor. Short'lara eklenmiyor.
 
@@ -722,14 +724,15 @@ Kanalın kapanış animasyonu, aynı zamanda YouTube bitiş ekranının zemini.
 | 0,26 / 0,60 / 0,97 | Flor lamba üç kez tıklıyor |
 | ~1,7 | Işık oturuyor |
 | 1,7–2,5 | Kırmızı ip mühürden iki dosyaya uzanıyor |
-| 2,2 | "AKTE GESCHLOSSEN" damgası basılıyor |
+| ~1,8 | Bant cihazı dönmeye başlıyor, televizyon açılıyor |
+| 2,2 | "AKTE GESCHLOSSEN" damgası dosyanın üstüne basılıyor |
 | 2,6 | "NÄCHSTE AKTE" etiketi yazılmaya başlıyor |
 | 3,6 | "VERWANDTE AKTE" etiketi yazılmaya başlıyor |
 | son 0,6 sn | Görüntü kararıyor |
 | son 1,5 sn | Lamba uğultusu sönüyor |
 
 **Her videoya göre değişenler:**
-- Arka plandaki filigran videonun kendi Akte numarasını taşıyor (`AKTE 012` gibi).
+- Dosya ve televizyon ekranı videonun kendi Akte numarasını taşıyor (`AKTE 012` gibi).
 - Outro, ana videonun ayarlarıyla birebir eşleşiyor: fps, çözünürlük, piksel biçimi, ses örnekleme hızı ve kanal sayısı ana videodan `ffprobe` ile okunuyor. Sonra ffmpeg concat ile sona ekleniyor.
 - Ana videonun müziği son 1 saniyede tamamen susuyor; outro'ya taşmıyor.
 
@@ -752,8 +755,11 @@ sonuna kadar yerleştir. Koordinatlar 1920x1080 kareye göre; parantez içinde g
 | Öğe | Yerleşim | Outro'daki karşılığı |
 |---|---|---|
 | **Abone ol** | merkez (520, 490), yarıçap 150, yani kutu (370, 340)–(670, 640) (x %19,3–%34,9, y %31,5–%59,3) | soldaki mühür halkası |
-| **Video 1** | (1150, 150)–(1790, 510), 640x360 (x %59,9–%93,2, y %13,9–%47,2) | "NÄCHSTE AKTE" çerçevesi |
-| **Video 2** | (1150, 600)–(1790, 960), 640x360 (x %59,9–%93,2, y %55,6–%88,9) | "VERWANDTE AKTE" çerçevesi |
+| **Video 1** | (1168, 134)–(1808, 494), 640x360 (x %60,8–%94,2, y %12,4–%45,7) | "NÄCHSTE AKTE" çerçevesi |
+| **Video 2** | (1168, 568)–(1808, 928), 640x360 (x %60,8–%94,2, y %52,6–%85,9) | "VERWANDTE AKTE" çerçevesi |
+
+Çerçeveler 27.12.2026'da kanal sahibinin Studio'daki gerçek yerleşimine göre kaydırıldı ve etiketler yukarı alındı: alttaki
+video "VERWANDTE AKTE" yazısını kapatıyordu. Studio'daki yerleşimin değişmesi gerekmez.
 
 Öneri:
 - **Video 1:** "En son yüklenen" ya da "İzleyiciye en uygun".

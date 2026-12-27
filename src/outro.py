@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from src import config
+from src import config, outro_scene as scene
 
 log = logging.getLogger("makrokontext.outro")
 
@@ -39,9 +39,8 @@ N = int(FPS * DUR)
 CHANNEL = config.CHANNEL_NAME.upper()  # "VOR DER REALITÄT"
 LABEL_TOP = config.CHANNEL_LABEL       # "AKTENARCHIV"
 AKTE_NR = "010"                        # render_outro() her videonun kendi Akte numarasıyla değiştirir
-PAPER = (28, 24, 20)
 BEIGE = (226, 212, 186)
-BEIGE_DIM = (150, 138, 118)
+BEIGE_DIM = (184, 170, 146)
 RED = (178, 38, 30)
 
 # Yazı tipleri: önce repodaki kanal fontları (assets/fonts), yoksa sistemdeki DejaVu (fonts-dejavu-core).
@@ -54,8 +53,10 @@ SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 # Bitis ekrani alanlari
 SUB_C, SUB_R = (520, 490), 150
-V1 = (1150, 150, 1790, 510)
-V2 = (1150, 600, 1790, 960)
+# 27.12.2026: kutular kanal sahibinin Studio'daki gerçek yerleşimine göre; etiketler kutudan uzak ki video kapatmasın
+V1 = (1168, 134, 1808, 494)
+V2 = (1168, 568, 1808, 928)
+LABEL_UP = 55                          # etiketin kutunun üst kenarına uzaklığı
 
 rng = np.random.default_rng(7)         # render_outro() her çağrıda aynı tohumla yeniden başlatır
 
@@ -73,38 +74,23 @@ def prog(t, a, b):
     return ease((t - a) / (b - a))
 
 
-# ---------- statik arka plan: koyu kagit dokusu ----------
+# ---------- statik arka plan: arşiv odası (src/outro_scene.py) ----------
 def make_background():
-    bw, bh = W + 80, H + 45
-    base = np.zeros((bh, bw, 3), np.float32) + np.array(PAPER, np.float32)
-    grain = rng.normal(0, 7, (bh, bw, 1)).astype(np.float32)
-    fibers = Image.fromarray(rng.integers(0, 255, (bh // 6, bw // 6), dtype=np.uint8))
-    fibers = np.asarray(fibers.resize((bw, bh), Image.BICUBIC).filter(ImageFilter.GaussianBlur(3)), np.float32)
-    base += grain + (fibers[..., None] - 128) * 0.08
-    yy, xx = np.mgrid[0:bh, 0:bw]
-    d = np.sqrt(((xx - bw / 2) / (bw / 2)) ** 2 + ((yy - bh / 2) / (bh / 2)) ** 2)
-    base *= (1 - 0.55 * np.clip(d - 0.35, 0, 1))[..., None]
-    img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
-    dr = ImageDraw.Draw(img)
-    for y in range(90, bh, 54):  # silik dosya cizgileri
-        dr.line([(0, y), (bw, y)], fill=(38, 33, 28), width=1)
-    wm = ImageFont.truetype(SERIF, 300)
-    dr.text((60, bh - 380), f"AKTE {AKTE_NR}", font=wm, fill=(36, 31, 26))
-    return img
+    return scene.build(Image.new("RGB", (W + 80, H + 45)), rng, AKTE_NR, MONO)
 
 
 def make_stamp():
-    font = ImageFont.truetype(SANS_B, 58)
-    txt = "AKTE GESCHLOSSEN"
-    tw = int(font.getlength(txt))
-    st = Image.new("RGBA", (tw + 70, 120), (0, 0, 0, 0))
+    """Dosyanın üstüne vurulan damga (iki satır)."""
+    lines = (("AKTE", 40), ("GESCHLOSSEN", 28))
+    st = Image.new("RGBA", (252, 104), (0, 0, 0, 0))
     d = ImageDraw.Draw(st)
-    d.rounded_rectangle([4, 4, tw + 66, 116], radius=10, outline=RED + (255,), width=7)
-    d.text((35, 26), txt, font=font, fill=RED + (255,))
+    d.rounded_rectangle([3, 3, 248, 100], radius=9, outline=RED + (255,), width=5)
+    for (txt, size), y in zip(lines, (31, 71)):
+        d.text((126, y), txt, font=ImageFont.truetype(SANS_B, size), fill=RED + (255,), anchor="mm")
     a = np.asarray(st).copy()
-    wear = rng.random(a.shape[:2]) > 0.18  # yipranmis murekkep
-    a[..., 3] = (a[..., 3] * wear).astype(np.uint8)
-    return Image.fromarray(a).rotate(-7, expand=True, resample=Image.BICUBIC)
+    wear = rng.random(a.shape[:2]) > 0.12  # yipranmis murekkep
+    a[..., 3] = (a[..., 3] * wear * 0.94).astype(np.uint8)
+    return Image.fromarray(a).rotate(8, expand=True, resample=Image.BICUBIC)
 
 
 def perimeter_points(box, frac):
@@ -149,6 +135,8 @@ BG = STAMP = None
 F_TITLE = F_LABEL = F_LINE = F_MONO = F_SMALL = None
 LIGHT = None
 DUST = None
+REELS = SCREEN_ART = SCREEN_MASK = GLOW = None
+_tv_rng = np.random.default_rng(11)
 
 LABEL1, LABEL2 = "NÄCHSTE AKTE", "VERWANDTE AKTE"
 # flor sesi: ses dosyasinin kullanilan bolumu ve tik anlari (dosyadaki saniye)
@@ -164,6 +152,7 @@ STRUGGLE = 0.6                         # son tikten sonra zorlanarak yanma sures
 T0 = CLICK_T[-1] + STRUGGLE + 0.1      # isik oturdugu an
 T_L1, T_L2, CPS = 0.9 + T0, 1.9 + T0, 1 / 0.07
 STAMP_T = 0.5 + T0
+TV_T, TAPE_T = 0.25 + T0, 0.1 + T0      # televizyon ve bant cihazı açılır
 _lrng = np.random.default_rng(3)
 DROPS = sorted(_lrng.uniform(CLICK_T[-1] + 0.15, CLICK_T[-1] + STRUGGLE, 5))
 
@@ -188,7 +177,8 @@ def make_light_mask():
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     d = np.sqrt(((xx - W * 0.40) / (W * 0.62)) ** 2 + ((yy + H * 0.10) / (H * 1.10)) ** 2)
     pool = np.clip(1.1 - d, 0.0, 1.0) ** 1.6
-    return (0.24 + 0.72 * pool)[..., None]
+    desk = np.exp(-(((xx - W * 0.31) / (W * 0.36)) ** 2 + ((yy - H * 0.86) / (H * 0.22)) ** 2))   # masadaki eşyalar seçilsin
+    return np.clip(0.30 + 0.66 * pool + 0.34 * desk, 0, 1)[..., None]
 
 
 WARM = np.array([1.0, 0.84, 0.60], np.float32)  # sicak, cilik ampul tonu
@@ -204,6 +194,7 @@ def frame(i):
         ox += int(rng.integers(-6, 7))
         oy += int(rng.integers(-6, 7))
     img = BG.crop((ox, oy, ox + W, oy + H)).convert("RGBA")
+    scene.draw_tape(img, t, TAPE_T, REELS, (ox, oy))
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
 
@@ -217,7 +208,8 @@ def frame(i):
     b = 1.0
     d.text((120, 205), "Was wir nicht wissen, bleibt offen.", font=F_LINE, fill=BEIGE_DIM + (int(255 * b),))
 
-    # abone dairesi: muhur halkasi
+    # abone dairesi: muhur halkasi (arkası koyu: çekmeceler araya karışmasın)
+    d.ellipse([SUB_C[0] - SUB_R - 50, SUB_C[1] - SUB_R - 50, SUB_C[0] + SUB_R + 50, SUB_C[1] + SUB_R + 50], fill=(14, 11, 9, 205))
     c = 1.0
     cx, cy = SUB_C
     for r, wdt, col in ((SUB_R + 14, 6, RED), (SUB_R + 30, 2, BEIGE_DIM)):
@@ -232,12 +224,12 @@ def frame(i):
     sub = 1.0
     txt = "Neue Akten jeden Mittwoch und Sonntag"
     tw = F_SMALL.getlength(txt)
-    d.text((cx - tw / 2, cy + SUB_R + 70), txt, font=F_SMALL, fill=BEIGE_DIM + (int(255 * sub),))
+    d.text((cx - tw / 2, cy + SUB_R + 57), txt, font=F_SMALL, fill=BEIGE_DIM + (int(255 * sub),))
 
     # kirmizi ip: muhurden dosyalara
     s = prog(ta, 0.0, 0.8)
     for target in ((V1[0], (V1[1] + V1[3]) / 2), (V2[0], (V2[1] + V2[3]) / 2)):
-        pts = string_points((cx + SUB_R + 30, cy), target, s, sag=60)
+        pts = string_points((cx + SUB_R + 30, cy), target, s, sag=60 if target[1] < cy else 24)
         if len(pts) > 1:
             d.line(pts, fill=RED, width=3)
         if s >= 1:
@@ -249,6 +241,7 @@ def frame(i):
     # video kutulari: cerceve + koseler
     for box, start in ((V1, 2.9), (V2, 3.3)):
         f = 1.0
+        d.rectangle(box, fill=(12, 10, 8, 215))
         pts = perimeter_points(box, f)
         if len(pts) > 1:
             d.line(pts, fill=BEIGE_DIM, width=2)
@@ -263,10 +256,10 @@ def frame(i):
     for lab, t0, box in ((LABEL1, T_L1, V1), (LABEL2, T_L2, V2)):
         n = max(0, min(len(lab), int((t - t0) * CPS)))
         if n:
-            d.text((box[0], box[1] - 48), lab[:n], font=F_MONO, fill=BEIGE)
+            d.text((box[0], box[1] - LABEL_UP), lab[:n], font=F_MONO, fill=BEIGE)
         if n < len(lab) and t >= t0 and int(t * 3) % 2 == 0:
             x = box[0] + F_MONO.getlength(lab[:n])
-            d.rectangle([x + 2, box[1] - 46, x + 16, box[1] - 14], fill=BEIGE)
+            d.rectangle([x + 2, box[1] - LABEL_UP + 2, x + 16, box[1] - LABEL_UP + 34], fill=BEIGE)
 
     # damga
     if t >= STAMP_T:
@@ -280,7 +273,7 @@ def frame(i):
             arr = np.asarray(st).copy()
             arr[..., 3] = (arr[..., 3] * alpha).astype(np.uint8)
             st = Image.fromarray(arr)
-        img.alpha_composite(st, (int(cx - st.width / 2), int(900 - st.height / 2)))
+        img.alpha_composite(st, (int(635 - ox - st.width / 2), int(964 - oy - st.height / 2)))
 
     # toz parcaciklari
     pd = d
@@ -298,6 +291,22 @@ def frame(i):
     if lv >= 1.0 and int(t_real * 10) in (93, 151):  # arada bir minik titreme
         hum *= 0.82
     lit = np.asarray(out, np.float32) * (0.05 + lv * (LIGHT - 0.05) * WARM)
+    # televizyon kendi ışığını verir: ekran lambadan bağımsız parlar, çevresine mavimsi ışık düşer
+    x0, y0 = scene.SCREEN[0] - ox, scene.SCREEN[1] - oy
+    pic = scene.tv_picture(t_real, TV_T, SCREEN_ART, SCREEN_MASK, _tv_rng)
+    if t_real >= TV_T:
+        gx, gy = x0 - 150, y0 - 150
+        sy, sx = max(0, -gy), max(0, -gx)
+        part = lit[gy + sy:gy + GLOW.shape[0], gx + sx:gx + GLOW.shape[1]]
+        part += GLOW[sy:sy + part.shape[0], sx:sx + part.shape[1]] * (0.8 + 0.2 * float(pic.mean()) / 90)
+    m = SCREEN_MASK[..., None]
+    h, w = SCREEN_MASK.shape
+    lit[y0:y0 + h, x0:x0 + w] = lit[y0:y0 + h, x0:x0 + w] * (1 - m) + pic * m
+    if t_real >= TAPE_T:                   # kayıt ışığı
+        rx, ry = scene.REC[0] - ox, scene.REC[1] - 13 - oy
+        yy, xx = np.mgrid[-30:30, -30:30].astype(np.float32)
+        r = np.hypot(xx, yy)
+        lit[ry - 30:ry + 30, rx - 30:rx + 30] += (np.where(r < 6, 190, 0) + 60 * np.exp(-(r / 13) ** 2))[..., None] * np.array([1, .16, .1], np.float32)
     return (lit * fade * hum).clip(0, 255).astype(np.uint8)
 
 
@@ -345,6 +354,10 @@ def make_audio(path, music=None, sr=48000):
     thud = np.sin(2 * np.pi * (70 - 30 * tt) * tt) * np.exp(-tt * 12)
     click = rng.normal(0, 1, ln) * np.exp(-tt * 120)
     add(STAMP_T, 0.7 * thud + 0.25 * click)
+    # televizyon düğmesi
+    ln = int(0.06 * sr)
+    tt = np.arange(ln) / sr
+    add(TV_T, 0.22 * (np.sin(2 * np.pi * 900 * tt) + 0.6 * np.random.default_rng(5).normal(0, 1, ln)) * np.exp(-tt * 110))
     # daktilo tuslari
     for lab, t0 in ((LABEL1, T_L1), (LABEL2, T_L2)):
         for k, ch in enumerate(lab):
@@ -384,6 +397,7 @@ def _prepare(akte_nr: str, fps: int) -> None:
     """Modül düzeyindeki çizim durumunu kurar. Rastgele sayı sırası tek başına çalışan betikle aynıdır
     (arka plan, damga, toz; sonra ses, sonra kareler): aynı Akte numarası ve fps ile aynı görüntü çıkar."""
     global FPS, N, AKTE_NR, rng, BG, STAMP, F_TITLE, F_LABEL, F_LINE, F_MONO, F_SMALL, LIGHT, DUST
+    global REELS, SCREEN_ART, SCREEN_MASK, GLOW, _tv_rng
     resolve_fonts()
     FPS, N, AKTE_NR = fps, int(fps * DUR), akte_nr
     rng = np.random.default_rng(7)
@@ -394,6 +408,12 @@ def _prepare(akte_nr: str, fps: int) -> None:
     F_LINE = ImageFont.truetype(SERIF_REG, 34)
     F_MONO = ImageFont.truetype(MONO, 30)
     F_SMALL = ImageFont.truetype(MONO, 26)
+    _tv_rng = np.random.default_rng(11)
+    REELS = scene.reel_frames()
+    SCREEN_ART, SCREEN_MASK = scene.make_screen(AKTE_NR, MONO), scene.screen_mask()
+    g = Image.new("L", (SCREEN_MASK.shape[1] + 300, SCREEN_MASK.shape[0] + 300), 0)
+    ImageDraw.Draw(g).rounded_rectangle([150, 150, g.width - 150, g.height - 150], 30, fill=255)
+    GLOW = np.asarray(g.filter(ImageFilter.GaussianBlur(48)), np.float32)[..., None] / 255 * np.array([26, 38, 46], np.float32)
     if LIGHT is None:
         LIGHT = make_light_mask()
     DUST = np.column_stack([rng.uniform(0, W, 40), rng.uniform(0, H, 40), rng.uniform(3, 12, 40),
