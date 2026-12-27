@@ -24,7 +24,7 @@ SECRET = re.compile(r"(?i)\b(wskey|api_?key|key|token|access_token|refresh_token
 SECTIONS = (
     ("SENARYO", r"Hazır senaryo|Aynı senaryo onarılıyor|baştan araştırılıyor|Üretim: |olgu doğrulandı|Eleştirmen turu|"
                 r"Kullanılan senaryo sürümü|Senaryoyu yazan|Harcanan günlük|Plan hazır|Senaryo saklandı|"
-                r"Senaryo zayıf|Yeniden yazım yapılamadı|Merkezdeki ad|Short: \d+ cümle"),
+                r"Senaryo zayıf|Yeniden yazım yapılamadı|Merkezdeki ad|Short: \d+ cümle|Final: |Aforizma: "),
     ("KAPAK", r"^\[(seo|short)\] .*doğrulama reddi|Short kapağı|Kapak görseli:|Yapay zekâ kapağı|Kapak seçimi|"
               r"Kapak arka planı|Kapak ayarlandı"),
     ("GÖRÜNTÜ", r"[Dd]önem film|uygun görüntü bulunamadı|Görsel tedariki bitti|Arşiv kesitleri|Görsel denetimi|"

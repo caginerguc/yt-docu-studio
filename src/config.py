@@ -148,7 +148,7 @@ TASK_MODELS = {
 }
 # Önemli işler: modellerin hepsi yoğunsa (503) beklenip bir tur daha denenir, ancak sonra Flash-Lite'a düşülür
 TASK_ROUNDS = {"critic": 2, "editor": 1, "facts": 2, "default": 1}
-_TASK_LABELS = {"critique": "critic", "style": "editor", "proofread": "editor", "proofread-packaging": "editor",
+_TASK_LABELS = {"critique": "critic", "style": "editor", "aphorism-pick": "critic", "proofread": "editor", "proofread-packaging": "editor",
                 "shortlist": "facts", "facts": "facts", "facts-more": "facts", "factcheck": "facts", "factcheck-final": "facts",
                 "open-claims": "facts", "seo": "facts", "seo-free": "facts"}
 LLM_ROUND_WAITS_S = (45, 120)                             # turlar arası bekleme
@@ -296,6 +296,8 @@ SHOT_MIN_S, SHOT_MAX_S = 3.5, 7.5
 SOURCE_MIX = {"archive_photo": 0.65, "stock_video": 0.30, "ai_image": 0.05}
 CROSSFADE_S = 0.5                                        # yalnızca "yumuşak" geçişlerde; varsayılan sert kesme
 FINALE_MAX_WORDS = 15                                    # filmin son cümlesi (final) en çok bu kadar kelime
+APHORISM = _env_bool("APHORISM", True)                   # ağır konularda finalden sonra anlatıcının tek düşüncesi
+APHORISM_MAX_WORDS = 12
 NAME_WITHIN_S = 30                                       # başlıktaki ana adın ne olduğu en geç bu saniyede söylenir
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik
 TWIST_GAP_S = 0.90                                       # kırılma cümlelerinden önceki sessizlik

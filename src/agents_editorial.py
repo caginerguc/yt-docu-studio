@@ -159,6 +159,7 @@ class ArcPlan(BaseModel):
     opening_year: str = ""
     title_name: str = ""          # başlıktaki, izleyicinin önce anlaması gereken ad ("Tokyo Rose") ...
     finale_fact_id: str = ""      # filmin son cümlesine saklanan olgu; başka bölümde anlatılmaz
+    aphorism_fits: bool = False   # konu, finalden sonra bir aforizmayı taşıyacak kadar ağır
     title_name_fact_id: str = ""  # ... ve onun kim ya da ne olduğunu söyleyen olgu: ilk NAME_WITHIN_S saniyede anlatılır
 
 
@@ -222,6 +223,15 @@ class SentenceFix(BaseModel):
 
 class RepairResult(BaseModel):
     fixes: list[SentenceFix]
+
+
+class AphorismIdeas(BaseModel):
+    lines: list[str]
+
+
+class AphorismChoice(BaseModel):
+    pick: int           # 1'den başlar; 0: hiçbiri
+    reason: str = ""
 
 
 class OpenAnswer(BaseModel):
@@ -651,6 +661,8 @@ def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: 
         status = "belegt"
         if s is None:
             why = "bilinmeyen cümle"
+        elif s.aphorism:
+            why = "aforizma görüntüyle durur"
         elif s.act_id in used_acts or s.id in taken:
             why = "bu perdede zaten grafik var"
         elif s.act_id == 1 and s.id in {x.id for x in acts[0].sentences[:2]}:
@@ -817,6 +829,8 @@ def name_findings(acts: list[PlanAct], names: list[str]) -> dict[str, list[str]]
 
 
 def shots_for(sentence: PlanSentence) -> int:
+    if sentence.aphorism:                # tek, sakin bir görüntü
+        return 1
     secs = sentence.words * 60 / config.WORDS_PER_MINUTE
     return max(1, min(4, round(secs / config.SHOT_TARGET_S)))
 
@@ -906,6 +920,7 @@ class EditorialCrew:
     _name = ("", "")     # başlıktaki ad ve onu açıklayan olgu (produce doldurur)
     _twist = _finale = ""         # büyük kırılmanın ve finalin olgusu
     _turns: dict[int, str] = {}   # bölüm -> ortasındaki dönüm noktasının olgusu
+    _aphorism_fits = False        # konu aforizmayı taşır mı (anlatı planının kararı)
     _passing: list[str] = []      # bir daha dönmeyen kişi adları (revise doldurur, style_repair kullanır)
 
     def __init__(self, llm: WriterChain | None = None, lang_code: str | None = None, judge: LLM | None = None):
@@ -975,6 +990,9 @@ a real contradiction, setback or surprise in the record; empty if the act has no
 finale_fact_id: the fact held back for the LAST sentence of the film. Choose the one that hits hardest when everything else
 is known: a late consequence, an irony of history, a number or date that sends the viewer back to the opening scene. It must
 be understandable in one short sentence. Not the twist, and no other act may tell or hint at it.
+aphorism_fits: true only if the FACTS tell a heavy human fate that nobody can put right any more: innocent people punished,
+lives lost, a wrong that was admitted too late or never. The film may then close with one quiet thought after the finale.
+false for objects, art, technology, crime capers, politics and riddles, and whenever you are not sure.
 working_title: a precise working title, no clickbait words. It poses the question the film really
 answers from the FACTS. If TOPIC claims something no FACT supports (for example that the event is 'vergessen',
 'verschwiegen' or 'geheim'), drop that claim: neither the title nor the central question may rest on it.
@@ -1274,6 +1292,86 @@ Return the sentences of this act only."""
         log.info("Final: %s | %s", "güçlü" if not problems else "zayıf (" + "; ".join(problems) + ")", last.sentences[-1].text)
         log.info("Ara dönüm noktaları: %s", self.turn_notes(acts) or f"yerinde ({len(self._turns)} bölüm)")
         return not problems
+
+    # -- 2a'. aforizma ---------------------------------------------------------- #
+    @staticmethod
+    def take_aphorism(acts: list[PlanAct]) -> PlanSentence | None:
+        """Saklanan senaryonun onarımından önce: aforizma metinden ayrılır, denetimler onu zayıf son sanmasın."""
+        found = None
+        for a in acts:
+            found = next((s for s in a.sentences if s.aphorism), found)
+            a.sentences = [s for s in a.sentences if not s.aphorism]
+        return found
+
+    def add_aphorism(self, acts: list[PlanAct], strong_end: bool, kept: PlanSentence | None = None) -> str:
+        """Konu taşıyorsa finalden sonra tek bir düşünce. Kararı konu verir (ArcPlan.aphorism_fits); yazar beş öneri yazar,
+        eleştirmen birini seçer ya da hepsini eler. Olgu değildir, bu yüzden bütün metin denetimlerinden sonra eklenir.
+        Uygun olmayan konuda istek yapılmaz; her sorunda film finalle biter."""
+        last = next((a for a in acts if a.act_id == 5 and a.sentences), None)
+        if not (config.APHORISM and last is not None and (self._aphorism_fits or kept is not None)):
+            log.info("Aforizma: yok (konu gerektirmiyor).")
+            return ""
+        if not strong_end:
+            log.info("Aforizma: yok (önünde güçlü bir final yok).")
+            return ""
+        line = kept
+        if line is None:
+            text = self._choose_aphorism(acts, last.sentences[-1].text)
+            if not text:
+                return ""
+            line = PlanSentence(id="", act_id=5, text=text, evidence="ueberleitung", pause_before="long", aphorism=True)
+        last.sentences.append(line)
+        renumber(acts)
+        log.info("Aforizma: %s", line.text)
+        return line.text
+
+    def _choose_aphorism(self, acts: list[PlanAct], finale: str) -> str:
+        script = "\n".join(" ".join(s.text for s in a.sentences) for a in acts)
+        rules = f"""- In {self.lang.name}, at most {config.APHORISM_MAX_WORDS} words, one or two short plain sentences, easy to grasp by ear.
+- It grows out of THIS story and names the bitter truth in it, the thing nobody could change or give back. Someone who has
+  seen the film feels it at once; it would not fit any other film equally well.
+- It is the narrator's own thought: never an existing proverb or saying, never a line that sounds like a quote of somebody.
+- Quiet and exact. No advice, no moral, no appeal, no comfort, no 'wir', no question, no names, no numbers, no pathos.
+- No judgement about a people, a party, a religion or today's politics, and nothing that excuses those who did the wrong.
+- It claims no new fact."""
+        try:
+            ideas = self.judge.generate_json(f"""The documentary below ends on this last sentence:
+{finale}
+
+After it there is a short silence, without music. Then the narrator says one last thought, an aphorism. Write five different ones.
+{rules}
+Tone (another film, about a woman convicted as a traitor and pardoned after 28 years): 'Eine Strafe lässt sich erlassen.
+Verlorene Jahre nicht.'
+
+SCRIPT:
+{script}""", AphorismIdeas, system=self.system, temperature=0.9, label="aphorism",
+                                             main=config.WRITER_MODELS[:config.WRITER_MAIN_COUNT],
+                                             last_resort=config.WRITER_MODELS[config.WRITER_MAIN_COUNT:], waits=())
+            lines = [clean_sentence(x) for x in ideas.lines[:8] if x.strip()]
+            good = [x for x in dict.fromkeys(lines) if not stilbuch.aphorism_problems(x, self.lang.code)]
+            if not good:
+                log.info("Aforizma: yok (önerilerin hiçbiri kurala uymadı: %s).", " | ".join(lines) or "-")
+                return ""
+            choice = self.review_json(f"""A documentary ends on this sentence: {finale}
+After a short silence the narrator may say ONE more thought. Decide whether one of these lines makes the ending stronger.
+""" + "\n".join(f"{i}. {x}" for i, x in enumerate(good, 1)) + f"""
+
+RULES FOR THE LINE
+{rules}
+
+pick: the number of the best line, only if it is flawless {self.lang.name}, true for this story and stays in the mind. pick 0 if
+every line is trite, preachy, unclear, already known as a saying, or weaker than the silence after the last sentence. A film
+without such a line is the normal case, a mediocre one spoils the ending. reason: one short sentence.
+
+SCRIPT:
+{script}""", AphorismChoice, temperature=0.2, label="aphorism-pick")
+        except LLMError as e:
+            log.warning("Aforizma: yok (model yanıt vermedi, film finalle biter): %s", e)
+            return ""
+        if not 1 <= choice.pick <= len(good):
+            log.info("Aforizma: yok (eleştirmen hiçbirini seçmedi: %s).", choice.reason or "-")
+            return ""
+        return good[choice.pick - 1]
 
     # -- 2b. başlıktaki ad ----------------------------------------------------- #
     def _name_told(self, sents) -> bool:
@@ -2008,7 +2106,7 @@ SENTENCES TO FIX:
     # -- 6b. fragman editörü (YouTube Short) ------------------------------------ #
     def pick_short(self, acts: list[PlanAct], seo: SeoOut | SeoPlan) -> ShortPlan:
         """Belgeselden 3-7 cümle seçer; Short bu cümlelerin kendi ses ve görüntüsüyle kurgulanır."""
-        by_id = {s.id: s for a in acts for s in a.sentences}
+        by_id = {s.id: s for a in acts for s in a.sentences if not s.aphorism}      # aforizma ancak filmin sonunda anlamlı
         lo, hi = config.SHORTS_TARGET_S
 
         def secs(ids: list[str]) -> float:
@@ -2073,7 +2171,7 @@ SENTENCES TO FIX:
                 raise ValueError("; ".join(errs))
 
         lines = "\n".join(f"{s.id} (~{s.words * 60 / config.WORDS_PER_MINUTE:.0f}s, {s.evidence}): {s.text}"
-                          for a in acts for s in a.sentences)
+                          for s in by_id.values())
         prompt = f"""You are the Shorts editor. From the finished documentary script below, build a vertical YouTube
 Short of {lo}-{hi} seconds of narration that tells ONE documented finding completely (a document, a contradiction,
 a number) and ends on its own. Output language for hook_text and title: {self.lang.name}.
@@ -2195,6 +2293,10 @@ sentences answers in plain words and that makes a stranger curious. No clickbait
                 raise ValueError(f"shots missing for sentences {sorted(missing)[:6]}; return every sentence_id")
 
         lines = "\n".join(f"{s.id} (needs {want[s.id]} shot(s)): {s.text}" for s in act.sentences)
+        closing = next((s for s in act.sentences if s.aphorism), None)
+        if closing is not None:
+            lines += (f"\n({closing.id} is the closing thought of the film: show the person or place the film is about once more, "
+                      "calm and still, as archive_photo.)")
         names = searchable_names(d)
         names_line = "; ".join(names) or "-"
         mix = config.SOURCE_MIX
@@ -2808,6 +2910,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         arc = kept[2] if kept else self.plan_arc(d, variant, target)
         self._title, self._name = arc.working_title, (arc.title_name.strip(), arc.title_name_fact_id.strip())
         self.set_story(arc.twist_fact_id, {a.act_id: a.turn_fact_id for a in arc.acts}, arc.finale_fact_id)
+        self._aphorism_fits = arc.aphorism_fits
         arc_by_id = {a.act_id: a for a in arc.acts}
         case_place, case_year = case_header(arc, d)
 
@@ -2824,6 +2927,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         acts, scores = self.revise(acts, d, floor)
         self.ensure_length(acts, d, arc_by_id, target, variant, floor, config.LENGTH_MARGIN)
         checks = self.verify(acts, d, arc_by_id, target, variant, floor)
+        self.add_aphorism(acts, checks.get("strong_ending", False))
         log.info("Zaman şeridi: %d cümleye yıl atandı.", assign_years(acts, d))
         for a in acts:
             self.direct_act(a, d)
@@ -2862,6 +2966,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
             short=short,
             case_place=case_place, case_year=case_year, central_figure=central,
             twist_fact=self._twist, turn_facts={str(k): v for k, v in self._turns.items()}, finale_fact=self._finale,
+            aphorism_fits=self._aphorism_fits,
             critique={**scores, **checks, "packaging_fixed": packed, "source_mix": mix, "graphics": graphics,
                       "writer": {m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}},
         )
@@ -2888,9 +2993,12 @@ corrected_text = the full corrected text); an empty list if all are correct.
         Onarım işe yaramazsa eski metin döner. Girdi plan değiştirilmez."""
         self._prior_writers = set(plan.critique.get("writer") or {})
         self.set_story(plan.twist_fact, plan.turn_facts, plan.finale_fact)
-        old = [s.text for s in plan.sentences()]
+        self._aphorism_fits = plan.aphorism_fits
+        acts = copy.deepcopy(plan.acts)
+        closing = self.take_aphorism(acts)
+        old = [s.text for a in acts for s in a.sentences]
         floor = length_targets(self.lang.code)[0]
-        acts, scores = self.revise(copy.deepcopy(plan.acts), d, floor)
+        acts, scores = self.revise(acts, d, floor)
         if not scores:
             return plan
         self.settle_open_claims(acts, d)
@@ -2901,11 +3009,12 @@ corrected_text = the full corrected text); an empty list if all are correct.
             out.critique = {**out.critique, **scores}
             return out
         checks = self.verify(acts, d, None, plan.target_words, plan.structure_variant, floor)
+        self.add_aphorism(acts, checks.get("strong_ending", False), closing)
         left = _unbacked_numbers(plan.seo, acts)
         if left:
             log.warning("Onarımdan sonra başlık/kapaktaki sayılar metinde geçmiyor (%s); eski senaryo kalıyor.", left)
             return plan
-        known = set(old)
+        known = {*old, *([closing.text] if closing is not None else [])}
         fresh = [s for a in acts for s in a.sentences if s.text not in known or not s.shots]
         log.info("Onarımda değişen cümle: %d; zaman şeridi: %d cümleye yıl atandı.", len(fresh), assign_years(acts, d))
         for s in fresh:
