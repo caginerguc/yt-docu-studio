@@ -454,7 +454,8 @@ DUCK_VOLUME = 0.06                                       # konuşma sırasında 
 TARGET_LUFS = -14
 # Müzik konunun havasına göre (27.12.2026: ihanet davasının altında "Çiçeklerin Valsi" çalmıştı). Dosya adında geçen parça ->
 # uyduğu havalar. Listede olmayan dosya (ör. kanal sahibinin yeni ekledikleri) her havaya uygun sayılır; boş liste: yalnızca
-# başka parça yetmezse. assets/music/<hava>/ klasörü açılırsa o havada önce oradaki dosyalar çalar.
+# başka parça yetmezse. assets/music/<hava>/ klasöründeki dosyalar listeye yazılmaz: havaları klasörleridir.
+MUSIC_FOLDERS = ("tension", "grave", "quiet", "bright")
 MUSIC_MOODS: dict[str, tuple[str, ...]] = {
     "pathetique": ("tension", "grave"),
     "hall-of-the-mountain-king": ("tension",),

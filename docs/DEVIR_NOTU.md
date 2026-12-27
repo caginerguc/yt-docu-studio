@@ -52,7 +52,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    Bilinen kusurlar: film oyuncuları ve çizgi film (PR 75 sonraki videolar için düzeltir); 4:40'ta Ruth Hayakawa anlatılırken
    Iva Toguri'nin fotoğrafı (düzeltilmedi: bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** PR 77'nin beş kuralı (ilk 30 saniyede ad, görevle anılan kişiler, cümlesine uyan
+5. **Gerçek üretimde henüz görülmeyenler:** PR 78'in müzik arşivi (Çarşamba 30.12. videosu: günlükteki "Müzik" satırı, telif
+   bildirimi var mı); PR 77'nin beş kuralı (ilk 30 saniyede ad, görevle anılan kişiler, cümlesine uyan
    tekrar görüntü, havaya göre müzik, Short'un yanıtlanan sorusu; Salı 29.12. senaryosunda ve Çarşamba 30.12. videosunda bak),
    kişili kapak (PR 76: ana kişi ve nesne birlikte; ilk kişi hikâyesinde kapağa bak: yüz
    benziyor mu, doğru kişi mi), Short'un yapay zekâ dikey kapağı (#99'da iki çizim de yazı yüzünden reddedildi,

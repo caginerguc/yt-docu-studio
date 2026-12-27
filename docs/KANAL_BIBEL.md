@@ -767,7 +767,7 @@ Etiketler de buna göre yazılmış: "Nächste Akte" ve "Verwandte Akte".
 |---|---|---|
 | `assets/sfx/flor_lampe.wav` (orijinal kaydın 7,0–11,5. saniyeleri, mono, 48 kHz) | Outro: flor lamba açılışı ve uğultu | **flor_lampe: lisansı kontrol edilecek** |
 | Damga darbesi, daktilo tuşları | Outro | Kodda üretiliyor (`src/outro.py`), dış kaynak yok |
-| `assets/music/` | Belgesel müziği | Parça listesi ve lisanslar: `assets/music/classical/README.md` |
+| `assets/music/` | Belgesel müziği | Yeni 50 parça: `assets/music/KAYNAKLAR.md`; eskiler: `assets/music/classical/README.md` |
 
 **Müzik konunun havasına göre (27.12.2026, `MUSIC_MOODS`):** eskiden parça rastgele seçiliyordu; bir ihanet davasının
 altında "Çiçeklerin Valsi" çaldı. Başlık adımı hikâyenin havasını seçer (`music_mood`), o havaya uyan parçalar kendi içinde
@@ -779,6 +779,13 @@ karışık sırayla çalar; Short aynı müziği kullanır.
 | `grave` | kayıp, haksızlık, ölüm | Pathétique, Bach çello süiti, Gymnopédie, Jesus bleibet, Goldberg aryası, Nocturne |
 | `quiet` | araştırma, buluş, arkeoloji | Bach çello süiti, Gymnopédie, Jesus bleibet, Goldberg aryası, Nocturne, Ay Işığı 2. bölüm |
 | `bright` | sanat, müzik, iyi biten keşif | Sabah Havası, Çiçeklerin Valsi, Ay Işığı 2. bölüm, Paganini Rapsodisi, Goldberg aryası, Nocturne |
+
+**50 parçalık arşiv (27.12.2026):** yukarıdaki eski 12 parçaya ek olarak `assets/music/` altında hava başına bir klasör var:
+`tension` 17, `grave` 14, `quiet` 12, `bright` 7 parça. Eski ve yeni parçalar birlikte, karışık sırayla çalar. Kayıtlar
+yalnızca yapan kurumun ya da sanatçının serbest bıraktıklarıdır (Musopen, Kimiko Ishizaka); eser, kaynak, lisans ve özgün
+dosya `assets/music/KAYNAKLAR.md`'de. Hepsi aynı ses düzeyine (-20 LUFS) getirildi, iniş çıkışı büyük 15 kayıt yumuşatıldı.
+Internet Archive'da yükleyenin yazdığı "kamu malı" etiketi tek başına yetmez. Rachmaninow (Fricsay), Casals'ın Bach'ı ve
+Pathétique kayıtlarının hakkı belirsiz; YouTube bugüne kadar telif istemediği için kanal sahibi kalmalarını istedi.
 
 1812 Uvertürü yalnızca başka parça yetmezse. Listeye yazılmamış yeni dosya her havada çalabilir. Eşleştirme eserlerin bilinen
 karakterine göre yapıldı, kayıtlar tek tek dinlenmedi; yanlış bulunan parça listeden bir satırla değişir.
