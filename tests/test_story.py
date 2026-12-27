@@ -123,6 +123,14 @@ ok(len(renderer(twist="F0")._music_parts()) == 1, "kırılma bulunamazsa müzik 
 config.MUSIC_TURN = False
 ok(r._music_parts() == [(0.0, 149.0)], "tek ayarla kapanır")
 config.MUSIC_TURN = True
+r2 = renderer()
+r2.timings.append(V.SentenceTiming(PlanSentence(id="", act_id=5, text="Satz.", evidence="ueberleitung", pause_before="long", aphorism=True), 147, 148, 149))
+ok(r2._finale() is r2.timings[-2] and r2._music_parts() == r._music_parts(), "aforizma varsa müzik finalle susar, bir daha başlamaz")
+for good in ("Eine Strafe lässt sich erlassen. Verlorene Jahre nicht.", "Manche Wahrheit kommt an, wenn niemand mehr wartet."):
+    ok(stilbuch.aphorism_problems(good) == [], f"kullanılabilir: {good}")
+for bad in ("Die Zeit heilt alle Wunden.", "Daraus sollten alle lernen.", "Und was bleibt?", "28 Jahre sind lang.", "„Alles fließt“, sagte er.",
+            "Du kannst es nicht ändern.", "Schweigen.", "Unklar bleibt, wer die Schuld trägt.", " ".join(["Wort"] * 13) + "."):
+    ok(stilbuch.aphorism_problems(bad), f"elenir ({', '.join(stilbuch.aphorism_problems(bad))}): {bad[:45]}")
 voice = TMP / "narration.wav"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", "150", str(voice)], check=True)
 mix = r.mix_audio(voice)

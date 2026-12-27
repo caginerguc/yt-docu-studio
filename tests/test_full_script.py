@@ -9,7 +9,7 @@ import re
 
 from common import done, load_json, ok
 
-from src import agent_researcher as AR, agents_editorial as E, llm as LL
+from src import agent_researcher as AR, agents_editorial as E, config, history, llm as LL
 from src.plan import ProductionPlan
 
 raw = load_json("held_plan.json")
@@ -30,12 +30,17 @@ class Model:
     """Her isteğe yayınlanmış senaryodan cevap verir; istek metinlerini saklar."""
 
     last_model = "sahte"
+    fix = None
+    heavy, pick, ending, kwargs = False, 2, None, {}       # konu ağır mı, eleştirmenin seçimi, 5. bölümün son cümlesi
+    ideas = ["Wir sollten daraus lernen.", "Die Zeit heilt alle Wunden.", "Ein Fehler dauert Sekunden. Seine Folgen bleiben.",
+             "Manche Schuld wird erst gesehen, wenn niemand mehr sie tragen kann.", "Vorsicht ist besser?"]
 
     def __init__(self):
         self.used, self.prompts = {}, {}
 
     def generate_json(self, prompt, schema, validate=None, label="", **kwargs):
         self.prompts.setdefault(label, []).append(prompt)
+        self.kwargs = {**self.kwargs, label: kwargs}
         out = self.answer(prompt, schema, label)
         if out is None:
             raise LL.LLMError("sahte modelin cevabı yok")
@@ -53,16 +58,26 @@ class Model:
                          fact_ids=sorted({f for s in a.sentences for f in s.fact_ids}))
                 for i, a in ACTS.items()
             ]
-            return schema(working_title=PLAN.working_title, twist_fact_id=TWIST, finale_fact_id=FINALE, acts=acts, title_name=NAME, title_name_fact_id=FACT)
+            return schema(working_title=PLAN.working_title, twist_fact_id=TWIST, finale_fact_id=FINALE, acts=acts, title_name=NAME, title_name_fact_id=FACT,
+                          aphorism_fits=self.heavy)
+        if schema is E.AphorismIdeas:
+            return schema(lines=self.ideas) if self.ideas else None
+        if schema is E.AphorismChoice:
+            return schema(pick=self.pick, reason="r")
         if schema is E.ActDraft:
             act = ACTS[int(re.search(r"act(\d)", label)[1])]
-            return schema(sentences=[E.SentenceOut(**s.model_dump(include={"text", "evidence", "fact_ids", "pause_before"})) for s in act.sentences])
+            out = [E.SentenceOut(**s.model_dump(include={"text", "evidence", "fact_ids", "pause_before"})) for s in act.sentences]
+            if act.act_id == 5 and self.ending:
+                out = [s for s in out if FINALE not in s.fact_ids] + [E.SentenceOut(text=self.ending, evidence="belegt", fact_ids=[FINALE], pause_before="none")]
+            return schema(sentences=out)
         if schema is E.Critique:
             first = label == "critique" and len(self.prompts[label]) == 1
             score = 5 if first else 8
             bad = [E.Issue(sentence_id=PLAN.acts[1].sentences[2].id, problem="p", fix="f")] if first else []
             return schema(hook_score=score, pacing_score=score, clarity_score=score, originality_score=score, overall=score,
                           acts_to_rewrite=[], issues=bad, passing_names=["Erwin Beispiel"])
+        if schema is E.RepairResult and self.fix:
+            return schema(fixes=[self.fix])
         if schema is E.ActShots:
             shot = E.ShotOut(source="archive_photo", stock_query_en="old desk", archive_query_en="Gundremmingen nuclear plant",
                              archive_subject=NAME, ai_prompt_en="", camera="zoom_in")
@@ -113,4 +128,72 @@ ok(True, f"{len(E.STRUCTURE_VARIANTS)} anlatı yapısının her bölümü yazıl
 # Zayıf bulunup saklanan senaryo
 fixed = crew.repair(plan, dossier())
 ok(len(fixed.acts) == 5, "saklanan senaryonun onarımı da baştan sona çalışır")
+
+# --- Aforizma: konu karar verir, yalnızca güçlü finalden sonra
+END = "Zuletzt geht auch Block C vom Netz."
+
+
+def film(heavy, ending=END, pick=2, ideas=Model.ideas):
+    global judge
+    w, judge = Model(), Model()
+    w.heavy, w.ending, judge.pick, judge.ideas = heavy, ending, pick, ideas
+    c = E.EditorialCrew(w, "de", judge)
+    return c, c.produce(dossier()), judge
+
+
+ok("aphorism" not in judge.prompts and not any(s.aphorism for s in plan.sentences()), "konu gerektirmiyorsa aforizma yok, istek de yok")
+crew, plan, j = film(True)
+last, before = plan.sentences()[-1], plan.sentences()[-2]
+ok(last.aphorism and last.text == Model.ideas[3] and before.text == END and last.pause_before == before.pause_before == "long",
+   f"ağır konuda finalden sonra: {before.text} / {last.text}")
+ok(last.id == f"A5-{len(plan.acts[-1].sentences) - 1:02d}" and last.evidence == "ueberleitung" and not last.fact_ids and not last.year and len(last.shots) == 1,
+   "olgu sayılmaz, tek görüntüsü var")
+ok("closing thought of the film" in j.prompts["shots-act5"][0] and "closing thought" not in j.prompts["shots-act4"][0], "görüntüsü filmin kişisi ya da yeri")
+asked = j.prompts["aphorism-pick"][0]
+ok("1. Ein Fehler dauert" in asked and "lernen" not in asked and "Wunden" not in asked and "besser?" not in asked, "öğüt, bilinen söz ve soru eleştirmene bile gitmez")
+ok(j.kwargs["aphorism"]["main"] == config.WRITER_MODELS[: config.WRITER_MAIN_COUNT] and j.kwargs["aphorism"]["waits"] == () and
+   all("aphorism" not in v for v in crew.llm.used.values()), "asıl yazar bir kez yazar, beklenmez")
+ok(last.text not in j.prompts["short"][0] and END in j.prompts["short"][0], "Short'a girmez")
+ok(not any(last.text in p for k in ("critique", "factcheck", "proofread") for p in j.prompts[k]), "metin denetimlerini etkilemez")
+ok("Already used" not in asked and "One of the last films" not in asked and "one film in three or four" in asked, "yakın zamanda kullanılmadıysa olağan seçicilik")
+ok("artificial or stuck on" in asked and "not like a slogan" in j.prompts["aphorism"][0], "yapay duran cümle elenir")
+
+
+def past(*lines):
+    history.save([dict(topic_id=f"t{i}", status="uploaded", language="de", date=f"2026-11-{i + 1:02d}T10:00:00+01:00", title="T", structure="countdown",
+                       **({"aphorism": x} if x is not None else {})) for i, x in enumerate(lines)])
+
+
+OLD = "Eine Strafe lässt sich erlassen. Verlorene Jahre nicht."
+for lines, soon in ((("", OLD, ""), True), ((OLD, "", "", None), False), ((None, OLD), True)):
+    past(*lines)
+    _, p, k = film(True)
+    ok((f"  {OLD}" in k.prompts["aphorism"][0], "One of the last films" in k.prompts["aphorism-pick"][0], p.aphorism() != "") == (True, soon, True),
+       f"eskisi tekrarlanmaz; son 3 videoda {'vardı: yalnızca çok güçlüsü' if soon else 'yoktu'}, yine de konu karar verir")
+history.save([])
+for what, args in (("eleştirmen hiçbirini seçmezse", dict(pick=0)), ("geçersiz seçim", dict(pick=9)), ("model yanıt vermezse", dict(ideas=[])),
+                   ("öneriler kurala uymazsa", dict(ideas=["Nie wieder."])), ("final zayıfsa", dict(ending=None))):
+    ok(not any(s.aphorism for s in film(True, **args)[1].sentences()), f"film finalle biter: {what}")
+config.APHORISM = False
+ok(not film(True)[1].sentences()[-1].aphorism, "tek ayarla kapanır")
+config.APHORISM = True
+
+# Saklanan senaryonun onarımı: aforizma zayıf son sanılmaz, aynen kalır, yeniden istenmez
+judge = Model()
+crew = E.EditorialCrew(Model(), "de", judge)
+seen = ProductionPlan.model_validate_json(plan.model_dump_json())
+fixed = crew.repair(seen, dossier())
+ok([s.text for s in fixed.sentences()][-2:] == [END, last.text] and fixed.sentences()[-1].shots and "aphorism" not in judge.prompts, "onarımdan sonra aynı aforizma")
+ok(not any(last.text in p for p in judge.prompts["critique"]) and seen == plan, "eleştirmene gitmez, eldeki plan değişmez")
+for heavy, end, want in ((True, "Zuletzt geht Block C vom Netz.", True), (True, "Was geschieht mit Block C?", False), (False, "Zuletzt geht Block C vom Netz.", True)):
+    judge, w = Model(), Model()
+    seen = plan.model_copy(deep=True, update={"aphorism_fits": heavy})
+    seen.seo = seen.seo.model_copy(update={"title": "Warum Block C vom Netz ging", "thumbnail_text": "Block C", "thumbnail_tag": NAME})
+    w.fix = E.SentenceFix(sentence_id=before.id, action="rewrite", text=end, evidence="belegt", fact_ids=[FINALE])
+    out = E.EditorialCrew(w, "de", judge).repair(seen, dossier())
+    tail = [s.text for s in out.sentences()][-2:]
+    ok(tail[want ^ 1] == end and (tail[1] == last.text) == want and all(s.shots for s in out.sentences()) and "aphorism" not in judge.prompts and
+       sum(s.aphorism for s in out.sentences()) == want, f"onarım son cümleyi değiştirdi: {tail}")
+raw_g = E.GraphicsPlan(graphics=[E.GraphicOut(kind="dossier", title="T", sentence_id=last.id, fact_ids=[FINALE], items=[E.GraphicItemOut(key=FINALE, text="")])])
+ok(E.apply_graphics(raw_g, copy.deepcopy(plan.acts), dossier(), 3, geocode=lambda *_: None) == 0, "üstüne grafik konmaz")
 done()

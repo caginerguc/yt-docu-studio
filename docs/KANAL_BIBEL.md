@@ -66,6 +66,13 @@ YouTube'un önerisinden alınanlar: giriş şablonu yok, doğrudan kanca; bölü
   yalnızca son üç cümle) ve onarım aynı sorunu görür. Düzelmezse üretim eldeki metinle sürer. Eşikler değişmedi.
 - **Müzik (`MUSIC_TURN`):** büyük kırılmadan önce müzik susar, cümle sessizlikte söylenir, ardından aynı havadan başka bir parça
   başlar. Son cümle de müziksizdir; filmle kapanış arasındaki boşluk 4 yerine 2,5 saniyedir. Zayıf sonda eski yavaş sönüş.
+- **Aforizma (`APHORISM`):** yalnızca konu taşıyorsa. Anlatı planı karar verir (`aphorism_fits`): suçsuz yere cezalandırılan
+  insanlar, kaybedilen hayatlar, geç kalan ya da hiç gelmeyen itiraf. Nesne, sanat, teknik ve bilmece konularında yok. Kabaca
+  3-4 videoda bir, ama sınır değil: gerekiyorsa arka arkaya iki videoda olur, gerekmiyorsa hiç olmaz. Bot eski aforizmaları
+  hatırlar: aynı düşünceyi ve kalıbı tekrarlamaz, son 3 videoda kullandıysa yalnızca çok güçlü cümleyi alır. Güçlü finalden ve kısa bir sessizlikten sonra
+  anlatıcının kendi cümlesi, en çok 12 kelime, müziksiz: „Eine Strafe lässt sich erlassen. Verlorene Jahre nicht.“ Öğüt,
+  siyasi yargı, klişe, slogan, bilinen söz ve ünlü alıntısı yok. Yazar beş öneri yazar, eleştirmen birini seçer ya da hepsini eler; elenirse ya
+  da final zayıfsa film olguyla biter. Metin denetimlerinden sonra eklenir, Short'a ve grafiklere girmez.
 
 ## Kapak
 

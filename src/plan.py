@@ -52,6 +52,7 @@ class PlanSentence(BaseModel):
     shots: list[PlanShot] = Field(default_factory=list)
     graphic: PlanGraphic | None = None
     year: str = ""                      # ekrandaki zaman şeridi: cümlenin anlattığı yıl (metinden veya olgusundan)
+    aphorism: bool = False              # finalden sonraki düşünce: olgu değildir, onarım ve Short dışında tutulur
 
     @property
     def words(self) -> int:
@@ -163,9 +164,14 @@ class ProductionPlan(BaseModel):
     twist_fact: str = ""
     turn_facts: dict[str, str] = Field(default_factory=dict)
     finale_fact: str = ""
+    aphorism_fits: bool = False         # konu, finalden sonra bir aforizmayı taşıyacak kadar ağır (anlatı planı karar verir)
 
     def sentences(self) -> list[PlanSentence]:
         return [s for a in self.acts for s in a.sentences]
+
+    def aphorism(self) -> str:
+        """Finalden sonraki düşünce; yoksa boş."""
+        return next((s.text for s in self.sentences() if s.aphorism), "")
 
     def full_text(self) -> str:
         return " ".join(s.text for s in self.sentences())

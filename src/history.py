@@ -138,6 +138,13 @@ def recent_structures(lang: str | None = None, n: int | None = None) -> list[str
     return [str(it["structure"]) for it in done[-n:]] if n > 0 else []
 
 
+def recent_aphorisms(lang: str | None = None, n: int = 12) -> list[str]:
+    """Son n videonun aforizmaları, eskiden yeniye; aforizmasız video için boş metin."""
+    done = [it for it in load() if it.get("status") in DONE_STATUSES and not (lang and it.get("language", lang) != lang)]
+    done.sort(key=lambda it: _date_of(it) or datetime.min)
+    return [str(it.get("aphorism") or "") for it in done[-n:]]
+
+
 def next_case_no(topic_id: str = "") -> int:
     """Açılış kartındaki dosya numarası: kanala yüklenmiş videoların sırası ("AKTE 010" = onuncu video)."""
     return 1 + sum(1 for it in load()

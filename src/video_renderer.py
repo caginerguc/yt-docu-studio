@@ -266,8 +266,9 @@ class VideoRenderer:
         return hit if hit is not None and hit.speech_start >= 60 and self.duration - hit.end >= 60 else None
 
     def _finale(self) -> SentenceTiming | None:
-        """Filmin son cümlesi güçlü bir finalse (senaryo önüne uzun duraksama koymuştur)."""
-        last = self.timings[-1] if self.timings else None
+        """Filmin son cümlesi güçlü bir finalse (senaryo önüne uzun duraksama koymuştur). Ardından bir aforizma gelebilir:
+        müzik finalle susar, onun boyunca da çalmaz."""
+        last = next((t for t in reversed(self.timings) if not t.sentence.aphorism), None)
         return last if last is not None and last.sentence.act_id == 5 and last.sentence.pause_before == "long" else None
 
     def build_narration(self) -> Path:

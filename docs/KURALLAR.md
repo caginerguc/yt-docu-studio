@@ -20,6 +20,7 @@ Ayrıntı ve gerekçe: `docs/KANAL_BIBEL.md`. Kararlar: `docs/GELISTIRME_GUNLUGU
 | Bir daha dönmeyen kişi adıyla değil göreviyle anılır | – |
 | 2., 3. ve 4. bölümün ortasında gerçek bir dönüm noktası | – |
 | Film en çarpıcı belgeli olguyla biter: son cümle kısa, ardından söz yok | `FINALE_MAX_WORDS=15` |
+| Finalden sonra aforizma yalnızca konu taşıyorsa: insanın elinden bir şey gelmeyen ağır konular. Yaklaşık 3-4 videoda bir (kılavuz, sınır değil); yapay duruyorsa yok | `APHORISM=True`, `APHORISM_MAX_WORDS=12`, `APHORISM_PACE=3` |
 | Büyük kırılmada müzik susar, sonra başka parça; son cümle de müziksiz | `MUSIC_TURN=True` |
 | Kapanışta anlatıcıdan tek cümle, sonraki belgesele köprü | `OUTRO_VOICE=True` |
 | Müzik konunun havasına göre: gerilim, ağır, sakin, aydınlık | `config.MUSIC_MOODS` (liste `docs/KANAL_BIBEL.md`'de) |

@@ -108,6 +108,25 @@ DEFAULT_QUESTION = {"de": "Welche Quelle fehlt in dieser Akte?", "en": "Which so
                     "tr": "Bu dosyada hangi kaynak eksik?"}
 
 
+# Finalden sonraki aforizma (yalnızca ağır konularda): öğüt veren ya da çok kullanılmış söz olmasın
+_PREACHY_DE = re.compile(r"\b(sollten?|nie wieder|lehren?|mahnung\w*|lernen|gelernt|wir|uns|unser\w*)\b", re.I)
+_WORN_DE = re.compile(r"zeit heilt|sieger\w* (?:schreib|geschrieben)|von (?:den )?siegern|wahrheit stirbt|erste opfer|wer die "
+                      r"(?:geschichte|vergangenheit)|geschichte wiederholt|ironie des schicksals|ende gut|mühlen|gras (?:darüber|drüber)", re.I)
+
+
+def aphorism_problems(text: str, lang: str = "de") -> list[str]:
+    """Aforizma neden kullanılamaz (boş: kullanılabilir). Yalnızca kaba sınırlar; iyi olup olmadığına eleştirmen bakar."""
+    t = " ".join((text or "").split())
+    n = len(t.split())
+    checks = [("Uzunluk", not 3 <= n <= config.APHORISM_MAX_WORDS), ("soru", "?" in t), ("rakam", any(c.isdigit() for c in t)),
+              ("alıntı", bool(re.search(r"[\"„“”«»:]", t))), ("hitap", addresses_viewer(t, lang)),
+              ("bilinmiyor cümlesi", is_open_claim(t, lang))]
+    if lang == "de":
+        checks += [("öğüt", bool(_PREACHY_DE.search(t))), ("bilinen söz", bool(_WORN_DE.search(t))),
+                   ("klişe", any(w in t.lower() for w in AVOID_WORDS_DE))]
+    return [name for name, bad in checks if bad]
+
+
 def addresses_viewer(text: str, lang: str = "de") -> bool:
     """Metin izleyiciye doğrudan hitap ediyor mu (du/Sie; en: you)."""
     t = " ".join((text or "").split())
