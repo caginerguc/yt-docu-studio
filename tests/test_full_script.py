@@ -9,7 +9,7 @@ import re
 
 from common import done, load_json, ok
 
-from src import agent_researcher as AR, agents_editorial as E, config, llm as LL
+from src import agent_researcher as AR, agents_editorial as E, config, history, llm as LL
 from src.plan import ProductionPlan
 
 raw = load_json("held_plan.json")
@@ -155,6 +155,22 @@ ok(j.kwargs["aphorism"]["main"] == config.WRITER_MODELS[: config.WRITER_MAIN_COU
    all("aphorism" not in v for v in crew.llm.used.values()), "asıl yazar bir kez yazar, beklenmez")
 ok(last.text not in j.prompts["short"][0] and END in j.prompts["short"][0], "Short'a girmez")
 ok(not any(last.text in p for k in ("critique", "factcheck", "proofread") for p in j.prompts[k]), "metin denetimlerini etkilemez")
+ok("Already used" not in asked and "One of the last films" not in asked and "one film in three or four" in asked, "yakın zamanda kullanılmadıysa olağan seçicilik")
+ok("artificial or stuck on" in asked and "not like a slogan" in j.prompts["aphorism"][0], "yapay duran cümle elenir")
+
+
+def past(*lines):
+    history.save([dict(topic_id=f"t{i}", status="uploaded", language="de", date=f"2026-11-{i + 1:02d}T10:00:00+01:00", title="T", structure="countdown",
+                       **({"aphorism": x} if x is not None else {})) for i, x in enumerate(lines)])
+
+
+OLD = "Eine Strafe lässt sich erlassen. Verlorene Jahre nicht."
+for lines, soon in ((("", OLD, ""), True), ((OLD, "", "", None), False), ((None, OLD), True)):
+    past(*lines)
+    _, p, k = film(True)
+    ok((f"  {OLD}" in k.prompts["aphorism"][0], "One of the last films" in k.prompts["aphorism-pick"][0], p.aphorism() != "") == (True, soon, True),
+       f"eskisi tekrarlanmaz; son 3 videoda {'vardı: yalnızca çok güçlüsü' if soon else 'yoktu'}, yine de konu karar verir")
+history.save([])
 for what, args in (("eleştirmen hiçbirini seçmezse", dict(pick=0)), ("geçersiz seçim", dict(pick=9)), ("model yanıt vermezse", dict(ideas=[])),
                    ("öneriler kurala uymazsa", dict(ideas=["Nie wieder."])), ("final zayıfsa", dict(ending=None))):
     ok(not any(s.aphorism for s in film(True, **args)[1].sentences()), f"film finalle biter: {what}")

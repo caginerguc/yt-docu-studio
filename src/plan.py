@@ -169,6 +169,10 @@ class ProductionPlan(BaseModel):
     def sentences(self) -> list[PlanSentence]:
         return [s for a in self.acts for s in a.sentences]
 
+    def aphorism(self) -> str:
+        """Finalden sonraki düşünce; yoksa boş."""
+        return next((s.text for s in self.sentences() if s.aphorism), "")
+
     def full_text(self) -> str:
         return " ".join(s.text for s in self.sentences())
 

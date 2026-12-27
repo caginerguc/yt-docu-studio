@@ -1333,7 +1333,17 @@ Return the sentences of this act only."""
 - It is the narrator's own thought: never an existing proverb or saying, never a line that sounds like a quote of somebody.
 - Quiet and exact. No advice, no moral, no appeal, no comfort, no 'wir', no question, no names, no numbers, no pathos.
 - No judgement about a people, a party, a religion or today's politics, and nothing that excuses those who did the wrong.
+- It sounds like something a thoughtful person would say in this moment, not like a slogan: nothing constructed, no play on
+  words, no contrast for its own sake.
 - It claims no new fact."""
+        past = history.recent_aphorisms(self.lang.code)
+        used = [x for x in past if x]
+        if used:
+            rules += "\n- Already used in earlier films, so never the same thought, image or sentence pattern again:\n" + \
+                "\n".join(f"  {x}" for x in used)
+        soon = any(past[-config.APHORISM_PACE:])
+        pace = "The channel closes about one film in three or four this way, never as a routine. " + (
+            "One of the last films already did: pick a line only if it is clearly outstanding here. " if soon else "")
         try:
             ideas = self.judge.generate_json(f"""The documentary below ends on this last sentence:
 {finale}
@@ -1341,7 +1351,8 @@ Return the sentences of this act only."""
 After it there is a short silence, without music. Then the narrator says one last thought, an aphorism. Write five different ones.
 {rules}
 Tone (another film, about a woman convicted as a traitor and pardoned after 28 years): 'Eine Strafe lässt sich erlassen.
-Verlorene Jahre nicht.'
+Verlorene Jahre nicht.' or 'Manche Wahrheit kommt erst an, wenn niemand mehr wartet.' Take the calm from these, never the
+wording or the pattern. The five lines differ from each other in thought and in form.
 
 SCRIPT:
 {script}""", AphorismIdeas, system=self.system, temperature=0.9, label="aphorism",
@@ -1360,8 +1371,9 @@ RULES FOR THE LINE
 {rules}
 
 pick: the number of the best line, only if it is flawless {self.lang.name}, true for this story and stays in the mind. pick 0 if
-every line is trite, preachy, unclear, already known as a saying, or weaker than the silence after the last sentence. A film
-without such a line is the normal case, a mediocre one spoils the ending. reason: one short sentence.
+every line is trite, preachy, unclear, already known as a saying, sounds artificial or stuck on, or is weaker than the silence
+after the last sentence. {pace}A film without such a line is the normal case, a mediocre one spoils the ending. reason: one
+short sentence.
 
 SCRIPT:
 {script}""", AphorismChoice, temperature=0.2, label="aphorism-pick")

@@ -27,7 +27,7 @@ bir oturum yönetir. **Buradaki alan adları değiştirilmez;** gerekirse yanın
 |---|---|---|
 | `runs.json` | `run`, `run_id`, `url`, `date`, `outcome`, `reason`, `topic_id`, `video_id`, `problems` | Biten her çalışma, son 40, eskiden yeniye. Kuyruktayken iptal edilen çalışma yazılmaz |
 | `health.json` | `date`, `run`, `url`, `kind`, `topic_id`, `video_id`, `problems` | Yalnızca `uploaded` ve `failed`, son 40, eskiden yeniye |
-| `history.json` | `status`, `video_id`, `title`, `date`, `privacy`, `publish_at`, `short_video_id`, `short_publish_at`, `case_no`, `pending_comment` | Sıra konunun **seçildiği** andır, yükleme sırası değil |
+| `history.json` | `status`, `video_id`, `title`, `date`, `privacy`, `publish_at`, `short_video_id`, `short_publish_at`, `case_no`, `pending_comment`; 27.12.2026'dan beri `aphorism` (finalden sonraki cümle, yoksa boş) | Sıra konunun **seçildiği** andır, yükleme sırası değil |
 | `held_plan.json` | `date`, `reason`, `repairs`, `failures`, `used`, `plan.seo.title`, `plan.seo.thumbnail_text`, `plan.critique.overall`, `plan.word_count`, `draft` | `used: true` ya da `plan` yoksa hazır senaryo yok; `date`'ten sonra 5 gün geçerli |
 | `usage.json` | `days`, `utc_days`, `months`; modelde `n`, `fail`, `tok`, `out` | `n` toplamdır, `fail` onun içindedir |
 | `analytics.json` | `videos[id]`, `updated`, `data_until`, `gone` | Salı ve Cuma yenilenir; YouTube verisi ~3 gün geriden gelir |

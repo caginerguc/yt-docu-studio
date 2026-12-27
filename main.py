@@ -554,7 +554,8 @@ def main() -> int:
             # plan_run denemesi: yayınlanmış videonun kaydı (durum, süre ölçümü) deneme sonucuyla değişmez
             if not any(it.get("topic_id") == plan.topic_id and it.get("status") == "uploaded"
                        for it in history.load()):
-                history.set_status(plan.topic_id, "produced", structure=plan.structure_variant, **length)
+                history.set_status(plan.topic_id, "produced", structure=plan.structure_variant, aphorism=plan.aphorism(),
+                                   **length)
             health.record_run("produced", topic_id=plan.topic_id)
             log.info("Yükleme kapalı (dry-run). Video: %s", video)
             produce_short(plan, renderer, None)
@@ -589,7 +590,7 @@ def main() -> int:
                                date=config.now_local().isoformat(timespec="seconds"),
                                title=plan.seo.title,
                                privacy=actual_privacy, requested_privacy=privacy, collection_id=plan.collection_id,
-                               case_no=plan.case_no, structure=plan.structure_variant, **length,
+                               case_no=plan.case_no, structure=plan.structure_variant, aphorism=plan.aphorism(), **length,
                                **({"cover": cover_method} if cover_method and thumb else {}),
                                **({"publish_at": publish_at} if publish_at else {}),
                                **({"gate_reasons": reasons} if gated else {}))

@@ -298,6 +298,7 @@ CROSSFADE_S = 0.5                                        # yalnızca "yumuşak" 
 FINALE_MAX_WORDS = 15                                    # filmin son cümlesi (final) en çok bu kadar kelime
 APHORISM = _env_bool("APHORISM", True)                   # ağır konularda finalden sonra anlatıcının tek düşüncesi
 APHORISM_MAX_WORDS = 12
+APHORISM_PACE = 3                                        # son bu kadar videoda aforizma varsa yalnızca çok güçlüsü (sınır değil)
 NAME_WITHIN_S = 30                                       # başlıktaki ana adın ne olduğu en geç bu saniyede söylenir
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik
 TWIST_GAP_S = 0.90                                       # kırılma cümlelerinden önceki sessizlik
