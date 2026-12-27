@@ -50,7 +50,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 3. **27.12. belgeseli (#99)** `PTdRGRxyYyw` yayında, yorumu yazıldı; Short `q7LlZMKm-Ik`. Düzeltilmeyen kusur: 4:40'ta Ruth
    Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** yeni bitiş ekranı (PR 79: Çarşamba 30.12. videosunun son 20 saniyesi; Studio'daki
+5. **Gerçek üretimde henüz görülmeyenler:** PR 81 (günlükte "Final:", "Ara dönüm noktaları:", "Müzik aralıkları:" ve "Kapanış
+   cümlesi:" satırları; son cümle çarpıcı mı, sessizlik doğal mı, köprü cümlesi nasıl duyuluyor); yeni bitiş ekranı (PR 79: Çarşamba 30.12. videosunun son 20 saniyesi; Studio'daki
    öğeler çerçevelere oturuyor mu, ses nasıl); PR 78'in müzik arşivi (Çarşamba 30.12. videosu: günlükteki "Müzik" satırı, telif
    bildirimi var mı); PR 77'nin beş kuralı (ilk 30 saniyede ad, görevle anılan kişiler, cümlesine uyan
    tekrar görüntü, havaya göre müzik, Short'un yanıtlanan sorusu; Salı 29.12. senaryosunda ve Çarşamba 30.12. videosunda bak),

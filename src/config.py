@@ -256,7 +256,7 @@ ACTS = (
     {"id": 2, "name": "Die bekannte Version", "goal": "Resmi/yaygın anlatı; izleyicinin bildiğini sandığı hikâye.", "share": 0.20},
     {"id": 3, "name": "Der Bruch",          "goal": "Belgelenmiş çelişki ve kırılma; kaynaklı detay.",           "share": 0.28},
     {"id": 4, "name": "Das tiefere Geheimnis", "goal": "Arkadaki motivasyon ve aktörler; belgelenmiş vs. iddia ayrımı.", "share": 0.25},
-    {"id": 5, "name": "Das ungelöste Erbe", "goal": "Çözülmemiş sorular, bugüne yansıma, düşündüren final.",     "share": 0.15},
+    {"id": 5, "name": "Das ungelöste Erbe", "goal": "Önce çözülmemiş sorular ve bugüne yansıma; en sonda filmin en çarpıcı belgeli olgusu.",     "share": 0.15},
 )
 
 # Anlatım yapıları (beş bölüm sabit; yapı bölümlerin nasıl anlatılacağını belirler). Araştırmacı her aday için
@@ -295,6 +295,7 @@ SHOT_MIN_S, SHOT_MAX_S = 3.5, 7.5
 # 06.12.2026: müze/kütüphane arşivleri eklendi, yapay zekâ yalnızca son çare.
 SOURCE_MIX = {"archive_photo": 0.65, "stock_video": 0.30, "ai_image": 0.05}
 CROSSFADE_S = 0.5                                        # yalnızca "yumuşak" geçişlerde; varsayılan sert kesme
+FINALE_MAX_WORDS = 15                                    # filmin son cümlesi (final) en çok bu kadar kelime
 NAME_WITHIN_S = 30                                       # başlıktaki ana adın ne olduğu en geç bu saniyede söylenir
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik
 TWIST_GAP_S = 0.90                                       # kırılma cümlelerinden önceki sessizlik
@@ -471,6 +472,8 @@ MUSIC_MOODS: dict[str, tuple[str, ...]] = {
     "1812": (),                                          # top atışları anlatımla çatışıyor (assets/music/classical/README.md)
 }
 MUSIC_OLD_MOODS = {"cinematic_tension": "tension", "serious_news": "grave", "ambient_tech": "quiet"}   # eski senaryolar
+# Dönüm noktasında müzik susar, cümle sessizlikte söylenir, ardından başka bir parça başlar; son cümle de müziksizdir.
+MUSIC_TURN = _env_bool("MUSIC_TURN", True)
 # Güvenli sentez filtresi (karmaşık chorus filtresi exit 234 üretiyordu)
 MUSIC_SYNTH_FILTER = "lowpass=f=800,tremolo=f=0.25:d=0.5,volume=0.20"
 
@@ -600,6 +603,13 @@ CHANNEL_LABEL = "AKTENARCHIV"          # kanalın üst etiketi (outro); kanal ki
 # Kapanış animasyonu (YouTube bitiş ekranı, 20 sn): her uzun belgeselin sonuna eklenir, Short'a eklenmez
 # (src/outro.py). Son video = ana video + 20 sn tutmazsa video yüklenmez. Kapatmak için OUTRO_ENABLED=0.
 OUTRO_ENABLED = _env_bool("OUTRO_ENABLED", True)
+# Kapanışta anlatıcının tek cümlesi (27.12.2026): sonraki videoya sesli köprü. Hitap ve çağrı yok; Akte numarasına göre
+# sırayla. Ses üretilemezse kapanış eskisi gibi konuşmasız kalır.
+OUTRO_VOICE = _env_bool("OUTRO_VOICE", True)
+OUTRO_LINES = {"de": ("Die nächste Akte liegt schon bereit.",
+                      "Im Archiv wartet schon die nächste Akte.",
+                      "Diese Akte ist geschlossen. Die nächste liegt schon auf dem Tisch.",
+                      "Eine Akte schließt sich. Die nächste liegt schon bereit.")}
 
 
 # --------------------------------------------------------------------------- #

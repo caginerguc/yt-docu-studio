@@ -52,6 +52,21 @@ belgeselde 35 saniyede altı ad ve üç takma ad geçmişti. Adı kalanlar: geri
 sözü ya da tanıklığı aktarılanlar. Yazar kuralı baştan bilir; eleştirmen kalan adları yazar (`passing_names`), kod gerçekten
 en çok iki komşu cümlede geçtiklerini sayar, onarım ve üslup adımı adı görevle değiştirir. Ek istek yok.
 
+## Dönüm noktaları ve final (27.12.2026)
+
+YouTube'un önerisinden alınanlar: giriş şablonu yok, doğrudan kanca; bölüm ortasında yeni bir gerilim; güçlü son.
+
+- **Ara dönüm noktası:** 2., 3. ve 4. bölümler 2-3 dakika sürer. Anlatı planı her biri için o ana kadar duyulanı değiştiren bir
+  olgu seçer (`turn_fact_id`), yazar onu bölümün ortasında anlatır. „Doch dann“ gibi duyurular yok, çelişkinin kendisi söylenir.
+  Olgularda böyle bir şey yoksa boş kalır.
+- **Final:** plan en çarpıcı olguyu filmin son cümlesine saklar (`finale_fact_id`); başka bölüm onu anlatmaz. Önce bilinmeyenler,
+  sonra kısa bir dönüşle açılış sahnesi, en sonda bu olgu: en çok 15 kelime, ardından yorum, özet, ders ya da soru yok. Örnek
+  (Gundremmingen'de son bölümün ortasında kaybolmuştu): „Es ist auf den Tag genau der 49. Jahrestag des Störfalls.“
+- **Denetim (kod):** `ending_problems` zayıf sonu yakalar; 5. bölüm bir kez geri gönderilir, sonra eleştirmen (`ending_score`,
+  yalnızca son üç cümle) ve onarım aynı sorunu görür. Düzelmezse üretim eldeki metinle sürer. Eşikler değişmedi.
+- **Müzik (`MUSIC_TURN`):** büyük kırılmadan önce müzik susar, cümle sessizlikte söylenir, ardından aynı havadan başka bir parça
+  başlar. Son cümle de müziksizdir; filmle kapanış arasındaki boşluk 4 yerine 2,5 saniyedir. Zayıf sonda eski yavaş sönüş.
+
 ## Kapak
 
 Kapak tıklamayı belirler: ilk tık gelmezse içerik ne kadar iyi olursa olsun izlenmez. Kapak arka planı artık en
@@ -727,6 +742,7 @@ Kanalın kapanış animasyonu, aynı zamanda YouTube bitiş ekranının zemini.
 | ~1,8 | Bant cihazı dönmeye başlıyor, televizyon açılıyor |
 | 2,2 | "AKTE GESCHLOSSEN" damgası dosyanın üstüne basılıyor |
 | 2,6 | "NÄCHSTE AKTE" etiketi yazılmaya başlıyor |
+| ~2,7 | Anlatıcı tek cümle söylüyor: „Die nächste Akte liegt schon bereit.“ (dört cümle sırayla) |
 | 3,6 | "VERWANDTE AKTE" etiketi yazılmaya başlıyor |
 | son 0,6 sn | Görüntü kararıyor |
 | son 1,5 sn | Lamba uğultusu sönüyor |
@@ -745,7 +761,8 @@ Kanalın kapanış animasyonu, aynı zamanda YouTube bitiş ekranının zemini.
 - `output/outro_frames/outro_2s.jpg` ve `outro_5s.jpg`
 - GitHub Actions'ta `kayitlar-<n>` artifact'inde duruyor.
 
-**Kapatmak için:** `OUTRO_ENABLED=0`
+**Kapatmak için:** `OUTRO_ENABLED=0`; yalnızca konuşma için `OUTRO_VOICE=0`. Cümle anlatımla aynı sesle üretilir, abone çağrısı
+ya da hitap içermez; ses üretilemezse kapanış konuşmasız kalır.
 
 ### YouTube Studio bitiş ekranı yerleşimi
 

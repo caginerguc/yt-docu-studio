@@ -43,6 +43,9 @@ W, H = config.VIDEO_W, config.VIDEO_H
 SR = 48000
 INTRO_S = 0.8                    # ilk cümleden önce
 OUTRO_S = 4.0                    # son cümleden sonra (müzik + kararma)
+FINALE_TAIL_S = 2.5              # güçlü finalden sonra: son söz ile kapanış arasında uzun boşluk kalmasın
+TURN_FADE_S = 1.2                # dönüm noktasından ve finalden önce müzik bu sürede susar
+TURN_BACK_S = 0.4                # dönüm cümlesinden bu kadar sonra yeni parça başlar
 ACT_BREAK_S = 0.9                # yeni perde başında ek nefes
 # Süre alt sınırı güvenlik ağı: anlatım kapanış dahil config.MIN_TOTAL_S'e birkaç saniye yetmiyorsa perde
 # geçişlerine (müzikli nefes) ve son cümleden sonraki kararmaya süre eklenir. Büyük açık metinle kapatılır
@@ -253,18 +256,33 @@ class VideoRenderer:
         tail_pad = min(MAX_TAIL_PAD_S, max(0.0, short - act_pad * breaks))
         return round(act_pad, 2), round(tail_pad, 2)
 
+    def _twist(self) -> SentenceTiming | None:
+        """Büyük kırılmanın cümlesi: planın olgusu, yoksa 3. bölümün ilk uzun duraksaması. Müziğin değişmesi için önünde ve
+        ardında en az bir dakika olmalı."""
+        act = [t for t in self.timings if t.sentence.act_id == 3][1:]
+        fact = getattr(self.plan, "twist_fact", "")
+        hit = next((t for t in act if fact and fact in t.sentence.fact_ids), None) or \
+            next((t for t in act if t.sentence.pause_before == "long"), None)
+        return hit if hit is not None and hit.speech_start >= 60 and self.duration - hit.end >= 60 else None
+
+    def _finale(self) -> SentenceTiming | None:
+        """Filmin son cümlesi güçlü bir finalse (senaryo önüne uzun duraksama koymuştur)."""
+        last = self.timings[-1] if self.timings else None
+        return last if last is not None and last.sentence.act_id == 5 and last.sentence.pause_before == "long" else None
+
     def build_narration(self) -> Path:
         self._segs = {}
         segs, t = self._assemble(0.0)
         outro_s = config.OUTRO_LEN_S if config.OUTRO_ENABLED else 0.0
         breaks = sum(1 for a in self.plan.acts[1:] if a.sentences)
-        act_pad, tail_pad = self.length_padding(t, breaks, outro_s)
+        end_s = FINALE_TAIL_S if config.OUTRO_ENABLED and config.MUSIC_TURN and self._finale() else OUTRO_S
+        act_pad, tail_pad = self.length_padding(t, breaks, outro_s - (OUTRO_S - end_s))
         if act_pad:
             segs, t = self._assemble(act_pad)
         if act_pad or tail_pad:
             log.info("Süre alt sınırı: video %.1f sn kısa kalıyordu; %d perde geçişine +%.1f sn ve sona +%.1f sn nefes "
                      "eklendi.", act_pad * breaks + tail_pad, breaks, act_pad, tail_pad)
-        self.tail_s = OUTRO_S + tail_pad
+        self.tail_s = end_s + tail_pad
         self.pad_s = act_pad * breaks + tail_pad      # süre kalibrasyonu bunu saymaz (history.video_wpm)
         total = t + self.tail_s + outro_s
         if total < config.MIN_TOTAL_S:
@@ -710,9 +728,10 @@ class VideoRenderer:
     # ================================================================== #
     # 3) Müzik
     # ================================================================== #
-    def pick_music(self, need_s: float) -> list[Path]:
+    def pick_music(self, need_s: float, avoid: tuple[Path, ...] = ()) -> list[Path]:
         """Havuz: assets/music/<hava>/ klasörleri + classical/ + classical_by/ birlikte; boşsa assets/music/ kökü. Konunun
-        havasına uyan parçalar (klasörü o hava ya da config.MUSIC_MOODS) önce çalar; uymayanlar ancak süre dolmazsa."""
+        havasına uyan parçalar (klasörü o hava ya da config.MUSIC_MOODS) önce çalar; uymayanlar ancak süre dolmazsa.
+        avoid: videoda çalmış parçalar, aynı havanın sonuna alınır."""
         mood = getattr(self.plan.seo, "music_mood", "") or ""
         mood = config.MUSIC_OLD_MOODS.get(mood, mood)
 
@@ -735,7 +754,7 @@ class VideoRenderer:
         if not pool:
             return []
         self._rng.shuffle(pool)
-        pool.sort(key=fits)
+        pool.sort(key=lambda p: (fits(p), p in avoid))
         chosen, total = [], 0.0
         while total < need_s and len(chosen) < 12:
             p = pool[len(chosen) % len(pool)]
@@ -749,37 +768,67 @@ class VideoRenderer:
             total += d - 4.0
         return chosen
 
+    def _music_parts(self) -> list[tuple[float, float]]:
+        """Müziğin çaldığı aralıklar (başlangıç, bitiş): büyük kırılmada ve son cümlede müzik susar. Kapalıysa ya da işaret
+        yoksa tek aralık, eski davranış."""
+        quiet = MUSIC_SILENT_TAIL_S if config.OUTRO_ENABLED else 0.0      # müzik bitiş ekranına taşmaz
+        end = max(1.0, self.duration - quiet)
+        if not config.MUSIC_TURN:
+            return [(0.0, end)]
+        finale, twist = self._finale(), self._twist()
+        if finale is not None and finale.speech_start > 60:
+            end = min(end, finale.speech_start)
+        if twist is None or end - twist.end < 30:
+            return [(0.0, end)]
+        return [(0.0, twist.speech_start), (twist.end + TURN_BACK_S, end)]
+
     def mix_audio(self, narration: Path) -> Path:
         out = self.work_dir / "mix.m4a"
-        tracks = self.pick_music(self.duration)
-        self.music_used = [p.name for p in tracks]
-        self.music_paths = tracks
         T = self.duration
+        parts = self._music_parts()
+        groups: list[list[Path]] = []
+        for a, b in parts:                                # kırılmadan sonra başka bir parça
+            groups.append(self.pick_music(b - a, tuple(p for g in groups for p in g)))
+        tracks = [p for g in groups for p in g]
+        self.music_paths = list(dict.fromkeys(tracks))
+        self.music_used = [p.name for p in self.music_paths]
         loud = "loudnorm=I=-14:TP=-1.5:LRA=11"
-        if not tracks:
+        if not all(groups):
             log.warning("assets/music içinde müzik yok: yalnızca anlatım kullanılacak.")
             _run(["ffmpeg", "-y", "-i", str(narration), "-af", f"aresample={SR},{loud}",
                   "-ac", "2", "-c:a", "aac", "-b:a", "192k", str(out)], "audio (müziksiz)")
             return out
-        log.info("Müzik (%s): %s", getattr(self.plan.seo, "music_mood", "") or "-", ", ".join(self.music_used))
+        log.info("Müzik (%s): %s", getattr(self.plan.seo, "music_mood", "") or "-",
+                 " || ".join(", ".join(p.name for p in g) for g in groups))
+        log.info("Müzik aralıkları: %s; büyük kırılma: %s, final: %s",
+                 " | ".join(f"{_fmt_chapter(a)}-{_fmt_chapter(b)}" for a, b in parts),
+                 "sessizlikte, ardından yeni parça" if len(parts) > 1 else "müzik değişmiyor",
+                 "sessizlikte" if config.MUSIC_TURN and self._finale() else "müzikli")
         inputs: list[str] = ["-i", str(narration)]
         for p in tracks:
             inputs += ["-i", str(p)]
         norm = f"aresample={SR},aformat=sample_fmts=fltp:channel_layouts=stereo"
         fc = [f"[0:a]{norm},asplit=2[voice][key]"]
-        labels = []
-        for i in range(1, len(tracks) + 1):
-            fc.append(f"[{i}:a]{norm}[m{i}]")
-            labels.append(f"[m{i}]")
-        cur = labels[0]
-        for i, lab in enumerate(labels[1:], 2):           # parçalar arasında 4 sn yumuşak geçiş
-            fc.append(f"{cur}{lab}acrossfade=d=4:c1=tri:c2=tri[x{i}]")
-            cur = f"[x{i}]"
-        # Outro eklenecekse müzik videonun son saniyesinden önce tamamen susar: bitiş ekranına taşmaz.
-        fade = 5.0 - (MUSIC_SILENT_TAIL_S if config.OUTRO_ENABLED else 0.0)
-        fc.append(f"{cur}aloop=loop=-1:size=2147483647,atrim=0:{T:.3f},"
-                  f"loudnorm=I={MUSIC_LUFS}:TP=-8:LRA=14,aresample={SR},"
-                  f"afade=t=in:d=3,afade=t=out:st={max(0.0, T - 5):.3f}:d={fade:.3f}[bed]")
+        n, beds = 0, []
+        for g, ((a, b), group) in enumerate(zip(parts, groups)):
+            cur = ""
+            for _ in group:                               # parçalar arasında 4 sn yumuşak geçiş
+                n += 1
+                fc.append(f"[{n}:a]{norm}[m{n}]")
+                if cur:
+                    fc.append(f"{cur}[m{n}]acrossfade=d=4:c1=tri:c2=tri[x{n}]")
+                cur = f"[x{n}]" if cur else f"[m{n}]"
+            # son müzik bölümü eskisi gibi yavaşça söner; kırılmadan ve finalden önce kısa sürede susar
+            last = g == len(parts) - 1
+            fade = 5.0 - (MUSIC_SILENT_TAIL_S if config.OUTRO_ENABLED else 0.0) \
+                if last and not (config.MUSIC_TURN and self._finale()) else TURN_FADE_S
+            hold = f"apad=whole_dur={parts[g + 1][0]:.3f}," if not last else ""
+            fc.append(f"{cur}aloop=loop=-1:size=2147483647,atrim=0:{b - a:.3f},"
+                      f"loudnorm=I={MUSIC_LUFS}:TP=-8:LRA=14,aresample={SR},"
+                      f"afade=t=in:d=3,afade=t=out:st={max(0.0, b - a - fade):.3f}:d={fade:.3f},"
+                      f"{hold}aformat=sample_fmts=fltp:channel_layouts=stereo[bed{g}]")
+            beds.append(f"[bed{g}]")
+        fc.append(f"{''.join(beds)}concat=n={len(beds)}:v=0:a=1,apad=whole_dur={T:.3f}[bed]")
         # Konuşma varken müzik otomatik kısılır (ducking); cümle aralarında yavaşça geri gelir.
         fc.append("[bed][key]sidechaincompress=threshold=0.015:ratio=6:attack=40:release=900:makeup=1[duck]")
         fc.append(f"[voice][duck]amix=inputs=2:duration=first:normalize=0,{loud}[out]")

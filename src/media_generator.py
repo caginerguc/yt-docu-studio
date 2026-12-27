@@ -165,6 +165,9 @@ def photo_year(meta: dict) -> str:
     return years.pop()
 
 
+OUTRO_LINE_ID = "outro_line"         # kapanış cümlesinin ses dosyası (src/outro.py okur)
+
+
 class GoogleTTSError(RuntimeError):
     pass
 
@@ -2334,6 +2337,23 @@ class MediaGenerator:
     def _clear_audio(self) -> None:
         for s in self.plan.sentences():
             self.audio_path(s.id).unlink(missing_ok=True)
+        self.audio_path(OUTRO_LINE_ID).unlink(missing_ok=True)
+
+    def _outro_line(self, google: bool) -> None:
+        """Kapanışta söylenen tek cümle (config.OUTRO_LINES), anlatımla aynı sesle. Olmazsa kapanış konuşmasız kalır."""
+        lines = config.OUTRO_LINES.get(self.lang.code, ())
+        if not (config.OUTRO_ENABLED and config.OUTRO_VOICE and lines):
+            return
+        text = lines[int(getattr(self.plan, "case_no", 0) or 0) % len(lines)]
+        try:
+            if google:
+                self._google_tts_one(OUTRO_LINE_ID, self._spoken(text), {
+                    "audioEncoding": "MP3", "sampleRateHertz": 24000, "speakingRate": config.GOOGLE_TTS_RATE})
+            else:
+                asyncio.run(self._tts_one(asyncio.Semaphore(1), OUTRO_LINE_ID, self._spoken(text)))
+            log.info("Kapanış cümlesi: %s", text)
+        except Exception as e:  # noqa: BLE001 - tek cümle yüzünden üretim durmaz
+            log.warning("Kapanış cümlesi seslendirilemedi, kapanış konuşmasız: %s", str(e)[:200])
 
     def generate_narration(self) -> None:
         """Tek anlatıcı: Google (Chirp 3 HD) ya da Edge. Bir videoda iki ses asla karışmaz."""
@@ -2352,6 +2372,7 @@ class MediaGenerator:
                 want = f"{self.google_voice()}|hız={config.GOOGLE_TTS_RATE}|ton={self._pitch}"
                 marker.write_text(want, encoding="utf-8")
                 self.voice_used = want
+                self._outro_line(google=True)
                 log.info("Anlatım hazır (%.0f sn).", time.monotonic() - t0)
                 return
             except Exception as e:
@@ -2362,6 +2383,7 @@ class MediaGenerator:
         asyncio.run(self._tts_all())
         marker.write_text(self.lang.voices[0], encoding="utf-8")
         self.voice_used = self.lang.voices[0]
+        self._outro_line(google=False)
         log.info("Anlatım hazır (%.0f sn).", time.monotonic() - t0)
 
     def _archive_thumb(self, dst: Path) -> bool:

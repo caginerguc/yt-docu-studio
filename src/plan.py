@@ -159,6 +159,10 @@ class ProductionPlan(BaseModel):
     case_no: int = 0
     # Filmin merkezindeki ad (src/packaging.py): başlık onunla açılır, kapakta onun portresi öne çıkar
     central_figure: str = ""
+    # Anlatının dönüm noktaları (olgu kimlikleri): büyük kırılma, bölüm içi dönüşler ("2": "F7") ve filmin son cümlesi
+    twist_fact: str = ""
+    turn_facts: dict[str, str] = Field(default_factory=dict)
+    finale_fact: str = ""
 
     def sentences(self) -> list[PlanSentence]:
         return [s for a in self.acts for s in a.sentences]

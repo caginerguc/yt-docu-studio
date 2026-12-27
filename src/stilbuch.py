@@ -58,8 +58,8 @@ STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivi
   were released, declassified, found or that they 'show', 'prove' or 'reveal' something, unless a FACT says exactly
   that. 'Öffnen wir die Akte' is the channel's ritual phrase for our own case file, never a claim about real files.
 - No fake cliffhangers: an act may end on ONE real question, and the next act must answer it in its first
-  sentences. The final act ends with what we do not know ('Was wir nicht wissen: …'), stated soberly, never with a
-  rhetorical flourish."""
+  sentences. The final act first says soberly what we do not know ('Was wir nicht wissen: …') and then ends on one
+  strong documented fact, told plainly: no rhetorical flourish, no moral, no summary, nothing after it."""
 
 STYLE_EXAMPLES_DE = """TONE EXAMPLES (copy the voice and rhythm, NEVER the facts; they belong to other topics):
 [Opening: the promise first, the question second, then the file is opened with the scene]
@@ -71,7 +71,10 @@ Behauptet wird bis heute, Albert Einstein sei in Mathematik durchgefallen. Beleg
 wann genau die Legende entstand.
 [Act ending on a real question, the next act answers it]
 … Das FBI kann die Zahlen auf dem Mikrofilm nicht entschlüsseln. Wer hat die Münze in Umlauf gebracht?
-Die Antwort liefert 1957 ein Überläufer in Paris."""
+Die Antwort liefert 1957 ein Überläufer in Paris.
+[Finale: the late fact that sends the viewer back to the beginning, in short plain sentences, nothing after it]
+Bayern kündigt ein neues Fusionskraftwerk an. Der Standort: Gundremmingen. Es ist auf den Tag genau der 49. Jahrestag
+des Störfalls."""
 
 # --------------------------------------------------------------------------- #
 # Kod denetimi: sözlükler (Almanca; diğer dillerde yalnızca dilden bağımsız denetimler çalışır)
