@@ -47,12 +47,11 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
-3. **27.12. belgeseli çıktı (#99):** `PTdRGRxyYyw`, Short `q7LlZMKm-Ik`. Düzeltilmiş senaryo ve mikrofonlu kapak kullanıldı.
-   Pazar 11:12 kontrolü ("Devir notu ve 11:12 kontrolleri" konuşması) kalanlara bakar: 10:00'da açıldı mı, yorum yazıldı mı.
-   Bilinen kusurlar: film oyuncuları ve çizgi film (PR 75 sonraki videolar için düzeltir); 4:40'ta Ruth Hayakawa anlatılırken
-   Iva Toguri'nin fotoğrafı (düzeltilmedi: bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
+3. **27.12. belgeseli (#99)** `PTdRGRxyYyw` yayında, yorumu yazıldı; Short `q7LlZMKm-Ik`. Düzeltilmeyen kusur: 4:40'ta Ruth
+   Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** PR 78'in müzik arşivi (Çarşamba 30.12. videosu: günlükteki "Müzik" satırı, telif
+5. **Gerçek üretimde henüz görülmeyenler:** yeni bitiş ekranı (PR 79: Çarşamba 30.12. videosunun son 20 saniyesi; Studio'daki
+   öğeler çerçevelere oturuyor mu, ses nasıl); PR 78'in müzik arşivi (Çarşamba 30.12. videosu: günlükteki "Müzik" satırı, telif
    bildirimi var mı); PR 77'nin beş kuralı (ilk 30 saniyede ad, görevle anılan kişiler, cümlesine uyan
    tekrar görüntü, havaya göre müzik, Short'un yanıtlanan sorusu; Salı 29.12. senaryosunda ve Çarşamba 30.12. videosunda bak),
    kişili kapak (PR 76: ana kişi ve nesne birlikte; ilk kişi hikâyesinde kapağa bak: yüz
@@ -62,7 +61,7 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 6. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
    düzeni ve alan adları `docs/PANEL.md`'de. 26.12. 09:51'deki #96'yı panelde yanlış bağlanan bir akış başlatmıştı; panel
    oturumu aynı gün düzelttiğini bildirdi (sahte yanıtlarla 16 test). Üretimi MacroDroid başlatır. #99'da
-   `run_id`, `outcome`, `publish_at` ve `cloudflare-flux` kayıtlara doğru yazıldı; panel oturumuna yanıt Pazar 11:12'de verilir.
+   `run_id`, `outcome`, `publish_at` ve `cloudflare-flux` kayıtlara doğru yazıldı; panel oturumuna yanıt verildi.
 
 ## Fikir aşamasında, onaylanmadı
 
