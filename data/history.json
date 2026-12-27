@@ -697,9 +697,10 @@
     "total_s": 596.6,
     "cover": "yz3",
     "publish_at": "2026-12-27T09:00:00Z",
-    "pending_comment": "Welcher Beleg hätte den Prozess von 1949 anders ausgehen lassen?",
+    "pending_comment": null,
     "short_video_id": "q7LlZMKm-Ik",
     "short_publish_at": "2026-12-28T09:00:00Z",
-    "short_thumb": true
+    "short_thumb": true,
+    "comment_id": "UgySMvNUJ21jktNIh8p4AaABAg"
   }
 ]

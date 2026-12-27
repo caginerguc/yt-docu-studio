@@ -31,5 +31,16 @@
   "topic_id": "tokyo-rose-iva-toguri-begnadigung-1977",
   "video_id": "PTdRGRxyYyw",
   "problems": []
+ },
+ {
+  "run": "100",
+  "run_id": "52092840365",
+  "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52092840365",
+  "date": "2026-12-27T11:16+01:00",
+  "outcome": "skipped",
+  "reason": "video zaten yüklendi",
+  "topic_id": "",
+  "video_id": "",
+  "problems": []
  }
 ]
