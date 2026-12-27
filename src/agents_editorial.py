@@ -360,6 +360,22 @@ _DATED = re.compile(rf"\b({_YEAR}|{_YEAR + 1}|aktuell\w*|derzeit|kürzlich|jetzt
 _NUM_TOKEN = re.compile(r"\d+(?:[.,]\d+)*")
 
 
+def card_fix_ok(old: str, new: str, corpus: str) -> bool:
+    """Kanıt kartı metninde yalnızca yazım düzeltmesi kabul edilir: sözcük sayısı ve sayılar aynı kalır, değişen her sözcük
+    eskisine çok benzer. Büyük harfle başlayan ve kaynakta aynen geçen sözcük (ad) değiştirilemez."""
+    a, b = old.split(), new.split()
+    if len(a) != len(b) or _NUM_TOKEN.findall(old) != _NUM_TOKEN.findall(new):
+        return False
+    for x, y in zip(a, b):
+        if x == y:
+            continue
+        w = x.strip(".,;:!?()'\"„“‚‘")
+        if (difflib.SequenceMatcher(None, x, y).ratio() < 0.75
+                or w[:1].isupper() and re.search(rf"\b{re.escape(w)}\b", corpus)):
+            return False
+    return True
+
+
 def _narration_numbers(acts: list[PlanAct]) -> set[str]:
     """Anlatımda geçen yıl ve sayılar (en az 3 hane): ambalaj yalnızca bunları kullanabilir."""
     return numbers_in(" ".join(s.text for a in acts for s in a.sentences))
@@ -1608,8 +1624,11 @@ replacement_evidence. Do not use the verdict
 
     # -- 4b. lektorat ----------------------------------------------------------- #
     def proofread(self, acts: list[PlanAct], d: Dossier) -> int:
-        """Yalnızca yazım/dilbilgisi düzeltir. Anlamı değiştiren veya sayı kaybettiren öneriler reddedilir."""
+        """Yalnızca yazım/dilbilgisi düzeltir. Anlamı değiştiren veya sayı kaybettiren öneriler reddedilir. Aynı istekte
+        kanıt kartlarına yazılacak olgu metinlerinin yazımı da denetlenir (27.12.2026: kartta 'aliierten' çıktı)."""
         by_id = {s.id: s for a in acts for s in a.sentences}
+        used = {f for s in by_id.values() for f in s.fact_ids}
+        cards = {f.id: f for f in d.facts if f.id in used}
         corpus_nums = numbers_in(d.corpus(), min_digits=1)
         prompt = f"""You are the copy editor of a documentary voice-over in {self.lang.name}.
 Fix ONLY spelling, grammar, inflection and punctuation errors (wrong verb forms, missing genitive endings, wrong
@@ -1617,9 +1636,14 @@ case endings, typos). Also rewrite years and amounts that are spelled out in wor
 'beide', 'zum ersten Mal', 'ein' or 'eine'.
 Do NOT change wording, style, facts, names or meaning. Return only the sentences you changed, each with its id
 and the full corrected sentence. Return an empty list if nothing needs fixing.
+The CARD TEXTS are printed on screen as they stand. In them fix ONLY misspelled words (typos, missing or doubled letters):
+no rewording, no changed names, quotes or numbers, and do not turn number words into digits. sentence_id = the card's id.
 
 SCRIPT:
-{script_view(acts)}"""
+{script_view(acts)}
+
+CARD TEXTS:
+{chr(10).join(f"{f.id}: {f.claim}" for f in cards.values()) or "-"}"""
         try:
             res = self.review_json(prompt, ProofreadResult, temperature=0.0, label="proofread")
         except LLMError as e:
@@ -1627,6 +1651,15 @@ SCRIPT:
             return 0
         fixed = 0
         for c in res.corrections:
+            if c.sentence_id in cards:
+                fact, new = cards[c.sentence_id], " ".join(c.corrected_text.split())
+                if new and new != fact.claim:
+                    good = card_fix_ok(fact.claim, new, d.corpus())
+                    log.info("Kart yazımı %s%s: %s -> %s", fact.id, "" if good else " reddedildi", fact.claim, new)
+                    if good:
+                        fact.claim = new
+                        fixed += 1
+                continue
             s = by_id.get(c.sentence_id)
             if s is None or not c.corrected_text.strip():
                 continue

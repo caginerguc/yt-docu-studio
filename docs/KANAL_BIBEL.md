@@ -759,6 +759,23 @@ Kurallar:
   kadar), grafik bölümü olan cümleler ve geçiş cümleleri kart almaz.
 - Ardışık iki cümlede kart olmaz ve her olgu bir kez gösterilir.
 - Kartlar toplam kesitlerin en çok `EVIDENCE_CARD_MAX_SHARE` (%30) kadarı olabilir.
+- Kart metninin yazımı senaryonun lektorat isteğinde birlikte denetlenir (ek istek yok). Yalnızca yazım düzeltmesi kabul
+  edilir: sözcük sayısı, sayılar ve kaynakta geçen adlar değişmez (`card_fix_ok`). Belge alıntısı kartı aynen kalır.
+
+### Kurmaca görüntü alınmaz (27.12.2026)
+
+Iva Toguri belgeselinde (#99) 8 kesitte 1946 yapımı "Tokyo Rose" filminin oyuncuları, 1 kesitte ABD donanmasının eğitim
+çizgi filmi BEWEISSTÜCK kartıyla çıktı. Görsel denetimi bunları yakalamaz: resim konuya uyar, adı da konunun adını taşır.
+`src/fiction.py` kaydın adına, açıklamasına, Commons kategorilerine ve Internet Archive konu başlıklarına bakar; yapay zekâ
+hakkı harcamaz.
+- **Alınmaz:** sinema filminin fotoğrafı, afişi, sahnesi; çizgi film, canlandırma filmi, fragman.
+- **Alınır:** haber filmi, belgesel, içinde kısa animasyon geçen gerçek film, gazete karikatürü, film çekilen gerçek yerin
+  fotoğrafı.
+- **Süzgeç kapalı:** belgeselin konusu bir film ya da oyuncuysa (ana kaynak "Metropolis (Film)" ya da anlatımda en az 3
+  cümlede film sözcüğü). Orada film fotoğrafı konunun belgesidir.
+- Boş kalan kesit zincirin devamıyla dolar (kanıt kartı, stok, tekrar, en son yapay zekâ). Elenenler günlükte "Kurmaca görüntü
+  alınmadı" satırında ve `media_report.json`'da `fiction_rejects` altındadır.
+- Ölçüm (27.12.2026): 13 konuda 437 arşiv filminden 8'i elendi, sekizi de çizgi film, canlandırma, fragman ya da animasyon.
 
 ### Görsel denetimi (21.12.2026)
 
