@@ -45,7 +45,7 @@ from urllib.parse import quote, unquote
 import requests
 from PIL import Image
 
-from src import config, context_film, primary_sources, stilbuch, usage
+from src import config, context_film, fiction, primary_sources, stilbuch, usage
 from src.archives import LOC_MAX_ITEMS, Archives, cc_by, plain
 from src.image_check import FIT, NO, OK, SKIP, ImageCheck
 from src.plan import GraphicItem, PlanFact, PlanGraphic, PlanShot, ProductionPlan
@@ -450,6 +450,8 @@ class MediaGenerator:
         # Arşiv kesitlerinin (archive_photo) sonunda neyle dolduğu ve başlık filtresine takılan örnekler (rapor)
         self.shot_outcomes: Counter = Counter()
         self.title_rejects: dict[str, list[str]] = {}
+        self.film_story = fiction.film_story(plan)     # konusu film olan belgeselde kurmaca süzgeci kapalı
+        self.fiction_rejects: dict[str, str] = {}      # alınmayan film fotoğrafı ve çizgi filmler: ad -> kaynak (rapor)
         self._card_wait: dict[tuple[str, int], list] = {}   # kanıt kartı kararını bekleyen kesitlerin kalan zinciri
         self.cards = 0
         self.doc_facts: set[str] = set()    # ekranda belgesiyle gösterilen olgular (ayrıca kanıt kartı olmaz)
@@ -757,6 +759,9 @@ class MediaGenerator:
                 continue
             if not url:
                 continue
+            about = " ".join(plain(meta.get(k, {}).get("value", ""), 600) for k in ("ObjectName", "ImageDescription"))
+            if self._fiction(provider, p.get("title", ""), about, str(meta.get("Categories", {}).get("value", ""))):
+                continue
             # açıklama: makale görselini konuyla eşleştirmek için (dosya adı çoğu zaman 'IMG_1234.jpg')
             desc = " ".join(plain(meta.get(k, {}).get("value", ""), 200) for k in ("ObjectName", "ImageDescription"))
             c = {"url": url, "title": p.get("title", ""), "page": info.get("descriptionurl", url), "license": lic,
@@ -943,6 +948,15 @@ class MediaGenerator:
         with self._lock:
             self.cc_by_used = max(0, self.cc_by_used - 1)
 
+    def _fiction(self, provider: str, title: str, about: str = "", categories: str = "", moving: bool = False) -> bool:
+        """Sinema filmi fotoğrafı ya da çizgi film mi? Gerçek belge gibi gösterilmesin diye hiç alınmaz (src/fiction.py)."""
+        name = title.split(":", 1)[-1] if title.startswith(("File:", "Datei:")) else title
+        if self.film_story or not fiction.is_fiction(f"{name} . {about}", categories, moving):
+            return False
+        with self._lock:
+            self.fiction_rejects.setdefault(" ".join(name.split())[:90], provider)
+        return True
+
     def _title_reject(self, provider: str, query: str, title: str) -> None:
         self.archives.count(provider, "başlık")
         with self._lock:
@@ -1012,6 +1026,8 @@ class MediaGenerator:
                         if not title_matches(base, f"{it.title} {it.about}" if provider in ("smithsonian", "met")
                                              else it.title):
                             self._title_reject(provider, base, it.title)
+                            continue
+                        if self._fiction(provider, it.title, it.about):
                             continue
                         if it.cc_by and not self._reserve_cc_by():
                             self.archives.count(provider, "cc_by_sınırı")
@@ -1101,6 +1117,10 @@ class MediaGenerator:
                 in_title = title_matches(query, title)
                 if not in_title and (not title_matches(query, about) or shows_known_person(title)
                                      or _IA_REEL.search(title)):
+                    continue
+                subjects = doc.get("subject") or []
+                if self._fiction("internet-archive", title, self._ia_text(doc.get("description")),
+                                 "|".join(map(str, subjects)) if isinstance(subjects, list) else str(subjects), moving=True):
                     continue
                 out.append({"id": str(doc.get("identifier", "")), "title": title, "year": self._ia_year(doc),
                             "url": f"https://archive.org/details/{doc.get('identifier', '')}", "in_title": in_title})
@@ -2390,6 +2410,9 @@ class MediaGenerator:
         log.info("Arşiv eleme dökümü: %s", "; ".join(parts) or "arşiv araması yapılmadı")
         for p, ex in self.title_rejects.items():
             log.info("Başlık eşleşmedi (%s, örnek): %s", p, " | ".join(ex))
+        if self.fiction_rejects:
+            log.info("Kurmaca görüntü alınmadı (sinema filmi, çizgi film): %d (örnek: %s)", len(self.fiction_rejects),
+                     " | ".join(list(self.fiction_rejects)[:5]))
         n = sum(self.shot_outcomes.values())
         if n:
             log.info("Arşiv kesitleri (%d) neyle doldu: %s", n,
@@ -2432,6 +2455,7 @@ class MediaGenerator:
             "image_check": {**dict(self.check.stats), "active": self.check.ok, "items": self.check.log},
             "archive_shot_outcomes": dict(self.shot_outcomes.most_common()),
             "title_rejects": self.title_rejects,
+            "fiction_rejects": self.fiction_rejects,
         }
 
     def run(self) -> None:

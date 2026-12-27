@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 from pydantic import BaseModel
 
-from src import config
+from src import config, fiction
 
 log = logging.getLogger("makrokontext.contextfilm")
 
@@ -155,7 +155,7 @@ def find(plan: Any, year: int, search: Callable[[list[tuple[str, str]]], list[di
         hits: dict[str, dict] = {}
         for t in terms:
             for c in search(search_params(t, year, collections)):
-                if not _NO_TITLE.search(c["title"]):
+                if not _NO_TITLE.search(c["title"]) and not fiction.is_fiction(f"{c['title']} . {c['about']}", moving=True):
                     in_title = all(w in c["title"].lower() for w in t.split())
                     old = hits.setdefault(c["id"], {**c, "score": 0})
                     old["score"] += 2 if in_title else 1

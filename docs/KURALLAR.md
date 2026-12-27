@@ -47,6 +47,8 @@ Toplam kesit üzerinden. Hedef, sinematografın dağıtımıdır; gerçek pay ko
 | CC BY görsel (atıflı) | en çok 12 | `CC_BY_MAX_PER_VIDEO=12` |
 
 Sıra: olayın kendi filmi → aynı konunun dönem filmi → gerçek fotoğraf → kanıt kartı → stok → yapay zekâ (son çare).
+**Kurmaca gerçek belge diye gösterilmez** (27.12.2026): sinema filmi fotoğrafı ve afişi, çizgi film, canlandırma filmi hiç
+alınmaz (`src/fiction.py`). Konusu film ya da oyuncu olan belgeselde (Metropolis) bu süzgeç kapalıdır.
 Kapaklar ayrıdır: yapay zekâyla çizilir, gerçekçi ve canlı; özel cihaz yalnızca gerçek fotoğrafından.
 
 ## 3. Arşivler: hangisi işe yarıyor
@@ -63,7 +65,7 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 | Library of Congress | 208 | 7 | **çoğunlukla kapalı** | Sunucusu GitHub'ın makinelerine çoğu zaman yanıt vermiyor. 7 konunun 5'inde üst üste 4 yanıtsız istekten, 1'inde 403'ten sonra kapandı; kalanında 80 sorgu 0 sonuç verdi |
 | Smithsonian | 362 | 5 | **zayıf** | ABD müze nesneleri ve doğa örnekleri; Alman konularıyla eşleşmiyor, lisansı uygun olan az |
 | Deutsches Zeitungsportal | – | 2 | **yalnızca eski konular** | 1671-1950 arası ve olayın kesin günü gerekir. Yalnızca Metropolis'te (1927) kullanıldı |
-| Internet Archive, film | – | 3 | **zayıf** | Belgesel koleksiyonları çoğunlukla Amerikan. Alman savaş sonrası olayları için uygun film bulunamadı. Aynı konunun filmi kuralı (PR 58) ilk kez 27.12. üretiminde |
+| Internet Archive, film | – | 3 | **zayıf** | Belgesel koleksiyonları çoğunlukla Amerikan. Alman savaş sonrası olayları için uygun film bulunamadı. Aynı konunun filmi kuralı (PR 58) ilk kez 27.12. üretiminde (#99) çalıştı: 2 filmden 5 kesit |
 | Internet Archive, kitap ve rapor | – | 0 | **zayıf** | Metropolis için New York rehberi buldu; denetim eledi, olgu alınmadı |
 
 - **Gerçek arşiv payı** (hedef %65, hiçbirinde ulaşılmadı): Pearl Harbor %58, Metropolis %56, Nebra %51, Paganini %39,

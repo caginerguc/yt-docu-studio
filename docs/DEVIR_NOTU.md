@@ -1,7 +1,7 @@
 # Devir notu
 
 Yalnızca sohbette kalan bilgiler: çalışma biçimi, onaylar, korunan videolar ve yarım işler. Yeni konuşma buradan devam
-eder. Bitince silinir, açık kalan eklenir. Durum: 26.12.2026.
+eder. Bitince silinir, açık kalan eklenir. Durum: 27.12.2026.
 
 ## Çalışma biçimi
 
@@ -45,16 +45,18 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
-3. **Sonuç kontrolü:** Pazar 27.12. 11:12, "Devir notu ve 11:12 kontrolleri" konuşmasına bağlı. Bakılacak: PR 72 ile
-   geri konan düzeltilmiş senaryo mu kullanıldı; kapakta mikrofon var mı; belgesel 10:00'da açıldı mı; yorum 11:10'da yazıldı mı.
+3. **27.12. belgeseli çıktı (#99):** `PTdRGRxyYyw`, Short `q7LlZMKm-Ik`. Düzeltilmiş senaryo ve mikrofonlu kapak kullanıldı.
+   Pazar 11:12 kontrolü ("Devir notu ve 11:12 kontrolleri" konuşması) kalanlara bakar: 10:00'da açıldı mı, yorum yazıldı mı.
+   Bilinen kusurlar: film oyuncuları ve çizgi film (PR 75 sonraki videolar için düzeltir); 4:40'ta Ruth Hayakawa anlatılırken
+   Iva Toguri'nin fotoğrafı (düzeltilmedi: bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk üçü beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Pazar 27.12. videosunda ilk kez gerçek üretimde görülecekler:** VERGLEICHSFILM (aynı konunun dönem filmi), canlı
-   kapak tarzı, Short'un dikey kapağı, Short'un Pazartesi 10:00 yayını, Cloudflare doluyken bekleme.
+5. **Gerçek üretimde henüz görülmeyenler:** Short'un yapay zekâ dikey kapağı (#99'da iki çizim de yazı yüzünden reddedildi,
+   gerçek fotoğraf kullanıldı), Short'un Pazartesi 28.12. 10:00 yayını, Cloudflare doluyken bekleme; PR 75'in süzgeci ve kart
+   yazımı (Salı 29.12. senaryosu, Çarşamba 30.12. videosu).
 6. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
    düzeni ve alan adları `docs/PANEL.md`'de. 26.12. 09:51'deki #96'yı panelde yanlış bağlanan bir akış başlatmıştı; panel
-   oturumu aynı gün düzelttiğini bildirdi (sahte yanıtlarla 16 test). Üretimi MacroDroid başlatır. Pazar üretiminden sonra
-   bakılacak: `runs.json` kaydında `run_id` ve `outcome`; kapak çizildiyse `usage.json`'da `utc_days` altında
-   `cloudflare-flux`; yeni videoda `publish_at`. Sonuç panel oturumuna iletilmek üzere kanal sahibine yazılır.
+   oturumu aynı gün düzelttiğini bildirdi (sahte yanıtlarla 16 test). Üretimi MacroDroid başlatır. #99'da
+   `run_id`, `outcome`, `publish_at` ve `cloudflare-flux` kayıtlara doğru yazıldı; panel oturumuna yanıt Pazar 11:12'de verilir.
 
 ## Fikir aşamasında, onaylanmadı
 
