@@ -43,6 +43,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
    - Sıradaki uygun gün: Perşembe 31.12., 09:00'dan sonra (Pazartesi olmaz: aynı Gemini hakkıyla o gece senaryo yazılır). "Eski kapakları yenile" akışı (`cover_refresh.yml`),
      `islem=onizleme`, `videolar=` üç video.
+   - Kanal sahibi 27.12.'de Pearl Harbor'ın şu anki kapağını (yanan gemiler, tıklama %1,0) beğenilen örnek olarak gösterdi:
+     yenilemeden önce sor.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.

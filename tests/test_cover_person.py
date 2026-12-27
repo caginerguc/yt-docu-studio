@@ -27,17 +27,17 @@ config.COVER_PERSON_FIRST = False
 ok(A.methods(subject(), "h") == [OWN, OWN], "ayarla eski sıraya dönülür")
 config.COVER_PERSON_FIRST = True
 
-# --- 2. İstem: tasarım notları, uydurma sahne yok
+# --- 2. İstem: tasarım notları genel çizgidir; gerçek olay ya da başka insan eklenmez
 for o in "hv":
     p = A.prompt_for(subject(year="1949"), "person", o)
-    ok(all(x in p for x in ("Iva Toguri", "around 1949", "clothes exactly", "never over the face", "without any action", "cannot be recognized", A.WARM_LIGHT)),
-       f"{o}: yüz ve giysi fotoğraftan, nesne önde, eylem uydurulmaz")
+    ok(all(x in p for x in ("Iva Toguri", "around 1949", "face, facial", "face fully visible", "whatever is natural", "alone", A.PERSON_LIGHT)),
+       f"{o}: yüz fotoğraftan ve açıkta, nesne doğal yerinde")
     ok(("microphone" in p) == (o == "h") and ("leather suitcase" in p) == (o == "v"), f"{o}: kendi nesnesi")
     ok("story's own object" not in A.prompt_for(subject(objects={o: ""}), "person", o), f"{o}: nesne yoksa kişi tek başına")
     ok(all(len(x := A.person_prompt("Iva Ikuko Toguri", "1949", "x" * A.DETAIL_MAX, o, again)) <= 2000 and x.endswith(A.TAIL)
            for again in ("", A.SECOND_VIEW, A.CLEAR_VIEW[o])), f"{o}: en uzun istem kesilmez")
 q = A.check_prompt(1, True, "Iva Toguri", "t", ["A chrome radio microphone"], ["h"])
-ok("SAME person" in q and "second person" in q and "recognizable place" in q and "chrome radio microphone" in q, "denetim kişiye ve nesneye bakar")
+ok("SAME person" in q and "historic event" in q and "light, colors and the room may differ" in q and "chrome radio microphone" in q, "denetim kişiye ve nesneye bakar")
 
 # --- 3. Üretim: düzeni kusurlu kişi çizimi bir kez daha kişiyle denenir; yüz tutmazsa nesneye geçilir
 G, D, C, B = "iyi", "sönük", "yazının altında", "bozuk"
@@ -90,7 +90,7 @@ REC = 'File:Correspondents interview "Tokyo Rose." Iva Toguri, American-born Jap
 SCENES = ["A chrome radio microphone in a Tokyo studio", "A stamped document on a desk"]
 THINGS = ["chrome radio microphone", ""]
 crop, things = A.focus_person(crowd, "Iva Toguri", REC, SCENES, Lite(people=9, sure=True, box=[400, 300, 700, 600], objects=THINGS))
-ok(things == THINGS and SCENES[1] in asked[0][0], "aynı istekte kişinin önündeki nesne; yazılı belge nesne sayılmaz")
+ok(things == THINGS and SCENES[1] in asked[0][0], "aynı istekte kişiyle görünecek nesne; yazılı belge nesne sayılmaz")
 ok(crop is not None and 600 <= crop.width <= 720 and 700 <= crop.height <= 800, f"yalnızca o kişi kesilir: {crop.size}")
 ok(REC in asked[0][0] and asked[0][1]["main"] == config.LITE_MODELS and asked[0][1]["images"], "Flash-Lite'a kaydın adıyla sorulur")
 ok(A.focus_person(crowd, "X", REC, SCENES, Lite(people=9, sure=False, objects=THINGS)) is None, "hangisi olduğu kesin değilse yüz yok")

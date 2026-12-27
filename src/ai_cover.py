@@ -16,8 +16,8 @@ Sıra (config.COVER_OWN_FIRST, 24.12.2026): gerçek görsele yalnızca kapak se�
   olayın kendi yeri ya da nesnesi (yöntem 3), olmazsa ya da sönük kalırsa bir kez daha, başka açıdan.
 Kişi hikâyesi (config.COVER_PERSON_FIRST, 27.12.2026, kanal sahibinin Iva Toguri kapağı): merkezdeki kişi yaşamıyorsa ve
   gerçek fotoğrafı varsa önce o kişi ile olayın nesnesi birlikte çizilir; tasarım notları docs/KANAL_BIBEL.md'de. Kalabalık
-  fotoğrafta kişinin kim olduğunu Flash-Lite kaydın adından bulur (focus_person); emin değilse yüz çizilmez. Kişi yalnızca
-  nesnenin yanında durur: olayın yeri, başka insanlar ve belgede olmayan bir eylem çizilmez.
+  fotoğrafta kişinin kim olduğunu Flash-Lite kaydın adından bulur (focus_person); emin değilse yüz çizilmez. Notlar
+  genel çizgidir: duruş, ışık, renk ve zemin hikâyeye göre değişir.
 Gerçekçilik: istem gerçek bir basın fotoğrafı tarif eder (REALISM); ilk bakışta yapay duran görsel denetimden geçmez.
   Tarihî cihaz ve araçlar gerçeğine uyar (REAL_THINGS), uydurma cihaz elenir. Özel bir cihaz (şifre makinesi, ilk
   bilgisayar) yalnızca gerçek fotoğrafı referans verilerek çizilir (Device), fotoğraf yoksa kapakta olayın yeri olur.
@@ -105,22 +105,21 @@ def device_rules(device: str, place: str) -> str:
 
 
 IDENTITY = ("Use the reference image for this person's identity: keep the face, facial proportions, nose, eyes, "
-            "age, hair and clothes exactly as in the reference. ")
+            "age and hair exactly as in the reference. ")
 REF_PEOPLE = (" People in the reference may be shown too: the same number of people, in the same place, posture and "
               "clothing, doing the same thing; add nobody. Their faces stay unrecognizable: turned away, in shadow or "
               "softly out of focus.")
 NO_FACES = " Any people appear only small, from behind or in silhouette, never as recognizable faces."
 VIVID_LIGHT = ("Dramatic light with high contrast, rich saturated colors, the subject bright and crisp, never grey or "
                "murky; subtle film grain.")
-# Tasarım notları (27.12.2026, kanal sahibinin Iva Toguri kapağı): kişi sağda ve aydınlık, nesne önde, zemin koyu ve tek renk
-WARM_LIGHT = ("One warm lamp light on the face and the object, much brighter than the dark brown, softly blurred background; "
-              "one colour family of amber, gold and brown. Natural skin texture, shallow depth of field, subtle film grain.")
+# Tasarım notları (27.12.2026, kanal sahibinin örnekleri: Iva Toguri mikrofonla, Paganini kemanla): genel çizgi, katı kalıp değil
+PERSON_LIGHT = ("Strong light on the face and the object, a dark, softly blurred background, rich colors that fit the story. "
+                "Natural skin texture, shallow depth of field, subtle film grain.")
 COMPOSITION = {
-    ("person", "h"): "16:9 composition: the person from the chest up, large, in the right half, the whole head in the upper "
-                     "part; the object in front, right of the centre, never over the face; the left half dark, calm and "
-                     "empty. " + WARM_LIGHT,
-    ("person", "v"): "Vertical 9:16 composition: the person from the chest up in the lower two thirds, the object in front, "
-                     "never over the face; the top third dark, calm and empty. " + WARM_LIGHT,
+    ("person", "h"): "16:9 composition: the person from the chest up, large, in the right half, the face fully "
+                     "visible; the left half dark, calm and empty. " + PERSON_LIGHT,
+    ("person", "v"): "Vertical 9:16 composition: the person from the chest up in the lower two thirds, the face "
+                     "fully visible; the top third dark, calm and empty. " + PERSON_LIGHT,
     ("scene", "h"): "16:9 composition: the main subject, whole and large, stands completely in the right half of the "
                     "frame; the left half shows only calmer, darker surroundings. " + VIVID_LIGHT,
     ("scene", "v"): "Vertical 9:16 composition: the main subject, whole and large, stands in the lower two thirds; the "
@@ -163,13 +162,13 @@ def story_detail(prompt: str) -> str:
 
 
 def person_prompt(person: str, year: str, detail: str, orient: str, again: str = "") -> str:
-    """Merkezdeki kişi ve olayın nesnesi (detail). Kişi nötr, koyu bir zeminde yalnızca durur ya da oturur: hiç bulunmadığı bir
-    yer, başka insanlar ya da yapmadığı bir eylem çizilmez."""
+    """Merkezdeki kişi ve olayın nesnesi (detail): elinde, önünde ya da yanında, hangisi doğalsa. Döneme uyan sıradan bir mekân;
+    gerçek bir olay ya da başka insanlar eklenmez."""
     when = f" around {year}" if year else ""
-    prop = f" In front of the person stands the story's own object, sharp and easy to recognize: {detail}." if detail else ""
-    return (IDENTITY + f"Create a new photograph of this person, {person}, as they looked{when}: calm and serious, the head "
-            f"turned slightly to the side, looking just past the camera.{prop} The person only sits or stands there, alone, "
-            "without any action, in a plain dark room that cannot be recognized, no weapon, no badges. " + COMPOSITION[("person", orient)] + again + REALISM + TAIL)
+    prop = (f" With the person the story's own object, large and easy to recognize, held, in front of them or beside them, "
+            f"whatever is natural: {detail}." if detail else "")
+    return (IDENTITY + f"Create a new photograph of this person, {person}, as they looked{when}: period-accurate clothing, "
+            f"a serious, expressive face.{prop} The person is alone in an ordinary room of that time, no weapon, no badges. " + COMPOSITION[("person", orient)] + again + REALISM + TAIL)
 
 
 def scene_prompt(year: str, orient: str) -> str:
@@ -347,8 +346,9 @@ def check_prompt(k: int, with_ref: bool, person: str, title: str, wanted: list[s
     ref = ("IMAGE 1 is a REAL archive image (the reference). The following images are AI-generated from it.\n"
            if with_ref else "All images are AI-generated (no reference).\n")
     who = (f"The reference shows {person}. A generated image must show the SAME person (same face, same features); "
-           "a different-looking person, a second person, a weapon, an action or a recognizable place is a mismatch.\n" +
-           (f"The object of the story should be recognizable in front of the person ({'; '.join(w for w in dict.fromkeys(wanted) if w)}); "
+           "a different-looking person, a second recognizable person, a weapon or a historic event around them is a mismatch. "
+           "Pose, clothing of the time, light, colors and the room may differ.\n" +
+           (f"The object of the story should be recognizable with the person ({'; '.join(w for w in dict.fromkeys(wanted) if w)}); "
             "if it is missing, set dull to true.\n" if wanted and any(wanted) else "") if with_ref and person else
            f"The reference shows the real device {device}. A generated image must show the SAME device: same shape, "
            "proportions and main parts; the surroundings may differ. Another or an altered device is a mismatch.\n"
@@ -452,7 +452,7 @@ class Subject:
     short_own_event: bool = False          # Short belgeselinkinden başka bir yılın olayını anlatıyor
     device: dict[str, Device] = field(default_factory=dict)    # yönelim -> gerçek fotoğrafı bulunan cihaz
     record: str = ""                       # referans fotoğrafın arşiv kaydı (focus_person kişiyi bununla bulur)
-    objects: dict[str, str] = field(default_factory=dict)      # yönelim -> kişinin önünde duracak nesne (focus_person)
+    objects: dict[str, str] = field(default_factory=dict)      # yönelim -> kişiyle birlikte görünecek nesne (focus_person)
 
 
 @dataclass
@@ -647,7 +647,7 @@ class PersonBox(BaseModel):
     people: int                  # yüzü görünen insan sayısı
     sure: bool                   # merkezdeki kişinin hangisi olduğu kesin mi
     box: list[int] = []          # başı ve göğsü: [üst, sol, alt, sağ], 0-1000
-    objects: list[str] = []      # her kapak tarifindeki, kişinin önünde durabilecek nesne (yoksa boş)
+    objects: list[str] = []      # her kapak tarifindeki, kişiyle birlikte görünebilecek nesne (yoksa boş)
     reason: str = ""
 
 
@@ -672,9 +672,9 @@ can mean, the sitter, the one being interviewed. Do not guess from a face.
 - people: number of people whose face is visible.
 - sure: true only if the record and the scene leave no doubt.
 - box: that person's head and chest as [top, left, bottom, right], each 0-1000 of the image height or width; empty if not sure.
-- objects: for each of the {len(scenes)} scene descriptions below, in this order, its main object as it could stand or lie in
-  front of a sitting person: 2-15 English words taken from the description, without room, place or people. Empty text when the
-  description shows only a building, a landscape, a vehicle, a weapon or a page with writing.
+- objects: for each of the {len(scenes)} scene descriptions below, in this order, its main object as a person could hold
+  it or have it next to them: 2-15 English words taken from the description, without room, place or people. Empty text when the
+  description shows only a building, a landscape, a weapon or a page with writing.
 - reason: one short sentence.
 SCENE DESCRIPTIONS:
 {listed}"""
@@ -702,7 +702,7 @@ SCENE DESCRIPTIONS:
 
 
 def settle_person(s: Subject, llm=None) -> None:
-    """Kişi çizilecekse referansı yalnızca onun kesitine indirir ve önündeki nesneyi yazar. Kişi kesin bulunamazsa yüz çizilmez."""
+    """Kişi çizilecekse referansı yalnızca onun kesitine indirir ve yanındaki nesneyi yazar. Kişi kesin bulunamazsa yüz çizilmez."""
     if s.ref is None or not s.ref_is_person or s.person_state != "dead" or ("2", "person") not in methods(s, "h") + methods(s, "v"):
         return
     scenes = [object_prompt(s, o) for o in ORIENT]

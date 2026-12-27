@@ -130,8 +130,8 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
   geçici dolu, 15 ve 45 sn sonra yeniden denenir (çalışma başına en çok 3 dakika bekleme). Kayıtta kod ve ileti yazar.
   Belgede yenilenme 00:00 UTC, gözlem başka: 21.12. 13:33 UTC'de biten hak 22.12. 08:29'da, 24.12. 20:03'te biten hak
   25.12. 09:45'te hâlâ kapalıydı. Hak bittikten sonraki yaklaşık bir gün çizim bekleme.
-  - Görsel merkezdeki kişinin fotoğrafı ya da portresiyse ve kişi yaşamıyorsa: yüz ve giysi referanstan, ışık ve zemin yeni,
-    hikâyenin nesnesi (ör. keman) önünde ("Kapak tasarım notları").
+  - Görsel merkezdeki kişinin fotoğrafı ya da portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni,
+    hikâyenin nesnesi (ör. keman) onunla birlikte ("Kapak tasarım notları").
   - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli. Görseldeki insanlar da çizilir (24.12.2026, kanal
     sahibinin izni): aynı sayıda, aynı yer, duruş ve giysiyle, aynı işi yaparken; yüzleri tanınmaz (arkası dönük,
     gölgede ya da bulanık). Kim oldukları ve yaşayıp yaşamadıkları bilinmediği için tanınır yüz üretilmez. Tanınır
@@ -159,34 +159,31 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
   gider.
 - `COVER_AI=0` eski kapağa döner.
 
-### Kapak tasarım notları: ana kişi ve olayın nesnesi (27.12.2026)
+### Kapak tasarım notları (27.12.2026)
 
-Örnek, kanal sahibinin Iva Toguri belgeseline koyduğu kapak: mikrofonun arkasında Iva, "FALSCHES GESTÄNDNIS". Bot aynı
-video için yalnızca mikrofonu çizmişti, çünkü Iva'nın fotoğrafını "sıradan" bulmuştu.
+Kanal sahibinin örnekleri: Iva Toguri (kişi ve mikrofon), Paganini (kişi ve keman), Pearl Harbor (yanan gemiler). **Genel
+çizgidir, katı kalıp değil** ("Aşırı sınırlandırma, genel hatlarıyla kural belirliyoruz").
 
-| Öğe | Not | Bot |
-|---|---|---|
-| Ana kişi | sağ yarıda, göğüsten yukarısı, büyük; yüz karenin en aydınlık yeri; sakin ve ciddi, bakış kameranın biraz yanına | yeni |
-| Olayın nesnesi | kişinin önünde, net ve hemen tanınır; yüzü kapatmaz; tek nesne | yeni |
-| Zemin | koyu, bulanık, nötr; solda yazı için boşluk (örnekte zemin yüzün dörtte biri kadar aydınlık) | yeni |
-| Işık ve renk | tek sıcak lamba ışığı, tek renk ailesi (kehribar, altın, kahverengi); parlak renk yalnızca yazıda | yeni |
-| Yazı | 2-3 sözcük, solda altta; sarı, son sözcük kırmızı kutuda beyaz | zaten böyle |
-| Etiket | solda üstte küçük kırmızı şerit | zaten böyle |
-| Yıl | örnekte yok; bot yazının altına basar (20.12.2026 kararı) | değişmedi |
+1. **Tek bakışta hikâye:** kişi hikâyesinde ana kişi ve olayın nesnesi birlikte; olay hikâyesinde olayın en çarpıcı anı ya da
+   yeri.
+2. **Konu sağda, büyük ve aydınlık;** zemin koyu ve sade, solda yazıya yer.
+3. **Güçlü ışık ve renk,** hikâyeye göre sıcak ya da soğuk.
+4. **Yazı kısa:** 2-3 sözcük, solda altta; sarı, son sözcük kırmızı kutuda. Solda üstte küçük kırmızı etiket. Yıl olabilir.
+5. **Gerçek fotoğraf gibi:** kişinin yüzü gerçek fotoğrafından ya da portresinden.
 
-- **Ne zaman (`COVER_PERSON_FIRST=1`):** merkezdeki ad bir kişiyse, yaşamadığı Vikipedi'den biliniyorsa ve kapak seçici
-  onun gerçek fotoğrafını seçtiyse. Fotoğrafın ilgi çekici olması gerekmez. Yer ya da nesne hikâyesinde sıra eskisi gibi.
-- **Yüz ve giysi gerçek fotoğraftan.** Kalabalık fotoğrafta doğru kişiyi Flash-Lite kaydın adından bulur ve yalnızca onun
-  kesiti örnek olur (`focus_person`, üretim başına bir istek). Kesin değilse, kişi çok küçükse ya da model yanıt vermezse yüz
-  çizilmez, kapakta olayın nesnesi olur. Aynı yanıt kişinin önünde duracak nesneyi kapak isteminden seçer; bina, manzara, araç,
-  silah ve yazılı belge seçilmez, o zaman kişi tek başına durur.
-- **Uydurma sahne yok:** kişi yalnızca durur ya da oturur. Tanınan bir yer, başka insanlar, eylem ya da silah çizilmez;
-  denetim bunları ve benzemeyen yüzü eler.
-- **Sınırlar:** yaşayan ya da yaşayıp yaşamadığı bilinmeyen kişinin yüzü çizilmez. Hitler'in yüzü kapağa çizilmez (portresi
-  § 86a StGB kapsamında sembol sayılabilir).
-- **İki çizim hakkı:** yüz tuttuysa ama yazı konuyu kapatıyorsa ya da nesne eksikse ikinci çizim de kişiyle; yüz tutmadıysa
-  yalnızca nesneyle. Short'ta aynı kural; Short başka bir olayı anlatıyorsa önce kendi nesnesi.
-- **Yüz yanmasın:** canlı işleme kişili kapakta %30 uygulanır (`FACE_VIVID`); tamamı yüzü bembeyaz yapıyordu.
+Duruş, giysi, mekân, renk ve nesnenin yeri (elde, önde, yanda) serbesttir.
+
+Botun yaptığı (`COVER_PERSON_FIRST=1`):
+- Merkezdeki kişi yaşamıyorsa ve kapak seçici onun gerçek fotoğrafını seçtiyse önce kişi ve nesne çizilir; fotoğrafın ilgi
+  çekici olması gerekmez. Bot 27.12. belgeselinde Iva'nın fotoğrafını "sıradan" bulup yalnızca mikrofonu çizmişti.
+- Kalabalık fotoğrafta doğru kişiyi Flash-Lite kaydın adından bulur, yalnızca onun kesiti örnek olur (`focus_person`, üretim
+  başına bir istek); aynı yanıt nesneyi kapak isteminden seçer. Kişi kesin değilse kapakta yalnızca nesne olur.
+- Yüz tuttuysa ama düzen kusurluysa ikinci çizim de kişiyle, yüz tutmadıysa yalnızca nesneyle. Short'ta aynı; Short başka bir
+  olayı anlatıyorsa önce kendi nesnesi.
+- Canlı işleme kişili kapakta %30 uygulanır (`FACE_VIVID`): tamamı yüzü bembeyaz yapıyordu.
+- Kalan sınırlar: yaşayan ya da yaşayıp yaşamadığı bilinmeyen kişinin yüzü çizilmez; kişi hiç yaşamadığı bir olayın içine,
+  başka tanınan insanların yanına ya da silahla konmaz; Hitler'in yüzü kapağa çizilmez (portresi § 86a StGB kapsamında
+  sembol sayılabilir).
 
 ### Kapak tarzı: sayı ve olayın kendi nesnesi (23.12.2026)
 
