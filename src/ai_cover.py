@@ -14,6 +14,10 @@ Yöntem 3 (tamamen yapay zekâ): gerçek görsel yoksa ya da 2 olmazsa planın k
 Sıra (config.COVER_OWN_FIRST, 24.12.2026): gerçek görsele yalnızca kapak seçici onu "ilgi çekici" bulduysa dayanılır
   (konunun kendisini gösteriyor ve yazısız da dikkat çekiyor; konuyla ilgisi olan sıradan insanlar değil). Değilse
   olayın kendi yeri ya da nesnesi (yöntem 3), olmazsa ya da sönük kalırsa bir kez daha, başka açıdan.
+Kişi hikâyesi (config.COVER_PERSON_FIRST, 27.12.2026, kanal sahibinin Iva Toguri kapağı): merkezdeki kişi yaşamıyorsa ve
+  gerçek fotoğrafı varsa önce o kişi ile olayın nesnesi birlikte çizilir; tasarım notları docs/KANAL_BIBEL.md'de. Kalabalık
+  fotoğrafta kişinin kim olduğunu Flash-Lite kaydın adından bulur (focus_person); emin değilse yüz çizilmez. Kişi yalnızca
+  nesnenin yanında durur: olayın yeri, başka insanlar ve belgede olmayan bir eylem çizilmez.
 Gerçekçilik: istem gerçek bir basın fotoğrafı tarif eder (REALISM); ilk bakışta yapay duran görsel denetimden geçmez.
   Tarihî cihaz ve araçlar gerçeğine uyar (REAL_THINGS), uydurma cihaz elenir. Özel bir cihaz (şifre makinesi, ilk
   bilgisayar) yalnızca gerçek fotoğrafı referans verilerek çizilir (Device), fotoğraf yoksa kapakta olayın yeri olur.
@@ -45,7 +49,7 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel
 
 from src import config, usage
-from src.thumbnail import colorfulness
+from src.thumbnail import PERSON_NOTE, colorfulness
 
 log = logging.getLogger("makrokontext.aicover")
 
@@ -56,6 +60,8 @@ GEN_TIMEOUT_S = 240
 CHECK_DEADLINE_S = 180
 OLD_YEAR = 1900                 # olayın yılı bundan eskiyse kişi yaşamıyor (Vikipedi sorgusu gerekmez)
 DETAIL_MAX = 160
+PERSON_MIN_PX = 220             # kişinin kesiti bundan küçükse yüz benzemez
+NO_FACE = re.compile(r"\bhitler\b", re.I)          # Hitler'in portresi § 86a StGB kapsamında sembol sayılabilir: kapağa çizilmez
 BASE_MAX = 800                  # planın isteminden alınan en çok karakter (run_model istemi 2000'de keser)
 
 ORIENT = {"h": "yatay", "v": "dikey"}
@@ -99,20 +105,22 @@ def device_rules(device: str, place: str) -> str:
 
 
 IDENTITY = ("Use the reference image for this person's identity: keep the face, facial proportions, nose, eyes, "
-            "age and hair exactly as in the reference. ")
+            "age, hair and clothes exactly as in the reference. ")
 REF_PEOPLE = (" People in the reference may be shown too: the same number of people, in the same place, posture and "
               "clothing, doing the same thing; add nobody. Their faces stay unrecognizable: turned away, in shadow or "
               "softly out of focus.")
 NO_FACES = " Any people appear only small, from behind or in silhouette, never as recognizable faces."
 VIVID_LIGHT = ("Dramatic light with high contrast, rich saturated colors, the subject bright and crisp, never grey or "
                "murky; subtle film grain.")
+# Tasarım notları (27.12.2026, kanal sahibinin Iva Toguri kapağı): kişi sağda ve aydınlık, nesne önde, zemin koyu ve tek renk
+WARM_LIGHT = ("One warm lamp light on the face and the object, much brighter than the dark brown, softly blurred background; "
+              "one colour family of amber, gold and brown. Natural skin texture, shallow depth of field, subtle film grain.")
 COMPOSITION = {
-    ("person", "h"): "Cinematic 16:9 composition: the person on the right third of the frame, the left third dark, "
-                     "calm and empty. Photorealistic, natural skin texture, shallow depth of field, subtle film "
-                     "grain, moody low-key light.",
-    ("person", "v"): "Vertical 9:16 composition: head and shoulders in the lower two thirds of the frame, the top "
-                     "third dark, calm and empty. Photorealistic, natural skin texture, shallow depth of field, "
-                     "subtle film grain, moody low-key light.",
+    ("person", "h"): "16:9 composition: the person from the chest up, large, in the right half, the whole head in the upper "
+                     "part; the object in front, right of the centre, never over the face; the left half dark, calm and "
+                     "empty. " + WARM_LIGHT,
+    ("person", "v"): "Vertical 9:16 composition: the person from the chest up in the lower two thirds, the object in front, "
+                     "never over the face; the top third dark, calm and empty. " + WARM_LIGHT,
     ("scene", "h"): "16:9 composition: the main subject, whole and large, stands completely in the right half of the "
                     "frame; the left half shows only calmer, darker surroundings. " + VIVID_LIGHT,
     ("scene", "v"): "Vertical 9:16 composition: the main subject, whole and large, stands in the lower two thirds; the "
@@ -154,12 +162,14 @@ def story_detail(prompt: str) -> str:
     return first
 
 
-def person_prompt(person: str, year: str, detail: str, orient: str) -> str:
-    when = f"around {year}" if year else "at the time of the story"
-    prop = (f" In the background or in the person's hands, a detail from the story: {detail}." if detail else "")
-    return (IDENTITY + f"Create a photorealistic cinematic color photograph of this person, {person}, as they looked "
-            f"{when}: period-accurate clothing and hairstyle, a serious, intense expression, looking into the "
-            f"camera.{prop} " + COMPOSITION[("person", orient)] + TAIL)
+def person_prompt(person: str, year: str, detail: str, orient: str, again: str = "") -> str:
+    """Merkezdeki kişi ve olayın nesnesi (detail). Kişi nötr, koyu bir zeminde yalnızca durur ya da oturur: hiç bulunmadığı bir
+    yer, başka insanlar ya da yapmadığı bir eylem çizilmez."""
+    when = f" around {year}" if year else ""
+    prop = f" In front of the person stands the story's own object, sharp and easy to recognize: {detail}." if detail else ""
+    return (IDENTITY + f"Create a new photograph of this person, {person}, as they looked{when}: calm and serious, the head "
+            f"turned slightly to the side, looking just past the camera.{prop} The person only sits or stands there, alone, "
+            "without any action, in a plain dark room that cannot be recognized, no weapon, no badges. " + COMPOSITION[("person", orient)] + again + REALISM + TAIL)
 
 
 def scene_prompt(year: str, orient: str) -> str:
@@ -337,7 +347,9 @@ def check_prompt(k: int, with_ref: bool, person: str, title: str, wanted: list[s
     ref = ("IMAGE 1 is a REAL archive image (the reference). The following images are AI-generated from it.\n"
            if with_ref else "All images are AI-generated (no reference).\n")
     who = (f"The reference shows {person}. A generated image must show the SAME person (same face, same features); "
-           "a different-looking person is a mismatch.\n" if with_ref and person else
+           "a different-looking person, a second person, a weapon, an action or a recognizable place is a mismatch.\n" +
+           (f"The object of the story should be recognizable in front of the person ({'; '.join(w for w in dict.fromkeys(wanted) if w)}); "
+            "if it is missing, set dull to true.\n" if wanted and any(wanted) else "") if with_ref and person else
            f"The reference shows the real device {device}. A generated image must show the SAME device: same shape, "
            "proportions and main parts; the surroundings may differ. Another or an altered device is a mismatch.\n"
            if with_ref and device else
@@ -439,6 +451,8 @@ class Subject:
     short_prompt: str = ""                 # Short'un kendi yöntem 3 istemi (boşsa plan_prompt)
     short_own_event: bool = False          # Short belgeselinkinden başka bir yılın olayını anlatıyor
     device: dict[str, Device] = field(default_factory=dict)    # yönelim -> gerçek fotoğrafı bulunan cihaz
+    record: str = ""                       # referans fotoğrafın arşiv kaydı (focus_person kişiyi bununla bulur)
+    objects: dict[str, str] = field(default_factory=dict)      # yönelim -> kişinin önünde duracak nesne (focus_person)
 
 
 @dataclass
@@ -462,18 +476,20 @@ def object_prompt(s: Subject, orient: str) -> str:
 def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
     """Denenecek yöntemler sırayla: ('2', 'person'|'scene'|'device') ve/veya ('3', 'text'); en çok iki. Olayın kendisi
     özel bir cihazsa önce gerçek fotoğrafından çizilir ('device'), olmazsa yer (istem subject_from_plan'da değişir).
+    Merkezdeki kişi yaşamıyorsa ve gerçek fotoğrafı varsa önce o (COVER_PERSON_FIRST). Onun dışında
     COVER_OWN_FIRST yönelimlerinde gerçek görsel yalnızca ilgi çekiciyse kullanılır, değilse olayın kendi yeri ya da
     nesnesi iki kez denenir. Short başka bir olayı anlatıyorsa belgeselin görseli yanlış olayı gösterir: önce Short'un kendi nesnesi."""
     out: list[tuple[str, str]] = []
+    face = s.ref is not None and s.ref_is_person and s.person_state == "dead"
     if s.ref is not None:
         if s.ref_is_person:
-            if s.person_state == "dead":
+            if face:
                 out.append(("2", "person"))
         else:
             out.append(("2", "scene"))
     if object_prompt(s, orient) or orient in s.device:
         own = ("2", "device") if orient in s.device else ("3", "text")
-        if orient in config.COVER_OWN_FIRST and not (s.striking and out):
+        if orient in config.COVER_OWN_FIRST and not ((s.striking or face and config.COVER_PERSON_FIRST) and out):
             return [own, ("3", "text")] if object_prompt(s, orient) else [own]
         out.append(own)
         if orient == "v" and s.short_own_event and s.short_prompt.strip():
@@ -483,7 +499,7 @@ def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
 
 def prompt_for(s: Subject, kind: str, orient: str, again: str = "") -> str:
     if kind == "person":
-        return person_prompt(s.person, s.year, story_detail(s.plan_prompt), orient)
+        return person_prompt(s.person, s.year, s.objects.get(orient, ""), orient, again)
     if kind == "scene":
         return scene_prompt(s.year, orient)
     if kind == "device":
@@ -509,9 +525,10 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
         return res
     again: dict[str, str] = {}                       # yöntem 3 bu yönelimde çizildi: ikinci denemenin ek istemi
     spare: dict[str, tuple[Image.Image, str, ImageVerdict]] = {}
+    faces: set[str] = set()                          # bu yönelimde son kabul edilebilir çizim merkezdeki kişi
 
     def accept(o: str, img: Image.Image, method: str, reason: str) -> None:
-        img.save(paths[o], "JPEG", quality=92)
+        img.save(paths[o], "JPEG", quality=92, **({"comment": PERSON_NOTE} if o in faces else {}))
         res.method[o] = method
         if o == "h":
             res.h = paths[o]
@@ -547,7 +564,8 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
         order = list(made)
         verdicts = check([made[o] for o in order], ref,
                          s.person if kind == "person" else "", s.title, llm=llm,
-                         wanted=[story_detail(object_prompt(s, o)) for o in order] if method == "3" else None,
+                         wanted=[s.objects.get(o, "") for o in order] if kind == "person" else
+                         [story_detail(object_prompt(s, o)) for o in order] if method == "3" else None,
                          orients=order, device=s.device[order[0]].name if kind == "device" else "")
         if verdicts is None:
             res.notes.append("görsel denetim yapılamadı")
@@ -559,9 +577,13 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
                 again[o] = retry_text(v, o)
             if passed(v) and flaws(v) and queue[o]:
                 spare[o] = (made[o], method, v)
+                if kind == "person":                 # yüz tuttu, yalnızca düzen kusurlu: ikinci hak da kişiye
+                    faces.add(o)
+                    queue[o], again[o] = [(method, kind)], retry_text(v, o)
                 log.info("Yapay zekâ kapağı %s (yöntem %s, %s), bir kez daha denenecek: %s",
                          "sönük" if v.dull else "yazının altında kalıyor", method, ORIENT[o], v.reason)
             elif passed(v) and not (o in spare and flaws(spare[o][2]) < flaws(v)):
+                (faces.add if kind == "person" else faces.discard)(o)
                 accept(o, made[o], method, v.reason)
             elif passed(v):
                 log.info("Yapay zekâ kapağı ilkinden daha kusurlu (yöntem %s, %s): %s", method, ORIENT[o], v.reason)
@@ -621,6 +643,90 @@ def set_device(s: Subject, orient: str, name: str, place: str, photo: Image.Imag
              "gerçek fotoğrafından çizilir" if photo is not None else "gerçek fotoğrafı yok, kapakta olayın yeri")
 
 
+class PersonBox(BaseModel):
+    people: int                  # yüzü görünen insan sayısı
+    sure: bool                   # merkezdeki kişinin hangisi olduğu kesin mi
+    box: list[int] = []          # başı ve göğsü: [üst, sol, alt, sağ], 0-1000
+    objects: list[str] = []      # her kapak tarifindeki, kişinin önünde durabilecek nesne (yoksa boş)
+    reason: str = ""
+
+
+def focus_person(img: Image.Image, person: str, record: str, scenes: list[str], llm=None) -> tuple[Image.Image, list[str]] | None:
+    """Fotoğraftan merkezdeki kişinin başı ve omuzları: kalabalıkta (Iva Toguri muhabirlerin arasında) çizim yanlış kişiyi
+    örnek almasın; yanında scenes'teki kapak tariflerinin nesneleri (bina, manzara ve yazılı belge nesne sayılmaz).
+    Hangisi olduğu kesin değilse, kesit çok küçükse ya da model yanıt vermezse None: yüz çizilmez.
+    Flash-Lite sorulur, kapak denetiminin ve senaryonun hakkına dokunmaz."""
+    from src.context_film import _ask
+
+    def validate(o: PersonBox) -> None:
+        if o.sure and not (len(o.box) == 4 and all(0 <= v <= 1000 for v in o.box) and o.box[0] < o.box[2]
+                           and o.box[1] < o.box[3]):
+            raise ValueError("box must be [top, left, bottom, right] in 0-1000, top < bottom, left < right")
+        if len(o.objects) != len(scenes):
+            raise ValueError(f"objects needs exactly {len(scenes)} entries (empty text where there is none)")
+
+    listed = "\n".join(f"{i}. {' '.join(x.split())[:400]}" for i, x in enumerate(scenes, 1))
+    prompt = f"""The image is a real archive photograph or portrait. CATALOGUE RECORD: {record[:500]}
+Which person in it is {person}? Decide only from the record and the scene: the only person, the only woman or man the record
+can mean, the sitter, the one being interviewed. Do not guess from a face.
+- people: number of people whose face is visible.
+- sure: true only if the record and the scene leave no doubt.
+- box: that person's head and chest as [top, left, bottom, right], each 0-1000 of the image height or width; empty if not sure.
+- objects: for each of the {len(scenes)} scene descriptions below, in this order, its main object as it could stand or lie in
+  front of a sitting person: 2-15 English words taken from the description, without room, place or people. Empty text when the
+  description shows only a building, a landscape, a vehicle, a weapon or a page with writing.
+- reason: one short sentence.
+SCENE DESCRIPTIONS:
+{listed}"""
+    small = ImageOps.exif_transpose(img).convert("RGB")
+    full = small.copy()
+    small.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    small.save(buf, "JPEG", quality=88)
+    try:
+        got = _ask(llm, prompt, PersonBox, validate, "cover-person", images=[buf.getvalue()])
+    except Exception as e:  # noqa: BLE001 - kişi bulunamazsa kapakta olayın nesnesi olur
+        log.info("Kapaktaki kişi fotoğrafta aranamadı: %s", " ".join(str(e).split())[:160])
+        return None
+    if not got.sure:
+        log.info("Kapak fotoğrafında %s kesin seçilemedi (%d kişi): %s", person, got.people, got.reason[:160])
+        return None
+    top, left, bottom, right = (v / 1000 for v in got.box)
+    h, w = bottom - top, right - left
+    crop = full.crop((round(max(0, left - 0.2 * w) * full.width), round(max(0, top - 0.15 * h) * full.height),
+                      round(min(1, right + 0.2 * w) * full.width), round(min(1, bottom + 0.1 * h) * full.height)))
+    if min(crop.size) < PERSON_MIN_PX:
+        log.info("Kapak fotoğrafında %s çok küçük (%dx%d)", person, *crop.size)
+        return None
+    return crop, [" ".join(x.split()).strip(" .,")[:DETAIL_MAX] for x in got.objects]
+
+
+def settle_person(s: Subject, llm=None) -> None:
+    """Kişi çizilecekse referansı yalnızca onun kesitine indirir ve önündeki nesneyi yazar. Kişi kesin bulunamazsa yüz çizilmez."""
+    if s.ref is None or not s.ref_is_person or s.person_state != "dead" or ("2", "person") not in methods(s, "h") + methods(s, "v"):
+        return
+    scenes = [object_prompt(s, o) for o in ORIENT]
+    got = None if NO_FACE.search(s.person) else focus_person(s.ref, s.person, s.record, scenes, llm)
+    if got is None:
+        s.person_state = "unknown"
+    else:
+        s.ref, s.objects = got[0], dict(zip(ORIENT, got[1]))
+
+
+def plan_person_status(plan, person: str, year: str) -> str:
+    """person_status; ad Vikipedi'de o biçimde yoksa ('Iva Toguri') planın kaynak maddesinin adıyla ('Iva Ikuko Toguri
+    D’Aquino'). Kaynak yalnızca kişinin bütün adlarını taşıyorsa ve madde bir kişiyse sayılır."""
+    state = person_status(person, year)
+    words = set(re.findall(r"\w+", person.lower()))
+    for src in getattr(plan, "sources", None) or []:
+        if state != "unknown":
+            break
+        if "de.wikipedia.org" in (src.url or "") and words <= set(re.findall(r"\w+", (src.title or "").lower())) \
+                and (got := person_status(src.title, "")) in ("dead", "living"):
+            state = got
+    return state
+
+
 def subject_from_plan(plan, origins: dict) -> Subject:
     from src import packaging, thumb_pick
     seo = plan.seo
@@ -661,7 +767,7 @@ def subject_from_plan(plan, origins: dict) -> Subject:
         s.striking = bool(o.get("striking"))
         s.ref_is_person = bool(person) and thumb_pick.is_person_image(person, o.get("title", ""))
         if s.ref_is_person:
-            s.person_state = person_status(person, year)
+            s.person_state = plan_person_status(plan, person, year)
             if s.person_state == "dead" and packaging.names_a_thing(person) and person_status(person) == "none":
                 s.person_state = "none"             # 1900 öncesi kısayolu: 'Schloss Neuschwanstein' kişi değil
             # Merkezdeki ad bir yer ya da kurum olabilir ("Kernkraftwerk Gundremmingen"): madde kişi değilse görsel
@@ -669,6 +775,7 @@ def subject_from_plan(plan, origins: dict) -> Subject:
             # Madde okunamadıysa ("unknown") kişi sayılmaya devam eder: yaşayan birinin yüzü üretilmesin.
             if s.person_state == "none":
                 s.person, s.person_state, s.ref_is_person = "", "none", False
+            s.record = f"{o.get('title', '')} ({o.get('source', '')} {o.get('year', '')})"
     return s
 
 
@@ -677,8 +784,10 @@ def make_for_plan(plan, origins: dict, vertical: bool = False, llm=None) -> Cove
         return CoverResult(notes=["COVER_AI kapalı"])
     s = subject_from_plan(plan, origins)
     orients = ("h", "v") if vertical else ("h",)
+    settle_person(s, llm)
     log.info("Yapay zekâ kapağı: %s", ", ".join(
-        f"{ORIENT[o]} " + {"2": "gerçek görselden", "3": "olayın kendi yeri ya da nesnesi"}[m[0][0]]
+        f"{ORIENT[o]} " + ("merkezdeki kişi ve olayın nesnesi" if m[0][1] == "person" else
+                           {"2": "gerçek görselden", "3": "olayın kendi yeri ya da nesnesi"}[m[0][0]])
         for o in orients if (m := methods(s, o))) or "istem yok")
     res = make(s, orients, llm=llm)
     log.info("Kapak görseli: %s", res.summary())

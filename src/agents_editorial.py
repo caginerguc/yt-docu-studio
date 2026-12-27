@@ -2162,8 +2162,8 @@ TASK
   detail, and none when the story lives from a person: then the words about that person are stronger.
   FIGURES IN THE NARRATION:
 {figure_lines([s for a in acts for s in a.sentences])}
-  The thumbnail shows the central figure's real archive portrait when one exists and the story's year below the
-  words: the words may refer to that person as ER/SIE/IHN ('ALLE WARNTEN IHN', 'ER ZAHLTE TROTZDEM'), never repeat
+  When a real portrait exists, the thumbnail shows the central figure together with the story's object
+  (thumbnail_prompt_en), and the story's year below the words: the words may refer to that person as ER/SIE/IHN ('ALLE WARNTEN IHN', 'ER ZAHLTE TROTZDEM'), never repeat
   the title and never add a year (the year is printed separately).
 - thumbnail_tag: a short truthful label for the corner banner (e.g. 'AKTE 1943', 'UNGELÖST'); no invented claims.
 - thumbnail_object: the thing or place shown on the thumbnail, named exactly as the narration names it (one word, 'Ventil').

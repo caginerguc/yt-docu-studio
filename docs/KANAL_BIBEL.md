@@ -98,6 +98,7 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
   - Kapak seçici (`src/thumb_pick.py`) seçtiği gerçek görsel için aynı cevapta "ilgi çekici mi" der (`striking`): hem
     başlığın konusunu göstermeli (olay, yer, nesne ya da merkezdeki kişi) hem yazısız da durdurmalı. Konuyla ilgisi
     olan sıradan insanlar, düz bina, hava fotoğrafı, makine salonu, belge ve harita değildir; kararsızsa hayır.
+  - Merkezdeki kişi yaşamıyorsa ve gerçek fotoğrafı varsa önce o (27.12.2026, aşağıda "Kapak tasarım notları").
   - İlgi çekiciyse yöntem 2, olmazsa yöntem 3. Değilse yöntem 3; geçmezse ya da sönük kalırsa (`dull`) bir kez daha,
     başka açıdan. Sönük olan yedekte bekler, daha iyisi çıkmazsa kullanılır.
   - Soluk çizim (`colorfulness`, `COVER_MIN_COLOR=12`: gri 0, canlı çizimler 20-50) da sönük sayılır; bunu kod ölçer.
@@ -129,8 +130,8 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
   geçici dolu, 15 ve 45 sn sonra yeniden denenir (çalışma başına en çok 3 dakika bekleme). Kayıtta kod ve ileti yazar.
   Belgede yenilenme 00:00 UTC, gözlem başka: 21.12. 13:33 UTC'de biten hak 22.12. 08:29'da, 24.12. 20:03'te biten hak
   25.12. 09:45'te hâlâ kapalıydı. Hak bittikten sonraki yaklaşık bir gün çizim bekleme.
-  - Görsel merkezdeki kişinin portresiyse ve kişi yaşamıyorsa: yüz referanstan, ışık, renk ve ortam yeni; planın
-    kapak isteminden hikâyenin nesnesi (ör. keman) arka planda ya da elde.
+  - Görsel merkezdeki kişinin fotoğrafı ya da portresiyse ve kişi yaşamıyorsa: yüz ve giysi referanstan, ışık ve zemin yeni,
+    hikâyenin nesnesi (ör. keman) önünde ("Kapak tasarım notları").
   - Portre değilse: aynı sahne ya da nesne fotogerçekçi ve renkli. Görseldeki insanlar da çizilir (24.12.2026, kanal
     sahibinin izni): aynı sayıda, aynı yer, duruş ve giysiyle, aynı işi yaparken; yüzleri tanınmaz (arkası dönük,
     gölgede ya da bulanık). Kim oldukları ve yaşayıp yaşamadıkları bilinmediği için tanınır yüz üretilmez. Tanınır
@@ -140,6 +141,7 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
   çizdi.
 - **Yaşayan kişi:** yaşayan (ya da yaşayıp yaşamadığı Vikipedi'den anlaşılamayan) kişinin yüzü üretilmez; portre
   modu yerine yöntem 3. Olay 1900'den eskiyse sorgu yapılmaz; değilse de.wikipedia kategorileri (Gestorben …).
+  Ad Vikipedi'de o biçimde yoksa ("Iva Toguri") senaryonun kaynak maddesinin adı kullanılır.
 - **Denetim:** her üretim görsel modele (Gemini, referansla birlikte) gösterilir: § 86a sembolleri, kan, ceset,
   şiddet anı, görselde yazı ya da sayı, bariz yapay zekâ hatası (eriyen yüz, fazla parmak) ve yöntem 2'de referanstaki
   kişi ya da nesneyle aynı mı. Geçmeyen kullanılmaz. Denetim yapılamazsa (kota, hata) yapay zekâ kapağı da
@@ -156,6 +158,35 @@ aynen; açılış kesiti ve Short'un açılış karesi gerçek arşiv görseli.
 - **Beyan:** yükleme zaten sentetik medya işaretiyle (`containsSyntheticMedia`) ve açıklamadaki yapay zekâ notuyla
   gider.
 - `COVER_AI=0` eski kapağa döner.
+
+### Kapak tasarım notları: ana kişi ve olayın nesnesi (27.12.2026)
+
+Örnek, kanal sahibinin Iva Toguri belgeseline koyduğu kapak: mikrofonun arkasında Iva, "FALSCHES GESTÄNDNIS". Bot aynı
+video için yalnızca mikrofonu çizmişti, çünkü Iva'nın fotoğrafını "sıradan" bulmuştu.
+
+| Öğe | Not | Bot |
+|---|---|---|
+| Ana kişi | sağ yarıda, göğüsten yukarısı, büyük; yüz karenin en aydınlık yeri; sakin ve ciddi, bakış kameranın biraz yanına | yeni |
+| Olayın nesnesi | kişinin önünde, net ve hemen tanınır; yüzü kapatmaz; tek nesne | yeni |
+| Zemin | koyu, bulanık, nötr; solda yazı için boşluk (örnekte zemin yüzün dörtte biri kadar aydınlık) | yeni |
+| Işık ve renk | tek sıcak lamba ışığı, tek renk ailesi (kehribar, altın, kahverengi); parlak renk yalnızca yazıda | yeni |
+| Yazı | 2-3 sözcük, solda altta; sarı, son sözcük kırmızı kutuda beyaz | zaten böyle |
+| Etiket | solda üstte küçük kırmızı şerit | zaten böyle |
+| Yıl | örnekte yok; bot yazının altına basar (20.12.2026 kararı) | değişmedi |
+
+- **Ne zaman (`COVER_PERSON_FIRST=1`):** merkezdeki ad bir kişiyse, yaşamadığı Vikipedi'den biliniyorsa ve kapak seçici
+  onun gerçek fotoğrafını seçtiyse. Fotoğrafın ilgi çekici olması gerekmez. Yer ya da nesne hikâyesinde sıra eskisi gibi.
+- **Yüz ve giysi gerçek fotoğraftan.** Kalabalık fotoğrafta doğru kişiyi Flash-Lite kaydın adından bulur ve yalnızca onun
+  kesiti örnek olur (`focus_person`, üretim başına bir istek). Kesin değilse, kişi çok küçükse ya da model yanıt vermezse yüz
+  çizilmez, kapakta olayın nesnesi olur. Aynı yanıt kişinin önünde duracak nesneyi kapak isteminden seçer; bina, manzara, araç,
+  silah ve yazılı belge seçilmez, o zaman kişi tek başına durur.
+- **Uydurma sahne yok:** kişi yalnızca durur ya da oturur. Tanınan bir yer, başka insanlar, eylem ya da silah çizilmez;
+  denetim bunları ve benzemeyen yüzü eler.
+- **Sınırlar:** yaşayan ya da yaşayıp yaşamadığı bilinmeyen kişinin yüzü çizilmez. Hitler'in yüzü kapağa çizilmez (portresi
+  § 86a StGB kapsamında sembol sayılabilir).
+- **İki çizim hakkı:** yüz tuttuysa ama yazı konuyu kapatıyorsa ya da nesne eksikse ikinci çizim de kişiyle; yüz tutmadıysa
+  yalnızca nesneyle. Short'ta aynı kural; Short başka bir olayı anlatıyorsa önce kendi nesnesi.
+- **Yüz yanmasın:** canlı işleme kişili kapakta %30 uygulanır (`FACE_VIVID`); tamamı yüzü bembeyaz yapıyordu.
 
 ### Kapak tarzı: sayı ve olayın kendi nesnesi (23.12.2026)
 
@@ -183,7 +214,7 @@ vanalar, Short'ta "265 Grad heißes Wasser: Der vergessene AKW-Unfall von 1975" 
   Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 4.
 
 **Eski kapakları yenileme** (`src/cover_refresh.py`, Actions > "Eski kapakları yenile"): yalnızca herkese açık uzun
-belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundremmingen; `KEEP`) ve daha önce yenilenenler atlanır.
+belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundremmingen, Iva Toguri; `KEEP`) ve daha önce yenilenenler atlanır.
 1. `onizleme`: hiçbir şey yüklenmez. Şu anki kapağın yazısı, etiketi ve yılı görsel modelle okunur; kişi videosunda
    yaşamayan kişinin Vikipedi portresi, olay videosunda kişi olmayan ana maddenin görseli referans olur; aynı
    yöntem 2/3 ve denetim. En düşük tıklama oranından başlar. Kayıt paketinde (`kapak-onizleme-<no>`) eski | yeni

@@ -432,6 +432,9 @@ COVER_AI = _env_bool("COVER_AI", True)
 # Bu yönelimlerde (h = uzun video, v = Short) kapak önce olayın kendi yeri ya da nesnesi (yöntem 3); gerçek görsel
 # yalnızca konunun kendisini gösteriyor ve ilgi çekiciyse yapay zekâyla yeniden çizilir (yöntem 2). 24.12.2026.
 COVER_OWN_FIRST = _env_list("COVER_OWN_FIRST", ["h", "v"])
+# Kişi hikâyesinde (27.12.2026, kanal sahibinin Iva Toguri kapağı): merkezdeki kişi yaşamıyorsa ve gerçek fotoğrafı varsa
+# kapakta önce o kişi ile olayın nesnesi birlikte çizilir (yüz fotoğraftan). 0 = yalnızca fotoğraf ilgi çekiciyse.
+COVER_PERSON_FIRST = _env_bool("COVER_PERSON_FIRST", True)
 # Yapay zekâ kapağının canlı işlemesi (24.12.2026, src/thumbnail.py): parlak konu ve canlı renk, sarı ton ve sert
 # keskinleştirme olmadan. 0 = arşiv görselleriyle aynı işleme.
 COVER_VIVID = _env_bool("COVER_VIVID", True)
