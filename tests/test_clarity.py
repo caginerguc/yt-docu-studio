@@ -164,6 +164,11 @@ music = ROOT / "assets/music/classical"
 files = [p for p in music.iterdir() if p.suffix.lower() in V.MUSIC_EXTS]
 known = {key: [p for p in files if key in p.name.lower()] for key in config.MUSIC_MOODS}
 ok(all(len(v) == 1 for v in known.values()) and len(known) == len(files), "her parça listede bir kez var")
+folders = {m: [p for p in (ROOT / "assets/music" / m).iterdir() if p.suffix.lower() in V.MUSIC_EXTS] for m in config.MUSIC_FOLDERS}
+ok({m: len(v) for m, v in folders.items()} == {"tension": 17, "grave": 14, "quiet": 12, "bright": 7}, "50 parçalık arşiv yerinde")
+listed = (ROOT / "assets/music/KAYNAKLAR.md").read_text(encoding="utf-8")
+ok(all(p.name in listed for v in folders.values() for p in v), "her parçanın kaynağı ve lisansı yazılı")
+files += [p for v in folders.values() for p in v]
 length = {p: 200.0 for p in files}
 V.probe_duration = lambda p: length.get(p, 200.0)
 
@@ -174,6 +179,8 @@ def play(mood, need=590, seed=0):
 
 
 def moods(p):
+    if p.parent.name in config.MUSIC_FOLDERS:
+        return (p.parent.name,)
     return next(m for key, m in config.MUSIC_MOODS.items() if key in p.name.lower())
 
 
@@ -181,9 +188,13 @@ for old_or_new, mood in (*((m, m) for m in ("tension", "grave", "quiet", "bright
     ok(all(mood in moods(p) for seed in range(20) for p in play(old_or_new, seed=seed)), f"{old_or_new}: yalnızca bu havaya uyan parçalar")
 ok(not any("Waltz" in p.name for s in range(40) for p in play("tension", seed=s)), "ihanet davasında vals çalmaz")
 ok(len({play("tension", seed=s)[0] for s in range(40)}) >= 3, "aynı havada her videoda aynı parça çalmaz")
+used = {p.parent.name for s in range(40) for p in play("tension", seed=s)}
+ok(used == {"tension", "classical"}, "yeni arşiv ve eski parçalar birlikte çalar")
+folders_kept, config.MUSIC_FOLDERS = config.MUSIC_FOLDERS, ()
 order = [p.name for p in play("tension", need=5000)]
-ok(len(order) == len(files) and "1812" in order[-1], "1812 ancak başka parça kalmayınca")
-ok(len({p for s in range(40) for p in play("", seed=s)}) == len(files), "hava yazmıyorsa eski davranış")
+config.MUSIC_FOLDERS = folders_kept
+ok(len(order) == 12 and "1812" in order[-1], "1812 ancak başka parça kalmayınca")
+ok(len({p for s in range(120) for p in play("", seed=s)}) == len(files), "hava yazmıyorsa eski davranış")
 
 # --- 5. Short kendi sorusunu yanıtlar
 ids = plan.short.sentence_ids

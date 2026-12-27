@@ -711,12 +711,14 @@ class VideoRenderer:
     # 3) Müzik
     # ================================================================== #
     def pick_music(self, need_s: float) -> list[Path]:
-        """Havuz sırası: assets/music/<mood>/  ->  classical/ + classical_by/  ->  assets/music/ kökü. Havuzda konunun
-        havasına uyan parçalar önce çalar (config.MUSIC_MOODS); uymayanlar ancak süre dolmazsa eklenir."""
+        """Havuz: assets/music/<hava>/ klasörleri + classical/ + classical_by/ birlikte; boşsa assets/music/ kökü. Konunun
+        havasına uyan parçalar (klasörü o hava ya da config.MUSIC_MOODS) önce çalar; uymayanlar ancak süre dolmazsa."""
         mood = getattr(self.plan.seo, "music_mood", "") or ""
         mood = config.MUSIC_OLD_MOODS.get(mood, mood)
 
         def fits(p: Path) -> int:                        # 0: havaya uyuyor, 1: başka hava, 2: yalnızca zorda
+            if p.parent.name in config.MUSIC_FOLDERS:
+                return int(bool(mood) and p.parent.name != mood)
             got = next((m for key, m in config.MUSIC_MOODS.items() if key in p.name.lower()), None)
             return 0 if not mood or got is None or mood in got else 1 if got else 2
 
@@ -725,8 +727,7 @@ class VideoRenderer:
                           if p.is_file() and p.suffix.lower() in MUSIC_EXTS)
 
         pool: list[Path] = []
-        for group in ((config.MUSIC_DIR / mood,) if mood else (),
-                      (config.MUSIC_DIR / "classical", config.MUSIC_DIR / "classical_by"),
+        for group in ([config.MUSIC_DIR / d for d in (*config.MUSIC_FOLDERS, "classical", "classical_by")],
                       (config.MUSIC_DIR,)):
             pool = files(*group)
             if pool:
