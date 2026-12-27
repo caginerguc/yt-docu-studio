@@ -30,21 +30,45 @@
    }
   },
   "2026-12-26": {
+   "gemini-3-flash-preview": {
+    "n": 3,
+    "tok": 14021
+   },
    "gemini-3.5-flash-lite": {
-    "n": 2,
-    "tok": 1997
+    "n": 4,
+    "tok": 3759
+   },
+   "gemini-3.6-flash": {
+    "fail": 3,
+    "n": 3
+   },
+   "gemini-3.8-flash": {
+    "fail": 3,
+    "n": 3
    },
    "gemini-decision-2": {
-    "n": 253
+    "n": 609
    }
   }
  },
  "months": {
   "2026-12": {
    "google-tts": {
-    "n": 8502
+    "n": 16662
    }
   }
  },
- "updated": "2026-12-26T09:07+00:00"
+ "updated": "2026-12-27T00:03+00:00",
+ "utc_days": {
+  "2026-12-26": {
+   "cloudflare-flux": {
+    "n": 3
+   }
+  },
+  "2026-12-27": {
+   "cloudflare-flux": {
+    "n": 4
+   }
+  }
+ }
 }

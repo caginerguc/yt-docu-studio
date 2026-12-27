@@ -659,9 +659,9 @@
     "headline": "Die Akte Tokyo Rose: Wie eine US-Bürgerin zum Staatsfeind erfunden wurde",
     "wiki_main": "Tokyo Rose",
     "collection": "dunkle_korridore",
-    "date": "2026-12-26T00:35:21+01:00",
+    "date": "2026-12-27T01:12:55+01:00",
     "language": "de",
-    "status": "held",
+    "status": "uploaded",
     "topic_score": {
       "interest": 2.25,
       "persistence": 5.45,
@@ -682,6 +682,24 @@
     },
     "learning": "waiting",
     "anniversary": "19.01.1977",
-    "hold_reason": "önceden yazıldı, üretim gününü bekliyor"
+    "hold_reason": "önceden yazıldı, üretim gününü bekliyor",
+    "video_id": "PTdRGRxyYyw",
+    "url": "https://youtu.be/PTdRGRxyYyw",
+    "title": "Warum wurde Iva Toguri als Tokyo Rose verurteilt, die es nie gab?",
+    "privacy": "private",
+    "requested_privacy": "public",
+    "collection_id": "dunkle_korridore",
+    "case_no": 19,
+    "structure": "ermittlung",
+    "words": 1232,
+    "word_budget": 1276,
+    "main_s": 576.5,
+    "total_s": 596.6,
+    "cover": "yz3",
+    "publish_at": "2026-12-27T09:00:00Z",
+    "pending_comment": "Welcher Beleg hätte den Prozess von 1949 anders ausgehen lassen?",
+    "short_video_id": "q7LlZMKm-Ik",
+    "short_publish_at": "2026-12-28T09:00:00Z",
+    "short_thumb": true
   }
 ]
