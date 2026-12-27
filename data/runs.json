@@ -42,5 +42,16 @@
   "topic_id": "",
   "video_id": "",
   "problems": []
+ },
+ {
+  "run": "101",
+  "run_id": "52129291978",
+  "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52129291978",
+  "date": "2026-12-27T16:21+01:00",
+  "outcome": "skipped",
+  "reason": "video zaten yüklendi",
+  "topic_id": "",
+  "video_id": "",
+  "problems": []
  }
 ]
