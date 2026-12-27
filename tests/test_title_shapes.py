@@ -35,7 +35,7 @@ crew.system, crew.lang = "", NS(code="de", name="German")
 seo = plan.seo.model_dump()
 keys = "description_intro tags hashtags thumbnail_tag thumbnail_prompt_en music_mood shorts_hook discussion_question"
 base = {k: seo[k] for k in keys.split()}
-base |= {"chapter_titles": [a.chapter_title for a in plan.acts], "thumbnail_object": "Ventil"}
+base |= {"chapter_titles": [a.chapter_title for a in plan.acts], "thumbnail_object": "Ventil", "music_mood": "tension"}
 base["thumbnail_text"] = "3 METER WASSER"
 arc, d, name = NS(working_title=plan.working_title, twist_fact_id=""), NS(facts=[]), "Kernkraftwerk Gundremmingen"
 

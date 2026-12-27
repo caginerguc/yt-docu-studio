@@ -89,6 +89,18 @@ def call_with_deadline(fn: Callable[[], Any], seconds: float, name: str = "llm-c
     return box["value"]
 
 
+LITE_DEADLINE_S = 150
+
+
+def ask_lite(llm: Any, prompt: str, schema: type[BaseModel], validate: Callable[[Any], None] | None, label: str,
+             **more: Any) -> Any:
+    """Küçük iş, yalnızca Flash-Lite: senaryo ve kapak modellerinin günlük hakkına dokunmaz."""
+    llm = llm or LLM(timeout_s=60)
+    return call_with_deadline(lambda: llm.generate_json(prompt, schema, temperature=0.2, validate=validate, label=label,
+                                                        main=config.LITE_MODELS, waits=config.LLM_ROUND_WAITS_S[:1], **more),
+                              LITE_DEADLINE_S, name=label)
+
+
 _DEAD_PAT = re.compile(
     r"not found|is not supported|no longer available|deprecated|does not exist|unsupported model|"
     r"shut ?down|retired",

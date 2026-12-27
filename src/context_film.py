@@ -19,14 +19,14 @@ from typing import Any, Callable
 
 from pydantic import BaseModel
 
-from src import config, fiction
+from src import fiction
+from src.llm import ask_lite
 
 log = logging.getLogger("makrokontext.contextfilm")
 
 YEARS = (-20, 10)                 # olay yılının 20 yıl öncesi - 10 yıl sonrası
 FILMS_MAX = 5                     # seçilen film sayısı
 CANDIDATES_MAX = 40
-DEADLINE_S = 150
 # Modele gösterilmeden elenen başlıklar: şiddet, silah denemesi; birkaç haberi bir arada veren makaralar çağıranda elenir
 _NO_TITLE = re.compile(r"explosion|exploded|bomb|blast|atrocit|burn ward|wounded|casualt|corpse|bod(?:y|ies)\b|execution|"
                        r"autops|concentration camp|surger|amputat|suicide|cartoon|horror|trailer|nosferatu", re.I)
@@ -55,15 +55,6 @@ def story(plan: Any) -> str:
             f"Summary: {getattr(seo, 'description_intro', '') or '-'}\nChapters: {acts or '-'}")
 
 
-def _ask(llm: Any, prompt: str, schema: type[BaseModel], validate: Callable[[Any], None], label: str, **more: Any) -> Any:
-    """Yalnızca Flash-Lite: senaryo ve kapak modellerinin günlük hakkına dokunmaz."""
-    from src.llm import LLM, call_with_deadline
-    llm = llm or LLM(timeout_s=60)
-    return call_with_deadline(lambda: llm.generate_json(prompt, schema, temperature=0.2, validate=validate, label=label,
-                                                        main=config.LITE_MODELS, waits=config.LLM_ROUND_WAITS_S[:1], **more),
-                              DEADLINE_S, name=label)
-
-
 def topics(plan: Any, llm: Any = None) -> list[str]:
     def validate(o: FilmTopics) -> None:
         if not 2 <= len(o.topics) <= 6 or any(not 1 <= len(t.split()) <= 3 for t in o.topics):
@@ -79,7 +70,7 @@ Return topics: 3-6 English search terms, most specific first. Each names the kin
 institution this story is about, in the plain words a film catalogue of that time used, 1-2 words ('atomic power',
 'coal mine', 'airship', 'spy trial'). No names of the story's people, towns or companies, no moods, no abstract ideas,
 no words so broad that they would find anything ('history', 'germany', 'people')."""
-    o = _ask(llm, prompt, FilmTopics, validate, "film-topics")
+    o = ask_lite(llm, prompt, FilmTopics, validate, "film-topics")
     clean = [" ".join(re.findall(r"[A-Za-z0-9]+", t)).lower() for t in o.topics]
     return [t for t in dict.fromkeys(clean) if len(t) >= 3]
 
@@ -132,7 +123,7 @@ Return films: at most {FILMS_MAX}, best first; an empty list is a good answer wh
   wrong for it. Otherwise false.
 - place: where it was filmed, as 'Town, Country' in German ('Shippingport, USA'), only if the catalogue text or title
   names it; otherwise an empty string."""
-    o = _ask(llm, prompt, FilmPicks, validate, "film-choice")
+    o = ask_lite(llm, prompt, FilmPicks, validate, "film-choice")
     out, seen = [], set()
     for f in o.films:
         c = cands[f.n - 1]

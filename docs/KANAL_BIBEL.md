@@ -28,6 +28,11 @@ eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini he
 | 4 | Yer ve tarihle sahne (tarihî şimdiki zaman) | „Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.“ |
 
 - „Öffnen wir die Akte.“ hiçbir zaman filmin ilk cümlesi değildir; en geç 5. cümlede gelir.
+- **Başlıktaki ad ilk 30 saniyede açıklanır (27.12.2026, `NAME_WITHIN_S`):** başlıkta izleyicinin bilmediği bir ad varsa kim
+  ya da ne olduğu sade bir cümleyle söylenir. Iva Toguri belgeselinde "Tokyo Rose"un ne olduğu ancak 3:08'de söylenmişti.
+  Anlatı planı adı ve onu açıklayan olguyu yazar (`title_name`, `title_name_fact_id`), kod olguyu 1. bölüme alır. Eksikse
+  1. perde bir kez geri gönderilir, sonra eleştirmen ve onarım aynı sorunu görür. Filmin dönüm noktası olan olgu öne
+  alınmaz. Üretim bu yüzden durmaz.
 - **Denetim (kod):** `stilbuch.opening_problems` sırayı denetler. `stilbuch.shares_subject` de ilk iki cümlenin
   çalışma başlığının konusunu taşıyıp taşımadığına bakar. Kurala uymayan 1. perde bir kez geri bildirimle yeniden
   yazdırılır. Hâlâ uymuyorsa ya da sonraki adımlar (olgu denetimi, lektorat) sırayı bozduysa imza cümlesi kodla
@@ -41,6 +46,11 @@ eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini he
   geldiyse (başka bir kesitin kopyası ya da boş tuval) ya da ilk cümle grafikse ilk kesite dokunulmaz.
 - **Açılış kartı** „AKTE 062 · YER · YIL“ imza cümlesinde görünür (eskiden ilk cümlede). İmza yoksa eski kural
   geçerli: ilk üç cümleden grafik olmayan ilki. İmza cümlesi ve ardından gelen sahne cümlesi kanıt kartı almaz.
+
+**Kişi adları (27.12.2026):** bir daha dönmeyen kişi adıyla değil göreviyle anılır ("eine weitere Sprecherin"). Aynı
+belgeselde 35 saniyede altı ad ve üç takma ad geçmişti. Adı kalanlar: geri dönen kişiler, herkesin tanıdığı kişiler, kendi
+sözü ya da tanıklığı aktarılanlar. Yazar kuralı baştan bilir; eleştirmen kalan adları yazar (`passing_names`), kod gerçekten
+en çok iki komşu cümlede geçtiklerini sayar, onarım ve üslup adımı adı görevle değiştirir. Ek istek yok.
 
 ## Kapak
 
@@ -211,7 +221,7 @@ vanalar, Short'ta "265 Grad heißes Wasser: Der vergessene AKW-Unfall von 1975" 
   Üretim sınırı aynı: bir çalışmada en çok 4 görsel. Denetim çağrısı en çok 4.
 
 **Eski kapakları yenileme** (`src/cover_refresh.py`, Actions > "Eski kapakları yenile"): yalnızca herkese açık uzun
-belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundremmingen, Iva Toguri; `KEEP`) ve daha önce yenilenenler atlanır.
+belgeseller, Short'lar hariç. Kanal sahibinin kendi kapakları (Paganini, Gundremmingen, Iva Toguri) ve beğenip bıraktığı Pearl Harbor kapağı (`KEEP`) ve daha önce yenilenenler atlanır.
 1. `onizleme`: hiçbir şey yüklenmez. Şu anki kapağın yazısı, etiketi ve yılı görsel modelle okunur; kişi videosunda
    yaşamayan kişinin Vikipedi portresi, olay videosunda kişi olmayan ana maddenin görseli referans olur; aynı
    yöntem 2/3 ve denetim. En düşük tıklama oranından başlar. Kayıt paketinde (`kapak-onizleme-<no>`) eski | yeni
@@ -652,7 +662,10 @@ Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 - **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,
   ne sanılıyordu), sonra tek cümleyle anlamı. Kod denetimi: ilk cümle `belegt` ve olgu kimlikli olmalı, soru
   olamaz. „Öffnen wir die Akte.“ Short'ta kullanılmaz.
-- **Kanca yazısı** (ilk 3 sn, en çok 70 karakter): Short'un cevapladığı somut soru.
+- **Kanca yazısı** (ilk 3 sn, en çok 70 karakter): Short'un cevapladığı somut soru. Seçimi yapan model yanıtlayan cümleyi
+  gösterir (`answer_id`); sonra Flash-Lite yalnızca seçilen cümlelere bakıp sorunun gerçekten yanıtlandığını denetler,
+  yanıtsızsa cümlelerin yanıtladığı bir soru koyar (27.12.2026: „Warum kostete dieser Prozess 750.000 Dollar?“ yanıtsız
+  kalmıştı). Başlık soruysa o da. Denetim yapılamazsa soru değişmez.
 - **Sonda yönlendirme** (`SHORT_END_TEXT=1`), seslendirmesiz:
   - Son cümle boyunca üstte: „Die ganze Akte: ▶ verlinktes Video“.
   - Anlatımdan sonra 2,6 sn kapanış kartı: „Die ganze Akte ▶ verlinktes Video“ + belgeselin adı.
@@ -756,6 +769,20 @@ Etiketler de buna göre yazılmış: "Nächste Akte" ve "Verwandte Akte".
 | Damga darbesi, daktilo tuşları | Outro | Kodda üretiliyor (`src/outro.py`), dış kaynak yok |
 | `assets/music/` | Belgesel müziği | Parça listesi ve lisanslar: `assets/music/classical/README.md` |
 
+**Müzik konunun havasına göre (27.12.2026, `MUSIC_MOODS`):** eskiden parça rastgele seçiliyordu; bir ihanet davasının
+altında "Çiçeklerin Valsi" çaldı. Başlık adımı hikâyenin havasını seçer (`music_mood`), o havaya uyan parçalar kendi içinde
+karışık sırayla çalar; Short aynı müziği kullanır.
+
+| Hava | Ne zaman | Parçalar |
+|---|---|---|
+| `tension` | suç, casusluk, savaş, felaket, dava | Pathétique, Dağ Kralının Salonunda, Paganini Rapsodisi, Bach çello süiti |
+| `grave` | kayıp, haksızlık, ölüm | Pathétique, Bach çello süiti, Gymnopédie, Jesus bleibet, Goldberg aryası, Nocturne |
+| `quiet` | araştırma, buluş, arkeoloji | Bach çello süiti, Gymnopédie, Jesus bleibet, Goldberg aryası, Nocturne, Ay Işığı 2. bölüm |
+| `bright` | sanat, müzik, iyi biten keşif | Sabah Havası, Çiçeklerin Valsi, Ay Işığı 2. bölüm, Paganini Rapsodisi, Goldberg aryası, Nocturne |
+
+1812 Uvertürü yalnızca başka parça yetmezse. Listeye yazılmamış yeni dosya her havada çalabilir. Eşleştirme eserlerin bilinen
+karakterine göre yapıldı, kayıtlar tek tek dinlenmedi; yanlış bulunan parça listeden bir satırla değişir.
+
 ## Görseller: lisans ve kanıt kartı
 
 Arşiv kesitlerinde kullanılan görsellerin lisansları ve atıf kuralı:
@@ -828,6 +855,10 @@ dokunmaz.
   Beş cümleye uymayan görsel o videoda artık denenmez.
 - Arşiv kesitinde hiçbiri uymazsa: kanıt kartı, "idare eder" bulunan arşiv görseli, stok fotoğraf.
 - Stok kesitinde hiçbiri uymazsa: o sırada anlatılan konunun kendi arşiv görseli, sonra kanıt kartı.
+- **Tekrar kullanılan görüntü de cümlesine uymalı (27.12.2026):** eskiden en yakın kesitin görüntüsü bakılmadan
+  kopyalanıyordu; basın toplantısı cümlesinde yanan gemiler çıkmıştı. Artık en çok `IMAGE_REUSE_TRIES` (8) aday aynı
+  denetimden geçer: önce kaydının adı cümleyle ortak sözcük taşıyanlar, sonra yakın kesitler. İlk "uygun" olan alınır, yoksa
+  en yüksek puanlı. Hiçbiri "idare eder" değilse o cümle için bulunmuş stok görüntü, daha yakınsa. Kesit boş kalmaz.
 - Yine boş kalan kesitte komşu kesitin gerçek görüntüsü başka kamera hareketiyle sürer (görüntü başına bir kez,
   kesitlerin en çok %15'i: `IMAGE_REUSE_MAX_SHARE`). Yapay zekâ görseli ancak bundan sonra, kalan boşluklara girer.
 - **Yapay zekâ sınırı (23.12.2026):** kesitlerin en çok %10'u (`AI_IMAGE_MAX_SHARE`). Sınırdan sonra sırayla: videodaki

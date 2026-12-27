@@ -16,6 +16,9 @@ Ayrıntı ve gerekçe: `docs/KANAL_BIBEL.md`. Kararlar: `docs/GELISTIRME_GUNLUGU
 | Short en çok 58 sn, anlatım 28-50 sn | `SHORTS_MAX_SECONDS=58`, `SHORTS_TARGET_S=(28, 50)` |
 | Short belgeselden 1 gün sonra 10:00'da (Berlin) | `SHORTS_DELAY_DAYS=1`, `PUBLISH_LOCAL_TIME=10:00` |
 | Kapanış animasyonu 20 sn | `OUTRO_LEN_S=20.0` |
+| Başlıktaki ad ilk 30 saniyede açıklanır | `NAME_WITHIN_S=30` |
+| Bir daha dönmeyen kişi adıyla değil göreviyle anılır | – |
+| Müzik konunun havasına göre: gerilim, ağır, sakin, aydınlık | `config.MUSIC_MOODS` (liste `docs/KANAL_BIBEL.md`'de) |
 
 **Yazı tipleri** (hepsi ücretsiz lisanslı):
 
@@ -44,6 +47,7 @@ Toplam kesit üzerinden. Hedef, sinematografın dağıtımıdır; gerçek pay ko
 | Kanıt kartı | en çok %30 | `EVIDENCE_CARD_MAX_SHARE=0.3` |
 | Belge ve gazete sayfası | en çok 3 kesit | `DOC_SHOTS_MAX=3` |
 | Tekrarlanan görüntü | önce %15, zorda %23 | `IMAGE_REUSE_MAX_SHARE=0.15`, `IMAGE_REUSE_LIMIT=0.23` |
+| Tekrarlanan görüntü cümlesine uymalı | kesit başına en çok 8 aday sorulur | `IMAGE_REUSE_TRIES=8` |
 | CC BY görsel (atıflı) | en çok 12 | `CC_BY_MAX_PER_VIDEO=12` |
 
 Sıra: olayın kendi filmi → aynı konunun dönem filmi → gerçek fotoğraf → kanıt kartı → stok → yapay zekâ (son çare).
@@ -83,7 +87,7 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 |---|---|---|---|
 | Gemini 4 Helium, 4 Hydrogen | yalnızca senaryo | model başına 20 istek | 09:00 (Google hakkı Pasifik saatiyle gece yarısı yeniler) |
 | Gemini 3.8, 3.6, 3 Flash | eleştirmen, olgu, kesit, başlık, kapak denetimi | model başına 20 istek | 09:00 |
-| Gemini Flash-Lite | küçük işler (film konusu, kapaktaki kişi) ve son çare; senaryo yazmaz | 500 istek | 09:00 |
+| Gemini Flash-Lite | küçük işler (film konusu, kapaktaki kişi, Short'un sorusu) ve son çare; senaryo yazmaz | 500 istek | 09:00 |
 | Gemini Decision 2 | görsel cümleye uyuyor mu | 10.000 istek; dakikada 50.000 token | 09:00 |
 | Cloudflare FLUX.2 | kapak çizimi; videoda son çare | ~7 görsel (10.000 neuron) | belgede 01:00; gözlem: 13-19 saat sonra hâlâ kapalı |
 

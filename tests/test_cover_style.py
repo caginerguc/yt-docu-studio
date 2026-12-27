@@ -51,6 +51,7 @@ crew.system = ""
 crew.lang = NS(code="de", name="German")
 base = dict(
     sentence_ids=plan.short.sentence_ids,
+    answer_id=plan.short.sentence_ids[0],
     hook_text=plan.short.hook_text,
     title=plan.short.title,
     cover_object="Ventildeckel",
@@ -77,7 +78,7 @@ ok(
     "istemde doldurulmamış alan yok",
 )
 # --- SEO
-seo = plan.seo.model_dump()
+seo = plan.seo.model_dump() | {"music_mood": "tension"}
 so = {
     **{
         k: seo[k]

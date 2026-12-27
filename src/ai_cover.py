@@ -656,7 +656,7 @@ def focus_person(img: Image.Image, person: str, record: str, scenes: list[str], 
     örnek almasın; yanında scenes'teki kapak tariflerinin nesneleri (bina, manzara ve yazılı belge nesne sayılmaz).
     Hangisi olduğu kesin değilse, kesit çok küçükse ya da model yanıt vermezse None: yüz çizilmez.
     Flash-Lite sorulur, kapak denetiminin ve senaryonun hakkına dokunmaz."""
-    from src.context_film import _ask
+    from src.llm import ask_lite
 
     def validate(o: PersonBox) -> None:
         if o.sure and not (len(o.box) == 4 and all(0 <= v <= 1000 for v in o.box) and o.box[0] < o.box[2]
@@ -684,7 +684,7 @@ SCENE DESCRIPTIONS:
     buf = io.BytesIO()
     small.save(buf, "JPEG", quality=88)
     try:
-        got = _ask(llm, prompt, PersonBox, validate, "cover-person", images=[buf.getvalue()])
+        got = ask_lite(llm, prompt, PersonBox, validate, "cover-person", images=[buf.getvalue()])
     except Exception as e:  # noqa: BLE001 - kişi bulunamazsa kapakta olayın nesnesi olur
         log.info("Kapaktaki kişi fotoğrafta aranamadı: %s", " ".join(str(e).split())[:160])
         return None
