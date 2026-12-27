@@ -148,6 +148,7 @@ class ArcAct(BaseModel):
     beats: list[str]
     fact_ids: list[str]
     closing_question: str
+    turn_fact_id: str = ""       # bölüm 2-4: ortada, o ana kadar duyulanı değiştiren olgu
 
 
 class ArcPlan(BaseModel):
@@ -157,6 +158,7 @@ class ArcPlan(BaseModel):
     opening_place: str = ""      # açılış kartı: "AKTE 062 · <yer> · <yıl>" (kod olgularda geçtiğini denetler)
     opening_year: str = ""
     title_name: str = ""          # başlıktaki, izleyicinin önce anlaması gereken ad ("Tokyo Rose") ...
+    finale_fact_id: str = ""      # filmin son cümlesine saklanan olgu; başka bölümde anlatılmaz
     title_name_fact_id: str = ""  # ... ve onun kim ya da ne olduğunu söyleyen olgu: ilk NAME_WITHIN_S saniyede anlatılır
 
 
@@ -183,6 +185,7 @@ class Critique(BaseModel):
     clarity_score: int
     originality_score: int
     overall: int
+    ending_score: int = 0        # yalnızca son üç cümle
     acts_to_rewrite: list[int]
     issues: list[Issue]
     passing_names: list[str] = []    # adı bir kez geçip bir daha dönmeyen kişiler (kod sayar, sonra görevleriyle anılır)
@@ -753,6 +756,51 @@ def place_name_fact(arc: ArcPlan, ids: set[str]) -> None:
             a.fact_ids = [f for f in a.fact_ids if f != fid]
 
 
+TURN_ACTS = (2, 3, 4)       # ortasında bir dönüm noktası olan bölümler (2-3 dakika sürerler)
+
+
+def place_story_facts(arc: ArcPlan, facts: list) -> None:
+    """Final olgusu 5. bölümün sonuna saklanır, öbür bölümlerin planından çıkar; ara dönüm noktaları kendi bölümlerinde
+    kalır. Uymayan kimlik boşaltılır: o zaman yalnızca istemdeki genel kural geçerlidir, üretim durmaz."""
+    status = {f.id: f.status for f in facts}
+    acts = {a.act_id: a for a in arc.acts}
+    fid = arc.finale_fact_id.strip()
+    last = acts.get(5)
+    alone = any(a is not last and a.fact_ids == [fid] for a in arc.acts)
+    if last is None or alone or status.get(fid) not in ("belegt", "behauptet") or \
+            fid in (arc.twist_fact_id, arc.title_name_fact_id):
+        fid = ""
+    arc.finale_fact_id = fid
+    if fid:
+        for a in arc.acts:
+            a.fact_ids = [f for f in a.fact_ids if f != fid]
+        last.fact_ids.append(fid)
+    taken = {fid, arc.twist_fact_id, arc.title_name_fact_id}
+    for a in arc.acts:
+        turn = a.turn_fact_id.strip()
+        elsewhere = any(turn in x.fact_ids for x in arc.acts if x is not a)
+        a.turn_fact_id = turn if a.act_id in TURN_ACTS and turn in status and turn not in taken and not elsewhere else ""
+        if a.turn_fact_id and turn not in a.fact_ids:
+            a.fact_ids.append(turn)
+
+
+def ending_problems(sents: list, finale: str = "", lang: str = "de") -> list[str]:
+    """Filmin son cümlesi: kısa, belgeli bir olgu; soru, "bilinmiyor" ya da olgusuz kapanış değil."""
+    if not sents:
+        return []
+    last = sents[-1]
+    out = []
+    if last.text.rstrip().endswith("?"):
+        out.append("the film ends on a question")
+    elif not last.fact_ids or last.evidence in ("ueberleitung", "spekulativ") or stilbuch.is_open_claim(last.text, lang):
+        out.append("the film ends on a sentence that tells no documented fact")
+    if (n := len(last.text.split())) > config.FINALE_MAX_WORDS:
+        out.append(f"the last sentence has {n} words (at most {config.FINALE_MAX_WORDS}): split it, the short part comes last")
+    if finale and finale not in last.fact_ids:
+        out.append(f"the FINALE fact {finale} is not the last sentence")
+    return out
+
+
 def passing_name(name: str, acts: list[PlanAct], title: str = "") -> bool:
     """Eleştirmenin söylediği kişi gerçekten geçip gidiyor mu: metinde en çok iki komşu cümlede anılır, başlıkta yoktur."""
     hits = [i for i, s in enumerate(s for a in acts for s in a.sentences) if packaging.mentions(name, s.text)]
@@ -856,6 +904,8 @@ def unused_facts(d: Dossier, told: set[str], missing_words: int = 0) -> list:
 class EditorialCrew:
     _title = ""          # planın çalışma başlığı (produce doldurur; adayınkinden önce gelir)
     _name = ("", "")     # başlıktaki ad ve onu açıklayan olgu (produce doldurur)
+    _twist = _finale = ""         # büyük kırılmanın ve finalin olgusu
+    _turns: dict[int, str] = {}   # bölüm -> ortasındaki dönüm noktasının olgusu
     _passing: list[str] = []      # bir daha dönmeyen kişi adları (revise doldurur, style_repair kullanır)
 
     def __init__(self, llm: WriterChain | None = None, lang_code: str | None = None, judge: LLM | None = None):
@@ -918,7 +968,14 @@ it. No act is a list of dated events: every beat explains or changes something a
 question of acts 1-4 is a REAL question that the FIRST beat of the next act answers with FACTS (no fake
 cliffhanger: never promise what the film does not deliver). Act 5's closing_question names the main open point of
 the record ('Was wir nicht wissen'). twist_fact_id = the single fact that changes how the viewer understands
-everything (Act 3). working_title: a precise working title, no clickbait words. It poses the question the film really
+everything (Act 3).
+turn_fact_id (acts 2, 3 and 4): one fact of that act, not the twist, that changes or contradicts what the viewer has just
+heard in this act. It stands near the middle of the act, so that no stretch of the film runs long without a turn. It must be
+a real contradiction, setback or surprise in the record; empty if the act has none.
+finale_fact_id: the fact held back for the LAST sentence of the film. Choose the one that hits hardest when everything else
+is known: a late consequence, an irony of history, a number or date that sends the viewer back to the opening scene. It must
+be understandable in one short sentence. Not the twist, and no other act may tell or hint at it.
+working_title: a precise working title, no clickbait words. It poses the question the film really
 answers from the FACTS. If TOPIC claims something no FACT supports (for example that the event is 'vergessen',
 'verschwiegen' or 'geheim'), drop that claim: neither the title nor the central question may rest on it.
 opening_place and opening_year: where and when the opening scene happens, exactly as named in FACTS (a city,
@@ -928,6 +985,7 @@ a code name, a person, an object, a case). title_name_fact_id: the FACT that say
 opening act tells it within the first {config.NAME_WITHIN_S} seconds, so no other act plans it. Empty if no FACT says it."""
         arc = self.llm.generate_json(prompt, ArcPlan, system=self.system, temperature=0.6, validate=None, label="arc")
         place_name_fact(arc, ids)
+        place_story_facts(arc, d.facts)
         return arc
 
     # -- 2. yazım ------------------------------------------------------------- #
@@ -1015,7 +1073,11 @@ opening act tells it within the first {config.NAME_WITHIN_S} seconds, so no othe
             extra = ("This is 'Was wir nicht wissen': state soberly what is settled and what the record leaves open "
                      f"(2-4 open points, each once, labelled spekulativ; candidates: {named}). An open point is a "
                      "question the sources themselves leave unanswered, never a detail that is merely missing from the "
-                     "FACTS list. The last sentence is calm and concrete. No rhetorical flourish, no moralizing.")
+                     "FACTS list. The open points come first; the act does not end on them. " + self._finale_rule())
+        if (turn := arc_act.turn_fact_id) and turn in status:
+            extra += (f" TURN: near the middle of this act tell fact {turn}, which changes what the viewer has just heard. Put "
+                      "the contradiction itself into the sentence and let the next sentences follow it up. Never announce "
+                      "it ('Doch dann', 'Das eigentliche Problem beginnt erst jetzt').")
         if variant == LEGEND_VARIANT and act_cfg["id"] == 2:
             extra += (" Tell the legend as the version people know, fairly and attributed ('Lange galt …', 'Es heißt "
                       "…'). Label a legend sentence 'widerlegt' when FACTS refute it, else 'behauptet'.")
@@ -1035,8 +1097,7 @@ opening act tells it within the first {config.NAME_WITHIN_S} seconds, so no othe
             ending = (f"END THE ACT WITH THIS REAL QUESTION (the next act answers it at once): "
                       f"{arc_act.closing_question}")
         else:
-            ending = (f"END THE FILM with what we do not know (main open point: {arc_act.closing_question}). "
-                      "No question as the last sentence.")
+            ending = f"MAIN OPEN POINT (before the finale): {arc_act.closing_question}\nEND THE FILM with the FINALE."
         opener = (f"THE PREVIOUS ACT ENDED WITH THIS QUESTION: {question}\nAnswer it from the FACTS within the first "
                   "three sentences of this act (no fake cliffhanger).\n") if question else ""
         prior = ""
@@ -1099,6 +1160,9 @@ Return the sentences of this act only."""
             log.warning("[act%d] taslak hedefin altında kaldı: %d kelime (hedef %d).", act_cfg["id"], best_words, budget)
         if act_cfg["id"] == 1:
             draft = self._fix_opening(prompt, draft, best_words, self._title or d.candidate.working_title)
+        if act_cfg["id"] == 5:
+            draft = self._rewrite_if(prompt, draft, best_words, "act5-end", "THE FINALE", "the ending",
+                                     lambda sents: ending_problems(sents, self._finale, self.lang.code))
         out = [PlanSentence(id="", act_id=act_cfg["id"], text=clean_sentence(stilbuch.normalize(x.text, self.lang.code)),
                             evidence=x.evidence, fact_ids=[f for f in x.fact_ids if f in status],
                             pause_before=x.pause_before) for x in draft.sentences]
@@ -1121,29 +1185,95 @@ Return the sentences of this act only."""
                             f"seconds: one plain sentence says who or what it is (fact_ids {self._name[1]})")
             return errs
 
+        return self._rewrite_if(prompt, draft, words, "act1-open", "THE OPENING ORDER", "the opening", check)
+
+    def _rewrite_if(self, prompt: str, draft: ActDraft, words: int, label: str, rule: str, part: str,
+                    check: Callable[[list], list[str]]) -> ActDraft:
+        """Taslak kurala uymuyorsa bir kez geri gönderilir; yenisi yalnızca daha az sorunluysa ve kısalmadıysa alınır."""
         problems = check(draft.sentences)
         for attempt in range(OPENING_RETRIES):
             if not problems:
                 break
-            log.warning("[act1] açılış kurala uymuyor (%s); yeniden yazdırılıyor (%d/%d).", "; ".join(problems),
+            log.warning("[%s] kurala uymuyor (%s); yeniden yazdırılıyor (%d/%d).", label, "; ".join(problems),
                         attempt + 1, OPENING_RETRIES)
-            ask = (f"{prompt}\n\nYOUR PREVIOUS ANSWER BREAKS THE OPENING ORDER:\n" +
+            ask = (f"{prompt}\n\nYOUR PREVIOUS ANSWER BREAKS {rule}:\n" +
                    "\n".join(f"- {x}" for x in problems) +
-                   "\nWrite the WHOLE act again with the same content and length; change only what the opening needs."
+                   "\nWrite the WHOLE act again with the same content and length; "
+                   f"change only what {part} needs."
                    "\nPREVIOUS ANSWER:\n" + "\n".join(x.text for x in draft.sentences))
             try:
                 got = self.llm.generate_json(ask, ActDraft, system=self.system, temperature=0.6, validate=None,
-                                             label="act1-open")
+                                             label=label)
             except LLMError as e:
-                log.warning("[act1] açılış düzeltmesi başarısız, kodla onarılacak: %s", e)
+                log.warning("[%s] düzeltme başarısız, eldeki taslakla devam: %s", label, e)
                 break
             again = check(got.sentences)
             got_words = sum(len(x.text.split()) for x in got.sentences)
             if len(again) < len(problems) and got_words >= 0.85 * words:
                 draft, problems, words = got, again, got_words
         if problems:
-            log.info("[act1] açılışta kalan sorunlar (imza kodla yerleştirilir): %s", "; ".join(problems))
+            log.info("[%s] kalan sorunlar: %s", label, "; ".join(problems))
         return draft
+
+    # -- 2a. final -------------------------------------------------------------- #
+    def _finale_rule(self) -> str:
+        fact = f" It tells fact {self._finale}, which no other sentence of the film tells." if self._finale else ""
+        return ("FINALE: the last two or three sentences close the circle. Go back in a few words to the place, person or "
+                "object of the opening scene, then end on the strongest documented fact, the one that makes the viewer see the "
+                f"beginning differently.{fact} The very last sentence is short (at most {config.FINALE_MAX_WORDS} words), "
+                "concrete and complete, and nothing follows it: no comment, no summary, no moral, no question, no 'not known'.")
+
+    def ending_issue(self, acts: list[PlanAct]) -> dict[str, str]:
+        """Onarım isteğine giren sorun: film zayıf bitiyor."""
+        last = next((a for a in acts if a.act_id == 5 and a.sentences), None)
+        problems = ending_problems(last.sentences, self._finale, self.lang.code) if last else []
+        if not problems:
+            return {}
+        told = [s.id for a in acts for s in a.sentences if self._finale and self._finale in s.fact_ids]
+        fact = f"fact {self._finale}" if self._finale else "the strongest documented fact of the film"
+        early = f"; cut {', '.join(told)}, which tells it too early" if told and told != [last.sentences[-1].id] else ""
+        return {last.sentences[-1].id: (
+            f"WEAK ENDING ({'; '.join(problems)}) -> the film must end on {fact} in one short, plain sentence of at most "
+            f"{config.FINALE_MAX_WORDS} words: rewrite this sentence or insert_after{early}")}
+
+    def turn_notes(self, acts: list[PlanAct]) -> str:
+        """Eleştirmene: planlanan ara dönüm noktası bölümde yoksa ya da başa veya sona kaçtıysa."""
+        out = []
+        for a in acts:
+            fid = self._turns.get(a.act_id)
+            if not fid or not a.sentences:
+                continue
+            at = next((i / len(a.sentences) for i, s in enumerate(a.sentences) if fid in s.fact_ids), None)
+            if at is None:
+                out.append(f"act {a.act_id}: its turn (fact {fid}) is missing")
+            elif not 0.2 <= at <= 0.8:
+                out.append(f"act {a.act_id}: its turn (fact {fid}) stands at the very {'start' if at < 0.2 else 'end'}")
+        return "; ".join(out)
+
+    def set_story(self, twist: str, turns: dict, finale: str) -> None:
+        self._twist, self._finale = twist, finale
+        self._turns = {int(k): v for k, v in turns.items() if v}
+
+    def mark_story(self, acts: list[PlanAct]) -> bool:
+        """Son düzen (kod): büyük kırılmadan ve son cümleden önce uzun duraksama; finalin ardındaki olgusuz cümle çıkar.
+        Film güçlü bitiyorsa True."""
+        for a in acts:
+            if a.act_id == 3 and self._twist:
+                hit = next((s for s in a.sentences[1:] if self._twist in s.fact_ids), None)
+                if hit is not None:
+                    hit.pause_before = "long"
+        last = next((a for a in acts if a.act_id == 5 and a.sentences), None)
+        if last is None:
+            return False
+        while self._finale and len(last.sentences) > 3 and self._finale in last.sentences[-2].fact_ids and \
+                not last.sentences[-1].fact_ids:
+            log.info("Finalden sonraki olgusuz cümle çıkarıldı: %s", last.sentences.pop().text)
+        problems = ending_problems(last.sentences, self._finale, self.lang.code)
+        if not problems:
+            last.sentences[-1].pause_before = "long"
+        log.info("Final: %s | %s", "güçlü" if not problems else "zayıf (" + "; ".join(problems) + ")", last.sentences[-1].text)
+        log.info("Ara dönüm noktaları: %s", self.turn_notes(acts) or f"yerinde ({len(self._turns)} bölüm)")
+        return not problems
 
     # -- 2b. başlıktaki ad ----------------------------------------------------- #
     def _name_told(self, sents) -> bool:
@@ -1207,14 +1337,19 @@ Sentences with findings (report the serious ones as issues):
 {style_lines}
 CODE OPENING CHECK (Act 1 must open with the promised fact, then the central question, then the file is opened):
 {'; '.join(opening) or 'ok'}
-{self._name_line(acts)}Also check: does the first part of every act answer the question the previous act ended with? A closing question
+{self._name_line(acts)}CODE ENDING CHECK: {'; '.join(self.ending_issue(acts).values()) or 'ok'}
+CODE TURN CHECK (acts 2, 3 and 4 each need one real turn near the middle): {self.turn_notes(acts) or 'ok'}
+Also check: does the first part of every act answer the question the previous act ended with? A closing question
 that is never answered is a fake cliffhanger (issue on the closing sentence). Does any act drift away from the
 topic into a side story? Report it.
 
 SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (judge ONLY the first two sentences, about 10
 seconds: do they deliver the most striking documented fact the title promises and pose the central question? A film
 that opens with a ritual phrase, mood or scene-setting before its promise scores at most 5), pacing_score (rhythm,
-variety, no sag in the middle), clarity_score (easy to follow by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), overall.
+variety, no sag in the middle), clarity_score (easy to follow by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), ending_score
+(judge ONLY the last three sentences: does the film end on one strong, short, documented fact that sends the viewer back to
+the beginning? An ending that trails off in a list of later dates, a summary, a moral, a question or a 'not known' sentence
+scores at most 4; a short echo of the opening scene there is wanted and is no repetition), overall.
 Also penalize: statements that go beyond the facts above, strong facts that were never used{f" (except {', '.join(d.side)}: other stories of the same place, leaving them out is right)" if d.side else ""}, repetitive
 sentence openings, stock phrases, rhetorical-question spam, a flat middle section, and a weak or moralizing ending.
 The worst flaw is REPETITION: a sentence that tells the viewer something an earlier sentence already told (even in
@@ -1232,6 +1367,7 @@ Places, ships, organisations, programmes and stage names are not persons. The wr
         # Reddetmek yerine temizle: model geçersiz perde/cümle numarası döndürürse ek istek harcanmaz.
         for name in ("hook_score", "pacing_score", "clarity_score", "originality_score", "overall"):
             setattr(c, name, max(1, min(10, int(getattr(c, name)))))
+        c.ending_score = max(0, min(10, int(c.ending_score)))      # 0: model yazmadı
         c.acts_to_rewrite = [a for a in dict.fromkeys(c.acts_to_rewrite) if a in act_ids]
         c.issues = [i for i in c.issues if i.sentence_id in ids]
         c.passing_names = [n for n in dict.fromkeys(c.passing_names) if passing_name(n, acts, self._title)]
@@ -1254,11 +1390,11 @@ Places, ships, organisations, programmes and stage names are not persons. The wr
             return None
         return text, fact_ids
 
-    @staticmethod
-    def _insert_after(act: PlanAct, s: PlanSentence, text: str, evidence: Evidence, fact_ids: list[str]) -> None:
-        """Yeni cümle s'den sonra; bölümün kapanış sorusundan sonra değil, önce."""
+    def _insert_after(self, act: PlanAct, s: PlanSentence, text: str, evidence: Evidence, fact_ids: list[str]) -> None:
+        """Yeni cümle s'den sonra; bölümün kapanış sorusundan ve filmin son cümlesinden sonra değil, önce."""
         pos = next(i for i, t in enumerate(act.sentences) if t is s) + 1
-        if act.act_id < 5 and pos == len(act.sentences) and s.text.rstrip().endswith("?"):
+        if pos == len(act.sentences) and (s.text.rstrip().endswith("?") if act.act_id < 5 else
+                                          not ending_problems(act.sentences, self._finale, self.lang.code)):
             pos -= 1
         act.sentences.insert(pos, PlanSentence(id="", act_id=act.act_id, text=text, evidence=evidence,
                                                fact_ids=fact_ids, pause_before="none"))
@@ -1290,7 +1426,7 @@ SCRIPT (sentence id [evidence|fact ids|pause] text):
 Return about {-(-(goal - now) // 11)} fixes, all with action 'insert_after': sentence_id = the sentence after which the new
 one is spoken, text = one new sentence, fact_ids = the fact it tells (each NOT USED YET fact once), evidence = its label.
 Put every fact where the story needs it: same subject, right moment in time, mostly acts 2-4, never into the first three
-sentences of act 1. It must follow from the sentence before it, and the sentence after it must still refer to the right
+sentences of act 1 and never after the last sentence of the film. It must follow from the sentence before it, and the sentence after it must still refer to the right
 person and place."""
         try:
             res = self.llm.generate_json(prompt, RepairResult, system=self.system, temperature=0.6, label="repair-more")
@@ -1326,7 +1462,7 @@ person and place."""
         style = stilbuch.check(acts, lang, d.corpus()).findings()
         first = self.open_issues(acts, d)
         issues = [f"{sid}: {m}" for sid, m in first.items()]
-        issues += [f"{sid}: {m}" for sid, m in self.name_issue(acts).items()]
+        issues += [f"{sid}: {m}" for sid, m in {**self.name_issue(acts), **self.ending_issue(acts)}.items()]
         issues += [f"{sid}: {'; '.join(m)}" for sid, m in name_findings(acts, crit.passing_names).items()]
         issues += [f"{i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
                    if i.sentence_id in by_id and i.sentence_id not in first]
@@ -1387,7 +1523,7 @@ Return ONLY the changes, each with the sentence_id it refers to:
 - action 'insert_after': text = one new sentence after sentence_id that tells a documented fact NOT USED YET.
 LENGTH: the script has {now} words and must have at least {goal} after your changes; replace what you cut with facts NOT
 USED YET. {f"Keep '{ritual}' and the" if ritual else "Keep the"} closing
-questions of acts 1-4 in place. evidence and fact_ids describe the NEW text; belegt, behauptet and widerlegt need
+questions of acts 1-4 in place, and end the film on one short documented fact. evidence and fact_ids describe the NEW text; belegt, behauptet and widerlegt need
 fact_ids, and a label can never be stronger than its weakest fact."""
         res = self.llm.generate_json(prompt, RepairResult, system=self.system, temperature=0.7, validate=long_enough,
                                      label="repair")
@@ -1415,6 +1551,9 @@ fact_ids, and a label can never be stronger than its weakest fact."""
             if kept_out & set(fact_ids):
                 log.info("Onarım %s: yan olgu eklenmedi (%s).", s.id, ", ".join(sorted(kept_out & set(fact_ids))))
                 continue
+            if x.action == "rewrite" and self._finale in s.fact_ids and self._finale not in fact_ids:
+                log.info("Onarım %s: finalin olgusunu silen öneri alınmadı.", s.id)
+                continue
             if x.action == "rewrite":
                 log.info("Onarım %s: %s -> %s", s.id, s.text, text)
                 s.text, s.evidence, s.fact_ids = text, x.evidence, fact_ids
@@ -1430,7 +1569,8 @@ fact_ids, and a label can never be stronger than its weakest fact."""
         total = sum(s.words for s in rest)
         for s in sorted(cuts, key=lambda s: -rank[id(s)]):
             act = next(a for a in acts if any(t is s for t in a.sentences))
-            closing = act.act_id < 5 and s is act.sentences[-1] and s.text.rstrip().endswith("?")
+            closing = s is act.sentences[-1] and (s.text.rstrip().endswith("?") if act.act_id < 5 else
+                                                  self._finale in s.fact_ids)
             if len(act.sentences) > 3 and not closing and total - s.words >= need:
                 act.sentences = [t for t in act.sentences if t is not s]
                 total -= s.words
@@ -1610,6 +1750,7 @@ For each flag give replacement_text: same language, same narrative function, one
 spekulativ replacement must say so in words ('laut …', 'soll', 'vermutlich'), but never write that something 'ist
 nicht bekannt/belegt/überliefert' instead: if nothing is left to tell, leave replacement_text empty and the sentence
 is cut. replacement_evidence: the correct label. For 'repeated' leave replacement_text empty: the sentence is cut.
+The last sentences of the film may name the place or person of the opening again in a few words: that is no repetition.
 Return an empty flags list if everything is supported."""
         llm_check = "ok"
         try:
@@ -2560,14 +2701,14 @@ corrected_text = the full corrected text); an empty list if all are correct.
                     log.info("Onarılmış metin kullanılıyor: dayanaksız 'bilinmiyor' cümleleri azaldı.")
                     best = ((over(), *best[0][1:]), copy.deepcopy(acts), best[2])
                 break
-            log.info("Eleştirmen turu %d (%s): genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d), %d sorunlu cümle, "
+            log.info("Eleştirmen turu %d (%s): genel=%d (kanca %d, tempo %d, açıklık %d, özgünlük %d, final %s), %d sorunlu cümle, "
                      "zayıf bölümler=%s", rnd + 1, self.critic_model or "-", crit.overall, crit.hook_score,
-                     crit.pacing_score, crit.clarity_score, crit.originality_score, len(crit.issues),
+                     crit.pacing_score, crit.clarity_score, crit.originality_score, crit.ending_score or "-", len(crit.issues),
                      crit.acts_to_rewrite)
             # sınırı aşan "bilinmiyor" cümleleri puandan önce gelir (zayıf senaryo sayılır); eşit genel puanda ayrıntı
             # puanları karar verir; onlar da eşitse sorunları giderilmiş olan metin kalır
             key = (over(), crit.overall,
-                   crit.hook_score + crit.pacing_score + crit.clarity_score + crit.originality_score)
+                   crit.hook_score + crit.pacing_score + crit.clarity_score + crit.originality_score + crit.ending_score)
             if best is None or key >= best[0]:
                 best = (key, copy.deepcopy(acts),
                         {**crit.model_dump(exclude={"issues"}), "critic_model": self.critic_model})
@@ -2628,6 +2769,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
             problems = stilbuch.opening_problems(acts[0].sentences, self.lang.code)
             if problems:
                 log.warning("Açılış sorunları (son metin): %s", "; ".join(problems))
+        strong_end = self.mark_story(acts)
         style = self.finalize_style(acts, d)
         if self._name[1]:
             log.info("Başlıktaki ad '%s' ilk %d saniyede açıklandı: %s", self._name[0], config.NAME_WITHIN_S,
@@ -2641,7 +2783,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         log.info("Dolgu payı (olgusuz cümle): %s", padding_report(acts))
         return {"factcheck": stats, "factcheck_final": final_check, "repeats_removed": len(repeats),
                 "proofread_fixed": fixed, "style_fixed": styled, "style": style.as_dict(),
-                "style_errors": style.errors(),
+                "style_errors": style.errors(), "strong_ending": strong_end,
                 "open_claims": len(stilbuch.open_claims(acts, d.facts, self.lang.code)),
                 "padding": {str(k): round(v, 2) for k, v in padding_shares(acts).items()}}
 
@@ -2665,6 +2807,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
 
         arc = kept[2] if kept else self.plan_arc(d, variant, target)
         self._title, self._name = arc.working_title, (arc.title_name.strip(), arc.title_name_fact_id.strip())
+        self.set_story(arc.twist_fact_id, {a.act_id: a.turn_fact_id for a in arc.acts}, arc.finale_fact_id)
         arc_by_id = {a.act_id: a for a in arc.acts}
         case_place, case_year = case_header(arc, d)
 
@@ -2718,6 +2861,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
                         discussion_question=seo.discussion_question),
             short=short,
             case_place=case_place, case_year=case_year, central_figure=central,
+            twist_fact=self._twist, turn_facts={str(k): v for k, v in self._turns.items()}, finale_fact=self._finale,
             critique={**scores, **checks, "packaging_fixed": packed, "source_mix": mix, "graphics": graphics,
                       "writer": {m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()}},
         )
@@ -2743,6 +2887,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         konu baştan yazılır (main.rebuild_script). d'ye kaynakta bulunan cevaplar eklenir.
         Onarım işe yaramazsa eski metin döner. Girdi plan değiştirilmez."""
         self._prior_writers = set(plan.critique.get("writer") or {})
+        self.set_story(plan.twist_fact, plan.turn_facts, plan.finale_fact)
         old = [s.text for s in plan.sentences()]
         floor = length_targets(self.lang.code)[0]
         acts, scores = self.revise(copy.deepcopy(plan.acts), d, floor)

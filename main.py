@@ -510,7 +510,7 @@ def main() -> int:
         outro_problem = ""
         if config.OUTRO_ENABLED:
             from src.outro import attach_outro
-            video, outro_problem = attach_outro(video, plan.case_no)
+            video, outro_problem = attach_outro(video, plan.case_no, config.AUDIO_DIR / "outro_line.mp3")
         length = video_length(plan, renderer, video)
 
         # Açıklama: giriş + bölümler + ilgili belgeseller + kaynaklar + (CC BY müzik atfı) + yapay zekâ beyanı +

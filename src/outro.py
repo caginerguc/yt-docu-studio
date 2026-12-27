@@ -152,6 +152,8 @@ STRUGGLE = 0.6                         # son tikten sonra zorlanarak yanma sures
 T0 = CLICK_T[-1] + STRUGGLE + 0.1      # isik oturdugu an
 T_L1, T_L2, CPS = 0.9 + T0, 1.9 + T0, 1 / 0.07
 STAMP_T = 0.5 + T0
+VOICE_T = T_L1 + 0.1                   # kapanış cümlesi: damgadan sonra, "NÄCHSTE AKTE" yazılırken
+VOICE_RMS = 0.13                       # belgeselin anlatımıyla (-14 LUFS) aynı düzeyde
 TV_T, TAPE_T = 0.25 + T0, 0.1 + T0      # televizyon ve bant cihazı açılır
 _lrng = np.random.default_rng(3)
 DROPS = sorted(_lrng.uniform(CLICK_T[-1] + 0.15, CLICK_T[-1] + STRUGGLE, 5))
@@ -311,7 +313,26 @@ def frame(i):
 
 
 # ---------- ses ----------
-def make_audio(path, music=None, sr=48000):
+def read_voice(path, sr=48000) -> np.ndarray | None:
+    """Kapanış cümlesinin sesi (mono, baştaki sessizlik atılmış, düzeyi ayarlı); dosya yoksa ya da okunamıyorsa None."""
+    if path is None or not Path(path).is_file():
+        return None
+    try:
+        r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-af",
+                            "silenceremove=start_periods=1:start_threshold=-50dB", "-ac", "1", "-ar", str(sr), "-f", "f32le",
+                            "-"], capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:      # tek cümle yüzünden video durmaz
+        log.warning("Kapanış cümlesinin sesi okunamadı: %s", e)
+        return None
+    v = np.frombuffer(r.stdout[:len(r.stdout) // 4 * 4], np.float32)
+    if r.returncode != 0 or not 0.5 * sr < len(v) < 8 * sr:
+        log.warning("Kapanış cümlesinin sesi kullanılamadı (%.1f sn): konuşmasız.", len(v) / sr)
+        return None
+    loud = v[np.abs(v) > 0.02 * np.abs(v).max()]
+    return v * min(VOICE_RMS / (np.sqrt(np.mean(loud ** 2)) + 1e-9), 0.85 / (np.abs(v).max() + 1e-9))
+
+
+def make_audio(path, music=None, sr=48000, voice=None):
     n = int(sr * DUR)
     t = np.arange(n) / sr
     out = np.zeros(n, np.float32)
@@ -358,7 +379,8 @@ def make_audio(path, music=None, sr=48000):
     ln = int(0.06 * sr)
     tt = np.arange(ln) / sr
     add(TV_T, 0.22 * (np.sin(2 * np.pi * 900 * tt) + 0.6 * np.random.default_rng(5).normal(0, 1, ln)) * np.exp(-tt * 110))
-    # daktilo tuslari
+    # daktilo tuslari ve kapanis cumlesi
+    said = read_voice(voice, sr)
     for lab, t0 in ((LABEL1, T_L1), (LABEL2, T_L2)):
         for k, ch in enumerate(lab):
             if ch == " ":
@@ -366,7 +388,9 @@ def make_audio(path, music=None, sr=48000):
             ln = int(0.035 * sr)
             tt = np.arange(ln) / sr
             key = rng.normal(0, 1, ln) * np.exp(-tt * 180) + 0.5 * np.sin(2 * np.pi * 1800 * tt) * np.exp(-tt * 250)
-            add(t0 + k / CPS, 0.18 * key)
+            add(t0 + k / CPS, (0.18 if said is None else 0.07) * key)      # cümle söylenirken tuşlar geride kalır
+    if said is not None:
+        add(VOICE_T, said)
     out = np.clip(out, -1, 1)
     with wave.open(path, "w") as w:
         w.setnchannels(1)
@@ -420,7 +444,8 @@ def _prepare(akte_nr: str, fps: int) -> None:
                             rng.uniform(2, 8, 40), rng.uniform(2, 4, 40)])
 
 
-def render_outro(akte_nr: str, out_path: str, fps: int, *, music: str | None = None) -> str:
+def render_outro(akte_nr: str, out_path: str, fps: int, *, music: str | None = None,
+                 voice: Path | str | None = None) -> str:
     """Outro'yu çizer: akte_nr filigranda ("AKTE 010"), fps ana videonunki. out_path'e H.264 + AAC mp4 yazar
     (20 sn, 1920x1080, yuv420p, mono 48 kHz ses) ve yolu döndürür. music: isteğe bağlı WAV (hatta kullanılmaz)."""
     fps = int(fps)
@@ -430,7 +455,7 @@ def render_outro(akte_nr: str, out_path: str, fps: int, *, music: str | None = N
     dst = str(out_path)
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     wav = dst.rsplit(".", 1)[0] + "_audio.wav"
-    make_audio(wav, music)
+    make_audio(wav, music, voice=voice)
     with tempfile.TemporaryFile() as err:
         p = subprocess.Popen(["ffmpeg", "-y", "-nostdin", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                               "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav,
@@ -639,7 +664,7 @@ def _note(data: dict) -> None:
         log.warning("render.json'a outro bilgisi yazılamadı: %s", e)
 
 
-def attach_outro(video: Path | str, case_no: int) -> tuple[Path, str]:
+def attach_outro(video: Path | str, case_no: int, voice: Path | None = None) -> tuple[Path, str]:
     """Outro'yu uzun belgeselin sonuna ekler. Döner: (video yolu, sorun).
     Sorun boşsa dosya artık ana video + 20 sn outro'dur. Sorun varsa dosya değişmemiş ana videodur ve sorun metni
     main.py'de yüklemeyi durdurur (kalite kapısı: son video = ana video + 20 sn)."""
@@ -661,7 +686,7 @@ def attach_outro(video: Path | str, case_no: int) -> tuple[Path, str]:
                  akte, main["v"]["width"], main["v"]["height"], main["v"]["r_frame_rate"], main["v"]["pix_fmt"],
                  main["a"]["sample_rate"], main["a"]["channels"], main["duration"],
                  ", ".join(Path(f).name for f in resolve_fonts()))
-        raw = Path(render_outro(akte, str(work / "outro_raw.mp4"), max(1, round(fps))))
+        raw = Path(render_outro(akte, str(work / "outro_raw.mp4"), max(1, round(fps)), voice=voice))
         raw_info = probe(raw)
         diff = mismatches(main, raw_info)
         if diff:

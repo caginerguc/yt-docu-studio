@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 27.12.2026 | **Güçlü final, ara dönüm noktaları, müziğin susması ve kapanışta sesli köprü.** Film en çarpıcı belgeli olguyla biter; giriş şablonu yapılmaz. | Kanal sahibi YouTube'un önerisini verdi ("iyi olan tarafları alalım"; izleyiciyi "hiç değilse ilk 5 dk sürüklemek istiyorum") ve üç değişikliğin yanına ekledi: "ayrıca güçlü final ekleyelim video bitişi çok çarpıcı olsun". Alınmayan: izleyiciye hitap eden köprü ("şimdi şu videoya geç"), her 60-90 saniyede bir soru (sahte merak). |
 | 27.12.2026 | **Bitiş ekranı arşiv odası oldu:** eski televizyon, bant kayıt cihazı, damgalanan dosya, arkada arşiv çekmeceleri. Çerçeveler Studio'daki gerçek yerleşime uyar, etiketler videonun altında kalmaz. | Kanal sahibi: "eski televizyonu bizde ekleyebiliriz ve böyle arşiv ile ilgili başka bir araçlarda olabilir eski bant ses kayıt cihazı"; örneği görünce: "çok güzel böyle kalsın". |
 | 27.12.2026 | **50 parçalık klasik müzik arşivi**, dört havaya ayrılmış. Hakkı belirsiz üç eski kayıt (Rachmaninow/Fricsay, Casals'ın Bach'ı, Pathétique) kalır; çıkarma önerisi reddedildi. Telif bildirimi gelirse yeniden konuşulur. | Kanal sahibi: "belgesellerimin temasına uyumlu ve artık anonim olmuş klasik müzik arşivi yapmak istiyorum"; üç kayıt için: "bunları şimdilik çıkarma youtube telif istemedi bunlardan". |
 | 27.12.2026 | **Beş anlatım kuralı:** başlıktaki ad ilk 30 saniyede açıklanır; bir daha dönmeyen kişi görevle anılır; tekrar kullanılan görüntü de cümlesiyle karşılaştırılır; müzik konunun havasına göre; Short kendi sorusunu yanıtlar. Pearl Harbor'ın şu anki kapağı kalır. | Iva Toguri belgeselinin analizinden (YouTube Studio'nun ad yoğunluğu uyarısı ve kendi kare incelememiz). Kanal sahibi onayladı: "Pearl Harbor kapağı kalsın, beş değişikliği de hazırla". |
@@ -235,7 +236,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #77 | 27.12.2026 | Beş anlatım kuralı: ilk 30 saniyede ad, görevle anılan kişiler, cümlesine uyan tekrar görüntü, havaya göre müzik, Short'un yanıtlanan sorusu. Güçlü modellerden düzenli ek istek yok; Flash-Lite 1-2, görsel denetimi en çok ~150 istek. Pearl Harbor'ın kapağı korunan kapaklara eklendi. |
 | #78 | 27.12.2026 | 50 parçalık müzik arşivi (Musopen, Kimiko Ishizaka), ses düzeyleri eşitlendi; eski 12 parçayla birlikte havaya göre çalar. Yapay zekâ isteği yok. |
 | #79 | 27.12.2026 | Yeni bitiş ekranı: eski televizyon, bant kayıt cihazı ve dosya; video artık "VERWANDTE AKTE" yazısını kapatmaz. Hepsi kodla çizilir, yapay zekâ isteği yok. |
-| #80 | – | Düzeltme: PR 77'deki bir yazım hatası 1. bölümün yazılmasını engelliyordu, üretimden önce bulundu. Senaryo hattının tamamını sahte modelle çalıştıran kontrol eklendi (`tests/test_full_script.py`). |
+| #80 | 27.12.2026 | Düzeltme: PR 77'deki bir yazım hatası 1. bölümün yazılmasını engelliyordu, üretimden önce bulundu. Senaryo hattının tamamını sahte modelle çalıştıran kontrol eklendi (`tests/test_full_script.py`). |
+| #81 | – | Güçlü final, 2.-4. bölümde dönüm noktası, kırılmada ve son cümlede susan müzik, kapanışta anlatıcının tek cümlesi. Ek istek: yalnızca son zayıfsa yazara bir kez. |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
