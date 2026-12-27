@@ -40,7 +40,8 @@ BACKUP_DIR = config.DATA_DIR / "kapak_yedek"          # yenilenen kapakların ö
 RECORD = config.DATA_DIR / "cover_refresh.json"
 ANALYTICS = config.DATA_DIR / "analytics.json"
 KEEP = {"6BmgdCDcCOM": "Paganini: kapağı kanal sahibi YouTube'da yaptı",
-        "sDbIgdeEjpM": "Gundremmingen: kapağı kanal sahibi YouTube'da yaptı"}
+        "sDbIgdeEjpM": "Gundremmingen: kapağı kanal sahibi YouTube'da yaptı",
+        "PTdRGRxyYyw": "Iva Toguri: kapağı kanal sahibi seçti (27.12.2026)"}
 REF_MIN_SIDE = 400                  # referans için yeterli (FLUX.2 referansı en çok 512 px)
 DEFAULT_TAG = "HISTORISCHE AKTE"
 ROWS_PER_SHEET = 5
@@ -401,6 +402,8 @@ def preview(wanted: list[str], limit: int, yt=None, llm=None) -> list[dict]:
             e["notes"].append("şu anki kapak okunamadı (görsel model)")
             continue
         s, info = subject_for(v, read)
+        s.record = f"{info.get('file', '')} (portrait of {s.person})" if s.ref_is_person else ""
+        ai_cover.settle_person(s, llm)
         e["source"] = info
         res = ai_cover.make(s, ("h",), out_dir=OUT_DIR / vid, llm=llm)
         e["notes"] += res.notes

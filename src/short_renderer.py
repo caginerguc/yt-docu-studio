@@ -730,12 +730,14 @@ class ShortRenderer:
         if not (config.COVER_AI and src.exists() and src.stat().st_size > config.MIN_IMAGE_BYTES):
             return None
         try:
+            from src.thumbnail import FACE_VIVID, shows_person, vivid
             with Image.open(src) as im:
+                person = shows_person(im)
                 im = ImageOps.fit(ImageOps.exif_transpose(im).convert("RGB"), (SW, SH), Image.LANCZOS,
                                   centering=(0.5, 0.6))
             if config.COVER_VIVID:                   # uzun kapakla aynı canlı işleme; konu alt üçte ikide
-                from src.thumbnail import vivid
-                im = vivid(im, (0.1, 0.33, 0.9, 0.95))
+                bright = vivid(im, (0.1, 0.33, 0.9, 0.95))
+                im = Image.blend(im, bright, FACE_VIVID) if person else bright
             out = self.work / "short_thumb_bg.jpg"
             im.save(out, "JPEG", quality=92)
             _verify_frame(out)

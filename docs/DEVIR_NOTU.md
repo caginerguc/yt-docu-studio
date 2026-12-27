@@ -32,6 +32,7 @@ eder. Bitince silinir, açık kalan eklenir. Durum: 27.12.2026.
 |---|---|
 | Paganini Short `IWF4iwaVBfI` | Kanal sahibi kendisi yükledi. Silme, değiştirme |
 | Paganini belgeseli `6BmgdCDcCOM` | Kapağına dokunma |
+| Iva Toguri belgeseli `PTdRGRxyYyw` | Kapağına dokunma, kanal sahibi kendi seçti (27.12.2026) |
 | Gundremmingen belgeseli `sDbIgdeEjpM` ve Short `8tZxNisVswU` | Kapaklarına dokunma, kanal sahibinin kendi kapakları |
 
 Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
@@ -42,6 +43,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
    - Sıradaki uygun gün: Perşembe 31.12., 09:00'dan sonra (Pazartesi olmaz: aynı Gemini hakkıyla o gece senaryo yazılır). "Eski kapakları yenile" akışı (`cover_refresh.yml`),
      `islem=onizleme`, `videolar=` üç video.
+   - Kanal sahibi 27.12.'de Pearl Harbor'ın şu anki kapağını (yanan gemiler, tıklama %1,0) beğenilen örnek olarak gösterdi:
+     yenilemeden önce sor.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
@@ -50,13 +53,18 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    Bilinen kusurlar: film oyuncuları ve çizgi film (PR 75 sonraki videolar için düzeltir); 4:40'ta Ruth Hayakawa anlatılırken
    Iva Toguri'nin fotoğrafı (düzeltilmedi: bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk üçü beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** Short'un yapay zekâ dikey kapağı (#99'da iki çizim de yazı yüzünden reddedildi,
+5. **Gerçek üretimde henüz görülmeyenler:** kişili kapak (PR 76: ana kişi ve nesne birlikte; ilk kişi hikâyesinde kapağa bak: yüz
+   benziyor mu, doğru kişi mi), Short'un yapay zekâ dikey kapağı (#99'da iki çizim de yazı yüzünden reddedildi,
    gerçek fotoğraf kullanıldı), Short'un Pazartesi 28.12. 10:00 yayını, Cloudflare doluyken bekleme; PR 75'in süzgeci ve kart
    yazımı (Salı 29.12. senaryosu, Çarşamba 30.12. videosu).
 6. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
    düzeni ve alan adları `docs/PANEL.md`'de. 26.12. 09:51'deki #96'yı panelde yanlış bağlanan bir akış başlatmıştı; panel
    oturumu aynı gün düzelttiğini bildirdi (sahte yanıtlarla 16 test). Üretimi MacroDroid başlatır. #99'da
    `run_id`, `outcome`, `publish_at` ve `cloudflare-flux` kayıtlara doğru yazıldı; panel oturumuna yanıt Pazar 11:12'de verilir.
+
+7. **Yanıt bekleyen öneri (27.12. belgeselinin analizi):** ana ad ilk 30 saniyede açıklansın; bir daha dönmeyen kişilerin adı
+   anılmasın; tekrar kullanılan görsel de cümlesiyle karşılaştırılsın; müzik konunun havasına göre seçilsin; Short kendi
+   sorusunu yanıtlasın. Kanal sahibi henüz onaylamadı.
 
 ## Fikir aşamasında, onaylanmadı
 

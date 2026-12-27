@@ -55,12 +55,12 @@ def story(plan: Any) -> str:
             f"Summary: {getattr(seo, 'description_intro', '') or '-'}\nChapters: {acts or '-'}")
 
 
-def _ask(llm: Any, prompt: str, schema: type[BaseModel], validate: Callable[[Any], None], label: str) -> Any:
+def _ask(llm: Any, prompt: str, schema: type[BaseModel], validate: Callable[[Any], None], label: str, **more: Any) -> Any:
     """Yalnızca Flash-Lite: senaryo ve kapak modellerinin günlük hakkına dokunmaz."""
     from src.llm import LLM, call_with_deadline
     llm = llm or LLM(timeout_s=60)
     return call_with_deadline(lambda: llm.generate_json(prompt, schema, temperature=0.2, validate=validate, label=label,
-                                                        main=config.LITE_MODELS, waits=config.LLM_ROUND_WAITS_S[:1]),
+                                                        main=config.LITE_MODELS, waits=config.LLM_ROUND_WAITS_S[:1], **more),
                               DEADLINE_S, name=label)
 
 

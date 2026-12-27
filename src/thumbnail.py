@@ -42,7 +42,9 @@ PORTRAIT_MAX_W = 0.52  # portre en çok kapağın bu kadarını kaplar; daha gen
 PORTRAIT_TEXT_OVER = 0.14  # yazı, portrenin zemine karışan sol kenarına bu oranda taşabilir (yazı daha büyük olur)
 GLARE_LEVEL = 0.72     # portrede bundan parlak (0-1) pikseller kontrast ve spot ışıktan sonra bembeyaz olur
 GLARE_FROM, GLARE_FULL = 0.12, 0.45   # yüz çevresinde böyle piksellerin payı: ilkinden sonra kontrast ve ışık azalır
+PERSON_NOTE = b"person"
 AI_TEXT_W = 0.54  # yapay zekâ kapağında yazı en çok bu genişlikte: sağ yarıdaki konu açıkta kalır
+FACE_VIVID = 0.3  # kişili yapay zekâ kapağında canlı işlemenin payı: tamamı yüzü bembeyaz yapıyordu (27.12.2026)
 AI_GRAIN = 2.0    # yapay zekâ kapağında çok hafif kumlanma (arşiv görselinde 4.5 ve keskinleştirme)
 # (odak x, odak y, yerleşim, max metin genişliği oranı, max metin yüksekliği oranı)
 LAYOUTS = (
@@ -227,9 +229,15 @@ def vivid(img: Image.Image, box: tuple[float, float, float, float] = (0.5, 0.15,
     return out.filter(ImageFilter.UnsharpMask(radius=round(w / 53), percent=32, threshold=2))
 
 
-def _vivid_base(img: Image.Image, layout: str) -> Image.Image:
+def shows_person(img: Image.Image) -> bool:
+    """Kapak görselinde merkezdeki kişi mi çizildi? ai_cover dosyaya not düşer (JPEG açıklaması)."""
+    return img.info.get("comment") == PERSON_NOTE
+
+
+def _vivid_base(img: Image.Image, layout: str, person: bool = False) -> Image.Image:
     """Canlı işleme + yalnızca yazının arkasında karartma (solda ve sol altta; ortalı yerleşimde altta)."""
-    arr = np.asarray(vivid(img), dtype=np.float32)
+    bright = vivid(img)
+    arr = np.asarray(Image.blend(img.convert("RGB"), bright, FACE_VIVID) if person else bright, dtype=np.float32)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     dark = 0.45 * np.clip((yy - H * 0.45) / (H * 0.55), 0, 1) ** 1.4
     if layout == "left":
@@ -359,6 +367,7 @@ def build_thumbnail(
     font_path = find_font_path()
 
     img = Image.open(bg) if isinstance(bg, (str, Path)) else bg
+    person = shows_person(img)
     if ai:
         base, free_x = _cover_resize(img, (fx, fy), zoom=1.0), W
         w_ratio = min(w_ratio, AI_TEXT_W) if layout == "left" else w_ratio
@@ -367,7 +376,7 @@ def build_thumbnail(
     if free_x < W:                     # portre sağda: yazı solda kalır, yüzün üstüne taşmaz
         layout = "left"
         w_ratio = min(w_ratio, max(0.40, (free_x + PORTRAIT_TEXT_OVER * (W - free_x) - 70) / W))
-    canvas = (_vivid_base(base, layout) if ai else
+    canvas = (_vivid_base(base, layout, person) if ai else
               _process_base(base, palette, (fx, fy), layout, portrait=free_x < W))
 
     text = sanitize_headline(headline)

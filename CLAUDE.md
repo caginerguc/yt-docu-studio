@@ -21,7 +21,8 @@ Bu dosya, bu depoda çalışan Claude oturumları için kalıcı notlardır.
   zekâ görseli yalnızca son çare olarak Cloudflare Workers AI (FLUX).
 - **Kapak istisnası (24.12.2026):** uzun video ve Short KAPAK dosyaları yapay zekâyla, gerçek fotoğraf gibi: olayın kendi
   yeri ya da nesnesi (yöntem 3); gerçek görsel yalnızca konunun kendisini gösteriyor ve ilgi çekiciyse yeniden çizilir
-  (yöntem 2). `src/ai_cover.py`. Video içeriği kuralı değişmedi.
+  (yöntem 2). `src/ai_cover.py`. Video içeriği kuralı değişmedi. **27.12.2026:** kişi hikâyesinde ana kişi (yaşamıyorsa, yüzü
+  gerçek fotoğrafından) ve olayın nesnesi birlikte; tasarım notları `docs/KANAL_BIBEL.md`'de.
 
 ## Kanal-Bibel
 - Kanal kimliği, outro akışı, YouTube Studio bitiş ekranı yerleşimi ve ses kaynaklarının lisans durumu:

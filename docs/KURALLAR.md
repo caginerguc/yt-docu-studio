@@ -49,7 +49,8 @@ Toplam kesit üzerinden. Hedef, sinematografın dağıtımıdır; gerçek pay ko
 Sıra: olayın kendi filmi → aynı konunun dönem filmi → gerçek fotoğraf → kanıt kartı → stok → yapay zekâ (son çare).
 **Kurmaca gerçek belge diye gösterilmez** (27.12.2026): sinema filmi fotoğrafı ve afişi, çizgi film, canlandırma filmi hiç
 alınmaz (`src/fiction.py`). Konusu film ya da oyuncu olan belgeselde (Metropolis) bu süzgeç kapalıdır.
-Kapaklar ayrıdır: yapay zekâyla çizilir, gerçekçi ve canlı; özel cihaz yalnızca gerçek fotoğrafından.
+Kapaklar ayrıdır: yapay zekâyla çizilir, gerçekçi ve canlı; özel cihaz yalnızca gerçek fotoğrafından. Kişi hikâyesinde ana kişi
+ve olayın nesnesi birlikte (`COVER_PERSON_FIRST=1`): yüz gerçek fotoğrafından, yalnızca yaşamadığı bilinen kişide.
 
 ## 3. Arşivler: hangisi işe yarıyor
 
@@ -82,7 +83,7 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 |---|---|---|---|
 | Gemini 4 Helium, 4 Hydrogen | yalnızca senaryo | model başına 20 istek | 09:00 (Google hakkı Pasifik saatiyle gece yarısı yeniler) |
 | Gemini 3.8, 3.6, 3 Flash | eleştirmen, olgu, kesit, başlık, kapak denetimi | model başına 20 istek | 09:00 |
-| Gemini Flash-Lite | küçük işlerde son çare, senaryo yazmaz | 500 istek | 09:00 |
+| Gemini Flash-Lite | küçük işler (film konusu, kapaktaki kişi) ve son çare; senaryo yazmaz | 500 istek | 09:00 |
 | Gemini Decision 2 | görsel cümleye uyuyor mu | 10.000 istek; dakikada 50.000 token | 09:00 |
 | Cloudflare FLUX.2 | kapak çizimi; videoda son çare | ~7 görsel (10.000 neuron) | belgede 01:00; gözlem: 13-19 saat sonra hâlâ kapalı |
 
