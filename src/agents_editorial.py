@@ -1006,7 +1006,7 @@ opening act tells it within the first {config.NAME_WITHIN_S} seconds, so no othe
                      "comes first): sentence 1 states the single most startling documented fact, the one the film "
                      f"title promises (working title: '{self._title or d.candidate.working_title}'), plainly, with its fact_ids; no "
                      "scene-setting, no mood, no bridge before it. Sentence 2 asks the film's central question, the "
-                     "one the film answers. " + open_line +
+                     "one the film answers. " + open_line
                      + self._name_rule() +
                      "Within this act tell the viewer WHEN and WHERE the story happens and how large it was "
                      "(documented numbers), as far as FACTS contain them.")
