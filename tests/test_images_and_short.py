@@ -34,6 +34,7 @@ crew.system = ""
 crew.lang = NS(code="de", name="German")
 base = dict(
     sentence_ids=plan.short.sentence_ids,
+    answer_id=plan.short.sentence_ids[0],
     hook_text=plan.short.hook_text,
     title=plan.short.title,
     cover_object="Ventildeckel",
@@ -161,7 +162,10 @@ class LLM:
 
 
 crew.llm = LLM()
-crit = NS(overall=6, hook_score=6, pacing_score=6, clarity_score=6, originality_score=6, issues=[], acts_to_rewrite=[5])
+crit = NS(
+    overall=6, hook_score=6, pacing_score=6, clarity_score=6, originality_score=6,
+    issues=[], passing_names=[], acts_to_rewrite=[5],
+)
 k = crew.repair_sentences(acts, dd, crit, 984)
 ok(
     k == 1 and not any("Gutachten von 2017" in s.text for a in acts for s in a.sentences),

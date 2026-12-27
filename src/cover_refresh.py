@@ -41,7 +41,8 @@ RECORD = config.DATA_DIR / "cover_refresh.json"
 ANALYTICS = config.DATA_DIR / "analytics.json"
 KEEP = {"6BmgdCDcCOM": "Paganini: kapağı kanal sahibi YouTube'da yaptı",
         "sDbIgdeEjpM": "Gundremmingen: kapağı kanal sahibi YouTube'da yaptı",
-        "PTdRGRxyYyw": "Iva Toguri: kapağı kanal sahibi seçti (27.12.2026)"}
+        "PTdRGRxyYyw": "Iva Toguri: kapağı kanal sahibi seçti (27.12.2026)",
+        "Cl0zuiE9ALw": "Pearl Harbor: kanal sahibi şu anki kapağı beğendi, kalsın dedi (27.12.2026)"}
 REF_MIN_SIDE = 400                  # referans için yeterli (FLUX.2 referansı en çok 512 px)
 DEFAULT_TAG = "HISTORISCHE AKTE"
 ROWS_PER_SHEET = 5

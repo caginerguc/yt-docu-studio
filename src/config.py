@@ -295,6 +295,7 @@ SHOT_MIN_S, SHOT_MAX_S = 3.5, 7.5
 # 06.12.2026: müze/kütüphane arşivleri eklendi, yapay zekâ yalnızca son çare.
 SOURCE_MIX = {"archive_photo": 0.65, "stock_video": 0.30, "ai_image": 0.05}
 CROSSFADE_S = 0.5                                        # yalnızca "yumuşak" geçişlerde; varsayılan sert kesme
+NAME_WITHIN_S = 30                                       # başlıktaki ana adın ne olduğu en geç bu saniyede söylenir
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik
 TWIST_GAP_S = 0.90                                       # kırılma cümlelerinden önceki sessizlik
 
@@ -366,6 +367,8 @@ IMAGE_REUSE_MAX_SHARE = 0.15                               # boş kalan kesitte 
 AI_IMAGE_MAX_SHARE = float(_env("AI_IMAGE_MAX_SHARE", "0.10"))
 IMAGE_REUSE_LIMIT = 0.23
 IMAGE_FIT_FILL = 0.22
+# Tekrar kullanılan görüntü de yeni cümlesiyle karşılaştırılır (27.12.2026); kesit başına en çok bu kadar aday sorulur.
+IMAGE_REUSE_TRIES = _env_int("IMAGE_REUSE_TRIES", 8)
 # Konunun Wikimedia Commons'taki bütün serbest fotoğrafları, kesitler aranmadan önce tek seferde toplanır
 TOPIC_POOL_MAX = _env_int("TOPIC_POOL_MAX", 60)
 # Olayın kendi filmi yoksa aynı konunun gerçek dönem filmi, VERGLEICHSFILM kartıyla (src/context_film.py). Videoda en çok
@@ -449,11 +452,24 @@ SHORTS_TARGET_S = (28, 50)                               # anlatım süresi; + ~
 MUSIC_VOLUME = 0.125                                     # ~ -18 dB
 DUCK_VOLUME = 0.06                                       # konuşma sırasında müzik
 TARGET_LUFS = -14
-MUSIC_FILES = {
-    "serious_news": "serious_news.mp3",
-    "ambient_tech": "ambient_tech.mp3",
-    "cinematic_tension": "cinematic_tension.mp3",
+# Müzik konunun havasına göre (27.12.2026: ihanet davasının altında "Çiçeklerin Valsi" çalmıştı). Dosya adında geçen parça ->
+# uyduğu havalar. Listede olmayan dosya (ör. kanal sahibinin yeni ekledikleri) her havaya uygun sayılır; boş liste: yalnızca
+# başka parça yetmezse. assets/music/<hava>/ klasörü açılırsa o havada önce oradaki dosyalar çalar.
+MUSIC_MOODS: dict[str, tuple[str, ...]] = {
+    "pathetique": ("tension", "grave"),
+    "hall-of-the-mountain-king": ("tension",),
+    "rhapsodie": ("tension", "bright"),
+    "bwv.1007": ("tension", "grave", "quiet"),
+    "gymnopedie": ("grave", "quiet"),
+    "jesus bleibet": ("grave", "quiet"),
+    "goldberg": ("grave", "quiet", "bright"),
+    "nocturne": ("grave", "quiet", "bright"),
+    "moonlight": ("quiet", "bright"),
+    "morning mood": ("bright",),
+    "waltz of the flowers": ("bright",),
+    "1812": (),                                          # top atışları anlatımla çatışıyor (assets/music/classical/README.md)
 }
+MUSIC_OLD_MOODS = {"cinematic_tension": "tension", "serious_news": "grave", "ambient_tech": "quiet"}   # eski senaryolar
 # Güvenli sentez filtresi (karmaşık chorus filtresi exit 234 üretiyordu)
 MUSIC_SYNTH_FILTER = "lowpass=f=800,tremolo=f=0.25:d=0.5,volume=0.20"
 

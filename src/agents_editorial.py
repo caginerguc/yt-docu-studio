@@ -29,7 +29,7 @@ from src import config, history, learning, packaging, stilbuch
 from src.ai_cover import COVER_IMAGE_RULES, device_rules
 from src.agent_researcher import Dossier, FactOut, ResearchAgent, next_fact_id, same_fact
 from src.grounding import numbers_in, numbers_missing, quote_supported
-from src.llm import LLM, LLMError, usage_summary
+from src.llm import LLM, LLMError, ask_lite, usage_summary
 from src.llm_writer import WriterChain
 from src.sources import SOURCE_LABELS, source_label
 from src.plan import (GraphicItem, PlanAct, PlanFact, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan,
@@ -156,6 +156,8 @@ class ArcPlan(BaseModel):
     acts: list[ArcAct]
     opening_place: str = ""      # açılış kartı: "AKTE 062 · <yer> · <yıl>" (kod olgularda geçtiğini denetler)
     opening_year: str = ""
+    title_name: str = ""          # başlıktaki, izleyicinin önce anlaması gereken ad ("Tokyo Rose") ...
+    title_name_fact_id: str = ""  # ... ve onun kim ya da ne olduğunu söyleyen olgu: ilk NAME_WITHIN_S saniyede anlatılır
 
 
 class SentenceOut(BaseModel):
@@ -183,6 +185,7 @@ class Critique(BaseModel):
     overall: int
     acts_to_rewrite: list[int]
     issues: list[Issue]
+    passing_names: list[str] = []    # adı bir kez geçip bir daha dönmeyen kişiler (kod sayar, sonra görevleriyle anılır)
 
 
 class FactFlag(BaseModel):
@@ -241,6 +244,13 @@ class ShortOut(BaseModel):
     cover_prompt_en: str
     cover_device: str = ""
     cover_place_en: str = ""
+    answer_id: str = ""          # hook_text'teki soruyu yanıtlayan cümle
+
+
+class QuestionCheck(BaseModel):
+    answered: bool
+    sentence_id: str = ""
+    better_question: str = ""
 
 
 class ShotOut(BaseModel):
@@ -292,7 +302,7 @@ class SeoOut(BaseModel):
     thumbnail_prompt_en: str
     thumbnail_device: str = ""
     thumbnail_place_en: str = ""
-    music_mood: Literal["cinematic_tension", "serious_news", "ambient_tech"]
+    music_mood: Literal["tension", "grave", "quiet", "bright"]
     shorts_hook: str
     discussion_question: str = ""
 
@@ -717,6 +727,47 @@ def apply_graphics(res: "GraphicsPlan", acts: list[PlanAct], d: Dossier, limit: 
     return len(placed)
 
 
+def early_sentences(sents: list) -> list:
+    """İlk NAME_WITHIN_S saniye içinde başlayan cümleler (konuşma hızına göre)."""
+    out, t = [], 0.0
+    for s in sents:
+        if t >= config.NAME_WITHIN_S:
+            break
+        out.append(s)
+        t += len(s.text.split()) * 60 / config.WORDS_PER_MINUTE + config.SENTENCE_GAP_S
+    return out
+
+
+def place_name_fact(arc: ArcPlan, ids: set[str]) -> None:
+    """Başlıktaki adı açıklayan olgu 1. bölüme girer, öbür bölümlerin planından çıkar (her olgu filmde bir kez). Filmin
+    dönüm noktası olan olgu yerinde kalır: o zaman yalnızca istemdeki kural geçerlidir."""
+    fid = arc.title_name_fact_id.strip()
+    first = next((a for a in arc.acts if a.act_id == 1), None)
+    if fid not in ids or fid == arc.twist_fact_id or first is None:
+        arc.title_name_fact_id = ""
+        return
+    if fid not in first.fact_ids:
+        first.fact_ids.insert(0, fid)
+    for a in arc.acts:
+        if a is not first and fid in a.fact_ids and len(a.fact_ids) > 1:
+            a.fact_ids = [f for f in a.fact_ids if f != fid]
+
+
+def passing_name(name: str, acts: list[PlanAct], title: str = "") -> bool:
+    """Eleştirmenin söylediği kişi gerçekten geçip gidiyor mu: metinde en çok iki komşu cümlede anılır, başlıkta yoktur."""
+    hits = [i for i, s in enumerate(s for a in acts for s in a.sentences) if packaging.mentions(name, s.text)]
+    return bool(hits) and len(hits) <= 2 and hits[-1] - hits[0] <= 1 and not packaging.mentions(name, title)
+
+
+def name_findings(acts: list[PlanAct], names: list[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for s in (s for a in acts for s in a.sentences):
+        for n in names:
+            if packaging.mentions(n, s.text):
+                out.setdefault(s.id, []).append(f"names {n}, who never comes back -> say the role instead of the name")
+    return out
+
+
 def shots_for(sentence: PlanSentence) -> int:
     secs = sentence.words * 60 / config.WORDS_PER_MINUTE
     return max(1, min(4, round(secs / config.SHOT_TARGET_S)))
@@ -732,6 +783,9 @@ NARRATION_RULES = f"""NARRATION RULES
   'dieses Jahr'); name the year instead ('Im Jahr 2023'). 'Bis heute' only for facts that will stay true.
 - Every fact is told ONCE in the whole film. Never restate a fact that an earlier act already told; if needed,
   refer back to it in a few words and move on.
+- Names cost the listener attention. Name a person only if the film comes back to them later, if everybody knows them,
+  or if the sentence reports their own words or testimony. Everybody else appears by role ('ein Reporter', 'zwei weitere
+  Sprecherinnen', 'ihr Anwalt'). Never list several new names in a row.
 - A source is told as a person who saw or wrote something ('Lobe erinnert sich …'), never as 'die Quelle', 'die
   Primärquelle', 'die Schrift beschreibt'. Name the title of a document once in the film, not every time.
 - Every factual statement must come from the FACTS list. Never invent documents, quotes, dates, names or numbers.
@@ -801,6 +855,8 @@ def unused_facts(d: Dossier, told: set[str], missing_words: int = 0) -> list:
 
 class EditorialCrew:
     _title = ""          # planın çalışma başlığı (produce doldurur; adayınkinden önce gelir)
+    _name = ("", "")     # başlıktaki ad ve onu açıklayan olgu (produce doldurur)
+    _passing: list[str] = []      # bir daha dönmeyen kişi adları (revise doldurur, style_repair kullanır)
 
     def __init__(self, llm: WriterChain | None = None, lang_code: str | None = None, judge: LLM | None = None):
         self.llm = llm or WriterChain()
@@ -866,9 +922,13 @@ everything (Act 3). working_title: a precise working title, no clickbait words. 
 answers from the FACTS. If TOPIC claims something no FACT supports (for example that the event is 'vergessen',
 'verschwiegen' or 'geheim'), drop that claim: neither the title nor the central question may rest on it.
 opening_place and opening_year: where and when the opening scene happens, exactly as named in FACTS (a city,
-building or region; a 4-digit year). They are shown on the opening card 'AKTE · place · year'."""
-        return self.llm.generate_json(prompt, ArcPlan, system=self.system, temperature=0.6,
-                                      validate=None, label="arc")
+building or region; a 4-digit year). They are shown on the opening card 'AKTE · place · year'.
+title_name: the one name in working_title that a viewer who knows nothing about the topic must understand first (an alias,
+a code name, a person, an object, a case). title_name_fact_id: the FACT that says in plain words who or what that is; the
+opening act tells it within the first {config.NAME_WITHIN_S} seconds, so no other act plans it. Empty if no FACT says it."""
+        arc = self.llm.generate_json(prompt, ArcPlan, system=self.system, temperature=0.6, validate=None, label="arc")
+        place_name_fact(arc, ids)
+        return arc
 
     # -- 2. yazım ------------------------------------------------------------- #
     @staticmethod
@@ -947,6 +1007,7 @@ building or region; a 4-digit year). They are shown on the opening card 'AKTE ·
                      f"title promises (working title: '{self._title or d.candidate.working_title}'), plainly, with its fact_ids; no "
                      "scene-setting, no mood, no bridge before it. Sentence 2 asks the film's central question, the "
                      "one the film answers. " + open_line +
+                     + self._name_rule() +
                      "Within this act tell the viewer WHEN and WHERE the story happens and how large it was "
                      "(documented numbers), as far as FACTS contain them.")
         if act_cfg["id"] == 5:
@@ -1055,6 +1116,9 @@ Return the sentences of this act only."""
             if not stilbuch.shares_subject(title, " ".join(x.text for x in sents[:2])):
                 errs.append(f"the first two sentences must name the film's subject ('{title}'): the viewer must "
                             "know within 10 seconds that the film delivers what its title promises")
+            if not self._name_told(sents):
+                errs.append(f"nobody has explained the title's name '{self._name[0]}' within the first {config.NAME_WITHIN_S} "
+                            f"seconds: one plain sentence says who or what it is (fact_ids {self._name[1]})")
             return errs
 
         problems = check(draft.sentences)
@@ -1080,6 +1144,36 @@ Return the sentences of this act only."""
         if problems:
             log.info("[act1] açılışta kalan sorunlar (imza kodla yerleştirilir): %s", "; ".join(problems))
         return draft
+
+    # -- 2b. başlıktaki ad ----------------------------------------------------- #
+    def _name_told(self, sents) -> bool:
+        """Başlıktaki adı açıklayan olgu ilk NAME_WITHIN_S saniyede anlatılıyor mu (olgu yoksa denetlenmez)."""
+        return not self._name[1] or any(self._name[1] in s.fact_ids for s in early_sentences(sents))
+
+    def _name_rule(self) -> str:
+        name, fid = self._name
+        who = f"'{name}'" if name else "the name in the title"
+        return (f"NAME: within the first {config.NAME_WITHIN_S} seconds one plain sentence says who or what {who} is, for a "
+                "listener who has never heard of it" + (f" (fact {fid})" if fid else "") + ", without giving away the "
+                "film's twist. ")
+
+    def _name_line(self, acts: list[PlanAct]) -> str:
+        first = next((a for a in acts if a.act_id == 1), None)
+        if not self._name[1] or first is None or self._name_told(first.sentences):
+            return ""
+        return (f"CODE NAME CHECK: '{self._name[0]}' stands in the title, but nobody explains it in the first "
+                f"{config.NAME_WITHIN_S} seconds. This costs hook_score and clarity_score.\n")
+
+    def name_issue(self, acts: list[PlanAct]) -> dict[str, str]:
+        """Onarım isteğine giren sorun: başlıktaki ad açılışta açıklanmıyor."""
+        first = next((a for a in acts if a.act_id == 1), None)
+        if first is None or self._name_told(first.sentences):
+            return {}
+        early = early_sentences(first.sentences)
+        name, fid = self._name
+        return {early[max(0, len(early) - 2)].id: (
+            f"the title's name '{name}' is not explained in the first {config.NAME_WITHIN_S} seconds -> insert_after: one "
+            f"short, plain sentence saying who or what it is (fact_ids {fid}); if a later sentence tells the same, cut that one")}
 
     # -- 3. eleştirmen -------------------------------------------------------- #
     def critique(self, acts: list[PlanAct], d: Dossier) -> Critique:
@@ -1113,7 +1207,7 @@ Sentences with findings (report the serious ones as issues):
 {style_lines}
 CODE OPENING CHECK (Act 1 must open with the promised fact, then the central question, then the file is opened):
 {'; '.join(opening) or 'ok'}
-Also check: does the first part of every act answer the question the previous act ended with? A closing question
+{self._name_line(acts)}Also check: does the first part of every act answer the question the previous act ended with? A closing question
 that is never answered is a fake cliffhanger (issue on the closing sentence). Does any act drift away from the
 topic into a side story? Report it.
 
@@ -1129,7 +1223,10 @@ names the earlier sentence id.
 List the 8-20 issues that cost the script the most, worst first (sentence_id, problem, fix); sentence_id must be
 copied exactly from the script. A writer will repair exactly these sentences, so every fix must be concrete: name
 the fact id to use, the sentence to cut, or what the new sentence has to say.
-acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst first); empty list if the script is good."""
+acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst first); empty list if the script is good.
+passing_names: every PERSON the script names once and never comes back to, spelled as in the script. Leave out: the central
+figure, people everybody knows (heads of state, famous artists), and people whose own words or testimony the sentence reports.
+Places, ships, organisations, programmes and stage names are not persons. The writer replaces these names by the role."""
         c = self.review_json(prompt, Critique, temperature=0.3, validate=None, label="critique")
         self.critic_model = self.review_model
         # Reddetmek yerine temizle: model geçersiz perde/cümle numarası döndürürse ek istek harcanmaz.
@@ -1137,6 +1234,7 @@ acts_to_rewrite: only acts scoring below 8 in your judgment (at most 3, worst fi
             setattr(c, name, max(1, min(10, int(getattr(c, name)))))
         c.acts_to_rewrite = [a for a in dict.fromkeys(c.acts_to_rewrite) if a in act_ids]
         c.issues = [i for i in c.issues if i.sentence_id in ids]
+        c.passing_names = [n for n in dict.fromkeys(c.passing_names) if passing_name(n, acts, self._title)]
         return c
 
     # -- 3b. cümle onarımı ---------------------------------------------------- #
@@ -1228,6 +1326,8 @@ person and place."""
         style = stilbuch.check(acts, lang, d.corpus()).findings()
         first = self.open_issues(acts, d)
         issues = [f"{sid}: {m}" for sid, m in first.items()]
+        issues += [f"{sid}: {m}" for sid, m in self.name_issue(acts).items()]
+        issues += [f"{sid}: {'; '.join(m)}" for sid, m in name_findings(acts, crit.passing_names).items()]
         issues += [f"{i.sentence_id}: {i.problem} -> {i.fix}" for i in crit.issues
                    if i.sentence_id in by_id and i.sentence_id not in first]
         issues += [f"{sid}: {'; '.join(m)}" for sid, m in list(style.items())[:15]]
@@ -1683,10 +1783,14 @@ CARD TEXTS:
     def style_repair(self, acts: list[PlanAct], d: Dossier) -> int:
         """Kod denetiminin bulduğu cümleleri (uzun cümle, 'du', kesinlik ifadesi eksik, uydurma arşiv çerçevesi,
         abartılı sıfat) tek istekte düzelttirir. Olgu ve sayı kaybettiren ya da yeni sayı ekleyen öneri reddedilir;
-        düzeltme denetimden daha kötü çıkarsa eski cümle kalır."""
+        düzeltme denetimden daha kötü çıkarsa eski cümle kalır. Onarımdan sonra hâlâ duran, bir daha dönmeyen kişi adları
+        da aynı istekte görevleriyle değiştirilir (27.12.2026: 35 saniyede altı ad ve üç takma ad)."""
         lang = self.lang.code
         corpus = d.corpus()
-        find = stilbuch.check(acts, lang, corpus).findings()
+        find = {sid: list(m) for sid, m in stilbuch.check(acts, lang, corpus).findings().items()}
+        names = name_findings(acts, [n for n in self._passing if passing_name(n, acts, self._title)])
+        for sid, m in names.items():
+            find.setdefault(sid, []).extend(m)
         targets = [s for a in acts for s in a.sentences if s.id in find][:30]
         if not targets:
             return 0
@@ -1694,7 +1798,8 @@ CARD TEXTS:
         lines = "\n".join(f"{s.id} [{s.evidence}|{','.join(s.fact_ids) or '-'}] {s.text}\n    PROBLEMS: "
                           f"{'; '.join(find[s.id])}" for s in targets)
         prompt = f"""You are the line editor of a documentary voice-over in {self.lang.name}. Fix ONLY the listed
-problems in these sentences, following the house style below. Keep every fact, name and number; add nothing that
+problems in these sentences, following the house style below. Keep every fact, name and number (drop a person's name only
+where a PROBLEM asks for the role instead); add nothing that
 is not in the sentence or in the FACTS. A long sentence may become two short sentences (one fact each). Keep the
 evidence label true: a behauptet or spekulativ sentence must say so in words. Return only the sentences you
 changed (id + full new text); return an empty list if nothing can be fixed.
@@ -1723,7 +1828,8 @@ SENTENCES TO FIX:
             trial = PlanSentence(id=s.id, act_id=s.act_id, text=new, evidence=s.evidence, fact_ids=s.fact_ids)
             before = len(find.get(s.id, []))
             after = len(stilbuch.check([PlanAct(act_id=s.act_id, name="", sentences=[trial])], lang, corpus)
-                        .findings().get(s.id, []))
+                        .findings().get(s.id, [])) + sum(packaging.mentions(n, new) for n in self._passing
+                                                        if packaging.mentions(n, s.text))
             if lost or numbers_missing(new, corpus_nums) or not _fits(new) or ratio < 0.35 or after >= before:
                 log.info("Üslup önerisi reddedildi (%s, benzerlik %.2f, sorun %d->%d): %s", s.id, ratio, before,
                          after, new)
@@ -1795,6 +1901,9 @@ SENTENCES TO FIX:
                             "a thing these sentences mention and show that thing in cover_prompt_en")
             if not asked and o.cover_device.strip() and not o.cover_place_en.strip():
                 errs.append("cover_place_en is missing: with a cover_device, describe the place of the story too")
+            if not asked and o.answer_id not in o.sentence_ids:
+                errs.append("answer_id must be the picked sentence that answers hook_text; if none does, ask a question that "
+                            "one of your sentences answers")
             asked = asked or bool(errs)
             bad = [i for i in o.sentence_ids if i not in by_id]
             if bad:
@@ -1818,15 +1927,7 @@ SENTENCES TO FIX:
                 if last.text.rstrip().endswith("?") or last.evidence in ("spekulativ", "ueberleitung"):
                     errs.append("the last sentence must close the finding (a documented statement), not a question "
                                 "or a bridge")
-            banned = stilbuch.title_banned(f"{o.title} {o.hook_text}", self.lang.code)
-            if banned:
-                errs.append(f"clickbait word '{banned}' is not allowed")
-            graphic = stilbuch.packaging_graphic(f"{o.title} {o.hook_text}", self.lang.code)
-            if graphic:
-                errs.append(f"graphic word '{graphic}' is not allowed in title or hook_text (advertiser-friendly)")
-            dated = _DATED.search(f"{o.title} {o.hook_text}")
-            if dated:
-                errs.append(f"time-bound wording '{dated.group(0)}'")
+            errs += self._wording_errors(f"{o.title} {o.hook_text}")
             if errs:
                 raise ValueError("; ".join(errs))
 
@@ -1845,8 +1946,10 @@ RULES
 - Never use the channel's file-opening phrase ('Öffnen wir die Akte') in a Short.
 - The LAST sentence closes the finding: a documented statement, never a question, never 'more on the channel'.
   The Short must be satisfying without the full film; the full film is linked in the description.
-- hook_text: on-screen text for the first 3 seconds, max 70 characters, a concrete question the Short answers
-  (it sits on top of the finding, so it frames it: 'Wie viel wusste der BND?').
+- hook_text: on-screen text for the first 3 seconds, max 70 characters, a concrete question that one of the picked
+  sentences answers in plain words (it sits on top of the finding, so it frames it: 'Wie viel wusste der BND?'). Never ask
+  'Warum …' when your sentences only say how much or when. A question in the title must be answered in the same way.
+- answer_id: the id of the picked sentence that answers hook_text.
 - title: the Short's title, max 80 characters, truthful, grammatically correct, no hashtags, no ALL-CAPS, no
   clickbait words (schockierend, unglaublich, dunkles Geheimnis, niemand spricht darüber).
 - cover_text: the line on the Short's own cover: 4-10 words, max {COVER_LINE_MAX} characters, normal spelling. It makes a stranger
@@ -1873,15 +1976,71 @@ SCRIPT (id (~seconds, evidence): text):
             cover = "" if cover_errors(o) else " ".join(o.cover_text.split())
             told = " ".join(by_id[i].text for i in o.sentence_ids)
             picture = " ".join(o.cover_prompt_en.split()) if object_named(o.cover_object, told) else ""
+            hook = self._answered_question(o.hook_text.strip(), [by_id[i] for i in o.sentence_ids], (8, 70))
+            title = o.title.strip()
+            if title.endswith("?"):
+                title = self._answered_question(title, [by_id[i] for i in o.sentence_ids], (15, 80))
             log.info("Short kapağı: '%s' | nesne: %s%s", cover or "-", o.cover_object or "-",
                      "" if picture else " (seçilen cümlelerde yok, belgeselin görüntüsü kullanılır)")
-            return ShortPlan(sentence_ids=o.sentence_ids, hook_text=o.hook_text.strip(), title=o.title.strip(),
+            return ShortPlan(sentence_ids=o.sentence_ids, hook_text=hook, title=title,
                              cover_text=cover, cover_prompt_en=picture,
                              cover_device=o.cover_device.strip() if picture else "",
                              cover_place_en=" ".join(o.cover_place_en.split()) if picture else "")
         except LLMError as e:
             log.warning("Short seçimi yapılamadı, 1. perdeden varsayılan seçim kullanılacak: %s", e)
             return ShortPlan.fallback(acts, seo)
+
+    def _wording_errors(self, text: str) -> list[str]:
+        errs = []
+        if banned := stilbuch.title_banned(text, self.lang.code):
+            errs.append(f"clickbait word '{banned}' is not allowed")
+        if graphic := stilbuch.packaging_graphic(text, self.lang.code):
+            errs.append(f"graphic word '{graphic}' is not allowed in title or hook_text (advertiser-friendly)")
+        if dated := _DATED.search(text):
+            errs.append(f"time-bound wording '{dated.group(0)}'")
+        return errs
+
+    def _answered_question(self, question: str, picked: list[PlanSentence], size: tuple[int, int]) -> str:
+        """Short'un sorusu seçilen cümlelerde yanıtlanıyor mu (27.12.2026: "Warum kostete dieser Prozess 750.000 Dollar?"
+        yanıtsız kalmıştı)? Flash-Lite bakar; yanıtlanmıyorsa cümlelerin yanıtladığı soru konur. Kontrol yapılamazsa ya da
+        önerilen soru kurallara uymuyorsa soru değişmez."""
+        said = {s.id: s.text for s in picked}
+
+        def validate(r: QuestionCheck) -> None:
+            if r.answered:
+                if r.sentence_id not in said:
+                    raise ValueError(f"sentence_id must be one of {list(said)}")
+                return
+            q = " ".join(r.better_question.split())
+            errs = self._wording_errors(q)
+            if not size[0] <= len(q) <= size[1] or not q.endswith("?"):
+                errs.append(f"better_question: one question of {size[0]}-{size[1]} characters ending with '?'")
+            if numbers_missing(q, numbers_in(" ".join(said.values()), 1)):
+                errs.append("better_question: use only numbers that the sentences say")
+            if errs:
+                raise ValueError("; ".join(errs))
+
+        listed = "\n".join(f"{i}: {t}" for i, t in said.items())
+        prompt = f"""A short video shows a QUESTION on screen and then plays only these sentences.
+QUESTION: {question}
+SENTENCES:
+{listed}
+
+answered: true only if one sentence gives the answer itself. 'Why …' needs a reason, 'Who …' a person, 'How much …' a figure;
+repeating the subject of the question is not an answer.
+sentence_id: the sentence that answers it (empty if none).
+better_question: only if answered is false: a concrete question in {self.lang.name}, {size[0]}-{size[1]} characters, that one of these
+sentences answers in plain words and that makes a stranger curious. No clickbait, no address to the viewer."""
+        try:
+            got = ask_lite(self.judge, prompt, QuestionCheck, validate, "short-question")
+        except Exception as e:  # noqa: BLE001 - soru denetimi Short'u durdurmaz
+            log.info("Short sorusu denetlenemedi: %s", " ".join(str(e).split())[:160])
+            return question
+        if got.answered:
+            return question
+        new = " ".join(got.better_question.split())
+        log.info("Short'un sorusu yanıtsız kalıyordu: '%s' -> '%s'", question, new)
+        return new
 
     # -- 5. sinematograf ------------------------------------------------------ #
     def direct_act(self, act: PlanAct, d: Dossier) -> None:
@@ -2172,7 +2331,9 @@ TASK
   The whole object stands large and brightly lit in the right half of the frame; the left half shows only calmer, darker
   surroundings (the headline is printed there).
 {device_rules("thumbnail_device", "thumbnail_place_en")}
-- music_mood: choose the best fit. shorts_hook: one-line cliffhanger for a 45-second Short.
+- music_mood: the mood of the whole story, not of the title: 'tension' (crime, espionage, war, disaster, a trial), 'grave'
+  (loss, injustice, persecution, death), 'quiet' (research, invention, archaeology, a slow riddle), 'bright' (art, music,
+  a discovery or success that ends well). When in doubt, the graver one. shorts_hook: one-line cliffhanger for a 45-second Short.
 - discussion_question: the channel's own first comment under the video (it gets pinned). ONE open question, max
   180 characters, about the video's central unresolved point or the evidence behind it, so that people who
   disagree answer each other (e.g. 'Welche Quelle fehlt in dieser Akte?', 'Welcher Beleg würde den Tausch von 1962
@@ -2418,6 +2579,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
             except LLMError as e:
                 log.warning("Cümle onarımı yapılamadı, eldeki metinle devam ediliyor: %s", e)
                 break
+        self._passing = list(best[2].get("passing_names") or []) if best is not None else []
         if best is None:
             return acts, {}
         log.info("Kullanılan senaryo sürümü: genel puan %d", best[0][1])    # onarım kötüleştirdiyse eskisi
@@ -2467,6 +2629,12 @@ corrected_text = the full corrected text); an empty list if all are correct.
             if problems:
                 log.warning("Açılış sorunları (son metin): %s", "; ".join(problems))
         style = self.finalize_style(acts, d)
+        if self._name[1]:
+            log.info("Başlıktaki ad '%s' ilk %d saniyede açıklandı: %s", self._name[0], config.NAME_WITHIN_S,
+                     "evet" if acts and self._name_told(acts[0].sentences) else "HAYIR")
+        if self._passing:
+            log.info("Bir daha dönmeyen kişi adları: %s; metinde kalan: %s", ", ".join(self._passing),
+                     ", ".join(n for n in self._passing if passing_name(n, acts, self._title)) or "-")
         log.info("Üslup denetimi (Stilbuch): %s", style.summary())
         if style.errors():
             log.warning("Üslup denetimi hataları: %s", "; ".join(style.errors()))
@@ -2496,7 +2664,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
                  "kelime/dk)", cand.topic_id, variant, why, target, floor, wpm)
 
         arc = kept[2] if kept else self.plan_arc(d, variant, target)
-        self._title = arc.working_title
+        self._title, self._name = arc.working_title, (arc.title_name.strip(), arc.title_name_fact_id.strip())
         arc_by_id = {a.act_id: a for a in arc.acts}
         case_place, case_year = case_header(arc, d)
 

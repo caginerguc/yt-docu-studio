@@ -71,14 +71,17 @@ def load_plan():
 class FakeJudge:
     """Sırayla verilen cevapları şemaya ve doğrulamaya sokan sahte model; geri göndermeler `asks` listesinde."""
 
-    def __init__(self, outs):
+    def __init__(self, outs, question=()):
         self.outs, self.asks, self.prompt = outs, [], ""
+        self.question = question  # Short'un soru denetimine (Flash-Lite) verilecek cevaplar; boşsa denetim yapılamaz
 
-    def generate_json(self, prompt, schema, validate=None, **kwargs):
+    def generate_json(self, prompt, schema, validate=None, label="", **kwargs):
         from src.llm import LLMError
 
-        self.prompt = prompt
-        for out in self.outs:
+        small = label == "short-question"
+        if not small:
+            self.prompt = prompt
+        for out in self.question if small else self.outs:
             out = schema(**out)
             try:
                 if validate:

@@ -711,8 +711,14 @@ class VideoRenderer:
     # 3) Müzik
     # ================================================================== #
     def pick_music(self, need_s: float) -> list[Path]:
-        """Havuz sırası: assets/music/<mood>/  ->  classical/ + classical_by/  ->  assets/music/ kökü."""
+        """Havuz sırası: assets/music/<mood>/  ->  classical/ + classical_by/  ->  assets/music/ kökü. Havuzda konunun
+        havasına uyan parçalar önce çalar (config.MUSIC_MOODS); uymayanlar ancak süre dolmazsa eklenir."""
         mood = getattr(self.plan.seo, "music_mood", "") or ""
+        mood = config.MUSIC_OLD_MOODS.get(mood, mood)
+
+        def fits(p: Path) -> int:                        # 0: havaya uyuyor, 1: başka hava, 2: yalnızca zorda
+            got = next((m for key, m in config.MUSIC_MOODS.items() if key in p.name.lower()), None)
+            return 0 if not mood or got is None or mood in got else 1 if got else 2
 
         def files(*dirs: Path) -> list[Path]:
             return sorted(p for d in dirs if d.is_dir() for p in d.iterdir()
@@ -728,6 +734,7 @@ class VideoRenderer:
         if not pool:
             return []
         self._rng.shuffle(pool)
+        pool.sort(key=fits)
         chosen, total = [], 0.0
         while total < need_s and len(chosen) < 12:
             p = pool[len(chosen) % len(pool)]
@@ -753,7 +760,7 @@ class VideoRenderer:
             _run(["ffmpeg", "-y", "-i", str(narration), "-af", f"aresample={SR},{loud}",
                   "-ac", "2", "-c:a", "aac", "-b:a", "192k", str(out)], "audio (müziksiz)")
             return out
-        log.info("Müzik: %s", ", ".join(self.music_used))
+        log.info("Müzik (%s): %s", getattr(self.plan.seo, "music_mood", "") or "-", ", ".join(self.music_used))
         inputs: list[str] = ["-i", str(narration)]
         for p in tracks:
             inputs += ["-i", str(p)]

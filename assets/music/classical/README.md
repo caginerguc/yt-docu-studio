@@ -2,6 +2,9 @@
 
 Renderer arka plan müziğini bu klasörden seçer (mp3, ogg, flac, wav, m4a, opus).
 
+Hangi parçanın hangi havada (gerilim, ağır, sakin, aydınlık) çaldığı: src/config.py içinde MUSIC_MOODS,
+açıklaması docs/KANAL_BIBEL.md "Ses kaynakları". Listeye yazılmayan yeni dosya her havada çalabilir.
+
 Buraya YALNIZCA kaydın kendisi şu lisanslardan biriyle işaretli dosyaları koy:
 - Public Domain (CC + PD simgesi)
 - CC0

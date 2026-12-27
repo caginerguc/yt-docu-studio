@@ -443,6 +443,7 @@ class MediaGenerator:
         self._unfit: set[tuple[str, str]] = set()  # (cümle, kaynak): bu cümlede reddedildi, yeniden indirilmez
         self._spare: dict[str, dict] = {}          # kesit -> "idare eder" bulunan en iyi arşiv görseli
         self._weak_use: set[int] = set()           # yapay zekâ yerine bu stok görüntüyü alacak kesitler
+        self._reuse_fit: dict[tuple[str, str], tuple[str, float]] = {}     # (cümle, görüntü) -> tekrar denetimi
         self._weak: dict[str, dict] = {}           # kesit -> denetimden geçemeyen stokların en iyisi
         self._ai_wait: dict[tuple[str, int], Callable[[], bool]] = {}      # denetim açıkken ertelenen yapay zekâ adımı
         self.archive_sources: Counter = Counter()  # kurum -> kesit sayısı (rapor)
@@ -2058,14 +2059,41 @@ class MediaGenerator:
                 log.warning("Yapay zekâ sınırı aşılıyor: %d kesit için gerçek görüntü kalmadı.", len(over))
         return ai
 
+    def _fitting_reuse(self, sid: str, options: list[Path], text: str) -> tuple[Path | None, float]:
+        """Tekrar kullanılacak görüntü yeni cümlesine uyuyor mu (27.12.2026: Iva Toguri belgeselinde konferans cümlesinde
+        yanan gemiler, 1979'da Başkan Ford çıkmıştı)? options yakınlık sırasında; aynı cümlenin görüntüsü zaten
+        denetlendi. Kaydının adı cümleyle ortak sözcük taşıyanlar öne alınır. İlk "uygun" olan, yoksa en yüksek puanlı
+        olan döner; denetim kapalıysa sıradaki ilk görüntü (eski davranış)."""
+        if options and options[0].name.split("_shot")[0] == sid:
+            return options[0], 1.0
+        words = stilbuch.subject_words(text)
+        named = [p for p in options if words & stilbuch.subject_words((self.origins.get(p.name) or {}).get("title", ""))]
+        best: tuple[Path | None, float] = (None, -1.0)
+        near = [p for p in options if p not in named]
+        half = config.IMAGE_REUSE_TRIES // 2
+        for p in (named[:half] + near)[:config.IMAGE_REUSE_TRIES]:
+            if (sid, p.name) not in self._reuse_fit:
+                self._reuse_fit[(sid, p.name)] = self.check.verdict(
+                    sid, p, (self.origins.get(p.name) or {}).get("title", ""), f"tekrar ({sid})")
+            verdict, score = self._reuse_fit[(sid, p.name)]
+            if verdict == SKIP:
+                return best if best[0] is not None else (options[0], 1.0)
+            if score > best[1]:
+                best = (p, score)
+            if verdict == FIT:
+                break
+        return best
+
     def _fill_missing(self, tasks: list[tuple], status: list[str]) -> None:
-        """Eksik kesitleri en yakın başarılı kesitin görüntüsüyle doldurur (boş tuval son çare)."""
+        """Eksik kesitleri videonun cümleye uyan başka bir görüntüsüyle doldurur (boş tuval son çare)."""
         # kanıt kartı kopyalanmaz: her olgu bir kez gösterilir
         # dönem filmi de kopyalanmaz: başka yerin görüntüsü olayın kendi kayıtlarından çok yer tutmasın
         good = [(i, p) for i, p in ((i, self._existing(t[0], t[1])) for i, t in enumerate(tasks))
                 if p is not None and (self.origins.get(p.name) or {}).get("kind") != "card"
                 and not (self.origins.get(p.name) or {}).get("context")]
         reuse: Counter = Counter()
+        texts = {s.id: s.text for s in self.plan.sentences()} if getattr(self, "plan", None) else {}
+        misfits: list[str] = []
         ai = self._ai_shots(tasks, status, good)
         for i, t in enumerate(tasks):
             if status[i] != "missing":
@@ -2081,17 +2109,22 @@ class MediaGenerator:
                 status[i] = "ok"
                 self._outcome(t[2].source, "yapay zekâ")
                 continue
-            pick = None
-            # önce aynı cümle, sonra en yakın kesit; bir görüntü en fazla MAX_REUSE_PER_SOURCE kez. Daha önce
+            # aday sırası: aynı cümle, sonra en yakın kesit; bir görüntü en fazla MAX_REUSE_PER_SOURCE kez. Daha önce
             # tekrarlanan görüntü ve başka cümlenin stok görüntüsü geriye düşer (konunun arşiv fotoğrafı öne geçer)
             def far(g: tuple[int, Path], i: int = i) -> int:
                 stock = (self.origins.get(g[1].name) or {}).get("kind") == "stock"
                 return abs(g[0] - i) + 8 * reuse[g[1]] + (4 if stock else 0)
 
-            for _, p in sorted(good, key=lambda g: (g[1].name.split("_shot")[0] != t[0] or reuse[g[1]] > 0, far(g))):
-                if reuse[p] < MAX_REUSE_PER_SOURCE:
-                    pick = p
-                    break
+            options = [p for _, p in sorted(good, key=lambda g: (g[1].name.split("_shot")[0] != t[0] or reuse[g[1]] > 0,
+                                                                 far(g))) if reuse[p] < MAX_REUSE_PER_SOURCE]
+            pick, score = self._fitting_reuse(t[0], options, texts.get(t[0], "")) if options else (None, 0.0)
+            if pick is not None and score < config.IMAGE_FIT_LOOSE:
+                weak = self._weak.get(img.stem)      # videodaki hiçbir görüntü uymuyor: bu cümle için bulunmuş stok daha yakınsa o
+                if weak and weak["score"] >= score and self._use_spare(img, self._weak):
+                    status[i] = "ok"
+                    self._outcome(t[2].source, "stok (sınırın altında)")
+                    continue
+                misfits.append(f"{img.stem} ({score:.2f})")
             if pick is None and good:
                 pick = min(good, key=lambda g: reuse[g[1]])[1]
             if pick is not None:
@@ -2104,6 +2137,8 @@ class MediaGenerator:
                 self._count("reused")
             else:
                 self._canvas(img, t[4])
+        if misfits:
+            log.info("Tekrar kullanılan %d görüntü cümlesine uymuyor, daha iyisi yok: %s", len(misfits), ", ".join(misfits))
 
     def prepare_all_visuals(self) -> None:
         self.check_providers()
