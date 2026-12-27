@@ -234,7 +234,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #76 | 27.12.2026 | Kişi hikâyesinde kapak: ana kişi (yüzü gerçek fotoğrafından) ve olayın nesnesi birlikte, tasarım notlarına göre. Kalabalık fotoğrafta doğru kişi seçilir, canlı işleme yüzü yakmaz. Iva Toguri belgeselinin kapağı korunan kapaklara eklendi. |
 | #77 | 27.12.2026 | Beş anlatım kuralı: ilk 30 saniyede ad, görevle anılan kişiler, cümlesine uyan tekrar görüntü, havaya göre müzik, Short'un yanıtlanan sorusu. Güçlü modellerden düzenli ek istek yok; Flash-Lite 1-2, görsel denetimi en çok ~150 istek. Pearl Harbor'ın kapağı korunan kapaklara eklendi. |
 | #78 | 27.12.2026 | 50 parçalık müzik arşivi (Musopen, Kimiko Ishizaka), ses düzeyleri eşitlendi; eski 12 parçayla birlikte havaya göre çalar. Yapay zekâ isteği yok. |
-| #79 | – | Yeni bitiş ekranı: eski televizyon, bant kayıt cihazı ve dosya; video artık "VERWANDTE AKTE" yazısını kapatmaz. Hepsi kodla çizilir, yapay zekâ isteği yok. |
+| #79 | 27.12.2026 | Yeni bitiş ekranı: eski televizyon, bant kayıt cihazı ve dosya; video artık "VERWANDTE AKTE" yazısını kapatmaz. Hepsi kodla çizilir, yapay zekâ isteği yok. |
+| #80 | – | Düzeltme: PR 77'deki bir yazım hatası 1. bölümün yazılmasını engelliyordu, üretimden önce bulundu. Senaryo hattının tamamını sahte modelle çalıştıran kontrol eklendi (`tests/test_full_script.py`). |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
