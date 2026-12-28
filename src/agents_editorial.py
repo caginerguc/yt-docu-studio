@@ -268,6 +268,7 @@ class ShortLineOut(BaseModel):
 
 
 class ShortStoryOut(BaseModel):
+    main_point: str              # Short'un tek ana noktası; cümlelerden önce yazılır, buna hizmet etmeyen olgu girmez
     lines: list[ShortLineOut]
     hook_text: str
     title: str
@@ -413,12 +414,13 @@ ACT_LENGTH_RETRIES = 2     # kısa taslak için en fazla ek deneme (eleştirmen 
 MAX_EXTEND_ACTS = 3
 COVER_LINE_MAX = 62       # Short kapağındaki cümle (karakter)
 SHORT_LINES = (5, 9)      # Short'un kendi hikâyesi: cümle sayısı
+SHORT_SENTENCE = (5, 11, 14)      # Short'ta konuşulan bir cümle: hedef aralık ve bir kez geri gönderilen sınır (kelime)
 SHORT_REWRITES = 1        # olgu hatası ya da anlaşılmayan yer varsa yeniden yazım
 SHORT_EXAMPLE = """1949 wird die Amerikanerin Iva Toguri als Landesverräterin verurteilt. Zehn Jahre Haft.
-Sie soll „Tokyo Rose“ gewesen sein, die Stimme der japanischen Kriegspropaganda im Radio.
+Sie soll „Tokyo Rose“ sein, die Radiostimme der japanischen Kriegspropaganda.
 Doch diese eine Frau gab es nie.
 So nannten amerikanische Soldaten alle englischsprachigen Sprecherinnen von Radio Tokyo.
-1976 geben zwei Hauptzeugen zu, vor Gericht falsch ausgesagt zu haben.
+1976 geben zwei Hauptzeugen zu: Sie haben vor Gericht falsch ausgesagt.
 Ein Jahr später wird sie begnadigt.
 Eine Entschädigung erhält sie nie."""
 # Short'un ekran yazıları ve kapağı (kendi hikâyesi de, seçilmiş cümleler de)
@@ -2220,8 +2222,10 @@ SENTENCES TO FIX:
 
         def validate(o: ShortStoryOut) -> None:
             nonlocal asked
-            errs = [] if asked else self._short_cover_errors(o, " ".join(x.text for x in o.lines))
-            asked = asked or bool(errs)
+            errs = [] if asked else self._short_cover_errors(o, " ".join(x.text for x in o.lines)) + [
+                f"line {i}: '{t}' is too long for one hearing, make it two short sentences"
+                for i, x in enumerate(o.lines, 1) for t in stilbuch.split_sentences(x.text) if len(t.split()) > SHORT_SENTENCE[2]]
+            asked = asked or bool(errs)          # bir kez sorulur, Short'u durdurmaz
             if not SHORT_LINES[0] <= len(o.lines) <= SHORT_LINES[1]:
                 errs.append(f"write {SHORT_LINES[0]}-{SHORT_LINES[1]} lines")
             if not lo <= seconds(o) <= hi:
@@ -2248,14 +2252,19 @@ SENTENCES TO FIX:
             return "; ".join(dict.fromkeys(sh.archive_subject for sh in s.shots if sh.archive_subject))
 
         listed = "\n".join(f"{s.id}{f' [shows: {picture(s)}]' if picture(s) else ''}: {s.text}" for s in seen.values())
-        words = [round((x - 7 * config.SENTENCE_GAP_S) * config.WORDS_PER_MINUTE / 60) for x in (lo + 2, hi - 2)]
+        words = [round((x - 7 * config.SENTENCE_GAP_S) * config.WORDS_PER_MINUTE / 60) for x in (lo + 1, hi - 8)]
         base = f"""You write the narration of a vertical YouTube Short of {lo}-{hi} seconds for {config.CHANNEL_NAME}. It is a small story of its
 own, spoken by the narrator of the documentary below. The viewer is scrolling, has never heard of this topic, knows none of its
 names and will not see the documentary. After hearing the Short ONCE they can retell it to a friend.
 
+ONE POINT (main_point), written first: the single thing this viewer will remember, in one plain sentence in {self.lang.name}.
+Every line serves this point. Leave out every fact, figure, name and side story it does not need, however interesting: a Short
+that also mentions the cost of the trial, the reward and the number of suspects loses its viewers halfway.
+
 THE STORY (lines), in {self.lang.name}
-- {SHORT_LINES[0]}-{SHORT_LINES[1]} lines, together {words[0]}-{words[1]} words. Each line is one or two short spoken sentences, at most
-  {stilbuch.SENTENCE_MAX} words, historical present.
+- {SHORT_LINES[0]}-{SHORT_LINES[1]} lines, together {words[0]}-{words[1]} words; stop as soon as the point is told. Each line is one or two spoken
+  sentences, at most {stilbuch.SENTENCE_MAX} words, historical present.
+- Short, simple sentences: {SHORT_SENTENCE[0]}-{SHORT_SENTENCE[1]} words, one statement each, never more than {SHORT_SENTENCE[2]}. A subclause becomes its own sentence.
 - Line 1 is the striking documented event itself: who (the name AND what this person or thing is: 'die Amerikanerin Iva
   Toguri'), what happens, when. Viewers swipe away within 2-3 seconds: no setup, no bare figure, no riddle, no mood.
 - Then what a stranger needs to follow: what people believed, or why it came to this. Then the turn: what the record shows.
@@ -2304,8 +2313,8 @@ DOCUMENTARY (id [what its pictures show]: text):
             unclear = self._short_unclear(o.lines)
             if not wrong and (best is None or len(unclear) < best[0]):
                 best = (len(unclear), o)
-            log.info("Short hikâyesi %d: %d cümle, ~%.0f sn | olgu hatası: %s | konuyu bilmeyen okur: %s", attempt + 1,
-                     len(o.lines), seconds(o), "; ".join(wrong) or "yok", "; ".join(unclear) or "anladı")
+            log.info("Short hikâyesi %d: %d cümle, ~%.0f sn | ana nokta: %s | olgu hatası: %s | konuyu bilmeyen okur: %s",
+                     attempt + 1, len(o.lines), seconds(o), " ".join(o.main_point.split()), "; ".join(wrong) or "yok", "; ".join(unclear) or "anladı")
             if not wrong and not unclear:
                 break
             ask = (f"{base}\n\nYOUR PREVIOUS VERSION:\n" + "\n".join(f"{i}. {x.text}" for i, x in enumerate(o.lines, 1)) +
@@ -2351,8 +2360,8 @@ Answer in English, one short sentence each, only from the text:
 who: who or what is it about, and what is this person or thing?
 what_happened: what happened, and why?
 how_it_ended: how did it end?
-unclear: every name, nickname, word or jump the text leaves unexplained so that you lose the thread, each with what is missing
-(empty list if you could follow everything). Do not list details you would merely like to know.
+unclear: every name, nickname, word, jump or side topic that makes you lose the thread, each with what is missing or what to
+leave out (empty list if you could follow everything). Do not list details you would merely like to know.
 understood: true only if you could retell the story to a friend after hearing it once."""
         try:
             r = ask_lite(self.judge, prompt, ShortReader, None, "short-reader")

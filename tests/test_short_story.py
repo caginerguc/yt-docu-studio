@@ -27,10 +27,10 @@ F, G = facts[0].id, facts[1].id
 seen = [s for s in plan.sentences() if s.graphic is None]
 TEXT = [
     "Im Kernkraftwerk Gundremmingen sterben 2 Arbeiter bei einer Reparatur.",
-    "Es ist der erste tödliche Unfall in einem deutschen Atomkraftwerk, und lange spricht kaum jemand darüber.",
+    "Es ist der erste tödliche Unfall in einem deutschen Atomkraftwerk. Lange spricht kaum jemand darüber.",
     "Die beiden Schlosser sollen an diesem Tag nur ein undichtes Ventil öffnen.",
     "Doch hinter dem Ventildeckel steht noch heißes Wasser unter hohem Druck.",
-    "„Drucklos“ hatte ihnen die Schichtleitung zuvor gemeldet, und niemand prüft die Angabe noch einmal nach.",
+    "„Drucklos“ hatte ihnen die Schichtleitung zuvor gemeldet. Niemand prüft die Angabe noch einmal nach.",
     "Ein Gericht klärt später die Schuld, und das Kraftwerk läuft weiter.",
 ]
 
@@ -41,6 +41,7 @@ def line(i, text=None, **kw):
 
 def story(lines=None, **kw):
     return {
+        "main_point": "Ein Ventil galt als drucklos und stand unter Druck.",
         "lines": lines or [line(i) for i in range(len(TEXT))],
         "hook_text": "Was stand noch hinter dem Ventildeckel?",
         "title": "Der erste tödliche Unfall in einem deutschen Atomkraftwerk",
@@ -56,7 +57,7 @@ CLEAR = {"who": "w", "what_happened": "h", "how_it_ended": "e", "unclear": [], "
 FOGGY = {**CLEAR, "unclear": ["'Schichtleitung' is never explained"], "understood": False}
 LOST = {**CLEAR, "understood": False}
 PICK = {
-    **{k: v for k, v in story().items() if k != "lines"},
+    **{k: v for k, v in story().items() if k not in ("lines", "main_point")},
     "sentence_ids": plan.short.sentence_ids,
     "answer_id": plan.short.sentence_ids[0],
     "cover_object": plan.sentences()[0].text.split()[-1],
@@ -97,6 +98,9 @@ ok(s.sentence_ids == [x.picture for x in s.lines] == [seen[3 * i].id for i in ra
 ok(s.hook_text.startswith("Was stand") and s.cover_text and s.cover_prompt_en and "short" not in j.prompts, "ekran yazısı ve kapak aynı cevaptan")
 ask = j.prompts["short-story"][0]
 ok("never heard of this topic" in ask and "explained in plain words" in ask and "hook_text:" in ask and "Never ask" in ask, "istek: konuyu bilmeyen izleyici, açıklanan adlar")
+ok(ask.index("ONE POINT (main_point), written first") < ask.index("THE STORY (lines)") and "Leave out every fact" in ask and "5-11 words" in ask, "istek: önce tek ana nokta, kısa cümleler")
+ok(next(iter(E.ShortStoryOut.model_fields)) == "main_point" and "side topic" in j.prompts["short-reader"][0], "ana nokta cümlelerden önce yazılır, okur dağıtan yan konuyu da söyler")
+ok(all(len(t.split()) <= E.SHORT_SENTENCE[2] for t in E.stilbuch.split_sentences(E.SHORT_EXAMPLE)), "örnek metin kendi kuralına uyar")
 ok(facts[0].claim in ask and f"{seen[0].id}" in ask and not any(f"\n{x} | " in ask for x in {f.id for f in d.facts} - told), "yalnızca belgeselde anlatılan olgular")
 ok(j.kwargs["short-story"]["main"] == config.WRITER_MODELS[: config.WRITER_MAIN_COUNT], "senaryoyu yazan güçlü model yazar")
 check, reader = j.prompts["short-facts"][0], j.prompts["short-reader"][0]
@@ -133,6 +137,11 @@ for want, bad in rules.items():
     ok(s.lines and len(j.asks) == 1 and want in j.asks[0], f"geri gönderilir: {want}")
 s, j = make(short_story=[story(cover_object="Zeppelin"), story(cover_object="Zeppelin")], short_facts=[GOOD], short_reader=[CLEAR])
 ok(s.lines and not s.cover_prompt_en, "kapak kuralı bir kez sorulur, Short'u durdurmaz")
+long = story([line(0), line(1, "Es ist der erste tödliche Unfall in einem deutschen Atomkraftwerk, und lange spricht kaum jemand darüber."), *[line(i) for i in range(2, 6)]])
+s, j = make(short_story=[long, story()], short_facts=[GOOD], short_reader=[CLEAR])
+ok(s.lines[1].text == TEXT[1] and len(j.asks) == 1 and "line 2: 'Es ist" in j.asks[0] and "two short sentences" in j.asks[0], "uzun cümle bir kez bölünmek üzere geri gönderilir")
+s, j = make(short_story=[long, long], short_facts=[GOOD], short_reader=[CLEAR])
+ok(s.lines and len(j.asks) == 1, "yine uzunsa Short durmaz")
 s, _ = make(short_story=[story(title="Was geschah hinter dem Ventildeckel?")], short_facts=[GOOD], short_reader=[CLEAR],
             short_question=[{"answered": True, "sentence_id": "L4"}, {"answered": False, "better_question": "Wer starb im Kernkraftwerk Gundremmingen?"}])
 ok(s.hook_text.startswith("Was stand") and s.title == "Wer starb im Kernkraftwerk Gundremmingen?", "ekrandaki soru ve soru biçimindeki başlık Short'ta yanıtlanır")

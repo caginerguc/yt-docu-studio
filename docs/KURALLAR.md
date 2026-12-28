@@ -15,6 +15,7 @@ Ayrıntı ve gerekçe: `docs/KANAL_BIBEL.md`. Kararlar: `docs/GELISTIRME_GUNLUGU
 | Olgu başına en çok 40 kelime (dolgu metin olmasın) | `WORDS_PER_FACT=40` |
 | Short en çok 58 sn, anlatım 28-50 sn | `SHORTS_MAX_SECONDS=58`, `SHORTS_TARGET_S=(28, 50)` |
 | Short kendi kısa hikâyesini anlatır: 5-9 cümle, aynı anlatıcı, belgeselin görüntüleri; konuyu bilmeyen biri anlamalı | `SHORT_STORY=True` |
+| Short'un tek ana noktası olur, cümleleri kısadır: hedef 5-11 kelime, 14'ü aşan bir kez bölünmek üzere geri gider | `agents_editorial.SHORT_SENTENCE=(5, 11, 14)` |
 | Short belgeselden 1 gün sonra 10:00'da (Berlin) | `SHORTS_DELAY_DAYS=1`, `PUBLISH_LOCAL_TIME=10:00` |
 | Kapanış animasyonu 20 sn | `OUTRO_LEN_S=20.0` |
 | Başlıktaki ad ilk 30 saniyede açıklanır | `NAME_WITHIN_S=30` |

@@ -89,8 +89,8 @@ class Model:
             return schema(**{k: v for k, v in seo.items() if k in schema.model_fields})
         if schema is E.ShortStoryOut and self.short_ok:
             told = [(s, next((f for f in s.fact_ids if f"\n{f} | " in prompt), "")) for s in PLAN.sentences() if s.fact_ids]
-            keep = [(s, f) for s, f in told if f and not E.numbers_in(s.text) and len(s.text.split()) <= 18 and not s.text.endswith("?") and not E._DATED.search(s.text) and not E.stilbuch.is_open_claim(s.text)][:7]
-            return schema(lines=[dict(text=s.text, evidence="belegt", fact_ids=[f], picture_id=s.id) for s, f in keep], hook_text="Was geschah in Gundremmingen?",
+            keep = [(s, f) for s, f in told if f and not E.numbers_in(s.text) and len(s.text.split()) <= 14 and not s.text.endswith("?") and not E._DATED.search(s.text) and not E.stilbuch.is_open_claim(s.text)][:7]
+            return schema(main_point="Ein Unfall beendet einen Block.", lines=[dict(text=s.text, evidence="belegt", fact_ids=[f], picture_id=s.id) for s, f in keep], hook_text="Was geschah in Gundremmingen?",
                           title="Was in Gundremmingen wirklich geschah", cover_text="Ein Kraftwerk und sein erster Block", cover_object=re.findall(r"\b[A-ZÄÖÜ][a-zäöüß]{5,}", " ".join(s.text for s, _ in keep))[0],
                           cover_prompt_en="A reactor building at dusk")
         if schema is E.ShortFacts:
