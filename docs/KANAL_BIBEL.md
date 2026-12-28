@@ -684,12 +684,21 @@ Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 - **Kendi kısa hikâyesi (28.12.2026, `SHORT_STORY=1`):** Short belgeselden kesilmiş cümleler değil, konuyu hiç bilmeyen biri
   için yazılmış ayrı bir metindir. Aynı anlatıcı okur, altında belgeselin görüntüleri döner. Sebep: Tokyo Rose Short'u beş
   kopuk cümleydi; kadının kim olduğu, neyle suçlandığı ve sonu söylenmiyordu, bir izleyici „Niemand blickt durch!“ yazdı.
-  - **Akış:** kim (adı ve ne olduğu), ne oldu, ne zaman; ne sanılıyordu ya da neden; dönüş; nasıl bitti. Tek kişi ya da tek
-    nesne, zaman sırasıyla, en çok iki ad. Son cümle kısa, belgeli bir olgu: soru, ders ya da yönlendirme değil.
+  - **Akış:** kim (adı ve ne olduğu), ne oldu, ne zaman; ne sanılıyordu ya da neden; ilk sürpriz; açık kapı. Tek kişi ya da
+    tek nesne, zaman sırasıyla, en çok iki ad.
+  - **Belgeselin cevabı Short'ta söylenmez** (28.12.2026, kanal sahibi: „asıl videoda anlatacağın herşeyi anlattın“). Saklanan:
+    başlıktaki sorunun cevabı, büyük kırılma, final. Ekrandaki soru ve ilk sürpriz ise Short'ta tam yanıtlanır. Son cümle
+    doğru ve somut bir olgudur ama bir kapıyı açık bırakır („Warum, kommt erst 27 Jahre später heraus.“): soru, ders, abartı ya
+    da „devamı kanalda“ çağrısı değil. O sırada ekranda belgesele yönlendirme yazısı durur. İkinci model metnin ve ekran
+    yazılarının cevabı ele verip vermediğine, okur merak edip etmediğine bakar; sorun varsa bir kez yeniden yazılır.
+  - **Tek ana nokta, kısa cümleler (28.12.2026, YouTube'un önerisi):** yazar önce izleyicinin aklında kalacak tek şeyi yazar;
+    ona hizmet etmeyen sayı, ad ve yan olay ne kadar ilginç olsa da girmez. Konuşulan cümle 5-11 kelime. 14'ü aşan cümle bir
+    kez bölünmek üzere geri gönderilir. Metin 60-80 kelime, yaklaşık 30-38 saniye. Sebep: Tokyo Rose Short'unda ortalama
+    izlenme 36 saniyenin 18'iydi.
   - **Yalnızca belgeselde anlatılan olgular.** Senaryoyu yazan güçlü model yazar; ikinci bir model her cümleyi kaynağıyla
     karşılaştırır. Olgu hatası olan metin hiç kullanılmaz.
-  - **Konuyu bilmeyen okur:** Flash-Lite yalnızca Short'un metnini görür, kimin, neyin, nasıl bittiğini söyler ve
-    anlamadığı yerleri yazar. Sorun varsa metin bir kez yeniden yazılır; ikisi de tam değilse daha az sorunlu olan kalır.
+  - **Konuyu bilmeyen okur:** Flash-Lite yalnızca Short'un metnini görür, kimin, neyin anlatıldığını ve neyi merak ettiğini
+    söyler, anlamadığı yerleri yazar. Sorun varsa metin bir kez yeniden yazılır; ikisi de tam değilse daha az sorunlu olan kalır.
   - **Görüntü:** her cümle belgeselin ona uyan cümlesinin görüntüsünü kullanır; grafik yarım kalmaz.
   - **Yedek:** hikâye yazılamaz, denetlenemez ya da seslendirilemezse eski yol. Belgesel hiçbir zaman beklemez.
 - **Yedek yol, seçilmiş cümleler:** ilk cümle en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl, ne

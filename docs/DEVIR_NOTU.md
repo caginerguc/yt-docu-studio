@@ -51,8 +51,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    anlaşılmadığını yazdı, PR 83 bunun için; yanıt metni kanal sahibine verildi). Düzeltilmeyen kusur: 4:40'ta Ruth
    Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** PR 83 (Short'un kendi hikâyesi: Salı 29.12. günlüğünde "Short hikâyesi" ve "Short
-   metni:" satırları, konuyu bilmeyen anlıyor mu; Çarşamba 30.12. videosunda ses ve görüntü cümleye uyuyor mu); PR 82 (günlükteki "Aforizma:" satırı: konu kararı doğru mu, ağır konuda cümle
+5. **Gerçek üretimde henüz görülmeyenler:** PR 83 ve 84 (Short'un kendi hikâyesi, tek ana nokta, kısa cümleler: Salı 29.12. günlüğünde
+   "Short hikâyesi" ve "Short metni:" satırları, konuyu bilmeyen anlıyor mu, belgeselin sonu saklı mı ve açık kapı doğal mı; ortalama izlenme Tokyo Rose'daki %51'i geçiyor mu; Çarşamba 30.12. videosunda ses ve görüntü cümleye uyuyor mu); PR 82 (günlükteki "Aforizma:" satırı: konu kararı doğru mu, ağır konuda cümle
    gerçekten güçlü mü); PR 81 (günlükte "Final:", "Ara dönüm noktaları:", "Müzik aralıkları:" ve "Kapanış
    cümlesi:" satırları; son cümle çarpıcı mı, sessizlik doğal mı, köprü cümlesi nasıl duyuluyor); yeni bitiş ekranı (PR 79: Çarşamba 30.12. videosunun son 20 saniyesi; Studio'daki
    öğeler çerçevelere oturuyor mu, ses nasıl); PR 78'in müzik arşivi (Çarşamba 30.12. videosu: günlükteki "Müzik" satırı, telif

@@ -89,14 +89,14 @@ class Model:
             return schema(**{k: v for k, v in seo.items() if k in schema.model_fields})
         if schema is E.ShortStoryOut and self.short_ok:
             told = [(s, next((f for f in s.fact_ids if f"\n{f} | " in prompt), "")) for s in PLAN.sentences() if s.fact_ids]
-            keep = [(s, f) for s, f in told if f and not E.numbers_in(s.text) and len(s.text.split()) <= 18 and not s.text.endswith("?") and not E._DATED.search(s.text) and not E.stilbuch.is_open_claim(s.text)][:7]
-            return schema(lines=[dict(text=s.text, evidence="belegt", fact_ids=[f], picture_id=s.id) for s, f in keep], hook_text="Was geschah in Gundremmingen?",
+            keep = [(s, f) for s, f in told if f and not E.numbers_in(s.text) and len(s.text.split()) <= 14 and not s.text.endswith("?") and not E._DATED.search(s.text) and not E.stilbuch.is_open_claim(s.text)][:7]
+            return schema(main_point="Ein Unfall beendet einen Block.", lines=[dict(text=s.text, evidence="belegt", fact_ids=[f], picture_id=s.id) for s, f in keep], hook_text="Was geschah in Gundremmingen?",
                           title="Was in Gundremmingen wirklich geschah", cover_text="Ein Kraftwerk und sein erster Block", cover_object=re.findall(r"\b[A-ZÄÖÜ][a-zäöüß]{5,}", " ".join(s.text for s, _ in keep))[0],
                           cover_prompt_en="A reactor building at dusk")
         if schema is E.ShortFacts:
-            return schema(problems=[])
+            return schema(problems=[], gives_away=[])
         if schema is E.ShortReader:
-            return schema(who="w", what_happened="h", how_it_ended="e", unclear=[], understood=True)
+            return schema(who="w", what_happened="h", still_open="o", unclear=[], understood=True)
         empty = {E.FactCheckResult: "flags", E.ProofreadResult: "corrections", E.RepairResult: "fixes", E.OpenAnswers: "answers",
                  E.GraphicsPlan: "graphics"}
         return schema(**{empty[schema]: []}) if schema in empty else None
@@ -166,10 +166,11 @@ asked = j.prompts["aphorism-pick"][0]
 ok("1. Ein Fehler dauert" in asked and "lernen" not in asked and "Wunden" not in asked and "besser?" not in asked, "öğüt, bilinen söz ve soru eleştirmene bile gitmez")
 ok(j.kwargs["aphorism"]["main"] == config.WRITER_MODELS[: config.WRITER_MAIN_COUNT] and j.kwargs["aphorism"]["waits"] == () and
    all("aphorism" not in v for v in crew.llm.used.values()), "asıl yazar bir kez yazar, beklenmez")
-ok(last.text not in j.prompts["short-story"][0] and END in j.prompts["short-story"][0], "Short'un hikâyesine girmez")
+ask = j.prompts["short-story"][0]
+ok(last.text not in ask and END not in ask and f"\n{FINALE} HELD BACK | " in ask, "ne aforizma ne filmin son cümlesi Short'un hikâyesine girer")
 j.short_ok = False
 crew.make_short(plan.acts, plan.seo, dossier())
-ok(last.text not in j.prompts["short"][0] and END in j.prompts["short"][0], "yedek yolda da Short'a girmez")
+ok(last.text not in j.prompts["short"][0] and END not in j.prompts["short"][0] and any(s.text in j.prompts["short"][0] for s in plan.acts[0].sentences), "yedek yolda da Short'a girmez")
 j.short_ok = True
 ok(not any(last.text in p for k in ("critique", "factcheck", "proofread") for p in j.prompts[k]), "metin denetimlerini etkilemez")
 ok("Already used" not in asked and "One of the last films" not in asked and "one film in three or four" in asked, "yakın zamanda kullanılmadıysa olağan seçicilik")
