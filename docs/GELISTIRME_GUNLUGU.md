@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 28.12.2026 | **Short belgeselin finalini söylemez, açık bir kapıyla biter.** Konu ve ilk sürpriz tam anlatılır; başlıktaki sorunun cevabı, büyük kırılma ve son belgesele kalır. „Devamı kanalda“ çağrısı ve abartı yok. | Kanal sahibi sonu da anlatan örneğe: "Ama bunu izleyince asıl videoda anlatacağın herşeyi anlattın"; öneriye: "Evet, böyle bitsin". 22.12.2026'ya kadar 12 Short 3.069 kez izlendi, belgesellere 8 kişi geçti. Geçiş artmazsa yeniden konuşulur. |
 | 28.12.2026 | **Short tek ana noktaya odaklanır, cümleleri kısadır.** Süre ve cümle sayısı sınırları değişmedi. | YouTube'un Tokyo Rose Short'u için önerisi (36 saniyenin 18'i izlenmiş, "cümleleri daha kısa tutmayı ve tek bir ana noktaya odaklanmayı deneyebilirsin"). Kanal sahibi: "Bu eleştriyi dikkate al". |
 | 28.12.2026 | **Short kendi kısa hikâyesini anlatır.** Belgeselden seçilen hazır cümleler yalnızca yedek. Konuyu bilmeyen bir okur ve olgu denetimi yayından önce bakar. | Bir izleyici Tokyo Rose Short'una "Sinnloses Zeug! Niemand blickt durch!" yazdı; haklıydı: beş cümle kopuktu, kadının kim olduğu ve sonu yoktu. Öneriye kanal sahibi: "Tamam yapalım". |
 | 27.12.2026 | **Ağır konularda finalden sonra aforizma.** Kararı konu verir; kabaca 3-4 videoda bir, sınır değil. | Kanal sahibinin fikri: "insanlığın bazı can sıkıcı gerçekleri karşısında elden birşey gelmez ya güçlü final kısmından sonra bir aforizma olsun mu". Arka arkaya iki videoda olmasın önerisini reddetti: "2 arka arka videoda gerekiyorsa kullanabilir ama hiç kullanılmayacak videoda aforizmaya gerek yok konusu belirlesin". Sonra ekledi: "klişe olmayacak şekilde 3- 4 videoda bir yapabilir ya da konuya göre yapmayada bilir ama yapay durmayacaksa yapılsın". |
@@ -243,7 +244,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #81 | 27.12.2026 | Güçlü final, 2.-4. bölümde dönüm noktası, kırılmada ve son cümlede susan müzik, kapanışta anlatıcının tek cümlesi. Ek istek: yalnızca son zayıfsa yazara bir kez. |
 | #82 | 27.12.2026 | Konu taşıyorsa finalden sonra anlatıcının tek düşüncesi. Yalnızca o videolarda iki ek istek (yazar ve eleştirmen); öbürlerinde istek yok. |
 | #83 | 28.12.2026 | Short kendi kısa hikâyesini anlatır, konuyu bilmeyen bir okur ve olgu denetimiyle. Ek istek: senaryo gecesi 3-6 (yazar 1-2, olgu 1-2, Flash-Lite 1-2); Short seçimi isteği kalkar. |
-| #84 | – | Short'ta önce tek ana nokta yazılır, konuşulan cümleler kısalır (hedef 5-11 kelime). Ek istek yok. |
+| #84 | – | Short'ta önce tek ana nokta yazılır, konuşulan cümleler kısalır (hedef 5-11 kelime); belgeselin kırılması ve finali saklanır, son cümle kapıyı açık bırakır. Düzenli ek istek yok. |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

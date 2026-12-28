@@ -52,8 +52,9 @@ def story(lines=None, **kw):
     }
 
 
-GOOD, BAD = {"problems": []}, {"problems": [{"line": "2", "problem": "The fact names another place."}]}
-CLEAR = {"who": "w", "what_happened": "h", "how_it_ended": "e", "unclear": [], "understood": True}
+GOOD, BAD = {"problems": [], "gives_away": []}, {"problems": [{"line": "2", "problem": "The fact names another place."}], "gives_away": []}
+LEAK = {"problems": [], "gives_away": [TEXT[5]]}
+CLEAR = {"who": "w", "what_happened": "h", "still_open": "o", "unclear": [], "understood": True}
 FOGGY = {**CLEAR, "unclear": ["'Schichtleitung' is never explained"], "understood": False}
 LOST = {**CLEAR, "understood": False}
 PICK = {
@@ -86,8 +87,9 @@ class Judge:
         raise LLMError("sahte modelin cevabı yok")
 
 
-def make(**outs):
+def make(twist="", finale="", **outs):
     crew = E.EditorialCrew(None, "de", Judge(**outs))
+    crew.set_story(twist, {}, finale)
     return crew.make_short(plan.acts, plan.seo, d), crew.judge
 
 
@@ -100,6 +102,7 @@ ask = j.prompts["short-story"][0]
 ok("never heard of this topic" in ask and "explained in plain words" in ask and "hook_text:" in ask and "Never ask" in ask, "istek: konuyu bilmeyen izleyici, açıklanan adlar")
 ok(ask.index("ONE POINT (main_point), written first") < ask.index("THE STORY (lines)") and "Leave out every fact" in ask and "5-11 words" in ask, "istek: önce tek ana nokta, kısa cümleler")
 ok(next(iter(E.ShortStoryOut.model_fields)) == "main_point" and "side topic" in j.prompts["short-reader"][0], "ana nokta cümlelerden önce yazılır, okur dağıtan yan konuyu da söyler")
+ok(not E.stilbuch.is_open_claim(E.SHORT_EXAMPLE.split("\n")[-1]) and "begnadigt" not in E.SHORT_EXAMPLE, "örnek sonu söylemez")
 ok(all(len(t.split()) <= E.SHORT_SENTENCE[2] for t in E.stilbuch.split_sentences(E.SHORT_EXAMPLE)), "örnek metin kendi kuralına uyar")
 ok(facts[0].claim in ask and f"{seen[0].id}" in ask and not any(f"\n{x} | " in ask for x in {f.id for f in d.facts} - told), "yalnızca belgeselde anlatılan olgular")
 ok(j.kwargs["short-story"]["main"] == config.WRITER_MODELS[: config.WRITER_MAIN_COUNT], "senaryoyu yazan güçlü model yazar")
@@ -159,6 +162,32 @@ s, _ = make(short_story=[story(), second], short_facts=[GOOD, GOOD], short_reade
 ok(s.lines[4].text == TEXT[4], "ikisi de bulanıksa daha az sorunlu olan")
 s, _ = make(short_story=[story(), second], short_facts=[GOOD, BAD], short_reader=[LOST, CLEAR])
 ok(s.lines[4].text == TEXT[4], "olgu hatası olan sürüm hiç kullanılmaz")
+s, j = make(short_story=[story(), second], short_facts=[GOOD, GOOD], short_reader=[LOST, CLEAR])
+ok("could not tell what happened" in j.prompts["short-story"][1], "anlatamıyorsa da yeniden yazılır")
+
+# Belgeselin cevabı ve sonu Short'ta söylenmez (kanal sahibi, 28.12.2026)
+s, j = make(short_story=[story(), second], short_facts=[LEAK, GOOD], short_reader=[CLEAR, CLEAR])
+ok("Leitung der Schicht" in s.lines[4].text and f"only the documentary should tell: {TEXT[5]}" in j.prompts["short-story"][1], "cevabı ya da sonu ele veren metin bir kez düzelttirilir")
+s, _ = make(short_story=[story(), second], short_facts=[LEAK, LEAK], short_reader=[CLEAR, CLEAR])
+ok(s.lines[4].text == TEXT[4], "yine de ele veriyorsa Short durmaz")
+s, j = make(short_story=[story(), second], short_facts=[GOOD, GOOD], short_reader=[{**CLEAR, "still_open": " "}, CLEAR])
+ok("Leitung der Schicht" in s.lines[4].text and "leaves nothing open" in j.prompts["short-story"][1], "merak bırakmayan son cümle bir kez düzelttirilir")
+T, Z = facts[2].id, facts[3].id
+door = [*[line(i) for i in range(5)], line(5, fact_ids=[Z])]
+s, j = make(T, Z, short_story=[story([*door[:2], line(2, fact_ids=[T]), *door[3:]]), story(door)], short_facts=[GOOD], short_reader=[CLEAR])
+ok(len(j.asks) == 1 and "line 3 tells a HELD BACK fact" in j.asks[0] and s.lines[5].fact_ids == [Z], "kırılmayı ve finali hikâye anlatamaz, yalnızca son cümle kapısını aralar")
+told_twist = story([*door[:2], line(2, fact_ids=[T]), *door[3:]])
+s, j = make(T, Z, short_story=[told_twist, told_twist], short_facts=[GOOD], short_reader=[CLEAR])
+ok(s.lines and len(j.asks) == 1, "bir kez sorulur; içeriği söylemiyorsa Short durmaz")
+ask = j.prompts["short-story"][0]
+ok(f"\n{T} HELD BACK | " in ask and f"\n{Z} HELD BACK | " in ask and ask.count(" HELD BACK | ") == 2 and "exactly one door open" in ask, "saklanan olgular istekte işaretli")
+hidden = [x for x in plan.sentences() if {T, Z} & set(x.fact_ids)]
+ok(hidden and not any(f"\n{x.id}: " in ask or f"\n{x.id} [" in ask for x in hidden), "onları anlatan belgesel cümleleri yazara verilmez")
+ok(plan.seo.title in j.prompts["short-facts"][0] and f"({', '.join(sorted({T, Z}))})" in j.prompts["short-facts"][0] and s.hook_text in j.prompts["short-facts"][0], "denetçi filmin sorusunu ve ekran yazısını da görür")
+for reply in ({}, {"short": [PICK, PICK]}):
+    s, j = make(T, Z, **reply)
+    ok(not any(f"{x.id} (~" in j.prompts["short"][0] for x in hidden) and s.sentence_ids, "yedek yolda da seçilemezler")
+
 s, _ = make(short_story=[story()], short_facts=[GOOD], short_reader=[FOGGY])
 ok(s.lines[4].text == TEXT[4], "ikinci sürüm alınamazsa ilki")
 s, _ = make(short_story=[story()], short_facts=[GOOD])
