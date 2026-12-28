@@ -14,6 +14,7 @@ Ayrıntı ve gerekçe: `docs/KANAL_BIBEL.md`. Kararlar: `docs/GELISTIRME_GUNLUGU
 | Hedef 10:00 | `TARGET_TOTAL_S=600` |
 | Olgu başına en çok 40 kelime (dolgu metin olmasın) | `WORDS_PER_FACT=40` |
 | Short en çok 58 sn, anlatım 28-50 sn | `SHORTS_MAX_SECONDS=58`, `SHORTS_TARGET_S=(28, 50)` |
+| Short kendi kısa hikâyesini anlatır: 5-9 cümle, aynı anlatıcı, belgeselin görüntüleri; konuyu bilmeyen biri anlamalı | `SHORT_STORY=True` |
 | Short belgeselden 1 gün sonra 10:00'da (Berlin) | `SHORTS_DELAY_DAYS=1`, `PUBLISH_LOCAL_TIME=10:00` |
 | Kapanış animasyonu 20 sn | `OUTRO_LEN_S=20.0` |
 | Başlıktaki ad ilk 30 saniyede açıklanır | `NAME_WITHIN_S=30` |
@@ -90,9 +91,9 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 
 | Araç | İş | Günlük hak | Yenilenme (Berlin) |
 |---|---|---|---|
-| Gemini 4 Helium, 4 Hydrogen | yalnızca senaryo | model başına 20 istek | 09:00 (Google hakkı Pasifik saatiyle gece yarısı yeniler) |
+| Gemini 4 Helium, 4 Hydrogen | yalnızca senaryo ve Short'un hikâyesi (1-2 istek) | model başına 20 istek | 09:00 (Google hakkı Pasifik saatiyle gece yarısı yeniler) |
 | Gemini 3.8, 3.6, 3 Flash | eleştirmen, olgu, kesit, başlık, kapak denetimi | model başına 20 istek | 09:00 |
-| Gemini Flash-Lite | küçük işler (film konusu, kapaktaki kişi, Short'un sorusu) ve son çare; senaryo yazmaz | 500 istek | 09:00 |
+| Gemini Flash-Lite | küçük işler (film konusu, kapaktaki kişi, Short'un sorusu ve anlaşılırlığı) ve son çare; senaryo yazmaz | 500 istek | 09:00 |
 | Gemini Decision 2 | görsel cümleye uyuyor mu | 10.000 istek; dakikada 50.000 token | 09:00 |
 | Cloudflare FLUX.2 | kapak çizimi; videoda son çare | ~7 görsel (10.000 neuron) | belgede 01:00; gözlem: 13-19 saat sonra hâlâ kapalı |
 

@@ -681,11 +681,21 @@ Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 
 - **Yayın saati (25.12.2026, kanal sahibinin kararı):** belgeselle birlikte gizli yüklenir, ertesi gün saat **10:00**'da
   (Berlin) kendiliğinden yayına girer (`PUBLISH_LOCAL_TIME`, `SHORTS_DELAY_DAYS=1`): Perşembe ve Pazartesi.
-- **Önce bulgu:** Short'un ilk cümlesi en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl,
-  ne sanılıyordu), sonra tek cümleyle anlamı. Kod denetimi: ilk cümle `belegt` ve olgu kimlikli olmalı, soru
-  olamaz. „Öffnen wir die Akte.“ Short'ta kullanılmaz.
-- **Kanca yazısı** (ilk 3 sn, en çok 70 karakter): Short'un cevapladığı somut soru. Seçimi yapan model yanıtlayan cümleyi
-  gösterir (`answer_id`); sonra Flash-Lite yalnızca seçilen cümlelere bakıp sorunun gerçekten yanıtlandığını denetler,
+- **Kendi kısa hikâyesi (28.12.2026, `SHORT_STORY=1`):** Short belgeselden kesilmiş cümleler değil, konuyu hiç bilmeyen biri
+  için yazılmış ayrı bir metindir. Aynı anlatıcı okur, altında belgeselin görüntüleri döner. Sebep: Tokyo Rose Short'u beş
+  kopuk cümleydi; kadının kim olduğu, neyle suçlandığı ve sonu söylenmiyordu, bir izleyici „Niemand blickt durch!“ yazdı.
+  - **Akış:** kim (adı ve ne olduğu), ne oldu, ne zaman; ne sanılıyordu ya da neden; dönüş; nasıl bitti. Tek kişi ya da tek
+    nesne, zaman sırasıyla, en çok iki ad. Son cümle kısa, belgeli bir olgu: soru, ders ya da yönlendirme değil.
+  - **Yalnızca belgeselde anlatılan olgular.** Senaryoyu yazan güçlü model yazar; ikinci bir model her cümleyi kaynağıyla
+    karşılaştırır. Olgu hatası olan metin hiç kullanılmaz.
+  - **Konuyu bilmeyen okur:** Flash-Lite yalnızca Short'un metnini görür, kimin, neyin, nasıl bittiğini söyler ve
+    anlamadığı yerleri yazar. Sorun varsa metin bir kez yeniden yazılır; ikisi de tam değilse daha az sorunlu olan kalır.
+  - **Görüntü:** her cümle belgeselin ona uyan cümlesinin görüntüsünü kullanır; grafik yarım kalmaz.
+  - **Yedek:** hikâye yazılamaz, denetlenemez ya da seslendirilemezse eski yol. Belgesel hiçbir zaman beklemez.
+- **Yedek yol, seçilmiş cümleler:** ilk cümle en çarpıcı belgeli sonuçtur (sayı, belge, çelişki). Sonra kurulum (yer, yıl, ne
+  sanılıyordu), sonra tek cümleyle anlamı. Kod denetimi: ilk cümle `belegt` ve olgu kimlikli olmalı, soru olamaz.
+  „Öffnen wir die Akte.“ Short'ta hiç kullanılmaz.
+- **Kanca yazısı** (ilk 3 sn, en çok 70 karakter): Short'un cevapladığı somut soru. Flash-Lite yalnızca Short'un cümlelerine bakıp sorunun gerçekten yanıtlandığını denetler,
   yanıtsızsa cümlelerin yanıtladığı bir soru koyar (27.12.2026: „Warum kostete dieser Prozess 750.000 Dollar?“ yanıtsız
   kalmıştı). Başlık soruysa o da. Denetim yapılamazsa soru değişmez.
 - **Sonda yönlendirme** (`SHORT_END_TEXT=1`), seslendirmesiz:
@@ -720,8 +730,8 @@ Paganini portresiyle yeniden yükledi.
 - **Dikey Short kapağı** (`SHORT_THUMB=1`): dikey yapay zekâ kapağı (21.12.2026, "Yapay zekâ kapağı") ya da o yoksa
   açılış karesi + üstte kapak yazısı (belgesel kapağıyla aynı yazı tipi ve sarı/kırmızı) ve yıl. Dosya
   `output/short_thumb.jpg`, en çok 2 MB. Açılış karesi her durumda gerçek arşiv görselidir.
-  - Yazı ve yıl **Short'un kendi olayından** gelir (`short_cover_text`, 23.12.2026): yazıyı Short'u seçen model verir
-    (`cover_text`, bir cümle; "Kapak tarzı"), yıl seçilen cümlelerden okunur. Önceden belgeselinki basılıyordu: 1975 kazasını anlatan
+  - Yazı ve yıl **Short'un kendi olayından** gelir (`short_cover_text`, 23.12.2026): yazıyı Short'u yazan model verir
+    (`cover_text`, bir cümle; "Kapak tarzı"), yıl Short'un cümlelerinden okunur. Önceden belgeselinki basılıyordu: 1975 kazasını anlatan
     Short'un kapağında "BLOCK A ENDE 1977" yazdı.
   - Bot onu Short'a `thumbnails.set` ile yüklemeye çalışır. Sonuç `history.json` içinde `short_thumb` olarak
     tutulur.

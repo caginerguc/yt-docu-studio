@@ -150,7 +150,7 @@ TASK_MODELS = {
 TASK_ROUNDS = {"critic": 2, "editor": 1, "facts": 2, "default": 1}
 _TASK_LABELS = {"critique": "critic", "style": "editor", "aphorism-pick": "critic", "proofread": "editor", "proofread-packaging": "editor",
                 "shortlist": "facts", "facts": "facts", "facts-more": "facts", "factcheck": "facts", "factcheck-final": "facts",
-                "open-claims": "facts", "seo": "facts", "seo-free": "facts"}
+                "open-claims": "facts", "short-facts": "facts", "seo": "facts", "seo-free": "facts"}
 LLM_ROUND_WAITS_S = (45, 120)                             # turlar arası bekleme
 # Olgu çıkarma senaryonun temeli: güçlü modeller yoğunsa (503) Flash-Lite'a düşmeden önce daha uzun beklenir
 FACTS_WAITS_S = (45, 120, 240)
@@ -451,6 +451,8 @@ COVER_AI_MODELS = _env_list("COVER_AI_MODELS", ["@cf/black-forest-labs/flux-2-de
 COVER_AI_STEPS = _env_int("COVER_AI_STEPS", 20)          # FLUX.2 dev adım sayısı (21.12 denemesinde 20 adım ~9 sn)
 GRAPHICS_MAX = _env_int("GRAPHICS_MAX", 3)               # video başına en fazla grafik (perde başına en fazla 1)
 SHORTS_DELAY_DAYS = _env_int("SHORTS_DELAY_DAYS", 1)
+# Short kendi kısa hikâyesini anlatır (aynı anlatıcı, belgeselin görüntüleri); 0: belgeselden seçilmiş hazır cümleler
+SHORT_STORY = _env_bool("SHORT_STORY", True)
 SHORTS_TARGET_S = (28, 50)                               # anlatım süresi; + ~2.6 sn kapanış kartı
 
 MUSIC_VOLUME = 0.125                                     # ~ -18 dB

@@ -31,6 +31,7 @@ class Model:
 
     last_model = "sahte"
     fix = None
+    short_ok = True
     heavy, pick, ending, kwargs = False, 2, None, {}       # konu ağır mı, eleştirmenin seçimi, 5. bölümün son cümlesi
     ideas = ["Wir sollten daraus lernen.", "Die Zeit heilt alle Wunden.", "Ein Fehler dauert Sekunden. Seine Folgen bleiben.",
              "Manche Schuld wird erst gesehen, wenn niemand mehr sie tragen kann.", "Vorsicht ist besser?"]
@@ -86,6 +87,16 @@ class Model:
             seo = PLAN.seo.model_dump()
             seo.update(chapter_titles=[a.chapter_title or a.name for a in PLAN.acts], thumbnail_object="Block A", music_mood="grave")
             return schema(**{k: v for k, v in seo.items() if k in schema.model_fields})
+        if schema is E.ShortStoryOut and self.short_ok:
+            told = [(s, next((f for f in s.fact_ids if f"\n{f} | " in prompt), "")) for s in PLAN.sentences() if s.fact_ids]
+            keep = [(s, f) for s, f in told if f and not E.numbers_in(s.text) and len(s.text.split()) <= 18 and not s.text.endswith("?") and not E._DATED.search(s.text) and not E.stilbuch.is_open_claim(s.text)][:7]
+            return schema(lines=[dict(text=s.text, evidence="belegt", fact_ids=[f], picture_id=s.id) for s, f in keep], hook_text="Was geschah in Gundremmingen?",
+                          title="Was in Gundremmingen wirklich geschah", cover_text="Ein Kraftwerk und sein erster Block", cover_object=re.findall(r"\b[A-ZÄÖÜ][a-zäöüß]{5,}", " ".join(s.text for s, _ in keep))[0],
+                          cover_prompt_en="A reactor building at dusk")
+        if schema is E.ShortFacts:
+            return schema(problems=[])
+        if schema is E.ShortReader:
+            return schema(who="w", what_happened="h", how_it_ended="e", unclear=[], understood=True)
         empty = {E.FactCheckResult: "flags", E.ProofreadResult: "corrections", E.RepairResult: "fixes", E.OpenAnswers: "answers",
                  E.GraphicsPlan: "graphics"}
         return schema(**{empty[schema]: []}) if schema in empty else None
@@ -114,6 +125,8 @@ ok((plan.twist_fact, plan.finale_fact, plan.turn_facts) == (TWIST, FINALE, {str(
 ok("CODE ENDING CHECK" in judge.prompts["critique"][0] and "strong_ending" in plan.critique, "eleştirmen sonu ayrıca puanlar")
 ok({"critique", "factcheck", "shots-act1", "shots-act5", "seo"} <= judge.prompts.keys(), f"denetim, kesit ve başlık adımları çalıştı: {sorted(judge.prompts)}")
 ok(all(s.shots for a in plan.acts for s in a.sentences), "her cümlenin görüntü planı var")
+ok(plan.short.lines and [x.picture for x in plan.short.lines] == plan.short.sentence_ids and {"short-story", "short-facts", "short-reader"} <= judge.prompts.keys() and "short" not in judge.prompts,
+   f"Short kendi hikâyesini anlatır: {len(plan.short.lines)} cümle")
 ok(plan.seo.title and plan.seo.music_mood == "grave" and len(saved) == 6, "başlık yazıldı, her bölümden sonra kaydedildi")
 
 # Bütün anlatı yapıları ve yeniden yazım isteği
@@ -153,7 +166,11 @@ asked = j.prompts["aphorism-pick"][0]
 ok("1. Ein Fehler dauert" in asked and "lernen" not in asked and "Wunden" not in asked and "besser?" not in asked, "öğüt, bilinen söz ve soru eleştirmene bile gitmez")
 ok(j.kwargs["aphorism"]["main"] == config.WRITER_MODELS[: config.WRITER_MAIN_COUNT] and j.kwargs["aphorism"]["waits"] == () and
    all("aphorism" not in v for v in crew.llm.used.values()), "asıl yazar bir kez yazar, beklenmez")
-ok(last.text not in j.prompts["short"][0] and END in j.prompts["short"][0], "Short'a girmez")
+ok(last.text not in j.prompts["short-story"][0] and END in j.prompts["short-story"][0], "Short'un hikâyesine girmez")
+j.short_ok = False
+crew.make_short(plan.acts, plan.seo, dossier())
+ok(last.text not in j.prompts["short"][0] and END in j.prompts["short"][0], "yedek yolda da Short'a girmez")
+j.short_ok = True
 ok(not any(last.text in p for k in ("critique", "factcheck", "proofread") for p in j.prompts[k]), "metin denetimlerini etkilemez")
 ok("Already used" not in asked and "One of the last films" not in asked and "one film in three or four" in asked, "yakın zamanda kullanılmadıysa olağan seçicilik")
 ok("artificial or stuck on" in asked and "not like a slogan" in j.prompts["aphorism"][0], "yapay duran cümle elenir")
@@ -196,4 +213,23 @@ for heavy, end, want in ((True, "Zuletzt geht Block C vom Netz.", True), (True, 
        sum(s.aphorism for s in out.sentences()) == want, f"onarım son cümleyi değiştirdi: {tail}")
 raw_g = E.GraphicsPlan(graphics=[E.GraphicOut(kind="dossier", title="T", sentence_id=last.id, fact_ids=[FINALE], items=[E.GraphicItemOut(key=FINALE, text="")])])
 ok(E.apply_graphics(raw_g, copy.deepcopy(plan.acts), dossier(), 3, geocode=lambda *_: None) == 0, "üstüne grafik konmaz")
+
+# Onarımda Short: görüntüsü duran hikâye kalır (cümle numaraları kaysa da), görüntüsü değişen yeniden yazılır
+base = plan.model_copy(deep=True)
+base.seo = base.seo.model_copy(update={"title": "Warum Block C vom Netz ging", "thumbnail_text": "Block C", "thumbnail_tag": NAME})
+used = set(base.short.sentence_ids) | {x.id for x in base.sentences() if E.stilbuch.is_ritual(x.text)}
+act = next(a for a in base.acts if any(x.id not in used and any(y.id in used for y in a.sentences[k + 1 :]) for k, x in enumerate(a.sentences[1:-1], 1)))
+spare = next(x.id for k, x in enumerate(act.sentences[1:-1], 1) if x.id not in used and any(y.id in used for y in act.sentences[k + 1 :]))
+texts = {x.id: x.text for x in base.sentences()}
+for sid, how, text, kept in ((spare, "insert_after", "Zuletzt geht Block C vom Netz.", True), (base.short.sentence_ids[1], "rewrite", "Zuletzt geht auch Block A vom Netz.", False)):
+    judge, w = Model(), Model()
+    w.fix = E.SentenceFix(sentence_id=sid, action=how, text=text, evidence="belegt", fact_ids=[FACT])
+    out = E.EditorialCrew(w, "de", judge).repair(base, dossier())
+    now = {x.id: x.text for x in out.sentences()}
+    ok(text in now.values() and set(out.short.sentence_ids) <= now.keys() and [x.picture for x in out.short.lines] == out.short.sentence_ids, f"onarım metni değiştirdi ({how}), Short geçerli")
+    if kept:
+        ok(out.short.sentence_ids != base.short.sentence_ids and [now[i] for i in out.short.sentence_ids] == [texts[i] for i in base.short.sentence_ids]
+           and [x.text for x in out.short.lines] == [x.text for x in base.short.lines] and "short-story" not in judge.prompts, "hikâye kalır, görüntüleri yeni numaraları izler")
+    else:
+        ok(len(judge.prompts["short-story"]) == 1 and out.short.lines, "görüntüsü değişen Short yeniden yazılır")
 done()

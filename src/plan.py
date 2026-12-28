@@ -1,6 +1,7 @@
 """Üretim planı: araştırma + yazar ekibinin çıktısı, medya/ses/render modüllerinin girdisi."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Literal
@@ -104,15 +105,28 @@ class SeoPlan(BaseModel):
     discussion_question: str = ""        # kanalın ilk yorumu (elle sabitlenir; API sabitlemeye izin vermez)
 
 
+class ShortLine(BaseModel):
+    """Short'un kendi hikâyesinden bir cümle; altında belgeselin `picture` cümlesinin görüntüsü döner."""
+    text: str
+    evidence: str = "belegt"
+    fact_ids: list[str] = Field(default_factory=list)
+    picture: str = ""
+
+
 class ShortPlan(BaseModel):
-    """Dikey fragman (YouTube Short): belgeselden seçilen cümleler, aynı ses ve görüntüyle."""
-    sentence_ids: list[str]
+    """Dikey fragman (YouTube Short): kendi kısa hikâyesi (lines) ya da belgeselden seçilen cümleler."""
+    sentence_ids: list[str]        # lines varsa: görüntüsü kullanılan belgesel cümleleri
+    lines: list[ShortLine] = Field(default_factory=list)
     hook_text: str          # ilk saniyelerde ekranda
     title: str
     cover_text: str = ""    # Short'un kendi kapak yazısı (belgeselin kapağı başka bir olayı anlatabilir)
     cover_prompt_en: str = ""    # Short kapağının görüntüsü: seçilen cümlelerin kendi nesnesi (src/ai_cover.py)
     cover_device: str = ""       # SeoPlan.thumbnail_device ve thumbnail_place_en'in Short'taki karşılığı
     cover_place_en: str = ""
+
+    def audio_ids(self) -> list[str]:
+        """Kendi hikâyesindeki cümlelerin ses dosyası adları; metin değişirse ad da değişir (eski ses kullanılmaz)."""
+        return [f"short_line_{i}_{hashlib.sha1(x.text.encode()).hexdigest()[:8]}" for i, x in enumerate(self.lines)]
 
     @classmethod
     def fallback(cls, acts: list["PlanAct"], seo: "SeoPlan", max_s: float = 46.0) -> "ShortPlan":

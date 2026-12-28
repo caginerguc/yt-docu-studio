@@ -112,7 +112,7 @@ class Crew(E.EditorialCrew):
         s = PLAN.seo.model_dump()
         return types.SimpleNamespace(**{**s, "chapter_titles": [a.chapter_title for a in PLAN.acts]})
 
-    def pick_short(self, acts, seo):
+    def make_short(self, acts, seo, d):
         return None
 
     def proofread_packaging(self, seo, short):

@@ -33,7 +33,7 @@ from src.llm import LLM, LLMError, ask_lite, usage_summary
 from src.llm_writer import WriterChain
 from src.sources import SOURCE_LABELS, source_label
 from src.plan import (GraphicItem, PlanAct, PlanFact, PlanGraphic, PlanSentence, PlanShot, ProductionPlan, SeoPlan,
-                      ShortPlan, SourceRef)
+                      ShortLine, ShortPlan, SourceRef)
 
 log = logging.getLogger("makrokontext.editorial")
 
@@ -260,6 +260,42 @@ class ShortOut(BaseModel):
     answer_id: str = ""          # hook_text'teki soruyu yanıtlayan cümle
 
 
+class ShortLineOut(BaseModel):
+    text: str
+    evidence: Evidence
+    fact_ids: list[str]
+    picture_id: str
+
+
+class ShortStoryOut(BaseModel):
+    lines: list[ShortLineOut]
+    hook_text: str
+    title: str
+    cover_text: str
+    cover_object: str
+    cover_prompt_en: str
+    cover_device: str = ""
+    cover_place_en: str = ""
+
+
+class ShortProblem(BaseModel):
+    line: str
+    problem: str
+
+
+class ShortFacts(BaseModel):
+    problems: list[ShortProblem]
+
+
+class ShortReader(BaseModel):
+    """Konuyu bilmeyen izleyici: Short'u bir kez duyunca ne anladı."""
+    who: str
+    what_happened: str
+    how_it_ended: str
+    unclear: list[str]
+    understood: bool
+
+
 class QuestionCheck(BaseModel):
     answered: bool
     sentence_id: str = ""
@@ -361,6 +397,12 @@ def clean_sentence(text: str) -> str:
     return t if t and t[-1] in ".!?…" else t + "."
 
 
+def short_line(text: str) -> str:
+    """Short cümlesi ekranda altyazıdır: baştaki „ kesilmez (clean_sentence keserdi), yalnızca eksik nokta eklenir."""
+    t = " ".join(text.split())
+    return t if t.rstrip("“”\"»")[-1:] in tuple(".!?…") else t + "."
+
+
 # Tekrar denetimi: aynı olguyu ikinci kez anlatan cümleler (perdeler arası yeniden yazımda sık olur)
 _DUP_STOP = frozenset("""der die das den dem des ein eine einer eines einem einen und oder aber doch als auch auf aus
 bei mit nach von vom zum zur für über unter durch sich nicht nur noch schon dann wird wurde wurden sind ist war waren
@@ -370,6 +412,33 @@ ACT_MIN_SHARE = 0.7        # bölüm taslağı, kelime bütçesinin en az %70'i 
 ACT_LENGTH_RETRIES = 2     # kısa taslak için en fazla ek deneme (eleştirmen sonrası yeniden yazımda 1)
 MAX_EXTEND_ACTS = 3
 COVER_LINE_MAX = 62       # Short kapağındaki cümle (karakter)
+SHORT_LINES = (5, 9)      # Short'un kendi hikâyesi: cümle sayısı
+SHORT_REWRITES = 1        # olgu hatası ya da anlaşılmayan yer varsa yeniden yazım
+SHORT_EXAMPLE = """1949 wird die Amerikanerin Iva Toguri als Landesverräterin verurteilt. Zehn Jahre Haft.
+Sie soll „Tokyo Rose“ gewesen sein, die Stimme der japanischen Kriegspropaganda im Radio.
+Doch diese eine Frau gab es nie.
+So nannten amerikanische Soldaten alle englischsprachigen Sprecherinnen von Radio Tokyo.
+1976 geben zwei Hauptzeugen zu, vor Gericht falsch ausgesagt zu haben.
+Ein Jahr später wird sie begnadigt.
+Eine Entschädigung erhält sie nie."""
+# Short'un ekran yazıları ve kapağı (kendi hikâyesi de, seçilmiş cümleler de)
+SHORT_PACK_RULES = f"""- hook_text: on-screen text for the first 3 seconds, max 70 characters, a concrete question that one of the Short's
+  sentences answers in plain words (it sits on top of the finding, so it frames it: 'Wie viel wusste der BND?'). Never ask
+  'Warum …' when the sentences only say how much or when. A question in the title must be answered in the same way.
+- title: the Short's title, max 80 characters, truthful, grammatically correct, no hashtags, no ALL-CAPS, no
+  clickbait words (schockierend, unglaublich, dunkles Geheimnis, niemand spricht darüber).
+- cover_text: the line on the Short's own cover: 4-10 words, max {COVER_LINE_MAX} characters, normal spelling. It makes a stranger
+  want to know what happened and is true word for word. If the Short's sentences state a striking figure, open with it
+  and its unit, then a colon and the event ('265 Grad heißes Wasser: Der erste tödliche Unfall im AKW'); otherwise a
+  concrete contradiction or fact from these sentences. It tells the event of the Short, not the full
+  film's theme, without a year (printed below it), without graphic words, and never 'vergessen' or 'verschwiegen'
+  unless the script itself shows that.
+- cover_object: the thing or place shown on that cover, named exactly as in one of the Short's sentences (one word,
+  'Ventildeckel').
+- cover_prompt_en: English image prompt for the cover, 1-2 sentences, first sentence = the object and its surroundings:
+  {COVER_IMAGE_RULES}
+{device_rules("cover_device", "cover_place_en")}
+- Timeless: no current year, no 'aktuell', 'jetzt', 'this year'."""
 EXTEND_ACTS = (2, 3, 4)   # uzatma gövdede: kanca (1) sıkı kalır, kapanış (5) zaten en çok dolgulu bölüm
 LENGTH_ROUNDS = 2         # kısa senaryoda en fazla iki uzatma turu
 DUP_OVERLAP = 0.6          # küçük cümlenin içerik köklerinin en az %60'ı öncekiyle aynıysa tekrar sayılır
@@ -2116,6 +2185,232 @@ SENTENCES TO FIX:
         return stilbuch.check(acts, lang, d.corpus())
 
     # -- 6b. fragman editörü (YouTube Short) ------------------------------------ #
+    # -- 4b. Short -------------------------------------------------------------- #
+    def make_short(self, acts: list[PlanAct], seo: SeoOut | SeoPlan, d: Dossier) -> ShortPlan:
+        """Short'un kendi hikâyesi; yazılamaz ya da olgulara uymazsa eski yol: belgeselden seçilen hazır cümleler."""
+        story = None
+        if config.SHORT_STORY:
+            try:
+                story = self.write_short(acts, seo, d)
+            except Exception as e:  # noqa: BLE001 - yeni adım senaryoyu durdurmaz
+                log.warning("Short hikâyesi yazılamadı: %s", " ".join(str(e).split())[:300] or repr(e))
+            if story is None:
+                log.warning("Short belgeselin hazır cümlelerinden kurulacak.")
+        return story or self.pick_short(acts, seo)
+
+    def write_short(self, acts: list[PlanAct], seo: SeoOut | SeoPlan, d: Dossier) -> ShortPlan | None:
+        """Short'un kendi metni (28.12.2026). Belgeselden seçilen cümleler tek başına kopuk kalıyordu: Tokyo Rose Short'unda
+        kadının kim olduğu, neyle suçlandığı ve sonu söylenmiyordu ("Niemand blickt durch!"). Yalnızca belgeselde anlatılmış
+        olgular; ikinci bir model olguları, konuyu bilmeyen bir okur da anlaşılırlığı denetler. Sorun varsa bir kez yeniden
+        yazılır. Olgu hatası kalırsa None; anlaşılmayan yer kalırsa daha az sorunlu olan sürüm kullanılır."""
+        lang = self.lang.code
+        lo, hi = config.SHORTS_TARGET_S[0], config.SHORTS_TARGET_S[1] - 4      # yıllar okununca uzar, sınır aşılmasın
+        told = {f for a in acts for s in a.sentences for f in s.fact_ids} - set(d.side)
+        facts = {f.id: f for f in d.facts if f.id in told and f.status in ("belegt", "behauptet")}
+        numbers = numbers_in(" ".join(f"{f.claim} {f.year} {f.evidence_quote}" for f in facts.values()))
+        gaps = stilbuch.gap_facts(facts.values())
+        sents = [s for a in acts for s in a.sentences if not s.aphorism]
+        covered = {b.id for a, b in zip(sents, sents[1:]) if a.graphic is not None and a.graphic.span > 1}
+        seen = {s.id: s for s in sents if s.graphic is None and s.id not in covered}       # grafik 9:16'da yarım kalır
+
+        def seconds(o: ShortStoryOut) -> float:
+            return sum(len(x.text.split()) * 60 / config.WORDS_PER_MINUTE + config.SENTENCE_GAP_S for x in o.lines)
+
+        asked = False
+
+        def validate(o: ShortStoryOut) -> None:
+            nonlocal asked
+            errs = [] if asked else self._short_cover_errors(o, " ".join(x.text for x in o.lines))
+            asked = asked or bool(errs)
+            if not SHORT_LINES[0] <= len(o.lines) <= SHORT_LINES[1]:
+                errs.append(f"write {SHORT_LINES[0]}-{SHORT_LINES[1]} lines")
+            if not lo <= seconds(o) <= hi:
+                errs.append(f"spoken length is ~{seconds(o):.0f}s; it must be {lo}-{hi}s")
+            for i, x in enumerate(o.lines, 1):
+                ids = [f for f in x.fact_ids if f in facts]
+                bad = numbers_missing(x.text, numbers)
+                why = [w for w, hit in (
+                    ("needs fact_ids from FACTS", not ids),
+                    (f"has more than {stilbuch.SENTENCE_MAX} words", len(x.text.split()) > stilbuch.SENTENCE_MAX),
+                    (f"says {', '.join(bad)}, which no FACT says", bool(bad)),
+                    ("is a question", x.text.rstrip().endswith("?")),
+                    ("says that something is unknown, but its fact does not",
+                     stilbuch.is_open_claim(x.text, lang) and not gaps & set(ids)),
+                    ("speaks to the viewer", stilbuch.addresses_viewer(x.text, lang)),
+                    ("uses the file-opening phrase", stilbuch.is_ritual(x.text, lang)),
+                    ("uses time-bound wording", bool(_DATED.search(x.text)))) if hit]
+                errs += [f"line {i} {w}" for w in why]
+            errs += self._short_title_errors(o)
+            if errs:
+                raise ValueError("; ".join(errs))
+
+        def picture(s: PlanSentence) -> str:
+            return "; ".join(dict.fromkeys(sh.archive_subject for sh in s.shots if sh.archive_subject))
+
+        listed = "\n".join(f"{s.id}{f' [shows: {picture(s)}]' if picture(s) else ''}: {s.text}" for s in seen.values())
+        words = [round((x - 7 * config.SENTENCE_GAP_S) * config.WORDS_PER_MINUTE / 60) for x in (lo + 2, hi - 2)]
+        base = f"""You write the narration of a vertical YouTube Short of {lo}-{hi} seconds for {config.CHANNEL_NAME}. It is a small story of its
+own, spoken by the narrator of the documentary below. The viewer is scrolling, has never heard of this topic, knows none of its
+names and will not see the documentary. After hearing the Short ONCE they can retell it to a friend.
+
+THE STORY (lines), in {self.lang.name}
+- {SHORT_LINES[0]}-{SHORT_LINES[1]} lines, together {words[0]}-{words[1]} words. Each line is one or two short spoken sentences, at most
+  {stilbuch.SENTENCE_MAX} words, historical present.
+- Line 1 is the striking documented event itself: who (the name AND what this person or thing is: 'die Amerikanerin Iva
+  Toguri'), what happens, when. Viewers swipe away within 2-3 seconds: no setup, no bare figure, no riddle, no mood.
+- Then what a stranger needs to follow: what people believed, or why it came to this. Then the turn: what the record shows.
+- The last line says how it ended: one plain documented fact that stays in the mind. No question, no moral, no summary, no
+  pointer to the full film.
+- ONE thread: one person or thing, told as cause and consequence. After line 1 keep the order of time. Every line follows from
+  the one before it.
+- Every name, nickname, office and foreign term is explained in plain words the moment it is first heard. At most two
+  people by name; everybody else by role. Nothing may point at something the Short has not told ('der Vertrag', 'das Phantom').
+- Each line says only what its fact_ids say. A 'behauptet' fact is told as a claim ('Laut …', 'soll …'). Numbers and dates
+  exactly as in FACTS.
+- Calm and exact, no adjectives of excitement. Never speak to the viewer, never 'Öffnen wir die Akte'.
+TONE EXAMPLE (another topic; copy the clarity, never the facts):
+{SHORT_EXAMPLE}
+
+picture_id for each line: the id of the documentary sentence whose pictures run under it. Choose the one that shows the person,
+place or thing of the line; a different id for every line; only ids from DOCUMENTARY.
+
+ON SCREEN
+{SHORT_PACK_RULES}
+
+FULL FILM TITLE: {seo.title}
+
+FACTS (id | status | year | claim):
+{chr(10).join(f"{f.id} | {f.status} | {f.year or '-'} | {f.claim}" for f in facts.values())}
+
+DOCUMENTARY (id [what its pictures show]: text):
+{listed}"""
+        best: tuple[int, ShortStoryOut] | None = None
+        ask = base
+        for attempt in range(1 + SHORT_REWRITES):
+            try:
+                o = self.judge.generate_json(ask, ShortStoryOut, system=self.system, temperature=0.6, validate=validate,
+                                             label="short-story", main=config.WRITER_MODELS[:config.WRITER_MAIN_COUNT],
+                                             last_resort=config.WRITER_MODELS[config.WRITER_MAIN_COUNT:],
+                                             waits=config.LLM_ROUND_WAITS_S[:1])
+                for x in o.lines:
+                    x.text = short_line(stilbuch.normalize(x.text, lang))
+                    x.fact_ids = [f for f in x.fact_ids if f in facts]
+                wrong = self._short_fact_problems(o.lines, facts)
+            except LLMError as e:
+                if best is None:
+                    raise
+                log.warning("Short'un ikinci sürümü alınamadı, ilki kullanılıyor: %s", " ".join(str(e).split())[:200])
+                break
+            unclear = self._short_unclear(o.lines)
+            if not wrong and (best is None or len(unclear) < best[0]):
+                best = (len(unclear), o)
+            log.info("Short hikâyesi %d: %d cümle, ~%.0f sn | olgu hatası: %s | konuyu bilmeyen okur: %s", attempt + 1,
+                     len(o.lines), seconds(o), "; ".join(wrong) or "yok", "; ".join(unclear) or "anladı")
+            if not wrong and not unclear:
+                break
+            ask = (f"{base}\n\nYOUR PREVIOUS VERSION:\n" + "\n".join(f"{i}. {x.text}" for i, x in enumerate(o.lines, 1)) +
+                   "\nPROBLEMS FOUND BY THE EDITORS:\n" + "\n".join(f"- {x}" for x in [*wrong, *unclear]) +
+                   "\nWrite the whole Short again without these problems.")
+        if best is None:
+            return None
+        o, order, used = best[1], list(seen), []
+        for x in o.lines:                 # her cümleye ayrı görüntü; bilinmeyen ya da yinelenen kimlik en yakın boş cümleye
+            at = order.index(x.picture_id) if x.picture_id in seen else next(
+                (i for i, k in enumerate(order) if set(seen[k].fact_ids) & set(x.fact_ids)), 0)
+            free = sorted((i for i, k in enumerate(order) if k not in used), key=lambda i: (abs(i - at), i < at))
+            used.append(order[free[0]] if free else order[at])
+        lines = [ShortLine(text=x.text, evidence=x.evidence, fact_ids=x.fact_ids, picture=p) for x, p in zip(o.lines, used)]
+        log.info("Short metni: %s", " ".join(x.text for x in lines))
+        said = [PlanSentence(id=f"L{i}", act_id=0, text=x.text, evidence=x.evidence) for i, x in enumerate(lines, 1)]
+        return ShortPlan(sentence_ids=used, lines=lines, **self._short_pack(o, said))
+
+    def _short_fact_problems(self, lines: list[ShortLineOut], facts: dict) -> list[str]:
+        """İkinci model: Short'un her cümlesi olgulara uyuyor mu? Denetim yapılamazsa LLMError (denetimsiz metin yayınlanmaz)."""
+        r = self.review_json(f"""Check the narration of a YouTube Short against the FACTS. It is a new text, so be strict.
+
+LINES:
+{chr(10).join(f"{i}. [{', '.join(x.fact_ids)}] {x.text}" for i, x in enumerate(lines, 1))}
+
+FACTS (id | status | year | claim | source text):
+{chr(10).join(f"{f.id} | {f.status} | {f.year or '-'} | {f.claim} | {f.evidence_quote}" for f in facts.values())}
+
+problems: one entry for every line that says something the FACTS do not support: a wrong person, number, date, place or order;
+a cause or motive no fact gives; a claim ('behauptet') told as certain; a statement stronger than its fact; or lines that
+together suggest something untrue. Shortened wording is fine as long as it is true. line = its number, problem = what is wrong
+and what the facts say. Empty list if every line is right.""", ShortFacts, temperature=0.0, label="short-facts")
+        return [f"line {x.line}: {' '.join(x.problem.split())}" for x in r.problems if x.problem.strip()]
+
+    def _short_unclear(self, lines: list[ShortLineOut]) -> list[str]:
+        """Konuyu hiç bilmeyen izleyici gözüyle: bir kez duyunca anlaşılmayan yerler. Bakılamazsa boş (Short durmaz)."""
+        prompt = f"""You are scrolling on your phone and hear this Short ONCE. You have never heard of the topic. Use only what the text says and
+nothing you may know about it.
+
+{chr(10).join(x.text for x in lines)}
+
+Answer in English, one short sentence each, only from the text:
+who: who or what is it about, and what is this person or thing?
+what_happened: what happened, and why?
+how_it_ended: how did it end?
+unclear: every name, nickname, word or jump the text leaves unexplained so that you lose the thread, each with what is missing
+(empty list if you could follow everything). Do not list details you would merely like to know.
+understood: true only if you could retell the story to a friend after hearing it once."""
+        try:
+            r = ask_lite(self.judge, prompt, ShortReader, None, "short-reader")
+        except Exception as e:  # noqa: BLE001 - okur denetimi Short'u durdurmaz
+            log.info("Short'un anlaşılırlığı denetlenemedi: %s", " ".join(str(e).split())[:160])
+            return []
+        out = [f"a stranger does not understand: {' '.join(x.split())}" for x in r.unclear if x.strip()]
+        return out if out or r.understood else ["a stranger could not retell the story after hearing it once"]
+
+    def _short_cover_errors(self, o: ShortOut | ShortStoryOut, told: str) -> list[str]:
+        """Short kapağının yazısı ve nesnesi, Short'ta söylenenlere (told) göre."""
+        errs = self._short_cover_text_errors(o, told)
+        if not object_named(o.cover_object, told):
+            errs.append(f"cover_object '{o.cover_object}' does not occur in the Short's sentences: copy the name of "
+                        "a thing these sentences mention and show that thing in cover_prompt_en")
+        if o.cover_device.strip() and not o.cover_place_en.strip():
+            errs.append("cover_place_en is missing: with a cover_device, describe the place of the story too")
+        return errs
+
+    def _short_cover_text_errors(self, o: ShortOut | ShortStoryOut, told: str) -> list[str]:
+        t, errs = " ".join(o.cover_text.split()), []
+        if not 4 <= len(t.split()) <= 10 or not 18 <= len(t) <= COVER_LINE_MAX:
+            errs.append(f"cover_text: one line of 4-10 words, 18-{COVER_LINE_MAX} characters")
+        if t.isupper():
+            errs.append("cover_text: normal spelling, not all capitals")
+        word = stilbuch.title_banned(t, self.lang.code) or stilbuch.packaging_graphic(t, self.lang.code) or next(
+            (b for b in config.TOPIC_BLOCKLIST if b in t.lower()), "")
+        if word:
+            errs.append(f"cover_text: the word '{word}' is not allowed")
+        if cover_numbers_missing(t, told):
+            errs.append("cover_text: its number is not spoken in the Short's sentences")
+        if re.search(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", t):
+            errs.append("cover_text: leave the year out, it is printed below")
+        return errs
+
+    def _short_title_errors(self, o: ShortOut | ShortStoryOut) -> list[str]:
+        errs = []
+        if not 8 <= len(o.hook_text) <= 70:
+            errs.append("hook_text must be 8-70 characters")
+        if not 15 <= len(o.title) <= 80:
+            errs.append("title must be 15-80 characters")
+        return errs + self._wording_errors(f"{o.title} {o.hook_text}")
+
+    def _short_pack(self, o: ShortOut | ShortStoryOut, said: list[PlanSentence]) -> dict[str, str]:
+        """Short'un ekran yazıları ve kapağı: soru gerçekten yanıtlanıyor, kapak söylenenlerden."""
+        told = " ".join(s.text for s in said)
+        cover = "" if self._short_cover_text_errors(o, told) else " ".join(o.cover_text.split())
+        picture = " ".join(o.cover_prompt_en.split()) if object_named(o.cover_object, told) else ""
+        hook = self._answered_question(o.hook_text.strip(), said, (8, 70))
+        title = o.title.strip()
+        if title.endswith("?"):
+            title = self._answered_question(title, said, (15, 80))
+        log.info("Short kapağı: '%s' | nesne: %s%s", cover or "-", o.cover_object or "-",
+                 "" if picture else " (Short'un cümlelerinde yok, belgeselin görüntüsü kullanılır)")
+        return {"hook_text": hook, "title": title, "cover_text": cover, "cover_prompt_en": picture,
+                "cover_device": o.cover_device.strip() if picture else "",
+                "cover_place_en": " ".join(o.cover_place_en.split()) if picture else ""}
+
     def pick_short(self, acts: list[PlanAct], seo: SeoOut | SeoPlan) -> ShortPlan:
         """Belgeselden 3-7 cümle seçer; Short bu cümlelerin kendi ses ve görüntüsüyle kurgulanır."""
         by_id = {s.id: s for a in acts for s in a.sentences if not s.aphorism}      # aforizma ancak filmin sonunda anlamlı
@@ -2124,34 +2419,12 @@ SENTENCES TO FIX:
         def secs(ids: list[str]) -> float:
             return sum(by_id[i].words * 60 / config.WORDS_PER_MINUTE + config.SENTENCE_GAP_S for i in ids)
 
-        def cover_errors(o: ShortOut) -> list[str]:
-            t, errs = " ".join(o.cover_text.split()), []
-            if not 4 <= len(t.split()) <= 10 or not 18 <= len(t) <= COVER_LINE_MAX:
-                errs.append(f"cover_text: one line of 4-10 words, 18-{COVER_LINE_MAX} characters")
-            if t.isupper():
-                errs.append("cover_text: normal spelling, not all capitals")
-            word = stilbuch.title_banned(t, self.lang.code) or stilbuch.packaging_graphic(t, self.lang.code) or next(
-                (b for b in config.TOPIC_BLOCKLIST if b in t.lower()), "")
-            if word:
-                errs.append(f"cover_text: the word '{word}' is not allowed")
-            told = " ".join(by_id[i].text for i in o.sentence_ids if i in by_id)
-            if cover_numbers_missing(t, told):
-                errs.append("cover_text: its number is not spoken in the picked sentences")
-            if re.search(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", t):
-                errs.append("cover_text: leave the year out, it is printed below")
-            return errs
-
         asked = False
 
         def validate(o: ShortOut) -> None:
             nonlocal asked
-            errs = [] if asked else cover_errors(o)      # kapak için bir kez geri gönderilir, Short'u durdurmaz
             told = " ".join(by_id[i].text for i in o.sentence_ids if i in by_id)
-            if not asked and not object_named(o.cover_object, told):
-                errs.append(f"cover_object '{o.cover_object}' does not occur in the picked sentences: copy the name of "
-                            "a thing these sentences mention and show that thing in cover_prompt_en")
-            if not asked and o.cover_device.strip() and not o.cover_place_en.strip():
-                errs.append("cover_place_en is missing: with a cover_device, describe the place of the story too")
+            errs = [] if asked else self._short_cover_errors(o, told)     # bir kez geri gönderilir, Short'u durdurmaz
             if not asked and o.answer_id not in o.sentence_ids:
                 errs.append("answer_id must be the picked sentence that answers hook_text; if none does, ask a question that "
                             "one of your sentences answers")
@@ -2163,10 +2436,6 @@ SENTENCES TO FIX:
                 errs.append("pick 3-7 different sentence ids")
             elif not lo <= secs(o.sentence_ids) <= hi:
                 errs.append(f"spoken length is ~{secs(o.sentence_ids):.0f}s; it must be {lo}-{hi}s")
-            if not 8 <= len(o.hook_text) <= 70:
-                errs.append("hook_text must be 8-70 characters")
-            if not 15 <= len(o.title) <= 80:
-                errs.append("title must be 15-80 characters")
             if not bad and o.sentence_ids:
                 head = by_id[o.sentence_ids[0]]
                 if head.evidence != "belegt" or not head.fact_ids or head.text.rstrip().endswith("?"):
@@ -2178,7 +2447,7 @@ SENTENCES TO FIX:
                 if last.text.rstrip().endswith("?") or last.evidence in ("spekulativ", "ueberleitung"):
                     errs.append("the last sentence must close the finding (a documented statement), not a question "
                                 "or a bridge")
-            errs += self._wording_errors(f"{o.title} {o.hook_text}")
+            errs += self._short_title_errors(o)
             if errs:
                 raise ValueError("; ".join(errs))
 
@@ -2197,24 +2466,8 @@ RULES
 - Never use the channel's file-opening phrase ('Öffnen wir die Akte') in a Short.
 - The LAST sentence closes the finding: a documented statement, never a question, never 'more on the channel'.
   The Short must be satisfying without the full film; the full film is linked in the description.
-- hook_text: on-screen text for the first 3 seconds, max 70 characters, a concrete question that one of the picked
-  sentences answers in plain words (it sits on top of the finding, so it frames it: 'Wie viel wusste der BND?'). Never ask
-  'Warum …' when your sentences only say how much or when. A question in the title must be answered in the same way.
 - answer_id: the id of the picked sentence that answers hook_text.
-- title: the Short's title, max 80 characters, truthful, grammatically correct, no hashtags, no ALL-CAPS, no
-  clickbait words (schockierend, unglaublich, dunkles Geheimnis, niemand spricht darüber).
-- cover_text: the line on the Short's own cover: 4-10 words, max {COVER_LINE_MAX} characters, normal spelling. It makes a stranger
-  want to know what happened and is true word for word. If the picked sentences state a striking figure, open with it
-  and its unit, then a colon and the event ('265 Grad heißes Wasser: Der erste tödliche Unfall im AKW'); otherwise a
-  concrete contradiction or fact from these sentences. It tells the event of the sentences YOU picked, not the full
-  film's theme, without a year (printed below it), without graphic words, and never 'vergessen' or 'verschwiegen'
-  unless the script itself shows that.
-- cover_object: the thing or place shown on that cover, named exactly as in one of the picked sentences (one word,
-  'Ventildeckel').
-- cover_prompt_en: English image prompt for the cover, 1-2 sentences, first sentence = the object and its surroundings:
-  {COVER_IMAGE_RULES}
-{device_rules("cover_device", "cover_place_en")}
-- Timeless: no current year, no 'aktuell', 'jetzt', 'this year'.
+{SHORT_PACK_RULES}
 
 FULL FILM TITLE: {seo.title}
 SUGGESTED HOOK: {seo.shorts_hook}
@@ -2224,19 +2477,7 @@ SCRIPT (id (~seconds, evidence): text):
         try:
             o = self.judge.generate_json(prompt, ShortOut, system=self.system, temperature=0.4, validate=validate,
                                          label="short")
-            cover = "" if cover_errors(o) else " ".join(o.cover_text.split())
-            told = " ".join(by_id[i].text for i in o.sentence_ids)
-            picture = " ".join(o.cover_prompt_en.split()) if object_named(o.cover_object, told) else ""
-            hook = self._answered_question(o.hook_text.strip(), [by_id[i] for i in o.sentence_ids], (8, 70))
-            title = o.title.strip()
-            if title.endswith("?"):
-                title = self._answered_question(title, [by_id[i] for i in o.sentence_ids], (15, 80))
-            log.info("Short kapağı: '%s' | nesne: %s%s", cover or "-", o.cover_object or "-",
-                     "" if picture else " (seçilen cümlelerde yok, belgeselin görüntüsü kullanılır)")
-            return ShortPlan(sentence_ids=o.sentence_ids, hook_text=hook, title=title,
-                             cover_text=cover, cover_prompt_en=picture,
-                             cover_device=o.cover_device.strip() if picture else "",
-                             cover_place_en=" ".join(o.cover_place_en.split()) if picture else "")
+            return ShortPlan(sentence_ids=o.sentence_ids, **self._short_pack(o, [by_id[i] for i in o.sentence_ids]))
         except LLMError as e:
             log.warning("Short seçimi yapılamadı, 1. perdeden varsayılan seçim kullanılacak: %s", e)
             return ShortPlan.fallback(acts, seo)
@@ -2664,6 +2905,7 @@ events, today's news, AI hype or the trend that inspired the topic; package the 
         if short is not None:
             fields |= {"short_title": short.title, "short_hook_text": short.hook_text,
                        "short_cover_text": short.cover_text}
+            fields |= {f"short_line_{i}": x.text for i, x in enumerate(short.lines)}
         fields = {k: v for k, v in fields.items() if v.strip()}
         lines = "\n".join(f"{k}: {v}" for k, v in fields.items())
         prompt = f"""You are the copy editor of a YouTube channel in {self.lang.name}. Fix ONLY spelling, grammar,
@@ -2694,7 +2936,9 @@ corrected_text = the full corrected text); an empty list if all are correct.
                 log.info("Ambalaj düzeltmesi reddedildi (%s, benzerlik %.2f): %s", c.sentence_id, ratio, new)
                 continue
             log.info("Ambalaj lektoratı %s: %s -> %s", c.sentence_id, old, new)
-            if c.sentence_id.startswith("short_") and short is not None:
+            if c.sentence_id.startswith("short_line_") and short is not None:
+                short.lines[int(c.sentence_id.rsplit("_", 1)[1])].text = short_line(new)
+            elif c.sentence_id.startswith("short_") and short is not None:
                 setattr(short, c.sentence_id.removeprefix("short_"), new)
             else:
                 setattr(seo, c.sentence_id, new)
@@ -2953,12 +3197,13 @@ corrected_text = the full corrected text); an empty list if all are correct.
             a.chapter_title = title
         if acts and acts[-1].act_id == 5:
             acts[-1].chapter_title = last_chapter_title(acts[-1], acts[-1].chapter_title, self.lang.code)
-        short = self.pick_short(acts, seo) if config.SHORTS_ENABLED else None
+        short = self.make_short(acts, seo, d) if config.SHORTS_ENABLED else None
         packed = self.proofread_packaging(seo, short)
         if packed:
             log.info("Ambalaj lektoratı: %d metin düzeltildi.", packed)
         if short:
-            log.info("Short: %d cümle %s | '%s'", len(short.sentence_ids), short.sentence_ids, short.title)
+            log.info("Short: %d cümle%s %s | '%s'", len(short.lines or short.sentence_ids),
+                     " (kendi hikâyesi), görüntüler" if short.lines else "", short.sentence_ids, short.title)
 
         plan = ProductionPlan(
             topic_id=cand.topic_id, language=self.lang.code, collection_id=cand.collection_id,
@@ -3040,8 +3285,12 @@ corrected_text = the full corrected text); an empty list if all are correct.
             texts = {s.id: s.text for s in plan.sentences()}
             now = {s.text: s.id for a in acts for s in a.sentences}
             ids = [now.get(texts.get(i, "")) for i in short.sentence_ids]
-            short = short.model_copy(update={"sentence_ids": ids}) if ids and all(ids) else \
-                self.pick_short(acts, plan.seo)
+            if ids and all(ids):
+                short = short.model_copy(deep=True, update={"sentence_ids": ids})
+                for x, i in zip(short.lines, ids):
+                    x.picture = i
+            else:
+                short = self.make_short(acts, plan.seo, d)
         writers = Counter(plan.critique.get("writer") or {})
         writers.update({m: len(v) for m, v in (getattr(self.llm, "used", {}) or {}).items()})
         out = plan.model_copy(deep=True)
