@@ -1,8 +1,8 @@
 """Aşama 5b — YouTube Short (dikey fragman, 1080x1920).
 
-Belgeselin seçilen cümleleri, belgeselin kendi görüntüsü ve anlatımıyla yeniden kurgulanır (yeni ses/görsel
-üretimi yok, yeni bilgi hatası riski yok). Girdi, VideoRenderer'ın render() sonrası bıraktığı ara dosyalardır:
-  work_dir/video_only.mp4, work_dir/narration.wav ve cümle zamanları (renderer.timings).
+Short kendi kısa hikâyesini anlatır (ShortPlan.lines, 28.12.2026): aynı anlatıcı, altında belgeselin görüntüleri. Hikâye ya
+da sesi yoksa eski yol: belgeselin seçilen cümleleri kendi sesiyle. Girdi, VideoRenderer'ın render() sonrası bıraktığı ara
+dosyalardır: work_dir/video_only.mp4, work_dir/narration.wav ve cümle zamanları (renderer.timings).
 
 Görünüm
   * arkada aynı görüntünün bulanık, karartılmış hali; ortada kenarları kırpılmış ön plan
@@ -31,7 +31,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 from src import config
-from src.plan import ProductionPlan, ShortPlan
+from src.plan import PlanSentence, ProductionPlan, ShortPlan
 from src.video_renderer import FPS, SR, RenderError, VideoRenderer, X264, _run, probe_duration, split_words
 
 log = logging.getLogger("makrokontext.short")
@@ -84,6 +84,7 @@ class Segment:
     end: float
     speech_from: float    # Short zaman çizelgesinde konuşmanın başı/sonu
     speech_to: float
+    audio: Path | None = None      # Short'un kendi cümlesi: hazır ses; yoksa belgeselin anlatımından kesilir
 
 
 def _ass_time(t: float) -> str:
@@ -251,9 +252,9 @@ def short_cover_text(plan: ProductionPlan, short: ShortPlan) -> tuple[str, str]:
     from src import packaging
     seo = plan.seo
     film_year = packaging.thumb_year_tag(seo.thumbnail_tag, plan.case_year, plan.case_no, seo.title)[0]
-    picked = [s for s in plan.sentences() if s.id in set(short.sentence_ids)]
+    picked = short.lines or [s for s in plan.sentences() if s.id in set(short.sentence_ids)]
     said = [y for s in picked for y in re.findall(r"(?<!\d)(1\d{3}|20\d{2})(?!\d)", s.text)]
-    years = Counter(said or [s.year for s in picked if re.fullmatch(r"\d{3,4}", s.year or "")])
+    years = Counter(said or [s.year for s in picked if re.fullmatch(r"\d{3,4}", getattr(s, "year", "") or "")])
     year = years.most_common(1)[0][0] if years else film_year
     text = getattr(short, "cover_text", "") or (seo.thumbnail_text if year == film_year else short.title)
     return text or short.hook_text, year
@@ -378,7 +379,43 @@ class ShortRenderer:
         self.lang = plan.language.lower()
 
     # ------------------------------------------------------------------ #
+    def _window(self, tm, n: float, before: Segment | None) -> float:
+        """Görüntünün başladığı an (belgeselde). Cümlenin görüntüsü önceki cümlede başladıysa oradan sürer; belgeselin
+        grafiği 9:16'da yarım kalacağı için pencere grafikten önce biter."""
+        a = max(tm.start, tm.speech_start - LEAD_S)
+        if before is not None and before.start <= a < before.end < tm.end:
+            a = before.end
+        for k, x in enumerate(self.r.timings):
+            if x.sentence.graphic is not None:
+                last = self.r.timings[min(k + x.sentence.graphic.span, len(self.r.timings)) - 1]
+                if x.start < a + n and a < last.end:
+                    a = x.start - n
+        return max(0.0, min(a, self.r.duration - n))
+
+    def _story_segments(self) -> list[Segment]:
+        """Short'un kendi hikâyesi: her cümlenin kendi sesi, altında plandaki belgesel cümlesinin görüntüsü (cümle daha uzunsa
+        belgeselin devamı). Ses ya da görüntü eksikse, Short sınırı aşılıyorsa boş liste."""
+        at = {tm.sentence.id: tm for tm in self.r.timings}
+        segs, t = [], 0.0
+        for sid, x in zip(self.short.audio_ids(), self.short.lines):
+            tm = at.get(x.picture)
+            if tm is None or not (config.AUDIO_DIR / f"{sid}.mp3").exists():
+                log.warning("Short cümlesinin sesi ya da görüntüsü yok: %s", x.text)
+                return []
+            wav = self.r._segment(PlanSentence(id=sid, act_id=0, text=x.text, evidence=x.evidence), LEAD_S)
+            d = probe_duration(wav)
+            n = max(1, round((d + TAIL_S) * FPS)) / FPS             # kare ızgarası: görüntü = ses uzunluğu
+            a = self._window(tm, n, segs[-1] if segs else None)
+            segs.append(Segment(sid, x.text, a, a + n, t + LEAD_S, t + d, wav))
+            t += n
+        if t > config.SHORTS_MAX_SECONDS - END_CARD_S - 0.5:
+            log.warning("Short'un hikâyesi %.0f sn: %d sn sınırını aşıyor.", t + END_CARD_S, config.SHORTS_MAX_SECONDS)
+            return []
+        return segs
+
     def segments(self) -> list[Segment]:
+        if self.short.lines:
+            return self._story_segments()
         by_id = {tm.sentence.id: tm for tm in self.r.timings}
         picked = [by_id[i] for i in self.short.sentence_ids if i in by_id]
         missing = [i for i in self.short.sentence_ids if i not in by_id]
@@ -424,8 +461,25 @@ class ShortRenderer:
         lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in vparts), encoding="utf-8")
         _run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(v_out)],
              "short birleştirme (görüntü)", timeout=CUT_TIMEOUT_S)
-        self._cut_audio(narr_src, segs, a_out)
+        if all(s.audio for s in segs):
+            self._join_lines(segs, a_out)
+        else:
+            self._cut_audio(narr_src, segs, a_out)
         return v_out, a_out
+
+    @staticmethod
+    def _join_lines(segs: list[Segment], out: Path) -> None:
+        """Short'un kendi cümlelerinin sesleri, her biri görüntüsünün uzunluğuna sessizlikle tamamlanmış."""
+        parts = []
+        for s in segs:
+            x, sr = _read_wav(s.audio)
+            if sr != SR:
+                raise RenderError(f"Beklenmeyen anlatım örnekleme hızı: {sr}")
+            n = int(round((s.end - s.start) * SR))
+            v = np.zeros((n, 1), np.float32)
+            v[:min(n, len(x))] = x[:n, :1]
+            parts.append(v)
+        _write_wav(out, np.vstack(parts), SR)
 
     @staticmethod
     def _cut_audio(src: Path, segs: list[Segment], out: Path) -> None:
@@ -779,8 +833,8 @@ class ShortRenderer:
         if narr_gaps:
             audio["documentary_narration_gaps"] = narr_gaps
         real = probe_duration(self.out)
-        meta = {"duration_s": round(real, 2), "sentences": [s.sid for s in segs], "hook_text": self.short.hook_text,
-                "title": self.short.title, "fps": FPS, "size": f"{SW}x{SH}", "audio_check": audio,
+        meta = {"duration_s": round(real, 2), "sentences": [s.sid for s in segs], "text": [s.text for s in segs],
+                "own_story": bool(self.short.lines), "hook_text": self.short.hook_text, "title": self.short.title, "fps": FPS, "size": f"{SW}x{SH}", "audio_check": audio,
                 "cover_open": opening is not None, "thumbnail": thumb.name if thumb else ""}
         (config.OUTPUT_DIR / "short.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
                                                       encoding="utf-8")
@@ -792,5 +846,13 @@ class ShortRenderer:
 def render_short(plan: ProductionPlan, renderer: VideoRenderer) -> tuple[Path | None, ShortPlan]:
     short = plan.short
     if short is None or not short.sentence_ids:      # eski planlar veya seçim yapılamadıysa
+        short = ShortPlan.fallback(plan.acts, plan.seo)
+    if short.lines:                                  # kendi hikâyesi; olmazsa belgeselin ilk belgeli cümleleri
+        try:
+            if path := ShortRenderer(plan, short, renderer).render():
+                return path, short
+        except Exception as e:  # noqa: BLE001 - Short eski yolla yine çıkar
+            log.warning("Short kendi hikâyesiyle kurulamadı: %s", str(e).splitlines()[0] if str(e) else repr(e))
+        log.warning("Short belgeselin cümlelerinden kuruluyor.")
         short = ShortPlan.fallback(plan.acts, plan.seo)
     return ShortRenderer(plan, short, renderer).render(), short

@@ -24,7 +24,7 @@ SECRET = re.compile(r"(?i)\b(wskey|api_?key|key|token|access_token|refresh_token
 SECTIONS = (
     ("SENARYO", r"Hazır senaryo|Aynı senaryo onarılıyor|baştan araştırılıyor|Üretim: |olgu doğrulandı|Eleştirmen turu|"
                 r"Kullanılan senaryo sürümü|Senaryoyu yazan|Harcanan günlük|Plan hazır|Senaryo saklandı|"
-                r"Senaryo zayıf|Yeniden yazım yapılamadı|Merkezdeki ad|Short: \d+ cümle|Final: |Aforizma: "),
+                r"Senaryo zayıf|Yeniden yazım yapılamadı|Merkezdeki ad|Short: \d+ cümle|Short hikâyesi|Short metni|Final: |Aforizma: "),
     ("KAPAK", r"^\[(seo|short)\] .*doğrulama reddi|Short kapağı|Kapak görseli:|Yapay zekâ kapağı|Kapak seçimi|"
               r"Kapak arka planı|Kapak ayarlandı"),
     ("GÖRÜNTÜ", r"[Dd]önem film|uygun görüntü bulunamadı|Görsel tedariki bitti|Arşiv kesitleri|Görsel denetimi|"
@@ -138,7 +138,9 @@ def main(args: list[str]) -> None:
             f"başlık: {seo['title']}", f"kelime: {plan['word_count']}, puan: {plan['critique'].get('overall')}",
             f"uzun kapak: {seo['thumbnail_text']} | {seo['thumbnail_prompt_en']}",
             f"Short: {short.get('title', '-')} | kapak: {short.get('cover_text') or '-'} | "
-            f"{short.get('cover_prompt_en') or '-'}"])
+            f"{short.get('cover_prompt_en') or '-'}",
+            f"Short'un sorusu: {short.get('hook_text') or '-'} | metni: "
+            f"{' '.join(x['text'] for x in short.get('lines') or []) or 'belgeselden seçilen cümleler'}"])
 
 
 if __name__ == "__main__":

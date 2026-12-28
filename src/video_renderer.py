@@ -667,6 +667,13 @@ class VideoRenderer:
         ids = set(self.plan.short.sentence_ids)
         ks = {k for k, tm in enumerate(self.timings) if tm.sentence.id in ids}
         ks |= {k + 1 for k in ks}
+        if self.plan.short.lines:                                # kendi hikâyesi: her cümlenin gerçekten gösterdiği aralık
+            try:
+                from src.short_renderer import ShortRenderer
+                for g in ShortRenderer(self.plan, self.plan.short, self).segments():
+                    ks |= {k for k, tm in enumerate(self.timings) if tm.start < g.end and tm.end > g.start}
+            except Exception as e:  # noqa: BLE001 - Short yüzünden belgesel durmaz
+                log.warning("Short'un görüntü aralıkları bulunamadı: %s", str(e)[:200])
         origins = self._origins() if config.SHORT_ARCHIVE_SWAP else {}
         pool = self._swap_pool(origins) if origins else []
         used = {j.src.name for j in jobs if j.k in ks}           # Short'ta zaten görünen görseller tekrar edilmez

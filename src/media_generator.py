@@ -2338,6 +2338,32 @@ class MediaGenerator:
         for s in self.plan.sentences():
             self.audio_path(s.id).unlink(missing_ok=True)
         self.audio_path(OUTRO_LINE_ID).unlink(missing_ok=True)
+        for p in config.AUDIO_DIR.glob("short_line_*.mp3"):
+            p.unlink(missing_ok=True)
+
+    def _short_lines(self, google: bool) -> None:
+        """Short'un kendi hikâyesi (ShortPlan.lines), anlatımla aynı sesle. Bir cümle bile olmazsa hiçbiri kullanılmaz: Short
+        belgeselin ilk belgeli cümlelerinden kurulur (short_renderer.render_short)."""
+        short = getattr(self.plan, "short", None)
+        lines = list(getattr(short, "lines", None) or []) if config.SHORTS_ENABLED else []
+        if not lines:
+            return
+        ids = short.audio_ids()
+        try:
+            if google:
+                for sid, x in zip(ids, lines):
+                    self._google_tts_one(sid, self._spoken(x.text), {
+                        "audioEncoding": "MP3", "sampleRateHertz": 24000, "speakingRate": config.GOOGLE_TTS_RATE})
+            else:
+                async def speak() -> None:
+                    sem = asyncio.Semaphore(TTS_CONCURRENCY)
+                    await asyncio.gather(*(self._tts_one(sem, sid, self._spoken(x.text)) for sid, x in zip(ids, lines)))
+                asyncio.run(speak())
+            log.info("Short'un kendi anlatımı hazır: %d cümle.", len(lines))
+        except Exception as e:  # noqa: BLE001 - Short yüzünden belgesel durmaz
+            log.warning("Short'un anlatımı seslendirilemedi, Short belgeselin cümlelerinden kurulacak: %s", str(e)[:200])
+            for sid in ids:
+                self.audio_path(sid).unlink(missing_ok=True)
 
     def _outro_line(self, google: bool) -> None:
         """Kapanışta söylenen tek cümle (config.OUTRO_LINES), anlatımla aynı sesle. Olmazsa kapanış konuşmasız kalır."""
@@ -2373,6 +2399,7 @@ class MediaGenerator:
                 marker.write_text(want, encoding="utf-8")
                 self.voice_used = want
                 self._outro_line(google=True)
+                self._short_lines(google=True)
                 log.info("Anlatım hazır (%.0f sn).", time.monotonic() - t0)
                 return
             except Exception as e:
@@ -2384,6 +2411,7 @@ class MediaGenerator:
         marker.write_text(self.lang.voices[0], encoding="utf-8")
         self.voice_used = self.lang.voices[0]
         self._outro_line(google=False)
+        self._short_lines(google=False)
         log.info("Anlatım hazır (%.0f sn).", time.monotonic() - t0)
 
     def _archive_thumb(self, dst: Path) -> bool:
