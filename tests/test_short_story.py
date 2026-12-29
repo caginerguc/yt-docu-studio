@@ -42,6 +42,8 @@ def line(i, text=None, **kw):
 def story(lines=None, **kw):
     return {
         "main_point": "Ein Ventil galt als drucklos und stand unter Druck.",
+        "opening_fact": G,
+        "door": "Wer hat das Ventil freigegeben?",
         "lines": lines or [line(i) for i in range(len(TEXT))],
         "hook_text": "Was stand noch hinter dem Ventildeckel?",
         "title": "Der erste tödliche Unfall in einem deutschen Atomkraftwerk",
@@ -54,11 +56,11 @@ def story(lines=None, **kw):
 
 GOOD, BAD = {"problems": [], "gives_away": []}, {"problems": [{"line": "2", "problem": "The fact names another place."}], "gives_away": []}
 LEAK = {"problems": [], "gives_away": [TEXT[5]]}
-CLEAR = {"who": "w", "what_happened": "h", "still_open": "o", "unclear": [], "understood": True}
+CLEAR = {"who": "w", "what_happened": "h", "still_open": "o", "just_stops": False, "unclear": [], "understood": True}
 FOGGY = {**CLEAR, "unclear": ["'Schichtleitung' is never explained"], "understood": False}
 LOST = {**CLEAR, "understood": False}
 PICK = {
-    **{k: v for k, v in story().items() if k not in ("lines", "main_point")},
+    **{k: v for k, v in story().items() if k not in ("lines", "main_point", "opening_fact", "door")},
     "sentence_ids": plan.short.sentence_ids,
     "answer_id": plan.short.sentence_ids[0],
     "cover_object": plan.sentences()[0].text.split()[-1],
@@ -177,6 +179,28 @@ door = [*[line(i) for i in range(5)], line(5, fact_ids=[Z])]
 s, j = make(T, Z, short_story=[story([*door[:2], line(2, fact_ids=[T]), *door[3:]]), story(door)], short_facts=[GOOD], short_reader=[CLEAR])
 ok(len(j.asks) == 1 and "line 3 tells a HELD BACK fact" in j.asks[0] and s.lines[5].fact_ids == [Z], "kırılmayı ve finali hikâye anlatamaz, yalnızca son cümle kapısını aralar")
 told_twist = story([*door[:2], line(2, fact_ids=[T]), *door[3:]])
+# Güçlü açılış ve gerçek bir kapı (29.12.2026: Canossa Short'u en çarpıcı anı sona bırakmış, sıradan bir olayla bitmişti)
+s, j = make(short_story=[story(opening_fact=F), story()], short_facts=[GOOD], short_reader=[CLEAR])
+ok(len(j.asks) == 1 and f"line 1 must open with your opening_fact {F}" in j.asks[0], "en çarpıcı an ilk cümlede değilse bir kez geri gider")
+s, j = make(short_story=[story(opening_fact=F), story(opening_fact=F)], short_facts=[GOOD], short_reader=[CLEAR])
+ok(s.lines and len(j.asks) == 1, "yine değilse Short durmaz")
+for x in ("F999", T):
+    s, j = make(T, Z, short_story=[story(door, opening_fact=x)], short_facts=[GOOD], short_reader=[CLEAR])
+    ok(s.lines and not j.asks, "bilinmeyen ya da belgesele saklanan olgu açılışa zorlanmaz")
+s, j = make(T, Z, short_story=[story(), story(door)], short_facts=[GOOD], short_reader=[CLEAR])
+ok(len(j.asks) == 1 and "only the next event of the story" in j.asks[0] and s.lines[5].fact_ids == [Z], "son cümle saklanan olguya işaret etmiyorsa bir kez geri gider")
+s, j = make(short_story=[story([line(0, "Heinrich IV. steht 1975 vor dem Kernkraftwerk Gundremmingen."), *[line(i) for i in range(1, 6)]]), story()], short_facts=[GOOD], short_reader=[CLEAR])
+ok(len(j.asks) == 1 and "royal numeral" in j.asks[0], "kral ve papa sayıları söylendiği gibi yazılır")
+ok(not any(E._ROYAL.search(x) for x in (*TEXT, "Er wohnt im Haus.", "A. B. Müller")) and all(E._ROYAL.search(f"Papst {x}. geht") for x in ("I", "II", "IV", "VII", "IX", "XIII", "XVI")), "yalnızca Roma rakamları")
+STOPS = {**CLEAR, "just_stops": True}
+s, j = make(short_story=[story(), second], short_facts=[GOOD, GOOD], short_reader=[STOPS, CLEAR])
+ok("Leitung der Schicht" in s.lines[4].text and f"'{TEXT[5]}' is only one more event" in j.prompts["short-story"][1], "yalnızca sıradaki olayı söyleyen son bir kez düzelttirilir")
+s, _ = make(short_story=[story(), second], short_facts=[GOOD, GOOD], short_reader=[STOPS, {**FOGGY, "unclear": ["a", "b", "c"]}])
+ok("Leitung der Schicht" in s.lines[4].text, "zayıf son, birkaç küçük takılmadan ağırdır")
+s, _ = make(short_story=[story(), second], short_facts=[LEAK, GOOD], short_reader=[CLEAR, {**FOGGY, "unclear": ["a", "b", "c"]}])
+ok("Leitung der Schicht" in s.lines[4].text, "cevabı ele vermek de")
+fields = list(E.ShortStoryOut.model_fields)
+ok(fields[:4] == ["main_point", "opening_fact", "door", "lines"], "açılış ve kapı cümlelerden önce seçilir")
 s, j = make(T, Z, short_story=[told_twist, told_twist], short_facts=[GOOD], short_reader=[CLEAR])
 ok(s.lines and len(j.asks) == 1, "bir kez sorulur; içeriği söylemiyorsa Short durmaz")
 ask = j.prompts["short-story"][0]

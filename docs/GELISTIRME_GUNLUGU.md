@@ -144,6 +144,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 29.12.2026 | **Short en çarpıcı anla açılır, son cümle gerçek bir kapıdır.** Hikâyenin sıradaki olayı son cümle olamaz. Bir kez geri gönderilir, Short durmaz. | PR 84 ile yazılan ilk Short (Canossa) sonu sakladı ama kralın üç gün yalvarmasını sona bırakıp sıradan bir cümleyle bitti. Öneriye kanal sahibi: "Evet önerdiğin düzeltmeleri yapabilirsin". |
+| 29.12.2026 | **Tek seferlik: 30.12. senaryosu elle düzeltildi** (Canossa): Short'un metni, 4. ve 5. bölümdeki tekrarlar, iki bölüm adı. 27.12.'deki gibi bir istisnadır, kural değildir. | Puan 5'ti; komünyon ve yemek iki bölümde ayrı ayrı anlatılıyordu, iki bölüm adı içeriğe uymuyordu. Aynı onay. |
 | 28.12.2026 | **Short belgeselin finalini söylemez, açık bir kapıyla biter.** Konu ve ilk sürpriz tam anlatılır; başlıktaki sorunun cevabı, büyük kırılma ve son belgesele kalır. „Devamı kanalda“ çağrısı ve abartı yok. | Kanal sahibi sonu da anlatan örneğe: "Ama bunu izleyince asıl videoda anlatacağın herşeyi anlattın"; öneriye: "Evet, böyle bitsin". 22.12.2026'ya kadar 12 Short 3.069 kez izlendi, belgesellere 8 kişi geçti. Geçiş artmazsa yeniden konuşulur. |
 | 28.12.2026 | **Short tek ana noktaya odaklanır, cümleleri kısadır.** Süre ve cümle sayısı sınırları değişmedi. | YouTube'un Tokyo Rose Short'u için önerisi (36 saniyenin 18'i izlenmiş, "cümleleri daha kısa tutmayı ve tek bir ana noktaya odaklanmayı deneyebilirsin"). Kanal sahibi: "Bu eleştriyi dikkate al". |
 | 28.12.2026 | **Short kendi kısa hikâyesini anlatır.** Belgeselden seçilen hazır cümleler yalnızca yedek. Konuyu bilmeyen bir okur ve olgu denetimi yayından önce bakar. | Bir izleyici Tokyo Rose Short'una "Sinnloses Zeug! Niemand blickt durch!" yazdı; haklıydı: beş cümle kopuktu, kadının kim olduğu ve sonu yoktu. Öneriye kanal sahibi: "Tamam yapalım". |
@@ -244,7 +246,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #81 | 27.12.2026 | Güçlü final, 2.-4. bölümde dönüm noktası, kırılmada ve son cümlede susan müzik, kapanışta anlatıcının tek cümlesi. Ek istek: yalnızca son zayıfsa yazara bir kez. |
 | #82 | 27.12.2026 | Konu taşıyorsa finalden sonra anlatıcının tek düşüncesi. Yalnızca o videolarda iki ek istek (yazar ve eleştirmen); öbürlerinde istek yok. |
 | #83 | 28.12.2026 | Short kendi kısa hikâyesini anlatır, konuyu bilmeyen bir okur ve olgu denetimiyle. Ek istek: senaryo gecesi 3-6 (yazar 1-2, olgu 1-2, Flash-Lite 1-2); Short seçimi isteği kalkar. |
-| #84 | – | Short'ta önce tek ana nokta yazılır, konuşulan cümleler kısalır (hedef 5-11 kelime); belgeselin kırılması ve finali saklanır, son cümle kapıyı açık bırakır. Düzenli ek istek yok. |
+| #84 | 28.12.2026 | Short'ta önce tek ana nokta yazılır, konuşulan cümleler kısalır (hedef 5-11 kelime); belgeselin kırılması ve finali saklanır, son cümle kapıyı açık bırakır. Düzenli ek istek yok. |
+| #85 | – | 30.12. senaryosu (Canossa) elle düzeltildi. Short en çarpıcı anla açılır, sıradan bir olayla bitmez; kral ve papa sayıları söylendiği gibi yazılır. Ek istek yok. |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
