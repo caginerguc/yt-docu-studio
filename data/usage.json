@@ -73,16 +73,38 @@
     "n": 9,
     "tok": 248086
    }
+  },
+  "2026-12-29": {
+   "gemini-3-flash-preview": {
+    "n": 2,
+    "tok": 9256
+   },
+   "gemini-3.5-flash-lite": {
+    "n": 1,
+    "tok": 1558
+   },
+   "gemini-3.6-flash": {
+    "fail": 2,
+    "n": 4,
+    "tok": 7134
+   },
+   "gemini-3.8-flash": {
+    "fail": 2,
+    "n": 2
+   },
+   "gemini-decision-2": {
+    "n": 301
+   }
   }
  },
  "months": {
   "2026-12": {
    "google-tts": {
-    "n": 16662
+    "n": 25466
    }
   }
  },
- "updated": "2026-12-29T00:13+00:00",
+ "updated": "2026-12-29T23:47+00:00",
  "utc_days": {
   "2026-12-26": {
    "cloudflare-flux": {
@@ -92,6 +114,11 @@
   "2026-12-27": {
    "cloudflare-flux": {
     "n": 4
+   }
+  },
+  "2026-12-29": {
+   "cloudflare-flux": {
+    "n": 3
    }
   }
  }

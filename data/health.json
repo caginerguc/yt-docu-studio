@@ -36,5 +36,16 @@
     "topic_id": "tokyo-rose-iva-toguri-begnadigung-1977",
     "video_id": "PTdRGRxyYyw",
     "problems": []
+  },
+  {
+    "date": "2026-12-30T00:52+01:00",
+    "run": "106",
+    "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52637165384",
+    "kind": "failed",
+    "topic_id": "",
+    "video_id": "",
+    "problems": [
+      "üretim yarıda kaldı (zaman aşımı ya da iptal)"
+    ]
   }
 ]

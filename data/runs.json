@@ -97,5 +97,16 @@
   "topic_id": "",
   "video_id": "",
   "problems": []
+ },
+ {
+  "run": "106",
+  "run_id": "52637165384",
+  "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52637165384",
+  "date": "2026-12-30T00:52+01:00",
+  "outcome": "cancelled",
+  "reason": "",
+  "topic_id": "",
+  "video_id": "",
+  "problems": []
  }
 ]
