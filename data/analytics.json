@@ -4,7 +4,7 @@
    "kind": "doc",
    "title": "Flick-Imperium: Wie kaufte eine Familie Deutschland?",
    "duration_s": 403,
-   "views_now": 58,
+   "views_now": 59,
    "topic_id": "die-flick-dynastie-und-der-deutsche-staat",
    "collection": "intrigen_und_zusammenbrueche",
    "structure": "",
@@ -13,7 +13,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-11-26",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 40,
     "estimatedMinutesWatched": 32,
@@ -33,7 +33,7 @@
     "reach_src": "reporting"
    },
    "so_far": {
-    "views": 56,
+    "views": 59,
     "estimatedMinutesWatched": 42,
     "averageViewDuration": 93,
     "averageViewPercentage": 23.15,
@@ -43,14 +43,14 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-11-26",
-    "end": "2026-12-22",
-    "impressions": 302,
-    "ctr": 2.32,
-    "reach_days": 16,
+    "end": "2026-12-26",
+    "impressions": 307,
+    "ctr": 2.28,
+    "reach_days": 20,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
+    "end": "2026-12-26",
     "r30": 37.4,
     "r60": 22.2,
     "r_half": 18.5,
@@ -141,17 +141,35 @@
    "traffic": {
     "NO_LINK_OTHER": 2,
     "SUBSCRIBER": 11,
-    "YT_CHANNEL": 29,
-    "YT_SEARCH": 8,
+    "YT_CHANNEL": 31,
+    "YT_SEARCH": 9,
     "RELATED_VIDEO": 4,
     "YT_OTHER_PAGE": 2
+   },
+   "d28": {
+    "views": 56,
+    "estimatedMinutesWatched": 42,
+    "averageViewDuration": 93,
+    "averageViewPercentage": 23.15,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-11-26",
+    "end": "2026-12-23",
+    "final": true,
+    "impressions": 303,
+    "ctr": 2.31,
+    "reach_days": 17,
+    "reach_src": "reporting"
    }
   },
   "p-33ESoqeBw": {
    "kind": "doc",
    "title": "Konrad Zuses V4: Warum wurde der Rechner als Vergeltungswaffe getarnt?",
    "duration_s": 498,
-   "views_now": 69,
+   "views_now": 70,
    "topic_id": "konrad-zuse-z4-geheimcode-in-den-alpen",
    "collection": "schatten_genies",
    "structure": "",
@@ -160,7 +178,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-11-27",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 53,
     "estimatedMinutesWatched": 48,
@@ -180,124 +198,142 @@
     "reach_src": "reporting"
    },
    "so_far": {
-    "views": 68,
+    "views": 69,
     "estimatedMinutesWatched": 50,
-    "averageViewDuration": 79,
-    "averageViewPercentage": 15.960000000000003,
+    "averageViewDuration": 77,
+    "averageViewPercentage": 15.6,
     "likes": 0,
     "comments": 0,
     "shares": 0,
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-11-27",
-    "end": "2026-12-22",
-    "impressions": 741,
-    "ctr": 3.51,
-    "reach_days": 22,
+    "end": "2026-12-26",
+    "impressions": 744,
+    "ctr": 3.63,
+    "reach_days": 24,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
-    "r30": 32.4,
-    "r60": 18.9,
-    "r_half": 16.2,
+    "end": "2026-12-26",
+    "r30": 31.6,
+    "r60": 18.4,
+    "r_half": 15.8,
     "curve": [
      [
       0.05,
-      0.351
+      0.342
      ],
      [
       0.1,
-      0.189
+      0.184
      ],
      [
       0.15,
-      0.162
+      0.158
      ],
      [
       0.2,
-      0.135
+      0.132
      ],
      [
       0.25,
-      0.243
+      0.237
      ],
      [
       0.3,
-      0.162
+      0.158
      ],
      [
       0.35,
-      0.162
+      0.158
      ],
      [
       0.4,
-      0.108
+      0.105
      ],
      [
       0.45,
-      0.135
+      0.132
      ],
      [
       0.5,
-      0.162
+      0.158
      ],
      [
       0.55,
-      0.135
+      0.132
      ],
      [
       0.6,
-      0.135
+      0.132
      ],
      [
       0.65,
-      0.108
+      0.105
      ],
      [
       0.7,
-      0.108
+      0.105
      ],
      [
       0.75,
-      0.135
+      0.132
      ],
      [
       0.8,
-      0.108
+      0.105
      ],
      [
       0.85,
-      0.108
+      0.105
      ],
      [
       0.9,
-      0.108
+      0.105
      ],
      [
       0.95,
-      0.108
+      0.105
      ],
      [
       1.0,
-      0.081
+      0.079
      ]
     ],
-    "relative": 0.282
+    "relative": 0.281
    },
    "traffic": {
     "SUBSCRIBER": 42,
     "YT_CHANNEL": 16,
-    "YT_SEARCH": 2,
+    "YT_SEARCH": 3,
     "RELATED_VIDEO": 5,
     "YT_OTHER_PAGE": 3
+   },
+   "d28": {
+    "views": 69,
+    "estimatedMinutesWatched": 50,
+    "averageViewDuration": 77,
+    "averageViewPercentage": 15.6,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-11-27",
+    "end": "2026-12-24",
+    "final": true,
+    "impressions": 744,
+    "ctr": 3.63,
+    "reach_days": 24,
+    "reach_src": "reporting"
    }
   },
   "awDbO0amPBg": {
    "kind": "doc",
    "title": "Der Hase des Königs: Wie ein angebliches Wunder die Medizin erschütterte?",
    "duration_s": 506,
-   "views_now": 19,
+   "views_now": 20,
    "topic_id": "mary-toft-kaninchen-skandal-1726",
    "collection": "schatten_genies",
    "structure": "",
@@ -306,7 +342,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-11-28",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 8,
     "estimatedMinutesWatched": 7,
@@ -336,10 +372,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-11-28",
-    "end": "2026-12-22",
-    "impressions": 93,
-    "ctr": 4.3,
-    "reach_days": 20,
+    "end": "2026-12-26",
+    "impressions": 98,
+    "ctr": 4.08,
+    "reach_days": 24,
     "reach_src": "reporting"
    },
    "traffic": {
@@ -350,7 +386,7 @@
     "EXT_URL": 1
    },
    "retention": {
-    "end": "2026-12-22",
+    "end": "2026-12-26",
     "r30": 60.0,
     "r60": 50.0,
     "r_half": 10.0,
@@ -437,6 +473,24 @@
      ]
     ],
     "relative": 0.221
+   },
+   "d28": {
+    "views": 19,
+    "estimatedMinutesWatched": 14,
+    "averageViewDuration": 74,
+    "averageViewPercentage": 14.64,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-11-28",
+    "end": "2026-12-25",
+    "final": true,
+    "impressions": 97,
+    "ctr": 4.12,
+    "reach_days": 23,
+    "reach_src": "reporting"
    }
   },
   "UEX6ecWnXU8": {
@@ -452,7 +506,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-11-28",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 14,
     "estimatedMinutesWatched": 26,
@@ -482,10 +536,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-11-28",
-    "end": "2026-12-22",
-    "impressions": 419,
-    "ctr": 0.72,
-    "reach_days": 20,
+    "end": "2026-12-26",
+    "impressions": 425,
+    "ctr": 0.71,
+    "reach_days": 24,
     "reach_src": "reporting"
    },
    "traffic": {
@@ -494,6 +548,24 @@
     "RELATED_VIDEO": 6,
     "YT_OTHER_PAGE": 1,
     "PLAYLIST": 2
+   },
+   "d28": {
+    "views": 15,
+    "estimatedMinutesWatched": 26,
+    "averageViewDuration": 130,
+    "averageViewPercentage": 39.9,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-11-28",
+    "end": "2026-12-25",
+    "final": true,
+    "impressions": 423,
+    "ctr": 0.71,
+    "reach_days": 23,
+    "reach_src": "reporting"
    }
   },
   "J0nXem5FNjs": {
@@ -509,7 +581,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-11-28",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 16,
     "estimatedMinutesWatched": 20,
@@ -539,14 +611,14 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-11-28",
-    "end": "2026-12-22",
-    "impressions": 139,
-    "ctr": 3.6,
-    "reach_days": 20,
+    "end": "2026-12-26",
+    "impressions": 144,
+    "ctr": 3.47,
+    "reach_days": 23,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
+    "end": "2026-12-26",
     "r30": 45.5,
     "r60": 45.5,
     "r_half": 36.4,
@@ -640,13 +712,31 @@
     "YT_SEARCH": 13,
     "RELATED_VIDEO": 4,
     "EXT_URL": 1
+   },
+   "d28": {
+    "views": 22,
+    "estimatedMinutesWatched": 24,
+    "averageViewDuration": 132,
+    "averageViewPercentage": 30.870000000000005,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-11-28",
+    "end": "2026-12-25",
+    "final": true,
+    "impressions": 142,
+    "ctr": 3.52,
+    "reach_days": 22,
+    "reach_src": "reporting"
    }
   },
   "KaNNLl0HXuc": {
    "kind": "short",
    "title": "Bleiazid: Das gefährliche Geheimnis der US-Armee #Shorts",
    "duration_s": 36,
-   "views_now": 23,
+   "views_now": 24,
    "topic_id": "bleiazid-und-die-explosiven-archiv-geheimnisse",
    "collection": "dunkle_korridore",
    "structure": "",
@@ -655,7 +745,7 @@
    "case_no": null,
    "parent": "J0nXem5FNjs",
    "published": "2026-11-29",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 20,
     "estimatedMinutesWatched": 1,
@@ -675,7 +765,7 @@
     "reach_src": "reporting"
    },
    "so_far": {
-    "views": 22,
+    "views": 23,
     "estimatedMinutesWatched": 1,
     "averageViewDuration": 13,
     "averageViewPercentage": 36.86,
@@ -685,7 +775,25 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-11-29",
-    "end": "2026-12-22",
+    "end": "2026-12-26",
+    "impressions": 41,
+    "ctr": 2.44,
+    "reach_days": 16,
+    "reach_src": "reporting"
+   },
+   "d28": {
+    "views": 23,
+    "estimatedMinutesWatched": 1,
+    "averageViewDuration": 13,
+    "averageViewPercentage": 36.86,
+    "likes": 0,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-11-29",
+    "end": "2026-12-26",
+    "final": true,
     "impressions": 41,
     "ctr": 2.44,
     "reach_days": 16,
@@ -705,7 +813,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-12-02",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 30,
     "estimatedMinutesWatched": 29,
@@ -735,14 +843,14 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-02",
-    "end": "2026-12-22",
-    "impressions": 234,
-    "ctr": 2.99,
-    "reach_days": 19,
+    "end": "2026-12-26",
+    "impressions": 238,
+    "ctr": 2.94,
+    "reach_days": 22,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
+    "end": "2026-12-26",
     "r30": 42.8,
     "r60": 26.7,
     "r_half": 17.6,
@@ -852,7 +960,7 @@
    "case_no": null,
    "parent": "TgUP65LDXQw",
    "published": "2026-12-04",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 14,
     "estimatedMinutesWatched": 2,
@@ -882,10 +990,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-04",
-    "end": "2026-12-22",
-    "impressions": 148,
-    "ctr": 2.03,
-    "reach_days": 18,
+    "end": "2026-12-26",
+    "impressions": 150,
+    "ctr": 2.0,
+    "reach_days": 19,
     "reach_src": "reporting"
    }
   },
@@ -893,7 +1001,7 @@
    "kind": "doc",
    "title": "Das Tollensetal: Wer kämpfte wirklich im Bronzezeit-Flussübergang?",
    "duration_s": 516,
-   "views_now": 14,
+   "views_now": 16,
    "topic_id": "schlacht-im-tollensetal-bronzezeit",
    "collection": "geheimnis_der_steine",
    "structure": "",
@@ -902,7 +1010,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-12-04",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 8,
     "estimatedMinutesWatched": 26,
@@ -922,7 +1030,7 @@
     "reach_src": "reporting"
    },
    "so_far": {
-    "views": 13,
+    "views": 14,
     "estimatedMinutesWatched": 33,
     "averageViewDuration": 224,
     "averageViewPercentage": 43.51,
@@ -932,16 +1040,16 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-04",
-    "end": "2026-12-22",
-    "impressions": 76,
-    "ctr": 3.95,
-    "reach_days": 18,
+    "end": "2026-12-26",
+    "impressions": 85,
+    "ctr": 3.53,
+    "reach_days": 22,
     "reach_src": "reporting"
    },
    "traffic": {
     "SUBSCRIBER": 1,
     "YT_CHANNEL": 1,
-    "YT_SEARCH": 6,
+    "YT_SEARCH": 7,
     "YT_OTHER_PAGE": 2,
     "PLAYLIST": 2,
     "SHORTS_CONTENT_LINKS": 1
@@ -960,7 +1068,7 @@
    "case_no": null,
    "parent": "IlqbP2Ej21o",
    "published": "2026-12-05",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 6,
     "estimatedMinutesWatched": 0,
@@ -990,10 +1098,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-05",
-    "end": "2026-12-22",
-    "impressions": 182,
-    "ctr": 1.1,
-    "reach_days": 18,
+    "end": "2026-12-26",
+    "impressions": 197,
+    "ctr": 1.02,
+    "reach_days": 22,
     "reach_src": "reporting"
    }
   },
@@ -1001,7 +1109,7 @@
    "kind": "doc",
    "title": "Glienicker Brücke 1962: Warum starb ein sowjetischer Pilot beim U-2-Abschuss?",
    "duration_s": 497,
-   "views_now": 19,
+   "views_now": 22,
    "topic_id": "agentenaustausch-glienicker-bruecke-1962",
    "collection": "dunkle_korridore",
    "structure": "",
@@ -1010,7 +1118,7 @@
    "case_no": null,
    "parent": "",
    "published": "2026-12-05",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "d7": {
     "views": 11,
     "estimatedMinutesWatched": 8,
@@ -1030,27 +1138,27 @@
     "reach_src": "reporting"
    },
    "so_far": {
-    "views": 17,
+    "views": 20,
     "estimatedMinutesWatched": 9,
-    "averageViewDuration": 85,
-    "averageViewPercentage": 17.24,
+    "averageViewDuration": 75,
+    "averageViewPercentage": 15.22,
     "likes": 0,
     "comments": 1,
     "shares": 0,
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-05",
-    "end": "2026-12-22",
-    "impressions": 106,
-    "ctr": 1.89,
-    "reach_days": 16,
+    "end": "2026-12-26",
+    "impressions": 121,
+    "ctr": 2.48,
+    "reach_days": 20,
     "reach_src": "reporting"
    },
    "traffic": {
     "NO_LINK_OTHER": 1,
     "SUBSCRIBER": 3,
     "YT_CHANNEL": 3,
-    "YT_SEARCH": 10
+    "YT_SEARCH": 13
    }
   },
   "xok-vRkGdg8": {
@@ -1066,7 +1174,7 @@
    "case_no": null,
    "parent": "Njbw-AzQFDw",
    "published": "2026-12-06",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 5,
     "estimatedMinutesWatched": 0,
@@ -1078,10 +1186,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-06",
-    "end": "2026-12-22",
-    "impressions": 159,
+    "end": "2026-12-26",
+    "impressions": 168,
     "ctr": 0.0,
-    "reach_days": 16,
+    "reach_days": 19,
     "reach_src": "reporting"
    },
    "d7": {
@@ -1107,7 +1215,7 @@
    "kind": "doc",
    "title": "Antikythera-Mechanismus: Wer baute den antiken Computer?",
    "duration_s": 479,
-   "views_now": 54,
+   "views_now": 55,
    "topic_id": "mechanismus-von-antikythera-antiker-computer",
    "collection": "geheimnis_der_steine",
    "structure": "",
@@ -1116,9 +1224,9 @@
    "case_no": 10,
    "parent": "",
    "published": "2026-12-06",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
-    "views": 54,
+    "views": 55,
     "estimatedMinutesWatched": 66,
     "averageViewDuration": 136,
     "averageViewPercentage": 28.51,
@@ -1128,14 +1236,14 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-06",
-    "end": "2026-12-22",
-    "impressions": 525,
-    "ctr": 3.05,
-    "reach_days": 14,
+    "end": "2026-12-26",
+    "impressions": 533,
+    "ctr": 3.0,
+    "reach_days": 17,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
+    "end": "2026-12-26",
     "r30": 45.6,
     "r60": 37.9,
     "r_half": 24.1,
@@ -1227,7 +1335,7 @@
     "NO_LINK_OTHER": 4,
     "SUBSCRIBER": 26,
     "YT_CHANNEL": 2,
-    "YT_SEARCH": 4,
+    "YT_SEARCH": 5,
     "RELATED_VIDEO": 14,
     "EXT_URL": 4
    },
@@ -1263,7 +1371,7 @@
    "case_no": 10,
    "parent": "3PP11kFa4pw",
    "published": "2026-12-07",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 143,
     "estimatedMinutesWatched": 25,
@@ -1275,10 +1383,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-07",
-    "end": "2026-12-22",
-    "impressions": 160,
-    "ctr": 1.25,
-    "reach_days": 16,
+    "end": "2026-12-26",
+    "impressions": 177,
+    "ctr": 1.13,
+    "reach_days": 20,
     "reach_src": "reporting"
    },
    "d7": {
@@ -1313,22 +1421,22 @@
    "case_no": 11,
    "parent": "",
    "published": "2026-12-06",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
-    "views": 21,
+    "views": 22,
     "estimatedMinutesWatched": 11,
-    "averageViewDuration": 69,
-    "averageViewPercentage": 15.21,
+    "averageViewDuration": 63,
+    "averageViewPercentage": 13.95,
     "likes": 0,
     "comments": 0,
     "shares": 0,
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-06",
-    "end": "2026-12-22",
-    "impressions": 54,
-    "ctr": 3.7,
-    "reach_days": 8,
+    "end": "2026-12-26",
+    "impressions": 57,
+    "ctr": 3.51,
+    "reach_days": 10,
     "reach_src": "reporting"
    },
    "traffic": {
@@ -1336,7 +1444,8 @@
     "SUBSCRIBER": 1,
     "YT_CHANNEL": 16,
     "YT_SEARCH": 2,
-    "YT_OTHER_PAGE": 1
+    "YT_OTHER_PAGE": 1,
+    "EXT_URL": 1
    },
    "d7": {
     "views": 21,
@@ -1355,6 +1464,95 @@
     "ctr": 5.0,
     "reach_days": 4,
     "reach_src": "reporting"
+   },
+   "retention": {
+    "end": "2026-12-26",
+    "r30": 43.9,
+    "r60": 40.0,
+    "r_half": 10.0,
+    "curve": [
+     [
+      0.05,
+      0.5
+     ],
+     [
+      0.1,
+      0.4
+     ],
+     [
+      0.15,
+      0.3
+     ],
+     [
+      0.2,
+      0.2
+     ],
+     [
+      0.25,
+      0.2
+     ],
+     [
+      0.3,
+      0.1
+     ],
+     [
+      0.35,
+      0.1
+     ],
+     [
+      0.4,
+      0.1
+     ],
+     [
+      0.45,
+      0.1
+     ],
+     [
+      0.5,
+      0.1
+     ],
+     [
+      0.55,
+      0.1
+     ],
+     [
+      0.6,
+      0.1
+     ],
+     [
+      0.65,
+      0.1
+     ],
+     [
+      0.7,
+      0.1
+     ],
+     [
+      0.75,
+      0.1
+     ],
+     [
+      0.8,
+      0.1
+     ],
+     [
+      0.85,
+      0.1
+     ],
+     [
+      0.9,
+      0.1
+     ],
+     [
+      0.95,
+      0.4
+     ],
+     [
+      1.0,
+      0.1
+     ]
+    ],
+    "relative": 0.329
    }
   },
   "gTiaF6TDjvA": {
@@ -1370,7 +1568,7 @@
    "case_no": 11,
    "parent": "usZ8tPYs2ac",
    "published": "2026-12-06",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 9,
     "estimatedMinutesWatched": 0,
@@ -1382,10 +1580,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-06",
-    "end": "2026-12-22",
-    "impressions": 151,
+    "end": "2026-12-26",
+    "impressions": 166,
     "ctr": 0.0,
-    "reach_days": 16,
+    "reach_days": 20,
     "reach_src": "reporting"
    },
    "d7": {
@@ -1411,7 +1609,7 @@
    "kind": "doc",
    "title": "Hitler-Tagebücher: Warum der fehlende Buchstabe 'A' den Betrug nicht verhinderte",
    "duration_s": 382,
-   "views_now": 16,
+   "views_now": 17,
    "topic_id": "die-hitler-tagebucher-und-die-mediale-illusion",
    "collection": "intrigen_und_zusammenbrueche",
    "structure": "",
@@ -1420,7 +1618,7 @@
    "case_no": 12,
    "parent": "",
    "published": "2026-12-06",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 16,
     "estimatedMinutesWatched": 9,
@@ -1432,10 +1630,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-06",
-    "end": "2026-12-22",
-    "impressions": 172,
-    "ctr": 1.74,
-    "reach_days": 14,
+    "end": "2026-12-26",
+    "impressions": 178,
+    "ctr": 1.69,
+    "reach_days": 16,
     "reach_src": "reporting"
    },
    "traffic": {
@@ -1478,7 +1676,7 @@
    "case_no": 12,
    "parent": "7_mP5OzJ4y0",
    "published": "2026-12-06",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 686,
     "estimatedMinutesWatched": 54,
@@ -1490,10 +1688,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-06",
-    "end": "2026-12-22",
-    "impressions": 150,
-    "ctr": 3.33,
-    "reach_days": 15,
+    "end": "2026-12-26",
+    "impressions": 164,
+    "ctr": 3.05,
+    "reach_days": 19,
     "reach_src": "reporting"
    },
    "d7": {
@@ -1519,7 +1717,7 @@
    "kind": "doc",
    "title": "Himmelsscheibe von Nebra: Bronzezeit oder Eisenzeit?",
    "duration_s": 485,
-   "views_now": 97,
+   "views_now": 98,
    "topic_id": "himmelsscheibe-von-nebra-raetsel-der-bronzezeit",
    "collection": "geheimnis_der_steine",
    "structure": "",
@@ -1528,118 +1726,118 @@
    "case_no": 13,
    "parent": "",
    "published": "2026-12-07",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
-    "views": 97,
-    "estimatedMinutesWatched": 32,
-    "averageViewDuration": 57,
-    "averageViewPercentage": 11.89,
+    "views": 98,
+    "estimatedMinutesWatched": 38,
+    "averageViewDuration": 65,
+    "averageViewPercentage": 13.54,
     "likes": 0,
     "comments": 1,
     "shares": 0,
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-07",
-    "end": "2026-12-22",
-    "impressions": 708,
-    "ctr": 1.55,
-    "reach_days": 13,
+    "end": "2026-12-26",
+    "impressions": 713,
+    "ctr": 1.54,
+    "reach_days": 16,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
-    "r30": 31.7,
-    "r60": 18.2,
-    "r_half": 9.7,
+    "end": "2026-12-26",
+    "r30": 33.8,
+    "r60": 19.6,
+    "r_half": 12.5,
     "curve": [
      [
       0.05,
-      0.419
+      0.438
      ],
      [
       0.1,
-      0.258
+      0.25
      ],
      [
       0.15,
-      0.161
+      0.188
      ],
      [
       0.2,
-      0.129
+      0.156
      ],
      [
       0.25,
-      0.097
+      0.094
      ],
      [
       0.3,
-      0.129
+      0.125
      ],
      [
       0.35,
-      0.097
+      0.125
      ],
      [
       0.4,
-      0.097
+      0.125
      ],
      [
       0.45,
-      0.097
+      0.125
      ],
      [
       0.5,
-      0.097
+      0.125
      ],
      [
       0.55,
-      0.129
+      0.156
      ],
      [
       0.6,
-      0.097
+      0.125
      ],
      [
       0.65,
-      0.065
+      0.094
      ],
      [
       0.7,
-      0.129
+      0.156
      ],
      [
       0.75,
-      0.097
+      0.125
      ],
      [
       0.8,
-      0.129
+      0.156
      ],
      [
       0.85,
-      0.129
+      0.156
      ],
      [
       0.9,
-      0.065
+      0.094
      ],
      [
       0.95,
-      0.065
+      0.062
      ],
      [
       1.0,
-      0.065
+      0.062
      ]
     ],
-    "relative": 0.434
+    "relative": 0.424
    },
    "traffic": {
     "NO_LINK_OTHER": 4,
     "SUBSCRIBER": 50,
     "YT_CHANNEL": 28,
-    "YT_SEARCH": 5,
+    "YT_SEARCH": 6,
     "RELATED_VIDEO": 5,
     "YT_OTHER_PAGE": 2,
     "EXT_URL": 1,
@@ -1677,7 +1875,7 @@
    "case_no": 13,
    "parent": "yWSHZ-dnit0",
    "published": "2026-12-08",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 240,
     "estimatedMinutesWatched": 31,
@@ -1689,10 +1887,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-08",
-    "end": "2026-12-22",
-    "impressions": 148,
-    "ctr": 2.03,
-    "reach_days": 15,
+    "end": "2026-12-26",
+    "impressions": 164,
+    "ctr": 1.83,
+    "reach_days": 19,
     "reach_src": "reporting"
    },
    "d7": {
@@ -1727,7 +1925,7 @@
    "case_no": 14,
    "parent": "",
    "published": "2026-12-09",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 25,
     "estimatedMinutesWatched": 62,
@@ -1739,14 +1937,14 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-09",
-    "end": "2026-12-22",
-    "impressions": 966,
-    "ctr": 1.04,
-    "reach_days": 11,
+    "end": "2026-12-26",
+    "impressions": 971,
+    "ctr": 1.03,
+    "reach_days": 13,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
+    "end": "2026-12-26",
     "r30": 48.9,
     "r60": 48.0,
     "r_half": 29.2,
@@ -1876,7 +2074,7 @@
    "case_no": 14,
    "parent": "Cl0zuiE9ALw",
    "published": "2026-12-10",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 10,
     "estimatedMinutesWatched": 2,
@@ -1888,10 +2086,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-10",
-    "end": "2026-12-22",
-    "impressions": 114,
-    "ctr": 5.26,
-    "reach_days": 12,
+    "end": "2026-12-26",
+    "impressions": 130,
+    "ctr": 4.62,
+    "reach_days": 16,
     "reach_src": "reporting"
    },
    "d7": {
@@ -1917,7 +2115,7 @@
    "kind": "doc",
    "title": "Iran-Contra: Warum deckte die CIA den Drogenhandel der Contras?",
    "duration_s": 557,
-   "views_now": 28,
+   "views_now": 32,
    "topic_id": "iran-contra-cia-kokain-skandal",
    "collection": "dunkle_korridore",
    "structure": "",
@@ -1926,7 +2124,7 @@
    "case_no": 15,
    "parent": "",
    "published": "2026-12-13",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 28,
     "estimatedMinutesWatched": 17,
@@ -1938,10 +2136,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-13",
-    "end": "2026-12-22",
-    "impressions": 239,
-    "ctr": 1.67,
-    "reach_days": 9,
+    "end": "2026-12-26",
+    "impressions": 258,
+    "ctr": 1.55,
+    "reach_days": 13,
     "reach_src": "reporting"
    },
    "traffic": {
@@ -1970,7 +2168,7 @@
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
+    "end": "2026-12-26",
     "r30": 41.3,
     "r60": 25.0,
     "r_half": 6.2,
@@ -2072,7 +2270,7 @@
    "case_no": 15,
    "parent": "dxRiERi67jE",
    "published": "2026-12-15",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
     "views": 4,
     "estimatedMinutesWatched": 0,
@@ -2084,10 +2282,10 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-15",
-    "end": "2026-12-22",
-    "impressions": 90,
-    "ctr": 1.11,
-    "reach_days": 8,
+    "end": "2026-12-26",
+    "impressions": 110,
+    "ctr": 0.91,
+    "reach_days": 12,
     "reach_src": "reporting"
    },
    "d7": {
@@ -2113,7 +2311,7 @@
    "kind": "doc",
    "title": "Metropolis 1927: Wie ein Film-Flop den Medienkonzern UFA in den Ruin trieb",
    "duration_s": 470,
-   "views_now": 19,
+   "views_now": 30,
    "topic_id": "metropolis-1927-der-beinahe-ruin-der-ufa",
    "collection": "intrigen_und_zusammenbrueche",
    "structure": "rueckwaerts",
@@ -2122,118 +2320,120 @@
    "case_no": 16,
    "parent": "",
    "published": "2026-12-16",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
-    "views": 16,
+    "views": 21,
     "estimatedMinutesWatched": 19,
-    "averageViewDuration": 78,
-    "averageViewPercentage": 16.68,
+    "averageViewDuration": 73,
+    "averageViewPercentage": 15.72,
     "likes": 1,
     "comments": 1,
     "shares": 0,
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-16",
-    "end": "2026-12-22",
-    "impressions": 176,
-    "ctr": 2.84,
-    "reach_days": 7,
+    "end": "2026-12-26",
+    "impressions": 219,
+    "ctr": 2.28,
+    "reach_days": 11,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
-    "r30": 24.1,
-    "r60": 33.3,
-    "r_half": 6.7,
+    "end": "2026-12-26",
+    "r30": 22.6,
+    "r60": 31.2,
+    "r_half": 6.2,
     "curve": [
      [
       0.05,
-      0.333
+      0.312
      ],
      [
       0.1,
-      0.267
+      0.25
      ],
      [
       0.15,
-      0.4
+      0.375
      ],
      [
       0.2,
-      0.333
+      0.312
      ],
      [
       0.25,
-      0.333
+      0.312
      ],
      [
       0.3,
-      0.267
+      0.25
      ],
      [
       0.35,
-      0.2
+      0.188
      ],
      [
       0.4,
-      0.2
+      0.188
      ],
      [
       0.45,
-      0.133
+      0.125
      ],
      [
       0.5,
-      0.067
+      0.062
      ],
      [
       0.55,
-      0.067
+      0.062
      ],
      [
       0.6,
-      0.067
+      0.062
      ],
      [
       0.65,
-      0.067
+      0.062
      ],
      [
       0.7,
-      0.067
+      0.062
      ],
      [
       0.75,
-      0.12
+      0.113
      ],
      [
       0.8,
-      0.067
+      0.062
      ],
      [
       0.85,
-      0.067
+      0.062
      ],
      [
       0.9,
-      0.067
+      0.062
      ],
      [
       0.95,
-      0.2
+      0.187
      ],
      [
       1.0,
-      0.2
+      0.188
      ]
     ],
     "relative": 0.247
    },
    "traffic": {
+    "SUBSCRIBER": 1,
     "YT_CHANNEL": 9,
-    "YT_SEARCH": 3,
+    "YT_SEARCH": 6,
     "RELATED_VIDEO": 3,
-    "PLAYLIST": 1
+    "PLAYLIST": 1,
+    "END_SCREEN": 1
    },
    "d7": {
     "views": 16,
@@ -2258,7 +2458,7 @@
    "kind": "short",
    "title": "Metropolis: Das finanzielle Fiasko der UFA #Shorts",
    "duration_s": 34,
-   "views_now": 692,
+   "views_now": 694,
    "topic_id": "metropolis-1927-der-beinahe-ruin-der-ufa",
    "collection": "intrigen_und_zusammenbrueche",
    "structure": "rueckwaerts",
@@ -2267,8 +2467,25 @@
    "case_no": 16,
    "parent": "5nOUubSuRhw",
    "published": "2026-12-17",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
+    "views": 692,
+    "estimatedMinutesWatched": 78,
+    "averageViewDuration": 16,
+    "averageViewPercentage": 48.22,
+    "likes": 4,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-12-17",
+    "end": "2026-12-26",
+    "impressions": 291,
+    "ctr": 1.37,
+    "reach_days": 10,
+    "reach_src": "reporting"
+   },
+   "d7": {
     "views": 689,
     "estimatedMinutesWatched": 78,
     "averageViewDuration": 16,
@@ -2279,10 +2496,11 @@
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-17",
-    "end": "2026-12-22",
-    "impressions": 206,
-    "ctr": 1.94,
-    "reach_days": 6,
+    "end": "2026-12-23",
+    "final": true,
+    "impressions": 231,
+    "ctr": 1.73,
+    "reach_days": 7,
     "reach_src": "reporting"
    }
   },
@@ -2290,7 +2508,7 @@
    "kind": "doc",
    "title": "Paganinis Il Cannone: Was das Geheimnis hinter dem Klang der Kanonenvioline ist",
    "duration_s": 627,
-   "views_now": 107,
+   "views_now": 113,
    "topic_id": "paganini-geige-il-cannone-geheimnis",
    "collection": "schatten_genies",
    "structure": "objekt",
@@ -2299,49 +2517,49 @@
    "case_no": 17,
    "parent": "",
    "published": "2026-12-20",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
-    "views": 93,
-    "estimatedMinutesWatched": 94,
+    "views": 109,
+    "estimatedMinutesWatched": 106,
     "averageViewDuration": 132,
-    "averageViewPercentage": 21.1,
+    "averageViewPercentage": 21.19,
     "likes": 3,
     "comments": 1,
     "shares": 0,
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-20",
-    "end": "2026-12-22",
-    "impressions": 536,
-    "ctr": 4.1,
-    "reach_days": 3,
+    "end": "2026-12-26",
+    "impressions": 605,
+    "ctr": 3.97,
+    "reach_days": 7,
     "reach_src": "reporting"
    },
    "retention": {
-    "end": "2026-12-22",
-    "r30": 60.5,
-    "r60": 37.1,
-    "r_half": 16.7,
+    "end": "2026-12-26",
+    "r30": 58.4,
+    "r60": 35.3,
+    "r_half": 17.0,
     "curve": [
      [
       0.05,
-      0.595
+      0.575
      ],
      [
       0.1,
-      0.381
+      0.362
      ],
      [
       0.15,
-      0.309
+      0.298
      ],
      [
       0.2,
-      0.286
+      0.277
      ],
      [
       0.25,
-      0.262
+      0.255
      ],
      [
       0.3,
@@ -2349,76 +2567,95 @@
      ],
      [
       0.35,
-      0.167
+      0.17
      ],
      [
       0.4,
-      0.167
+      0.17
      ],
      [
       0.45,
-      0.143
+      0.149
      ],
      [
       0.5,
-      0.167
+      0.17
      ],
      [
       0.55,
-      0.143
+      0.149
      ],
      [
       0.6,
-      0.167
+      0.17
      ],
      [
       0.65,
-      0.143
+      0.149
      ],
      [
       0.7,
-      0.167
+      0.17
      ],
      [
       0.75,
-      0.167
+      0.17
      ],
      [
       0.8,
-      0.143
+      0.149
      ],
      [
       0.85,
-      0.167
+      0.17
      ],
      [
       0.9,
-      0.143
+      0.149
      ],
      [
       0.95,
-      0.143
+      0.149
      ],
      [
       1.0,
-      0.119
+      0.128
      ]
     ],
-    "relative": 0.341
+    "relative": 0.347
    },
    "traffic": {
-    "SUBSCRIBER": 64,
-    "YT_CHANNEL": 16,
-    "RELATED_VIDEO": 9,
-    "EXT_URL": 2,
+    "SUBSCRIBER": 74,
+    "YT_CHANNEL": 18,
+    "YT_SEARCH": 2,
+    "RELATED_VIDEO": 10,
+    "EXT_URL": 3,
     "SHORTS_CONTENT_LINKS": 2
+   },
+   "d7": {
+    "views": 109,
+    "estimatedMinutesWatched": 106,
+    "averageViewDuration": 132,
+    "averageViewPercentage": 21.19,
+    "likes": 3,
+    "comments": 1,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-12-20",
+    "end": "2026-12-26",
+    "final": true,
+    "impressions": 605,
+    "ctr": 3.97,
+    "reach_days": 7,
+    "reach_src": "reporting"
    }
   },
   "IWF4iwaVBfI": {
    "kind": "short",
    "title": "Das physikalische Geheimnis hinter Paganinis Kanonenvioline #Shorts",
    "duration_s": 53,
-   "views_now": 1263,
+   "views_now": 1266,
    "topic_id": "paganini-geige-il-cannone-geheimnis",
    "collection": "schatten_genies",
    "structure": "objekt",
@@ -2427,22 +2664,22 @@
    "case_no": 17,
    "parent": "6BmgdCDcCOM",
    "published": "2026-12-21",
-   "views_now_at": "2026-12-25",
+   "views_now_at": "2026-12-29",
    "so_far": {
-    "views": 1237,
-    "estimatedMinutesWatched": 414,
+    "views": 1265,
+    "estimatedMinutesWatched": 425,
     "averageViewDuration": 32,
-    "averageViewPercentage": 61,
+    "averageViewPercentage": 60.92999999999999,
     "likes": 8,
     "comments": 0,
     "shares": 0,
     "subscribersGained": 0,
     "subscribersLost": 0,
     "start": "2026-12-21",
-    "end": "2026-12-22",
-    "impressions": 39,
-    "ctr": 10.26,
-    "reach_days": 2,
+    "end": "2026-12-26",
+    "impressions": 82,
+    "ctr": 7.32,
+    "reach_days": 6,
     "reach_src": "reporting"
    }
   },
@@ -2450,7 +2687,7 @@
    "kind": "doc",
    "title": "Kernkraftwerk Gundremmingen: Warum beendete ein Kurzschluss die Zukunft von Block A?",
    "duration_s": 584,
-   "views_now": 64,
+   "views_now": 124,
    "topic_id": "gundremmingen-reaktor-unfall-1977",
    "collection": "dunkle_korridore",
    "structure": "countdown",
@@ -2459,13 +2696,128 @@
    "case_no": 18,
    "parent": "",
    "published": "2026-12-23",
-   "views_now_at": "2026-12-25"
+   "views_now_at": "2026-12-29",
+   "so_far": {
+    "views": 113,
+    "estimatedMinutesWatched": 101,
+    "averageViewDuration": 172,
+    "averageViewPercentage": 29.49,
+    "likes": 0,
+    "comments": 1,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-12-23",
+    "end": "2026-12-26",
+    "impressions": 514,
+    "ctr": 2.92,
+    "reach_days": 4,
+    "reach_src": "reporting"
+   },
+   "retention": {
+    "end": "2026-12-26",
+    "r30": 54.3,
+    "r60": 36.1,
+    "r_half": 29.4,
+    "curve": [
+     [
+      0.05,
+      0.559
+     ],
+     [
+      0.1,
+      0.353
+     ],
+     [
+      0.15,
+      0.265
+     ],
+     [
+      0.2,
+      0.324
+     ],
+     [
+      0.25,
+      0.294
+     ],
+     [
+      0.3,
+      0.324
+     ],
+     [
+      0.35,
+      0.294
+     ],
+     [
+      0.4,
+      0.294
+     ],
+     [
+      0.45,
+      0.294
+     ],
+     [
+      0.5,
+      0.294
+     ],
+     [
+      0.55,
+      0.294
+     ],
+     [
+      0.6,
+      0.294
+     ],
+     [
+      0.65,
+      0.294
+     ],
+     [
+      0.7,
+      0.323
+     ],
+     [
+      0.75,
+      0.265
+     ],
+     [
+      0.8,
+      0.294
+     ],
+     [
+      0.85,
+      0.294
+     ],
+     [
+      0.9,
+      0.265
+     ],
+     [
+      0.95,
+      0.206
+     ],
+     [
+      1.0,
+      0.176
+     ]
+    ],
+    "relative": 0.689
+   },
+   "traffic": {
+    "SUBSCRIBER": 95,
+    "YT_CHANNEL": 6,
+    "YT_SEARCH": 2,
+    "RELATED_VIDEO": 2,
+    "YT_OTHER_PAGE": 1,
+    "EXT_URL": 6,
+    "PLAYLIST": 1
+   }
   },
   "8tZxNisVswU": {
    "kind": "short",
    "title": "Der erste tödliche Unfall in einem deutschen Kernkraftwerk #Shorts",
    "duration_s": 35,
-   "views_now": 9,
+   "views_now": 17,
    "topic_id": "gundremmingen-reaktor-unfall-1977",
    "collection": "dunkle_korridore",
    "structure": "countdown",
@@ -2474,11 +2826,58 @@
    "case_no": 18,
    "parent": "sDbIgdeEjpM",
    "published": "2026-12-24",
-   "views_now_at": "2026-12-25"
+   "views_now_at": "2026-12-29",
+   "so_far": {
+    "views": 10,
+    "estimatedMinutesWatched": 2,
+    "averageViewDuration": 16,
+    "averageViewPercentage": 45.76,
+    "likes": 1,
+    "comments": 0,
+    "shares": 0,
+    "subscribersGained": 0,
+    "subscribersLost": 0,
+    "start": "2026-12-24",
+    "end": "2026-12-26",
+    "impressions": 42,
+    "ctr": 7.14,
+    "reach_days": 3,
+    "reach_src": "reporting"
+   }
+  },
+  "PTdRGRxyYyw": {
+   "kind": "doc",
+   "title": "Warum wurde Iva Toguri als Tokyo Rose verurteilt, die es nie gab?",
+   "duration_s": 597,
+   "views_now": 19,
+   "topic_id": "tokyo-rose-iva-toguri-begnadigung-1977",
+   "collection": "dunkle_korridore",
+   "structure": "ermittlung",
+   "documents": 0,
+   "topic_score": 6.97,
+   "case_no": 19,
+   "parent": "",
+   "published": "2026-12-27",
+   "views_now_at": "2026-12-29"
+  },
+  "q7LlZMKm-Ik": {
+   "kind": "short",
+   "title": "Das 750.000-Dollar-Phantom: Der Fall Iva Toguri #Shorts",
+   "duration_s": 36,
+   "views_now": 1178,
+   "topic_id": "tokyo-rose-iva-toguri-begnadigung-1977",
+   "collection": "dunkle_korridore",
+   "structure": "ermittlung",
+   "documents": 0,
+   "topic_score": 6.97,
+   "case_no": 19,
+   "parent": "PTdRGRxyYyw",
+   "published": "2026-12-28",
+   "views_now_at": "2026-12-29"
   }
  },
- "updated": "25.12.2026 13:34",
- "data_until": "2026-12-22",
+ "updated": "29.12.2026 14:55",
+ "data_until": "2026-12-26",
  "reporting": {
   "job_id": "c2e8afcb-88d5-46b5-bc49-f1adf7dce3be",
   "type": "channel_reach_basic_a1",
@@ -2509,6 +2908,14 @@
    "17978172603",
    "17982865971",
    "17986501999",
+   "17991607823",
+   "17994304752",
+   "17994934376",
+   "17998505728",
+   "18002522901",
+   "18004037196",
+   "18006799972",
+   "18011205846",
    "20926071449",
    "20929174446",
    "20929189588",
@@ -2758,6 +3165,26 @@
    "2026-12-22": [
     4,
     1.0
+   ],
+   "2026-12-23": [
+    1,
+    0.0
+   ],
+   "2026-12-24": [
+    1,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    2,
+    0.0
+   ],
+   "2026-12-27": [
+    3,
+    0.0
    ]
   },
   "p-33ESoqeBw": {
@@ -2852,6 +3279,14 @@
    "2026-12-23": [
     2,
     1.0
+   ],
+   "2026-12-24": [
+    1,
+    0.0
+   ],
+   "2026-12-27": [
+    2,
+    0.0
    ]
   },
   "J0nXem5FNjs": {
@@ -2934,6 +3369,22 @@
    "2026-12-21": [
     5,
     1.0
+   ],
+   "2026-12-24": [
+    1,
+    0.0
+   ],
+   "2026-12-25": [
+    2,
+    0.0
+   ],
+   "2026-12-26": [
+    2,
+    0.0
+   ],
+   "2026-12-27": [
+    2,
+    0.0
    ]
   },
   "KaNNLl0HXuc": {
@@ -3090,6 +3541,22 @@
    "2026-12-23": [
     1,
     0.0
+   ],
+   "2026-12-24": [
+    2,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    2,
+    0.0
+   ],
+   "2026-12-27": [
+    5,
+    0.0
    ]
   },
   "awDbO0amPBg": {
@@ -3174,6 +3641,22 @@
     0.0
    ],
    "2026-12-23": [
+    1,
+    0.0
+   ],
+   "2026-12-24": [
+    1,
+    0.0
+   ],
+   "2026-12-25": [
+    2,
+    0.0
+   ],
+   "2026-12-26": [
+    1,
+    0.0
+   ],
+   "2026-12-27": [
     1,
     0.0
    ]
@@ -3288,6 +3771,18 @@
    "2026-12-23": [
     1,
     0.0
+   ],
+   "2026-12-24": [
+    2,
+    0.0
+   ],
+   "2026-12-26": [
+    1,
+    0.0
+   ],
+   "2026-12-27": [
+    4,
+    0.0
    ]
   },
   "uFaxJFxQn2Y": {
@@ -3370,6 +3865,14 @@
    "2026-12-22": [
     2,
     0.0
+   ],
+   "2026-12-24": [
+    2,
+    0.0
+   ],
+   "2026-12-27": [
+    2,
+    0.0
    ]
   },
   "IlqbP2Ej21o": {
@@ -3447,6 +3950,22 @@
    ],
    "2026-12-23": [
     1,
+    0.0
+   ],
+   "2026-12-24": [
+    6,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    1,
+    0.0
+   ],
+   "2026-12-27": [
+    3,
     0.0
    ]
   },
@@ -3526,6 +4045,26 @@
    "2026-12-22": [
     7,
     0.0
+   ],
+   "2026-12-23": [
+    1,
+    0.0
+   ],
+   "2026-12-24": [
+    8,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    4,
+    0.0
    ]
   },
   "Njbw-AzQFDw": {
@@ -3596,6 +4135,22 @@
    "2026-12-23": [
     4,
     1.0
+   ],
+   "2026-12-24": [
+    8,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    2,
+    0.0
+   ],
+   "2026-12-27": [
+    7,
+    0.0
    ]
   },
   "xok-vRkGdg8": {
@@ -3670,6 +4225,18 @@
    "2026-12-23": [
     5,
     0.0
+   ],
+   "2026-12-24": [
+    3,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-27": [
+    2,
+    0.0
    ]
   },
   "3PP11kFa4pw": {
@@ -3730,6 +4297,18 @@
     0.0
    ],
    "2026-12-23": [
+    1,
+    0.0
+   ],
+   "2026-12-24": [
+    3,
+    0.0
+   ],
+   "2026-12-26": [
+    4,
+    0.0
+   ],
+   "2026-12-27": [
     1,
     0.0
    ]
@@ -3806,6 +4385,22 @@
    "2026-12-23": [
     5,
     0.0
+   ],
+   "2026-12-24": [
+    3,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    8,
+    0.0
+   ],
+   "2026-12-27": [
+    6,
+    0.0
    ]
   },
   "7_mP5OzJ4y0": {
@@ -3862,6 +4457,18 @@
     0.0
    ],
    "2026-12-22": [
+    3,
+    0.0
+   ],
+   "2026-12-24": [
+    4,
+    0.0
+   ],
+   "2026-12-26": [
+    2,
+    0.0
+   ],
+   "2026-12-27": [
     3,
     0.0
    ]
@@ -3929,6 +4536,22 @@
    ],
    "2026-12-23": [
     5,
+    0.0
+   ],
+   "2026-12-24": [
+    3,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    6,
     0.0
    ]
   },
@@ -4000,6 +4623,22 @@
    "2026-12-23": [
     5,
     0.0
+   ],
+   "2026-12-24": [
+    3,
+    0.0
+   ],
+   "2026-12-25": [
+    2,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    6,
+    0.0
    ]
   },
   "usZ8tPYs2ac": {
@@ -4033,6 +4672,18 @@
    ],
    "2026-12-22": [
     5,
+    0.0
+   ],
+   "2026-12-24": [
+    2,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-27": [
+    4,
     0.0
    ]
   },
@@ -4104,6 +4755,22 @@
    "2026-12-23": [
     7,
     0.0
+   ],
+   "2026-12-24": [
+    3,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    6,
+    0.0
    ]
   },
   "yWSHZ-dnit0": {
@@ -4162,6 +4829,18 @@
    "2026-12-23": [
     1,
     0.0
+   ],
+   "2026-12-24": [
+    3,
+    0.0
+   ],
+   "2026-12-26": [
+    1,
+    0.0
+   ],
+   "2026-12-27": [
+    2,
+    0.0
    ]
   },
   "Cl0zuiE9ALw": {
@@ -4211,6 +4890,14 @@
    ],
    "2026-12-23": [
     1,
+    0.0
+   ],
+   "2026-12-24": [
+    4,
+    0.0
+   ],
+   "2026-12-27": [
+    10,
     0.0
    ]
   },
@@ -4270,6 +4957,22 @@
    "2026-12-23": [
     5,
     0.0
+   ],
+   "2026-12-24": [
+    5,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    6,
+    0.0
    ]
   },
   "KCMhWO7jD3s": {
@@ -4316,6 +5019,22 @@
    "2026-12-23": [
     6,
     0.0
+   ],
+   "2026-12-24": [
+    8,
+    0.0
+   ],
+   "2026-12-25": [
+    1,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    6,
+    0.0
    ]
   },
   "dxRiERi67jE": {
@@ -4358,6 +5077,22 @@
    "2026-12-23": [
     2,
     0.0
+   ],
+   "2026-12-24": [
+    10,
+    0.0
+   ],
+   "2026-12-25": [
+    2,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    12,
+    1.0
    ]
   },
   "5nOUubSuRhw": {
@@ -4392,6 +5127,22 @@
    "2026-12-23": [
     15,
     0.0
+   ],
+   "2026-12-24": [
+    11,
+    0.0
+   ],
+   "2026-12-25": [
+    12,
+    0.0
+   ],
+   "2026-12-26": [
+    5,
+    0.0
+   ],
+   "2026-12-27": [
+    15,
+    1.0
    ]
   },
   "6ZvtfY8-S_Q": {
@@ -4424,7 +5175,23 @@
     1.0
    ],
    "2026-12-23": [
-    26,
+    25,
+    0.0
+   ],
+   "2026-12-24": [
+    22,
+    0.0
+   ],
+   "2026-12-25": [
+    20,
+    0.0
+   ],
+   "2026-12-26": [
+    18,
+    0.0
+   ],
+   "2026-12-27": [
+    14,
     0.0
    ]
   },
@@ -4438,12 +5205,28 @@
     2.0
    ],
    "2026-12-22": [
-    228,
+    226,
     11.0
    ],
    "2026-12-23": [
     52,
     2.0
+   ],
+   "2026-12-24": [
+    6,
+    0.0
+   ],
+   "2026-12-25": [
+    11,
+    0.0
+   ],
+   "2026-12-26": [
+    2,
+    0.0
+   ],
+   "2026-12-27": [
+    4,
+    0.0
    ]
   },
   "nv_KSO9gM-E": {
@@ -4468,18 +5251,82 @@
    "2026-12-23": [
     14,
     0.0
+   ],
+   "2026-12-24": [
+    13,
+    1.0
+   ],
+   "2026-12-25": [
+    9,
+    1.0
+   ],
+   "2026-12-26": [
+    7,
+    0.0
+   ],
+   "2026-12-27": [
+    10,
+    0.0
    ]
   },
   "8tZxNisVswU": {
    "2026-12-23": [
     6,
     2.0
+   ],
+   "2026-12-24": [
+    13,
+    2.0
+   ],
+   "2026-12-25": [
+    15,
+    0.0
+   ],
+   "2026-12-26": [
+    14,
+    1.0
+   ],
+   "2026-12-27": [
+    15,
+    1.0
    ]
   },
   "sDbIgdeEjpM": {
    "2026-12-23": [
-    180,
+    182,
     5.0
+   ],
+   "2026-12-24": [
+    156,
+    5.0
+   ],
+   "2026-12-25": [
+    118,
+    2.0
+   ],
+   "2026-12-26": [
+    58,
+    3.0
+   ],
+   "2026-12-27": [
+    11,
+    1.0
+   ]
+  },
+  "q7LlZMKm-Ik": {
+   "2026-12-26": [
+    5,
+    1.0
+   ],
+   "2026-12-27": [
+    4,
+    0.0
+   ]
+  },
+  "PTdRGRxyYyw": {
+   "2026-12-27": [
+    114,
+    2.0
    ]
   }
  }
