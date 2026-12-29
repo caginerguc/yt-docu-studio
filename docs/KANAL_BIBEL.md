@@ -684,8 +684,13 @@ Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 - **Kendi kısa hikâyesi (28.12.2026, `SHORT_STORY=1`):** Short belgeselden kesilmiş cümleler değil, konuyu hiç bilmeyen biri
   için yazılmış ayrı bir metindir. Aynı anlatıcı okur, altında belgeselin görüntüleri döner. Sebep: Tokyo Rose Short'u beş
   kopuk cümleydi; kadının kim olduğu, neyle suçlandığı ve sonu söylenmiyordu, bir izleyici „Niemand blickt durch!“ yazdı.
-  - **Akış:** kim (adı ve ne olduğu), ne oldu, ne zaman; ne sanılıyordu ya da neden; ilk sürpriz; açık kapı. Tek kişi ya da
-    tek nesne, zaman sırasıyla, en çok iki ad.
+  - **Akış:** en çarpıcı an (kim, adı ve ne olduğu, ne oldu, ne zaman); buna nasıl gelindi ya da ne sanılıyordu; ilk sürpriz;
+    açık kapı. Tek kişi ya da tek nesne, ilk cümleden sonra zaman sırasıyla, en çok iki ad.
+  - **Güçlü açılış ve gerçek kapı (29.12.2026):** yazar cümlelerden önce en çarpıcı anın olgusunu ve akılda kalacak soruyu
+    seçer. İlk cümle o anı anlatır; son cümle saklanan olguya işaret eder, hikâyenin sıradaki olayı değildir. Uymazsa bir kez
+    geri gider. İki sürümden biri seçilirken zayıf son ve ele verilen cevap, küçük takılmalardan ağır sayılır. Sebep: Canossa
+    Short'unda kralın üç gün yalvarması sona kalmış, metin „Sie ist mit Heinrich verwandt.“ diye bitmişti.
+  - Kral ve papa sayıları söylendiği gibi yazılır („Heinrich der Vierte“), ses Roma rakamını yanlış okumasın.
   - **Belgeselin cevabı Short'ta söylenmez** (28.12.2026, kanal sahibi: „asıl videoda anlatacağın herşeyi anlattın“). Saklanan:
     başlıktaki sorunun cevabı, büyük kırılma, final. Ekrandaki soru ve ilk sürpriz ise Short'ta tam yanıtlanır. Son cümle
     doğru ve somut bir olgudur ama bir kapıyı açık bırakır („Warum, kommt erst 27 Jahre später heraus.“): soru, ders, abartı ya

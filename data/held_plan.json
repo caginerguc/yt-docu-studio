@@ -14,8 +14,8 @@
   "structure_variant": "zeitsprung",
   "trend_link": "Bevorstehendes 950. Jubiläum des Eintreffens von Heinrich IV. in Canossa am 25.01.1077",
   "target_words": 1240,
-  "word_count": 1181,
-  "est_minutes": 9.4,
+  "word_count": 1108,
+  "est_minutes": 8.9,
   "sources": [
    {
     "id": "S1",
@@ -54,7 +54,7 @@
    {
     "act_id": 1,
     "name": "Der Haken",
-    "chapter_title": "Der Dictatus Papae",
+    "chapter_title": "Drei Tage vor der Burg",
     "sentences": [
      {
       "id": "A1-00",
@@ -1712,7 +1712,7 @@
    {
     "act_id": 4,
     "name": "Das tiefere Geheimnis",
-    "chapter_title": "Drei Tage im Schnee",
+    "chapter_title": "Der Preis von Canossa",
     "sentences": [
      {
       "id": "A4-00",
@@ -1792,54 +1792,6 @@
      {
       "id": "A4-03",
       "act_id": 4,
-      "text": "Belegt ist damit für das Jahr 1077 eine zweischneidige Bilanz dieses Treffens.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F11"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "ancient stone fortress",
-        "archive_query_en": "Canossa Castle ruins engraving",
-        "archive_query_local": "Burg Canossa Ruinen Kupferstich",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
-      "id": "A4-04",
-      "act_id": 4,
-      "text": "In der historischen Bewertung stehen politischer Gewinn und persönlicher Ansehensverlust unmittelbar nebeneinander.",
-      "evidence": "ueberleitung",
-      "fact_ids": [],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "balance scale brass",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "",
-      "aphorism": false
-     },
-     {
-      "id": "A4-05",
-      "act_id": 4,
       "text": "Trotz der Bannlösung wählen die aufständischen deutschen Fürsten im Frühjahr 1077 einen Gegenkönig.",
       "evidence": "belegt",
       "fact_ids": [
@@ -1863,7 +1815,7 @@
       "aphorism": false
      },
      {
-      "id": "A4-06",
+      "id": "A4-04",
       "act_id": 4,
       "text": "Sie treffen diese Entscheidung nur wenige Monate nach dem Januar in Canossa.",
       "evidence": "belegt",
@@ -1888,7 +1840,7 @@
       "aphorism": false
      },
      {
-      "id": "A4-07",
+      "id": "A4-05",
       "act_id": 4,
       "text": "Ihre Wahl für das Amt des Gegenkönigs fällt dabei auf Rudolf von Rheinfelden.",
       "evidence": "belegt",
@@ -1913,7 +1865,7 @@
       "aphorism": false
      },
      {
-      "id": "A4-08",
+      "id": "A4-06",
       "act_id": 4,
       "text": "Dieser Mann war zugleich der eigene Schwager König Heinrichs des Vierten.",
       "evidence": "belegt",
@@ -1938,24 +1890,100 @@
       "aphorism": false
      },
      {
-      "id": "A4-09",
+      "id": "A4-07",
       "act_id": 4,
-      "text": "Die politische Kalkulation des Königs ging damit im Frühjahr 1077 nicht vollständig auf.",
+      "text": "Auch der Ausgleich von Canossa zerbricht wenig später.",
       "evidence": "belegt",
       "fact_ids": [
-       "F11",
-       "F12"
+       "F27"
       ],
       "pause_before": "none",
       "shots": [
        {
         "source": "stock_video",
-        "stock_query_en": "chessboard pieces dark",
+        "stock_query_en": "medieval knights army fog",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
         "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1080",
+      "aphorism": false
+     },
+     {
+      "id": "A4-08",
+      "act_id": 4,
+      "text": "Ab 1080 stellt Mathilde von Tuszien ihre gesamte militärische Macht in den Dienst des Papsttums.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "medieval castle wall tower",
+        "archive_query_en": "Matilda of Tuscany portrait painting",
+        "archive_query_local": "Mathilde von Tuszien Porträt Gemälde",
+        "archive_subject": "Mathilde von Tuszien",
+        "ai_prompt_en": "",
         "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1080",
+      "aphorism": false
+     },
+     {
+      "id": "A4-09",
+      "act_id": 4,
+      "text": "Damit steht die Vermittlerin von Canossa gegen ihren eigenen Verwandten, den König.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19",
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "medieval fresco castle",
+        "archive_query_en": "Mathilda of Tuscany Henry IV and Abbot Hugh Codex Vaticanus Latinus 4922",
+        "archive_query_local": "Mathilde von Tuszien Heinrich IV Abt Hugo Codex Vaticanus Latinus 4922",
+        "archive_subject": "Mathilde von Tuszien",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1080",
+      "aphorism": false
+     },
+     {
+      "id": "A4-10",
+      "act_id": 4,
+      "text": "Auch aus der Burg selbst gibt es umstrittene Berichte über den Januar 1077.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F8",
+       "F9"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "ancient stone fortress",
+        "archive_query_en": "Canossa Castle ruins engraving",
+        "archive_query_local": "Burg Canossa Ruinen Kupferstich",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
         "transition": "cut"
        }
       ],
@@ -1964,14 +1992,14 @@
       "aphorism": false
      },
      {
-      "id": "A4-10",
+      "id": "A4-11",
       "act_id": 4,
-      "text": "Über die anschließende Messe in Canossa stellt Lampert von Hersfeld eine umstrittene Behauptung auf.",
+      "text": "Laut zwei Chronisten feierten König und Papst nach der Lösung vom Bann eine Messe.",
       "evidence": "behauptet",
       "fact_ids": [
        "F8"
       ],
-      "pause_before": "short",
+      "pause_before": "none",
       "shots": [
        {
         "source": "archive_photo",
@@ -1989,34 +2017,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-11",
-      "act_id": 4,
-      "text": "Auch Berthold von Reichenau überliefert dieselbe Behauptung über das Verhalten des Königs.",
-      "evidence": "behauptet",
-      "fact_ids": [
-       "F8"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "ancient chronicle manuscript",
-        "archive_query_en": "Berthold of Reichenau Chronicle manuscript page",
-        "archive_query_local": "Berthold von Reichenau Chronik Handschriftenseite",
-        "archive_subject": "Heinrich IV. (HRR)",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
       "id": "A4-12",
       "act_id": 4,
-      "text": "Beide behaupten, Heinrich habe dort die Kommunion aus der Hand des Papstes abgelehnt.",
+      "text": "Heinrich soll dabei die Kommunion aus der Hand des Papstes abgelehnt haben.",
       "evidence": "behauptet",
       "fact_ids": [
        "F8"
@@ -2041,32 +2044,7 @@
      {
       "id": "A4-13",
       "act_id": 4,
-      "text": "Laut Historikern wird diese angebliche Weigerung meist als Erfindung gewertet.",
-      "evidence": "behauptet",
-      "fact_ids": [
-       "F8"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "historic book open",
-        "archive_query_en": "Johannes Fried historian book cover Canossa",
-        "archive_query_local": "Johannes Fried Historiker Canossa Buchausgabe",
-        "archive_subject": "Johannes Fried",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
-      "id": "A4-14",
-      "act_id": 4,
-      "text": "Die Mehrheit der Forscher wertet diese angebliche Ablehnung als eine antisalische Erfindung.",
+      "text": "Die meisten Forscher halten das für eine Erfindung, für Propaganda gegen Heinrichs Familie, die Salier.",
       "evidence": "behauptet",
       "fact_ids": [
        "F8"
@@ -2112,9 +2090,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-15",
+      "id": "A4-14",
       "act_id": 4,
-      "text": "Manche Historiker halten diese behauptete Schilderung jedoch für glaubwürdig.",
+      "text": "Manche Historiker halten diese Behauptung dennoch für glaubwürdig.",
       "evidence": "behauptet",
       "fact_ids": [
        "F8"
@@ -2137,34 +2115,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-16",
+      "id": "A4-15",
       "act_id": 4,
-      "text": "Die Forschung bewertet diese angebliche Ablehnung der Kommunion unterschiedlich.",
-      "evidence": "behauptet",
-      "fact_ids": [
-       "F8"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "old library shelves",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
-      "id": "A4-17",
-      "act_id": 4,
-      "text": "Eine Einzelquelle behauptet über die Ereignisse sogar noch weitere Details.",
+      "text": "Eine einzelne Quelle behauptet noch mehr: Darauf folgte ein frostiges Versöhnungsmahl.",
       "evidence": "behauptet",
       "fact_ids": [
        "F9"
@@ -2187,9 +2140,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-18",
+      "id": "A4-16",
       "act_id": 4,
-      "text": "Laut diesem Bericht folgte auf die Begegnung ein frostiges Versöhnungsmahl.",
+      "text": "Der König soll dort kein Essen angerührt haben.",
       "evidence": "behauptet",
       "fact_ids": [
        "F9"
@@ -2212,34 +2165,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-19",
+      "id": "A4-17",
       "act_id": 4,
-      "text": "Während dieses Versöhnungsmahls soll Heinrich der Vierte kein Essen angerührt haben.",
-      "evidence": "behauptet",
-      "fact_ids": [
-       "F9"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "medieval feast table",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
-      "id": "A4-20",
-      "act_id": 4,
-      "text": "Zudem behauptet dieser Bericht, der König habe die Tischplatte mit seinem Fingernagel zerkratzt.",
+      "text": "Stattdessen soll er mit dem Fingernagel die Tischplatte zerkratzt haben.",
       "evidence": "behauptet",
       "fact_ids": [
        "F9"
@@ -2262,57 +2190,7 @@
       "aphorism": false
      },
      {
-      "id": "A4-21",
-      "act_id": 4,
-      "text": "Diese Darstellung steht mit ihrer Schilderung des Mahls ganz für sich allein.",
-      "evidence": "behauptet",
-      "fact_ids": [
-       "F9"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "candle flame dark",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
-      "id": "A4-22",
-      "act_id": 4,
-      "text": "Möglicherweise spiegelt dieses Bild bloße Propaganda wider, vielleicht aber einen realen Moment.",
-      "evidence": "spekulativ",
-      "fact_ids": [
-       "F9"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "medieval fresco castle",
-        "archive_query_en": "Mathilda of Tuscany Henry IV and Abbot Hugh Codex Vaticanus Latinus 4922",
-        "archive_query_local": "Mathilde von Tuszien Heinrich IV Abt Hugo Codex Vaticanus Latinus 4922",
-        "archive_subject": "Mathilde von Tuszien",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
-      "id": "A4-23",
+      "id": "A4-18",
       "act_id": 4,
       "text": "Warum lässt sich trotz dieser Berichte bis heute nicht klären, was hinter den verschlossenen Burgtoren tatsächlich vereinbart wurde?",
       "evidence": "spekulativ",
@@ -2379,32 +2257,7 @@
      {
       "id": "A5-01",
       "act_id": 5,
-      "text": "Der Historiker Johannes Fried stellte dazu die Spekulation einer Einigung auf.",
-      "evidence": "spekulativ",
-      "fact_ids": [
-       "F17"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "old history books library shelf",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1077",
-      "aphorism": false
-     },
-     {
-      "id": "A5-02",
-      "act_id": 5,
-      "text": "Laut Fried schlossen Heinrich der Vierte und Gregor der Siebte am 28. Januar 1077 einen Vertrag.",
+      "text": "Laut dem Historiker Johannes Fried schlossen Heinrich und Gregor am 28. Januar 1077 einen Vertrag.",
       "evidence": "spekulativ",
       "fact_ids": [
        "F17"
@@ -2427,7 +2280,7 @@
       "aphorism": false
      },
      {
-      "id": "A5-03",
+      "id": "A5-02",
       "act_id": 5,
       "text": "Dieser Vertrag sollte nach seiner Deutung Frieden und Konsens wiederherstellen.",
       "evidence": "spekulativ",
@@ -2452,39 +2305,14 @@
       "aphorism": false
      },
      {
-      "id": "A5-04",
+      "id": "A5-03",
       "act_id": 5,
-      "text": "Diese radikale Neudeutung des Bußgangs blieb unter Mediävisten nicht ohne Gegenstimmen.",
+      "text": "3 andere Mittelalterhistoriker widersprachen dieser radikalen Neudeutung entschieden.",
       "evidence": "belegt",
       "fact_ids": [
        "F18"
       ],
       "pause_before": "short",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "old library archive books dusk",
-        "archive_query_en": "Pope Gregory VII medieval miniature portrait",
-        "archive_query_local": "Papst Gregor VII. Miniatur Portrait",
-        "archive_subject": "Gregor VII",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "",
-      "aphorism": false
-     },
-     {
-      "id": "A5-05",
-      "act_id": 5,
-      "text": "3 Mediävisten legten gegen diese Neudeutung entschiedenen Widerspruch ein.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F18"
-      ],
-      "pause_before": "none",
       "shots": [
        {
         "source": "stock_video",
@@ -2502,7 +2330,7 @@
       "aphorism": false
      },
      {
-      "id": "A5-06",
+      "id": "A5-04",
       "act_id": 5,
       "text": "Was wir nicht wissen: Offen bleibt, ob Canossa eine erzwungene Bußhandlung oder ein Konsenstreffen war.",
       "evidence": "spekulativ",
@@ -2527,62 +2355,128 @@
       "aphorism": false
      },
      {
-      "id": "A5-07",
+      "id": "A5-05",
       "act_id": 5,
-      "text": "Fraglich ist zudem, ob Heinrich während der Versöhnungsmesse die Kommunion aus Gregors Hand verweigerte.",
-      "evidence": "spekulativ",
-      "fact_ids": [],
-      "pause_before": "none",
+      "text": "Rund 650 Jahre später löst Canossa erneut Streit aus.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "long",
       "shots": [
        {
-        "source": "ai_image",
-        "stock_query_en": "gothic church cathedral altar candlelight",
+        "source": "stock_video",
+        "stock_query_en": "old european palace storm clouds",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
-        "ai_prompt_en": "Silhouetted medieval monarch in a cold stone chapel refusing a golden chalice offered by a bishop, dramatic chiaroscuro lighting, moody cinematic atmosphere, no visible faces",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "",
-      "aphorism": false
-     },
-     {
-      "id": "A5-08",
-      "act_id": 5,
-      "text": "Möglicherweise spiegelt dieser Bericht über die Messe bloß antisalische Propaganda wider.",
-      "evidence": "spekulativ",
-      "fact_ids": [],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "ancient Latin script document parchment",
-        "archive_query_en": "Medieval Latin chronicle manuscript page",
-        "archive_query_local": "Mittelalterliche lateinische Chronik Handschrift",
-        "archive_subject": "Heinrich IV. (HRR)",
         "ai_prompt_en": "",
         "camera": "zoom_out",
         "transition": "cut"
        }
       ],
       "graphic": null,
-      "year": "",
+      "year": "1728",
+      "aphorism": false
+     },
+     {
+      "id": "A5-06",
+      "act_id": 5,
+      "text": "1728 schreibt der Papst der ganzen Kirche ein Fest für Gregor den Siebten vor.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "st peters basilica rome interior",
+        "archive_query_en": "Pope Benedict XIII Orsini portrait",
+        "archive_query_local": "Papst Benedikt XIII. Porträt Orsini",
+        "archive_subject": "Benedikt XIII.",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1728",
+      "aphorism": false
+     },
+     {
+      "id": "A5-07",
+      "act_id": 5,
+      "text": "Der Gebetstext dazu erinnert an den Sturz des „gottlosen“ Heinrich in Canossa.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old latin prayer book page",
+        "archive_query_en": "Breviarium Romanum 18th century page",
+        "archive_query_local": "Breviarium Romanum Druck 18. Jahrhundert",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1728",
+      "aphorism": false
+     },
+     {
+      "id": "A5-08",
+      "act_id": 5,
+      "text": "Kaiser Karl der Sechste und später Maria Theresia verbieten bei Strafe, den Text zu veröffentlichen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "baroque palace hall",
+        "archive_query_en": "Charles VI Holy Roman Emperor portrait painting",
+        "archive_query_local": "Kaiser Karl VI. Porträt Gemälde",
+        "archive_subject": "Karl VI. (HRR)",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       },
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vienna hofburg palace",
+        "archive_query_en": "Maria Theresa portrait painting",
+        "archive_query_local": "Maria Theresia Porträt Gemälde",
+        "archive_subject": "Maria Theresia",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1728",
       "aphorism": false
      },
      {
       "id": "A5-09",
       "act_id": 5,
-      "text": "Ungeklärt ist auch, ob der König beim Versöhnungsmahl wirklich das Essen verweigerte.",
-      "evidence": "spekulativ",
-      "fact_ids": [],
+      "text": "Die Verbote bestehen bis in die 1830er Jahre.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F29"
+      ],
       "pause_before": "none",
       "shots": [
        {
         "source": "stock_video",
-        "stock_query_en": "empty medieval banquet table dark room candle",
+        "stock_query_en": "old printing press closeup",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
@@ -2592,39 +2486,16 @@
        }
       ],
       "graphic": null,
-      "year": "",
+      "year": "1830",
       "aphorism": false
      },
      {
       "id": "A5-10",
       "act_id": 5,
-      "text": "Ebenso wenig lässt sich prüfen, ob er die Tischplatte mit dem Fingernagel zerkratzte.",
-      "evidence": "spekulativ",
-      "fact_ids": [],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "wooden table surface texture detail macro",
-        "archive_query_en": "Matilda of Canossa Donizo manuscript Vita Mathildis",
-        "archive_query_local": "Vita Mathildis Cod. Vat. lat. 4922",
-        "archive_subject": "Mathilde von Canossa",
-        "ai_prompt_en": "",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "",
-      "aphorism": false
-     },
-     {
-      "id": "A5-11",
-      "act_id": 5,
-      "text": "Fast 8 Jahrhunderte später kehrt der Name der Burg Canossa wieder zurück.",
+      "text": "Fast 8 Jahrhunderte nach dem Bußgang ist Canossa noch immer ein politisches Schlagwort.",
       "evidence": "ueberleitung",
       "fact_ids": [],
-      "pause_before": "long",
+      "pause_before": "short",
       "shots": [
        {
         "source": "stock_video",
@@ -2642,7 +2513,7 @@
       "aphorism": false
      },
      {
-      "id": "A5-12",
+      "id": "A5-11",
       "act_id": 5,
       "text": "Am 14. Mai 1872 prägte Otto von Bismarck im deutschen Reichstag ein geflügeltes Wort.",
       "evidence": "belegt",
@@ -2667,7 +2538,7 @@
       "aphorism": false
      },
      {
-      "id": "A5-13",
+      "id": "A5-12",
       "act_id": 5,
       "text": "Seien Sie außer Sorge, nach Kanossa gehen wir nicht, weder körperlich noch geistig.",
       "evidence": "belegt",
@@ -2886,6 +2757,30 @@
     "year": "1077",
     "source_id": "S1",
     "quote": ""
+   },
+   {
+    "id": "F13",
+    "claim": "Im Jahr 1728 führte Papst Benedikt XIII. das Fest Gregors VII. verbindlich ein, woraufhin das Parlement de Paris, Kaiser Karl VI. und später Maria Theresia die Publizierung des Offiziumstextes über den Sturz Heinrichs bei Strafe verboten.",
+    "status": "belegt",
+    "year": "1728",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F27",
+    "claim": "Nach dem Zerbrechen des Ausgleichs von Canossa stellte Markgräfin Mathilde von Tuszien ab 1080 ihr gesamtes militärisches und materielles Potential in den Dienst der gregorianischen Reformpartei.",
+    "status": "belegt",
+    "year": "1080",
+    "source_id": "S4",
+    "quote": ""
+   },
+   {
+    "id": "F29",
+    "claim": "Die von europäischen Monarchen erlassenen Publikationsverbote gegen den päpstlichen Breviertext über den Sturz Heinrichs IV. in Canossa blieben bis in die 1830er Jahre bestehen.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S1",
+    "quote": ""
    }
   ],
   "seo": {
@@ -2924,67 +2819,18 @@
   },
   "short": {
    "sentence_ids": [
+    "A1-00",
+    "A3-20",
+    "A1-09",
     "A2-06",
     "A2-14",
-    "A2-13",
     "A2-22",
-    "A3-06",
     "A3-12",
-    "A1-00",
     "A3-18"
    ],
    "lines": [
     {
-     "text": "1076 erklärt der deutsche König Heinrich IV. den Papst für abgesetzt.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F1"
-     ],
-     "picture": "A2-06"
-    },
-    {
-     "text": "Papst Gregor VII., Oberhaupt der Kirche, stößt ihn aus der Kirche aus.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F2"
-     ],
-     "picture": "A2-14"
-    },
-    {
-     "text": "Er entbindet alle Christen von ihren Treueiden.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F2"
-     ],
-     "picture": "A2-13"
-    },
-    {
-     "text": "Die Fürsten setzen eine Frist bis Februar 1077. Sonst wählen sie einen neuen König.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F3"
-     ],
-     "picture": "A2-22"
-    },
-    {
-     "text": "Heinrich zieht über die Alpen nach Canossa, einer Burg in Italien.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F4",
-      "F6"
-     ],
-     "picture": "A3-06"
-    },
-    {
-     "text": "Gregor fordert zuerst seinen Thronverzicht.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F5"
-     ],
-     "picture": "A3-12"
-    },
-    {
-     "text": "Drei Tage fleht Heinrich vor den Toren um Wiederaufnahme.",
+     "text": "1077 fleht der deutsche König Heinrich der Vierte drei Tage vor der Burg Canossa.",
      "evidence": "belegt",
      "fact_ids": [
       "F6"
@@ -2992,10 +2838,59 @@
      "picture": "A1-00"
     },
     {
-     "text": "Dann vermittelt Gregors Gastgeberin. Sie ist mit Heinrich verwandt.",
+     "text": "Er will zurück in die Kirche.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F6"
+     ],
+     "picture": "A3-20"
+    },
+    {
+     "text": "In der Burg ist sein Gegner zu Gast: Papst Gregor der Siebte.",
      "evidence": "belegt",
      "fact_ids": [
       "F19"
+     ],
+     "picture": "A1-09"
+    },
+    {
+     "text": "Ein Jahr zuvor hat Heinrich ihn für abgesetzt erklärt.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F1"
+     ],
+     "picture": "A2-06"
+    },
+    {
+     "text": "Der Papst schließt ihn daraufhin aus der Kirche aus.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F2"
+     ],
+     "picture": "A2-14"
+    },
+    {
+     "text": "Nun drohen die deutschen Fürsten mit einem neuen König.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F3"
+     ],
+     "picture": "A2-22"
+    },
+    {
+     "text": "Doch der Papst fordert zuerst, dass Heinrich auf die Krone verzichtet.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F5"
+     ],
+     "picture": "A3-12"
+    },
+    {
+     "text": "Es sieht aus wie eine Demütigung. Die meisten Historiker sehen darin etwas anderes.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F10",
+      "F11"
      ],
      "picture": "A3-18"
     }
