@@ -702,5 +702,34 @@
     "short_publish_at": "2026-12-28T09:00:00Z",
     "short_thumb": true,
     "comment_id": "UgySMvNUJ21jktNIh8p4AaABAg"
+  },
+  {
+    "topic_id": "gang-nach-canossa-schachzug-1077",
+    "headline": "Canossa 1077: Der eiskalt kalkulierte Bußgang des Kaisers",
+    "wiki_main": "Gang nach Canossa",
+    "collection": "dunkle_korridore",
+    "date": "2026-12-29T00:36:07+01:00",
+    "language": "de",
+    "status": "held",
+    "topic_score": {
+      "interest": 6.08,
+      "persistence": 5.83,
+      "images": 5.0,
+      "gap": 10.0,
+      "anniversary": 10.0,
+      "curiosity": 8.4,
+      "risk": "low",
+      "total": 7.03,
+      "factor": 1.0,
+      "rank": 7.03,
+      "notes": [
+        "de:Gang nach Canossa ~269/gün",
+        "yıldönümü 25.01.1077 (950 yıl)",
+        "YouTube: 0 büyük Almanca video"
+      ]
+    },
+    "learning": "waiting",
+    "anniversary": "25.01.1077",
+    "hold_reason": "önceden yazıldı, üretim gününü bekliyor"
   }
 ]

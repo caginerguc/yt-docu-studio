@@ -49,6 +49,30 @@
    "gemini-decision-2": {
     "n": 609
    }
+  },
+  "2026-12-28": {
+   "gemini-3-flash-preview": {
+    "n": 2,
+    "tok": 76672
+   },
+   "gemini-3.5-flash-lite": {
+    "n": 4,
+    "tok": 4411
+   },
+   "gemini-3.6-flash": {
+    "fail": 7,
+    "n": 16,
+    "tok": 94245
+   },
+   "gemini-3.8-flash": {
+    "fail": 3,
+    "n": 12,
+    "tok": 109725
+   },
+   "gemini-4-helium": {
+    "n": 9,
+    "tok": 248086
+   }
   }
  },
  "months": {
@@ -58,7 +82,7 @@
    }
   }
  },
- "updated": "2026-12-27T00:03+00:00",
+ "updated": "2026-12-29T00:13+00:00",
  "utc_days": {
   "2026-12-26": {
    "cloudflare-flux": {
