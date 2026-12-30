@@ -119,5 +119,16 @@
   "topic_id": "gang-nach-canossa-schachzug-1077",
   "video_id": "sKrXKByKHfM",
   "problems": []
+ },
+ {
+  "run": "108",
+  "run_id": "52727971681",
+  "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52727971681",
+  "date": "2026-12-30T11:21+01:00",
+  "outcome": "skipped",
+  "reason": "video zaten yüklendi",
+  "topic_id": "",
+  "video_id": "",
+  "problems": []
  }
 ]
