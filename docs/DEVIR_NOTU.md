@@ -51,22 +51,17 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    anlaşılmadığını yazdı, PR 83 bunun için; yanıt metni kanal sahibine verildi). Düzeltilmeyen kusur: 4:40'ta Ruth
    Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** PR 88 (yüklenen videonun hafıza kaydında `opening` var mı); PR 87 (Cumartesi 02.01. senaryosu: günlükte "İlk dakika:" satırı ve ilk bölümün metni; olayın
-   içinde mi, cevabın ilk parçası var mı; 1. dakikada kalan izleyici %36'yı aşıyor mu); PR 86 (Çarşamba 30.12. kapağı: Kral Heinrich mi, karlı kale kapısı görünüyor mu, yüz eski
-   çizime benziyor mu); PR 85 (Short en çarpıcı anla açılıyor, son cümle gerçek bir kapı mı:
-   Cumartesi 02.01. günlüğünde "Short hikâyesi" ve "Short metni:" satırları); PR 83 ve 84 (Short'un kendi hikâyesi: 29.12.
-   metni sonu sakladı ama zayıf açılıp zayıf bitti, elle düzeltildi; ortalama izlenme Tokyo Rose'daki %51'i, belgesele geçiş
-   12 Short'ta 8 tıklamayı aşıyor mu; Çarşamba 30.12. videosunda ses ve görüntü cümleye uyuyor mu); PR 82 (günlükteki "Aforizma:" satırı: konu kararı doğru mu, ağır konuda cümle
-   gerçekten güçlü mü); PR 81 (günlükte "Final:", "Ara dönüm noktaları:", "Müzik aralıkları:" ve "Kapanış
-   cümlesi:" satırları; son cümle çarpıcı mı, sessizlik doğal mı, köprü cümlesi nasıl duyuluyor); yeni bitiş ekranı (PR 79: Çarşamba 30.12. videosunun son 20 saniyesi; Studio'daki
-   öğeler çerçevelere oturuyor mu, ses nasıl); PR 78'in müzik arşivi (Çarşamba 30.12. videosu: günlükteki "Müzik" satırı, telif
-   bildirimi var mı); PR 77'nin beş kuralı (ilk 30 saniyede ad, görevle anılan kişiler, cümlesine uyan
-   tekrar görüntü, havaya göre müzik, Short'un yanıtlanan sorusu; Salı 29.12. senaryosunda ve Çarşamba 30.12. videosunda bak),
-   kişili kapak (PR 76: ana kişi ve nesne birlikte; ilk kişi hikâyesinde kapağa bak: yüz
-   benziyor mu, doğru kişi mi), Short'un yapay zekâ dikey kapağı (#99'da iki çizim de yazı yüzünden reddedildi,
-   gerçek fotoğraf kullanıldı), Cloudflare doluyken bekleme; PR 75'in süzgeci ve kart
-   yazımı (Salı 29.12. senaryosu, Çarşamba 30.12. videosu).
-6. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
+5. **30.12. belgeseli (#107, Canossa)** `sKrXKByKHfM` yayında (8:54), Short `SVku0XOohnY` 31.12. 10:00. Kanal sahibi "İlgili video"yu
+   seçti, yeni müzik arşivinde telif bildirimi yok. Gerçek üretimde görüldü: kale kapılı kişi kapağı (yüzlü yatay çizim bozuk çıktı,
+   sırtı dönük olan basıldı), yapay zekâ Short kapağı, kırılmada ve finalde susan müzik, köprü cümlesi, `opening` kaydı. Kusur: aynı el
+   yazması resmi 7 kesitte (dosyası ya da kırpması farklı olunca tekrar sayılmıyor); gerçek arşiv payı %24.
+6. **Gerçek üretimde henüz görülmeyenler:** PR 87 (Cumartesi 02.01. senaryosu: günlükte "İlk dakika:" satırı ve ilk bölümün metni; olayın
+   içinde mi, cevabın ilk parçası var mı; 1. dakikada kalan izleyici %36'yı aşıyor mu); PR 85 (Short en çarpıcı anla açılıyor, son cümle
+   gerçek bir kapı mı: aynı günlükte "Short hikâyesi" ve "Short metni:"); PR 83 ve 84 (Canossa Short'unun ortalama izlenmesi Tokyo
+   Rose'daki %51'i, belgesele geçiş 12 Short'ta 8 tıklamayı aşıyor mu); PR 82 ("Aforizma:" satırı: ağır konuda karar doğru mu, cümle güçlü
+   mü); kanal sahibinin kulağıyla: sessizlikler ve köprü cümlesi doğal mı, bitiş ekranı öğeleri çerçevelere oturuyor mu; PR 77
+   (görevle anılan kişiler, Short'un yanıtlanan sorusu); Cloudflare doluyken bekleme.
+7. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
    düzeni ve alan adları `docs/PANEL.md`'de. 26.12. 09:51'deki #96'yı panelde yanlış bağlanan bir akış başlatmıştı; panel
    oturumu aynı gün düzelttiğini bildirdi (sahte yanıtlarla 16 test). Üretimi MacroDroid başlatır. #99'da
    `run_id`, `outcome`, `publish_at` ve `cloudflare-flux` kayıtlara doğru yazıldı; panel oturumuna yanıt verildi.
