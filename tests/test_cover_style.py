@@ -144,7 +144,7 @@ def run(subject, verdicts, orients=("h", "v")):
 
     it = iter(verdicts)
 
-    def chk(images, ref, person, title, llm=None, wanted=None, orients=None, device=""):
+    def chk(images, ref, person, title, llm=None, wanted=None, orients=None, device="", place=""):
         checks.append((len(images), ref is not None, wanted))
         good = next(it)
         return (

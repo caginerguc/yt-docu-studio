@@ -99,7 +99,8 @@ class SeoPlan(BaseModel):
     thumbnail_tag: str
     thumbnail_prompt_en: str
     thumbnail_device: str = ""           # kapaktaki özel tarihî cihazın adı ("CX-52"); yalnızca gerçek fotoğrafından çizilir
-    thumbnail_place_en: str = ""         # o cihazın gerçek fotoğrafı yoksa çizilecek yer
+    thumbnail_place_en: str = ""         # o cihazın gerçek fotoğrafı yoksa çizilecek yer; cihaz yoksa ana
+                                         # kişinin olaydaki gerçek yeri (yalnızca elle: Heinrich, Canossa'nın kapısında)
     music_mood: str
     shorts_hook: str
     discussion_question: str = ""        # kanalın ilk yorumu (elle sabitlenir; API sabitlemeye izin vermez)

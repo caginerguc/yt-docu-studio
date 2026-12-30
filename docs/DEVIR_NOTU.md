@@ -1,7 +1,7 @@
 # Devir notu
 
 Yalnızca sohbette kalan bilgiler: çalışma biçimi, onaylar, korunan videolar ve yarım işler. Yeni konuşma buradan devam
-eder. Bitince silinir, açık kalan eklenir. Durum: 29.12.2026.
+eder. Bitince silinir, açık kalan eklenir. Durum: 30.12.2026.
 
 ## Çalışma biçimi
 
@@ -51,7 +51,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    anlaşılmadığını yazdı, PR 83 bunun için; yanıt metni kanal sahibine verildi). Düzeltilmeyen kusur: 4:40'ta Ruth
    Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** PR 85 (Short en çarpıcı anla açılıyor, son cümle gerçek bir kapı mı:
+5. **Gerçek üretimde henüz görülmeyenler:** PR 86 (Çarşamba 30.12. kapağı: Kral Heinrich mi, karlı kale kapısı görünüyor mu, yüz eski
+   çizime benziyor mu); PR 85 (Short en çarpıcı anla açılıyor, son cümle gerçek bir kapı mı:
    Cumartesi 02.01. günlüğünde "Short hikâyesi" ve "Short metni:" satırları); PR 83 ve 84 (Short'un kendi hikâyesi: 29.12.
    metni sonu sakladı ama zayıf açılıp zayıf bitti, elle düzeltildi; ortalama izlenme Tokyo Rose'daki %51'i, belgesele geçiş
    12 Short'ta 8 tıklamayı aşıyor mu; Çarşamba 30.12. videosunda ses ve görüntü cümleye uyuyor mu); PR 82 (günlükteki "Aforizma:" satırı: konu kararı doğru mu, ağır konuda cümle
@@ -80,6 +81,9 @@ Arşiv ölçümünden çıkanlar (`docs/KURALLAR.md`, bölüm 3). Kanal sahibi i
 - **3.6 Flash'ın yükü:** en sık dolan hak. Senaryo gecesi 17 isteğin 6'sı kesit seçimi ve grafik (26.12.). Gerekirse bu iki
   işte 3 Flash'ı başa almak (o gün 20 hakkın 6'sını kullandı). Flash-Lite'a kaydırmak önerilmedi: kesit seçimi arşiv
   aramalarını belirler. Hak bittiğinde yedek devreye giriyor (#88 ve #91'de görüldü), acil değil.
+
+- **Hükümdar adları kapakta:** ana kişinin adı "König" ya da "Kaiser" ile başlıyorsa bot adı önce nesne sanıp Vikipedi'ye bakar; madde bir
+  listeyse kişi kapaktan düşebilir. Canossa'da ad bu yüzden yalnızca "Heinrich" yazıldı. Kodda düzeltilmedi.
 
 ## Oturum için teknik notlar
 

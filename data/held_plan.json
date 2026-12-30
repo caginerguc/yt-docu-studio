@@ -2810,9 +2810,9 @@
    ],
    "thumbnail_text": "3 TAGE GEFLEHT",
    "thumbnail_tag": "AKTE 1077",
-   "thumbnail_prompt_en": "A massive, medieval stone castle gate of the 11th century during a harsh winter. Thick snow covers the ground and the battlements, with grey fog and low winter light creating a cold, oppressive atmosphere. The heavy wooden gate is closed, showing iron reinforcements and weathered texture., no text, no watermark",
+   "thumbnail_prompt_en": "A lone medieval king seen from behind, standing in deep snow before the massive closed gate of a stone castle. 11th century, a harsh winter dusk in the mountains of Italy: he wears a plain woolen penitent robe, warm torchlight glows on the oak-and-iron gate and the snowy battlements, cold blue light lies on the snow, snowflakes drift through the air, no text, no watermark",
    "thumbnail_device": "",
-   "thumbnail_place_en": "",
+   "thumbnail_place_en": "outdoors in deep snow, a German king doing penance, wearing a plain woolen penitent robe, in front of the massive closed oak-and-iron gate of an 11th-century stone castle, the gate and snowy battlements clearly recognizable behind him, blue winter dusk, warm torchlight on the gate and on his face",
    "music_mood": "tension",
    "shorts_hook": "War der Bußgang nach Canossa wirklich eine Demütigung oder der klügste Schachzug des Mittelalters?",
    "discussion_question": "Welche Beweise stützen die Theorie, dass hinter den verschlossenen Toren von Canossa ein geheimer Vertrag geschlossen wurde?"
@@ -2972,7 +2972,7 @@
   "case_place": "Burg Canossa",
   "case_year": "1077",
   "case_no": 0,
-  "central_figure": "Papst Gregor",
+  "central_figure": "Heinrich",
   "twist_fact": "F10",
   "turn_facts": {
    "2": "F2",
