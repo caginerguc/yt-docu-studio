@@ -301,6 +301,7 @@ APHORISM_MAX_WORDS = 12
 APHORISM_PACE = 3                                        # son bu kadar videoda aforizma varsa yalnızca çok güçlüsü (sınır değil)
 NAME_WITHIN_S = 30                                       # başlıktaki ana adın ne olduğu en geç bu saniyede söylenir
 FIRST_MINUTE_S = 60                                      # bu süre olayın içinde kalır: tekrar, teknik bilgi ve ön tarih yok
+OPENING_TEXT_S = 120                                     # yüklenen videonun bu kadar saniyesinin metni hafızada saklanır
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik
 TWIST_GAP_S = 0.90                                       # kırılma cümlelerinden önceki sessizlik
 

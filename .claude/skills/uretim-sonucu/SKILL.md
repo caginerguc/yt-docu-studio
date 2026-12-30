@@ -44,7 +44,7 @@ curl -sS -o kapak.jpg https://i.ytimg.com/vi/<video no>/maxresdefault.jpg
 Dosyayı deponun içine değil geçici klasöre kaydet. Şunlara bak: yazı okunuyor mu, nesne olayın kendisinden mi, bozuk
 çizim ya da kana benzeyen leke var mı.
 
-Senaryonun tam metni ve `media_report.json` yalnızca çalışmanın eklerindedir (7 gün saklanır) ve buradan indirilemeyebilir.
+Belgeselin ilk iki dakikasının metni `data/history.json`'dadır (`opening`). Senaryonun tam metni ve `media_report.json` yalnızca çalışmanın eklerindedir (7 gün saklanır) ve buradan indirilemeyebilir.
 Bunun için geçici iş akışı ekleyip gönderme. Metin gerekiyorsa Actions'taki "Planı göster" akışını başlatmak için kanal
 sahibinden onay iste.
 

@@ -447,7 +447,7 @@ uygulamasında telefondan da açılır) ve çalışmanın özet sayfası. Ham ve
 |---|---|
 | Sabit pencereler | Her video için yayından sonraki ilk 7 ve ilk 28 gün: videolar aynı yaşta karşılaştırılır. Ayrıca bugüne kadarki toplam (yayından 90 gün sonrasına kadar güncellenir) ve anlık izlenme sayacı. |
 | Ölçüler | İzlenme, izlenme süresi, ortalama izlenme süresi ve yüzdesi, beğeni, yorum, paylaşım, abone +/-. |
-| İzleyici tutma | Belgesellerde 30. ve 60. saniyede ve videonun yarısında izlemeye devam edenlerin payı (açılışın işe yarayıp yaramadığı burada görünür). 30.12.2026'dan beri eğri 100 noktayla saklanır (`retention.curve`; 10 dakikalık videoda 6 saniyede bir), 90 günden eski videolarda 20 nokta kalır. |
+| İzleyici tutma | Belgesellerde 30. ve 60. saniyede ve videonun yarısında izlemeye devam edenlerin payı (açılışın işe yarayıp yaramadığı burada görünür). 30.12.2026'dan beri eğri 100 noktayla saklanır (`retention.curve`; 10 dakikalık videoda 6 saniyede bir), 90 günden eski videolarda 20 nokta kalır. Karşılaştırmak için ilk iki dakikanın metni de saklanır: `data/history.json`, `opening` (`OPENING_TEXT_S`; "0:26 cümle"). |
 | Trafik kaynakları | Arama, önerilen videolar, göz atma, Shorts ... (son 5 belgesel). |
 | Gösterim ve TO | Önce YouTube Analytics API'den; API vermezse toplu rapordan (Reporting API). Toplu rapor yalnızca kurulduğu günden sonrasını verir. Bu kanalda Analytics API bu ölçüleri vermiyor (14.12.2026 ilk çalışma: „query not supported“), yani gösterim/TO toplu rapordan gelir. |
 | Karşılaştırma | Yapıya, seriye ve birincil kaynak olup olmamasına göre: 7 gün izlenme ortancası, TO, ortalama izlenme yüzdesi, 30. saniye. |

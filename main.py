@@ -194,6 +194,18 @@ def video_length(plan, renderer, video: Path) -> dict:
             "total_s": round(total, 1)}
 
 
+def opening_text(renderer) -> list[str]:
+    """Belgeselin ilk OPENING_TEXT_S saniyesinin metni ("0:26 Doch eine einzelne ..."; dakika:saniye cümlenin videoda
+    başladığı an). Konu hafızasında kalır: izlenme grafiğinin düştüğü yerde ne söylendiği görülebilsin (çalışmanın ekleri
+    7 gün sonra silinir). Hazırlanamazsa boş liste, yükleme sürer."""
+    try:
+        return [f"{int(tm.speech_start) // 60}:{int(tm.speech_start) % 60:02d} {' '.join(tm.sentence.text.split())}"
+                for tm in renderer.timings if tm.speech_start < config.OPENING_TEXT_S and tm.sentence.text.strip()]
+    except Exception as e:  # noqa: BLE001 - yalnızca kayıt, yüklemeyi durdurmaz
+        log.warning("Açılış metni hafızaya hazırlanamadı: %s", e)
+        return []
+
+
 def hold_reasons(plan) -> list[str]:
     """Senaryo zayıf mı? (boşsa yayına uygun) Zamanlanmış çalışmada, günün son saati değilse video üretilmez."""
     reasons = []
@@ -512,6 +524,7 @@ def main() -> int:
             from src.outro import attach_outro
             video, outro_problem = attach_outro(video, plan.case_no, config.AUDIO_DIR / "outro_line.mp3")
         length = video_length(plan, renderer, video)
+        opening = opening_text(renderer)
 
         # Açıklama: giriş + bölümler + ilgili belgeseller + kaynaklar + (CC BY müzik atfı) + yapay zekâ beyanı +
         # hashtag. İlgili belgeseller YouTube'dan okunur (yalnızca okuma), olmazsa hafıza ve analitik dosyasından.
@@ -593,6 +606,7 @@ def main() -> int:
                                case_no=plan.case_no, structure=plan.structure_variant, aphorism=plan.aphorism(), **length,
                                **({"cover": cover_method} if cover_method and thumb else {}),
                                **({"publish_at": publish_at} if publish_at else {}),
+                               **({"opening": opening} if opening else {}),
                                **({"gate_reasons": reasons} if gated else {}))
             uploaded = True
             held.release(plan.topic_id)      # saklanan senaryo kullanıldı
