@@ -3276,7 +3276,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
                         hashtags=seo.hashtags[:3], thumbnail_text=seo.thumbnail_text,
                         thumbnail_tag=seo.thumbnail_tag, thumbnail_prompt_en=seo.thumbnail_prompt_en,
                         thumbnail_device=seo.thumbnail_device.strip(),
-                        thumbnail_place_en=" ".join(seo.thumbnail_place_en.split()),
+                        thumbnail_place_en=" ".join(seo.thumbnail_place_en.split()) if seo.thumbnail_device.strip() else "",
                         music_mood=seo.music_mood, shorts_hook=seo.shorts_hook,
                         discussion_question=seo.discussion_question),
             short=short,

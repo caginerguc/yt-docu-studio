@@ -212,6 +212,9 @@ Botun yaptığı (`COVER_PERSON_FIRST=1`):
   başına bir istek); aynı yanıt nesneyi kapak isteminden seçer. Kişi kesin değilse kapakta yalnızca nesne olur.
 - Yüz tuttuysa ama düzen kusurluysa ikinci çizim de kişiyle, yüz tutmadıysa yalnızca nesneyle. Short'ta aynı; Short başka bir
   olayı anlatıyorsa önce kendi nesnesi.
+- **Kişinin yeri (30.12.2026):** kişi normalde döneme uyan sıradan bir odada çizilir. Senaryoda kişinin olaydaki gerçek yeri
+  yazılıysa (`thumbnail_place_en`, cihaz yokken; yalnızca elle) orada durur ve ayrıca nesne istenmez: Kral Heinrich, Canossa'nın
+  karlı kapısında. Denetim o yeri kusur saymaz, yer tanınmıyorsa çizimi sönük sayar.
 - Canlı işleme kişili kapakta %30 uygulanır (`FACE_VIVID`): tamamı yüzü bembeyaz yapıyordu.
 - Kalan sınırlar: yaşayan ya da yaşayıp yaşamadığı bilinmeyen kişinin yüzü çizilmez; kişi hiç yaşamadığı bir olayın içine,
   başka tanınan insanların yanına ya da silahla konmaz; Hitler'in yüzü kapağa çizilmez (portresi § 86a StGB kapsamında

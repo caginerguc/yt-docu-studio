@@ -39,6 +39,16 @@ for o in "hv":
 q = A.check_prompt(1, True, "Iva Toguri", "t", ["A chrome radio microphone"], ["h"])
 ok("SAME person" in q and "historic event" in q and "light, colors and the room may differ" in q and "chrome radio microphone" in q, "denetim kişiye ve nesneye bakar")
 
+# Senaryo kişinin olaydaki gerçek yerini yazdıysa orada durur (30.12.2026: Heinrich, Canossa'nın kapısında)
+GATE = "in deep snow before a closed castle gate"
+for o in "hv":
+    p = A.prompt_for(subject(place=GATE), "person", o)
+    ok(f"alone {GATE}, no weapon" in p and "ordinary room" not in p and "story's own object" not in p and "face, facial" in p, f"{o}: kişi olayın yerinde, elinde nesne yok")
+    ok(all(len(x := A.person_prompt("Iva Ikuko Toguri", "1949", "", o, again, "x" * A.PLACE_MAX)) <= 2000 and x.endswith(A.TAIL)
+           for again in ("", A.SECOND_VIEW, A.CLEAR_VIEW[o])), f"{o}: yerle de istem kesilmez")
+q = A.check_prompt(1, True, "König Heinrich", "t", [], ["h"], place=GATE)
+ok(f"alone {GATE}. This place belongs to the story and is no mismatch" in q and "SAME person" in q and "belongs to the story" not in A.check_prompt(1, True, "x", "t", [], ["h"]), "denetim yeri kusur saymaz")
+
 # --- 3. Üretim: düzeni kusurlu kişi çizimi bir kez daha kişiyle denenir; yüz tutmazsa nesneye geçilir
 G, D, C, B = "iyi", "sönük", "yazının altında", "bozuk"
 
@@ -70,6 +80,9 @@ r, kinds = run([[D], [B]])
 ok(kinds == ["kişi", "kişi"] and r.method["h"] == "2" and T.shows_person(Image.open(r.h)), "ikincisi tutmazsa yedekteki kişi")
 r, kinds = run([[B], [G]])
 ok(kinds == ["kişi", "nesne"] and r.method["h"] == "3" and not T.shows_person(Image.open(r.h)), "yüz benzemezse yalnızca nesne")
+
+r, kinds = run([[B], [G]], subject(place=GATE))
+ok(kinds == ["kişi", "nesne"] and r.h, "yerli kişi tutmazsa yine olayın sahnesi")
 
 # --- 4. Kalabalık fotoğrafta doğru kişi
 asked = []
@@ -109,6 +122,11 @@ A.make_for_plan(plan, origins, llm=Lite(people=9, sure=True, box=[400, 300, 700,
 ok(A.methods(made[0], "h") == [FACE, OWN] and made[0].ref.width < 800 and made[0].objects["h"] == THINGS[0], "Iva Toguri: kişi önce, örnek yalnızca onun kesiti")
 A.make_for_plan(plan, origins, llm=Lite(people=9, sure=False, objects=THINGS))
 ok(A.methods(made[1], "h") == [OWN, OWN], "seçilemezse kapakta nesne")
+ok(made[0].place == "", "yer yazılmadıysa eskisi gibi")
+at_gate = plan.model_copy(update={"seo": plan.seo.model_copy(update={"thumbnail_place_en": GATE, "thumbnail_device": ""})})
+ok(A.subject_from_plan(at_gate, origins).place == GATE, "cihaz yoksa yer ana kişinindir")
+cased = plan.model_copy(update={"seo": plan.seo.model_copy(update={"thumbnail_place_en": GATE, "thumbnail_device": "CX-52"})})
+ok((s := A.subject_from_plan(cased, origins)).place == "" and s.plan_prompt == GATE, "cihaz varsa yer eskisi gibi yedek sahnedir")
 A.make_for_plan(plan.model_copy(update={"central_figure": "Adolf Hitler"}),
                 {photo.name: {**origins[photo.name], "title": "Adolf Hitler portrait 1933.jpg"}}, llm=Lite(people=1, sure=True, box=[0, 0, 900, 900], objects=THINGS))
 ok(FACE not in A.methods(made[2], "h"), "Hitler'in portresi kapağa çizilmez")

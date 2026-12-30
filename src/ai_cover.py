@@ -60,6 +60,7 @@ GEN_TIMEOUT_S = 240
 CHECK_DEADLINE_S = 180
 OLD_YEAR = 1900                 # olayın yılı bundan eskiyse kişi yaşamıyor (Vikipedi sorgusu gerekmez)
 DETAIL_MAX = 160
+PLACE_MAX = 300                 # kişinin olaydaki yeri: istemin tamamı run_model'in 2000 karakterine sığsın
 PERSON_MIN_PX = 220             # kişinin kesiti bundan küçükse yüz benzemez
 NO_FACE = re.compile(r"\bhitler\b", re.I)          # Hitler'in portresi § 86a StGB kapsamında sembol sayılabilir: kapağa çizilmez
 BASE_MAX = 800                  # planın isteminden alınan en çok karakter (run_model istemi 2000'de keser)
@@ -161,14 +162,16 @@ def story_detail(prompt: str) -> str:
     return first
 
 
-def person_prompt(person: str, year: str, detail: str, orient: str, again: str = "") -> str:
+def person_prompt(person: str, year: str, detail: str, orient: str, again: str = "", place: str = "") -> str:
     """Merkezdeki kişi ve olayın nesnesi (detail): elinde, önünde ya da yanında, hangisi doğalsa. Döneme uyan sıradan bir mekân;
-    gerçek bir olay ya da başka insanlar eklenmez."""
+    gerçek bir olay ya da başka insanlar eklenmez. place: senaryo kişinin olaydaki gerçek yerini yazdıysa (Heinrich, Canossa'nın
+    kapısında) kişi orada durur; yer olayın kendisidir, ayrıca nesne istenmez."""
     when = f" around {year}" if year else ""
     prop = (f" With the person the story's own object, large and easy to recognize, held, in front of them or beside them, "
-            f"whatever is natural: {detail}." if detail else "")
+            f"whatever is natural: {detail}." if detail and not place else "")
+    where = place or "in an ordinary room of that time"
     return (IDENTITY + f"Create a new photograph of this person, {person}, as they looked{when}: period-accurate clothing, "
-            f"a serious, expressive face.{prop} The person is alone in an ordinary room of that time, no weapon, no badges. " + COMPOSITION[("person", orient)] + again + REALISM + TAIL)
+            f"a serious, expressive face.{prop} The person is alone {where}, no weapon, no badges. " + COMPOSITION[("person", orient)] + again + REALISM + TAIL)
 
 
 def scene_prompt(year: str, orient: str) -> str:
@@ -341,13 +344,15 @@ class CoverVerdict(BaseModel):
 
 
 def check_prompt(k: int, with_ref: bool, person: str, title: str, wanted: list[str] | None = None,
-                 orients: list[str] | None = None, device: str = "") -> str:
+                 orients: list[str] | None = None, device: str = "", place: str = "") -> str:
     zones = "".join(f"\n  image {i}: {TEXT_ZONE[o]};" for i, o in enumerate(orients or [], 1))
     ref = ("IMAGE 1 is a REAL archive image (the reference). The following images are AI-generated from it.\n"
            if with_ref else "All images are AI-generated (no reference).\n")
     who = (f"The reference shows {person}. A generated image must show the SAME person (same face, same features); "
            "a different-looking person, a second recognizable person, a weapon or a historic event around them is a mismatch. "
            "Pose, clothing of the time, light, colors and the room may differ.\n" +
+           (f"The person is meant to be alone {place}. This place belongs to the story and is no mismatch; if it cannot be "
+            "recognized, set dull to true.\n" if place else "") +
            (f"The object of the story should be recognizable with the person ({'; '.join(w for w in dict.fromkeys(wanted) if w)}); "
             "if it is missing, set dull to true.\n" if wanted and any(wanted) else "") if with_ref and person else
            f"The reference shows the real device {device}. A generated image must show the SAME device: same shape, "
@@ -384,7 +389,7 @@ Return images as a list with one entry per generated image (n = 1-{k})."""
 
 def check(images: list[Image.Image], ref: Image.Image | None, person: str, title: str,
           llm=None, wanted: list[str] | None = None,
-          orients: list[str] | None = None, device: str = "") -> list[ImageVerdict] | None:
+          orients: list[str] | None = None, device: str = "", place: str = "") -> list[ImageVerdict] | None:
     """Tek çağrıda tüm üretimler. Denetim yapılamazsa None (o zaman yapay zekâ kapağı kullanılmaz)."""
     from src.llm import LLM, call_with_deadline
     k = len(images)
@@ -404,7 +409,7 @@ def check(images: list[Image.Image], ref: Image.Image | None, person: str, title
     try:
         llm = llm or LLM(timeout_s=90)
         got = call_with_deadline(
-            lambda: llm.generate_json(check_prompt(k, ref is not None, person, title, wanted, orients, device),
+            lambda: llm.generate_json(check_prompt(k, ref is not None, person, title, wanted, orients, device, place),
                                       CoverVerdict, temperature=0.1, validate=validate, images=data, label="ai-cover-check"),
             CHECK_DEADLINE_S, name="ai-cover-check")
         return sorted(got.images, key=lambda v: v.n)
@@ -453,6 +458,7 @@ class Subject:
     device: dict[str, Device] = field(default_factory=dict)    # yönelim -> gerçek fotoğrafı bulunan cihaz
     record: str = ""                       # referans fotoğrafın arşiv kaydı (focus_person kişiyi bununla bulur)
     objects: dict[str, str] = field(default_factory=dict)      # yönelim -> kişiyle birlikte görünecek nesne (focus_person)
+    place: str = ""                        # kişinin olaydaki gerçek yeri (boşsa döneme uyan sıradan bir oda)
 
 
 @dataclass
@@ -499,7 +505,7 @@ def methods(s: Subject, orient: str = "h") -> list[tuple[str, str]]:
 
 def prompt_for(s: Subject, kind: str, orient: str, again: str = "") -> str:
     if kind == "person":
-        return person_prompt(s.person, s.year, s.objects.get(orient, ""), orient, again)
+        return person_prompt(s.person, s.year, s.objects.get(orient, ""), orient, again, s.place)
     if kind == "scene":
         return scene_prompt(s.year, orient)
     if kind == "device":
@@ -562,11 +568,12 @@ def make(s: Subject, orients: tuple[str, ...] = ("h",), out_dir: Path | None = N
         if not made:
             continue
         order = list(made)
+        place = s.place if kind == "person" else ""
         verdicts = check([made[o] for o in order], ref,
                          s.person if kind == "person" else "", s.title, llm=llm,
-                         wanted=[s.objects.get(o, "") for o in order] if kind == "person" else
+                         wanted=[s.objects.get(o, "") for o in order if not place] if kind == "person" else
                          [story_detail(object_prompt(s, o)) for o in order] if method == "3" else None,
-                         orients=order, device=s.device[order[0]].name if kind == "device" else "")
+                         orients=order, device=s.device[order[0]].name if kind == "device" else "", place=place)
         if verdicts is None:
             res.notes.append("görsel denetim yapılamadı")
             break
@@ -754,6 +761,8 @@ def subject_from_plan(plan, origins: dict) -> Subject:
         set_device(s, "h", name, getattr(seo, "thumbnail_place_en", ""), photos[name])
         if shared and "h" in s.device:
             s.device["v"] = s.device["h"]
+    else:                                  # cihaz yoksa bu alan ana kişinin olaydaki yeridir (yalnızca elle yazılır)
+        s.place = " ".join((getattr(seo, "thumbnail_place_en", "") or "").split())[:PLACE_MAX]
     bg = config.SCENES_DIR / "thumb_bg.jpg"
     o = origins.get(bg.name) or {}
     # yalnızca kapak seçicinin seçtiği gerçek arşiv kaydı referans olur (gazete sayfası olmaz)
