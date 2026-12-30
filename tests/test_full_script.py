@@ -22,7 +22,8 @@ NAME = "Gundremmingen"
 TWIST = next(f for s in ACTS[3].sentences for f in s.fact_ids)
 TOLD = [f for s in PLAN.sentences() for f in s.fact_ids]
 FINALE = next(f for s in reversed(ACTS[5].sentences) for f in s.fact_ids if TOLD.count(f) == 1)
-TURNS = {i: next(f for s in ACTS[i].sentences[2:] for f in s.fact_ids if f not in (TWIST, FACT) and not any(
+ANSWER = next(f for s in ACTS[2].sentences for f in s.fact_ids if f not in (TWIST, FINALE, FACT))
+TURNS = {i: next(f for s in ACTS[i].sentences[2:] for f in s.fact_ids if f not in (TWIST, FACT, ANSWER) and not any(
     f in x.fact_ids for a in PLAN.acts if a.act_id != i for x in a.sentences)) for i in (2, 3, 4)}
 
 
@@ -59,7 +60,7 @@ class Model:
                          fact_ids=sorted({f for s in a.sentences for f in s.fact_ids}))
                 for i, a in ACTS.items()
             ]
-            return schema(working_title=PLAN.working_title, twist_fact_id=TWIST, finale_fact_id=FINALE, acts=acts, title_name=NAME, title_name_fact_id=FACT,
+            return schema(working_title=PLAN.working_title, twist_fact_id=TWIST, finale_fact_id=FINALE, acts=acts, title_name=NAME, title_name_fact_id=FACT, first_answer_fact_id=ANSWER,
                           aphorism_fits=self.heavy)
         if schema is E.AphorismIdeas:
             return schema(lines=self.ideas) if self.ideas else None
@@ -118,6 +119,9 @@ ok(all(writer.prompts.get(f"act{i}") for i in range(1, 6)), "her bölüm için i
 first = writer.prompts["act1"][0]
 ok("OPENING ORDER" in first and f"who or what '{NAME}' is" in first and f"(fact {FACT})" in first and "WHEN and WHERE" in first,
    "1. bölümün isteği: açılış sırası, başlıktaki ad, yer ve zaman")
+ok("FIRST MINUTE" in first and f"central question (fact {ANSWER})" in first and "how large it was" not in first and f"\n{ANSWER} | " in first.split("ALREADY TOLD")[0],
+   "1. bölümün isteği: ilk dakika olayın içinde, cevabın ilk parçası bu bölümün olguları arasında")
+ok("CODE FIRST MINUTE CHECK" in judge.prompts["critique"][0] and "do not lower overall" in judge.prompts["critique"][0], "eleştirmen ilk dakikaya bakar, genel puan etkilenmez")
 ok("Frage 1?" in writer.prompts["act2"][0] and "Was wir nicht wissen" in writer.prompts["act5"][0], "bölümler birbirine soruyla bağlanır")
 ok(f"It tells fact {FINALE}" in writer.prompts["act5"][0] and "MAIN OPEN POINT (before the finale): Frage 5?" in writer.prompts["act5"][0],
    "5. bölümün isteği: önce bilinmeyenler, en sonda final olgusu")

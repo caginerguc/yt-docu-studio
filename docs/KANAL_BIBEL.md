@@ -33,6 +33,12 @@ eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini he
   Anlatı planı adı ve onu açıklayan olguyu yazar (`title_name`, `title_name_fact_id`), kod olguyu 1. bölüme alır. Eksikse
   1. perde bir kez geri gönderilir, sonra eleştirmen ve onarım aynı sorunu görür. Filmin dönüm noktası olan olgu öne
   alınmaz. Üretim bu yüzden durmaz.
+- **İlk dakika olayın içinde kalır (30.12.2026, `FIRST_MINUTE_S`):** sahneden sonra ne olduğu, kimin ne yaptığı ve neye mal olduğu
+  anlatılır. Aynı bilgi başka sözlerle yinelenmez; teknik bilgi, kuruluş tarihi, izinler ve ön tarih 2. bölümden başlar. Cevabın ilk
+  parçası (`first_answer_fact_id`; büyük kırılma ya da final değil) 1. bölümde söylenir. Gundremmingen ve Paganini'de izleyicinin üçte
+  ikisi ilk dakikada çıkmış, cevap 2:41 ve 3:17'de başlamıştı. Kod tekrarları, sahneden en az iki yıl eskiye dönüşü ve ön tarihin haber
+  verilmesini bulur (`minute_findings`); teknik bilgiye eleştirmen bakar, genel puan bundan düşmez. 1. bölüm öbür açılış kurallarıyla
+  birlikte en çok bir kez geri gider, kalan sorun onarıma yazılır, üretim durmaz. Günlükte: "İlk dakika:".
 - **Denetim (kod):** `stilbuch.opening_problems` sırayı denetler. `stilbuch.shares_subject` de ilk iki cümlenin
   çalışma başlığının konusunu taşıyıp taşımadığına bakar. Kurala uymayan 1. perde bir kez geri bildirimle yeniden
   yazdırılır. Hâlâ uymuyorsa ya da sonraki adımlar (olgu denetimi, lektorat) sırayı bozduysa imza cümlesi kodla
@@ -441,7 +447,7 @@ uygulamasında telefondan da açılır) ve çalışmanın özet sayfası. Ham ve
 |---|---|
 | Sabit pencereler | Her video için yayından sonraki ilk 7 ve ilk 28 gün: videolar aynı yaşta karşılaştırılır. Ayrıca bugüne kadarki toplam (yayından 90 gün sonrasına kadar güncellenir) ve anlık izlenme sayacı. |
 | Ölçüler | İzlenme, izlenme süresi, ortalama izlenme süresi ve yüzdesi, beğeni, yorum, paylaşım, abone +/-. |
-| İzleyici tutma | Belgesellerde 30. ve 60. saniyede ve videonun yarısında izlemeye devam edenlerin payı (açılışın işe yarayıp yaramadığı burada görünür). |
+| İzleyici tutma | Belgesellerde 30. ve 60. saniyede ve videonun yarısında izlemeye devam edenlerin payı (açılışın işe yarayıp yaramadığı burada görünür). 30.12.2026'dan beri eğri 100 noktayla saklanır (`retention.curve`; 10 dakikalık videoda 6 saniyede bir), 90 günden eski videolarda 20 nokta kalır. |
 | Trafik kaynakları | Arama, önerilen videolar, göz atma, Shorts ... (son 5 belgesel). |
 | Gösterim ve TO | Önce YouTube Analytics API'den; API vermezse toplu rapordan (Reporting API). Toplu rapor yalnızca kurulduğu günden sonrasını verir. Bu kanalda Analytics API bu ölçüleri vermiyor (14.12.2026 ilk çalışma: „query not supported“), yani gösterim/TO toplu rapordan gelir. |
 | Karşılaştırma | Yapıya, seriye ve birincil kaynak olup olmamasına göre: 7 gün izlenme ortancası, TO, ortalama izlenme yüzdesi, 30. saniye. |

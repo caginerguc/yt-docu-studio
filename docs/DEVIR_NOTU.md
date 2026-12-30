@@ -51,7 +51,8 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
    anlaşılmadığını yazdı, PR 83 bunun için; yanıt metni kanal sahibine verildi). Düzeltilmeyen kusur: 4:40'ta Ruth
    Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
 4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
-5. **Gerçek üretimde henüz görülmeyenler:** PR 86 (Çarşamba 30.12. kapağı: Kral Heinrich mi, karlı kale kapısı görünüyor mu, yüz eski
+5. **Gerçek üretimde henüz görülmeyenler:** PR 87 (Cumartesi 02.01. senaryosu: günlükte "İlk dakika:" satırı ve ilk bölümün metni; olayın
+   içinde mi, cevabın ilk parçası var mı; 1. dakikada kalan izleyici %36'yı aşıyor mu); PR 86 (Çarşamba 30.12. kapağı: Kral Heinrich mi, karlı kale kapısı görünüyor mu, yüz eski
    çizime benziyor mu); PR 85 (Short en çarpıcı anla açılıyor, son cümle gerçek bir kapı mı:
    Cumartesi 02.01. günlüğünde "Short hikâyesi" ve "Short metni:" satırları); PR 83 ve 84 (Short'un kendi hikâyesi: 29.12.
    metni sonu sakladı ama zayıf açılıp zayıf bitti, elle düzeltildi; ortalama izlenme Tokyo Rose'daki %51'i, belgesele geçiş
@@ -87,6 +88,8 @@ Arşiv ölçümünden çıkanlar (`docs/KURALLAR.md`, bölüm 3). Kanal sahibi i
 
 ## Oturum için teknik notlar
 
+- **İzlenme grafiğini metinle karşılaştırma:** grafik `data/analytics.json` (`retention.curve`), metin ve saniyeler üretimin ekindeki
+  altyazıda (`subtitles.srt`). Ekler 7 gün sonra silinir; metin başka yerde saklanmıyor.
 - GitHub'a yalnızca `gh api` (REST) ile erişilir, `gh pr` gibi komutlar çalışmaz. Çalışma günlüğü:
   `actions/jobs/<iş no>/logs`. Ekler: `actions/artifacts/<no>/zip`.
 - `.github/workflows/show_plan.yml` dosyasını değiştirme: değişiklik dala gönderilince çalışma başlatır.

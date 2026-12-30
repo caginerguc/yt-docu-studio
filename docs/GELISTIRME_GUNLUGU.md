@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 30.12.2026 | **İlk dakika olayın içinde kalır:** aynı bilgi iki kez söylenmez, teknik bilgi ve ön tarih 2. bölüme kalır, cevabın ilk parçası 1. dakikadan önce gelir. İzlenme grafiği 20 yerine 100 noktayla saklanır. | İki belgeselin izlenme grafiği metinleriyle karşılaştırıldı (Gundremmingen ~34, Paganini ~47 izleme): 1. dakikada %36 ve %35 kalmıştı, sorunun cevabı 2:41 ve 3:17'de başlıyordu. Neden: ilk bölümün talimatı "ne kadar büyüktü" bilgisini istiyor, denetim ilk 10 saniyede bitiyordu. Öneriye kanal sahibi: "Evet önerilerini yapabilirsin". |
 | 30.12.2026 | **Tek seferlik: Canossa kapağında ana kişi Kral Heinrich,** karlı kale kapısının önünde; başlık, yazı ve metin aynı. Bot, senaryoda yer yazılıysa kişiyi o yerde çizer; yer yalnızca elle yazılır, öbür videolar değişmez. | Durdurulan üretimin kapağında Papa vardı: yalvaran kişi değildi, kale ve kar görünmüyordu. Öneriye kanal sahibi: "Evet, Kral Heinrich'li kapak paketini hazırla". |
 | 29.12.2026 | **Short en çarpıcı anla açılır, son cümle gerçek bir kapıdır.** Hikâyenin sıradaki olayı son cümle olamaz. Bir kez geri gönderilir, Short durmaz. | PR 84 ile yazılan ilk Short (Canossa) sonu sakladı ama kralın üç gün yalvarmasını sona bırakıp sıradan bir cümleyle bitti. Öneriye kanal sahibi: "Evet önerdiğin düzeltmeleri yapabilirsin". |
 | 29.12.2026 | **Tek seferlik: 30.12. senaryosu elle düzeltildi** (Canossa): Short'un metni, 4. ve 5. bölümdeki tekrarlar, iki bölüm adı. 27.12.'deki gibi bir istisnadır, kural değildir. | Puan 5'ti; komünyon ve yemek iki bölümde ayrı ayrı anlatılıyordu, iki bölüm adı içeriğe uymuyordu. Aynı onay. |
@@ -249,7 +250,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #83 | 28.12.2026 | Short kendi kısa hikâyesini anlatır, konuyu bilmeyen bir okur ve olgu denetimiyle. Ek istek: senaryo gecesi 3-6 (yazar 1-2, olgu 1-2, Flash-Lite 1-2); Short seçimi isteği kalkar. |
 | #84 | 28.12.2026 | Short'ta önce tek ana nokta yazılır, konuşulan cümleler kısalır (hedef 5-11 kelime); belgeselin kırılması ve finali saklanır, son cümle kapıyı açık bırakır. Düzenli ek istek yok. |
 | #85 | 30.12.2026 | 30.12. senaryosu (Canossa) elle düzeltildi. Short en çarpıcı anla açılır, sıradan bir olayla bitmez; kral ve papa sayıları söylendiği gibi yazılır. Ek istek yok. |
-| #86 | – | Canossa kapağı: ana kişi Kral Heinrich, arkasında karlı kale kapısı. Kapaktaki kişi, senaryoda yazılıysa olayın gerçek yerinde çizilir. Ek istek yok. |
+| #86 | 30.12.2026 | Canossa kapağı: ana kişi Kral Heinrich, arkasında karlı kale kapısı. Kapaktaki kişi, senaryoda yazılıysa olayın gerçek yerinde çizilir. Ek istek yok. |
+| #87 | – | İlk dakika kuralı: yazar talimatı, kod denetimi (tekrar, ön tarih, cevabın ilk parçası), eleştirmen ve onarım. Kurala uymayan 1. bölüm en çok bir kez geri gider (güçlü modelden en çok 1 ek istek). İzlenme grafiği 100 noktalı. |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
