@@ -42,7 +42,7 @@ CORE = ("views", "estimatedMinutesWatched", "averageViewDuration", "averageViewP
 REACH = ("videoThumbnailImpressions", "videoThumbnailImpressionsClickRate")
 WINDOWS = (("d7", 7), ("d28", 28))
 REACH_TYPE = "channel_reach_basic_a1"
-RETENTION_POINTS = 20                       # kaydedilen eğri: her %5'te bir nokta
+RETENTION_POINTS = 100                      # kaydedilen eğri: YouTube'un verdiği her nokta (%1, 10 dakikalık videoda 6 sn)
 SOURCES_TR = {"YT_SEARCH": "YouTube araması", "RELATED_VIDEO": "Önerilen videolar", "SUBSCRIBER": "Göz atma (ana sayfa, abonelikler)",
               "YT_CHANNEL": "Kanal sayfası", "SHORTS": "Shorts akışı", "EXT_URL": "Dış bağlantı", "PLAYLIST": "Oynatma listesi",
               "YT_PLAYLIST_PAGE": "Oynatma listesi sayfası", "NOTIFICATION": "Bildirim", "END_SCREEN": "Bitiş ekranı",
