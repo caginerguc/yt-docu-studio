@@ -42,9 +42,10 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 
 1. **İki eski kapak, canlı tarzla:** Rubikon `UEX6ecWnXU8`, Bleiazid `J0nXem5FNjs`.
    - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
-   - 31.12. 11:16: Cloudflare açıktı, 3 görsel çizildi, ama denetleyen modeller yoğundu ve süre bitti (PR 89 bunu düzeltir).
-     Çizilen görseller saklanmaz. Aynı akşam yeniden denenecek; olmazsa sıradaki Perşembe, 09:00'dan sonra. "Eski kapakları yenile"
-     akışı (`cover_refresh.yml`), `islem=onizleme`, `videolar=` iki video.
+   - 31.12. 13:28 önizlemesi (çalışma kimliği `52964723903`, 30 gün saklanır): Rubikon'un yeni kapağı hazır (bantlı dinleme odası),
+     kanal sahibine gösterildi, yükleme onayı bekleniyor (`islem=yukle`, `onizleme_run=` bu kimlik, `videolar=UEX6ecWnXU8`).
+     Bleiazid'in iki çizimi de "bozuk" diye reddedildi (paslı mühimmat yığını); başka bir sahneyle sıradaki Perşembe, 09:00'dan sonra.
+     PR 89 gerçek modellerle çalıştı: ilk iki model takılınca üçüncüsü yanıt verdi.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72), ikincisi 30.12. senaryosunda (Canossa, PR 85). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
