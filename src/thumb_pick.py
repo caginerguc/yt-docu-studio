@@ -38,7 +38,6 @@ SCORE_W, SCORE_H = 168, 94          # öneri listesindeki kapak boyutu (kod puan
 VIEW_W, VIEW_H = 336, 189           # modele gösterilen boyut (telefon ana sayfası; ayrıntı seçilebilsin)
 MIN_SIDE = 1280                     # kapak 1280x720: daha küçük görsel büyütülünce bulanıklaşır
 FOCUS = (0.64, 0.40)                # thumbnail.LAYOUTS[0] odak noktası (yüklenen kapak düzeni)
-JUDGE_DEADLINE_S = 240              # görsel model için toplam süre sınırı (yeniden denemeler dahil)
 MIN_SCORE = 0.15                    # bunun altı (belge, simsiyah, dümdüz) modele gösterilmez; hepsi altındaysa en iyisi
 SAFETY_ROUNDS = 2                   # gösterilen adayların hepsi uygunsuzsa sıradaki adaylarla bir tur daha
 
@@ -211,12 +210,12 @@ def ask_model(images: list[Path], title: str, headline: str, llm=None, person: s
             raise ValueError("the chosen candidate is listed in unsafe: choose a safe one or return 0")
 
     try:
-        llm = llm or LLM(timeout_s=90)
+        llm = llm or LLM(timeout_s=config.COVER_ASK_S)
         data = [p.read_bytes() for p in images]
         return call_with_deadline(
             lambda: llm.generate_json(judge_prompt(n, title, headline, person), ThumbChoice, temperature=0.2,
                                       validate=validate, images=data, label="thumb-pick"),
-            JUDGE_DEADLINE_S, name="thumb-pick")
+            config.COVER_CHECK_S, name="thumb-pick")
     except Exception as e:  # noqa: BLE001 - LLMError, süre aşımı, SDK hatası: kapak seçimi üretimi durdurmaz
         log.warning("Kapak görsel değerlendirmesi yapılamadı, kod puanı kullanılacak: %s", " ".join(str(e).split())[:200])
         return None

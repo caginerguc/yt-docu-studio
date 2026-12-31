@@ -126,6 +126,7 @@ Gundremmingen; tekrar çalışmaları sayılmadı). "Sorgu" botun yaptığı ara
 | İlk deneme / ikinci deneme | 200 dk / 10 dk ara / 105 dk |
 | Sessizlik | 20 dk hiç kayıt yazılmazsa teşhis dökümü yazılır, **çalışma durmaz** (`HANG_DUMP_S=1200`) |
 | Tek Gemini isteği | 5 dk sonra kesilir (`LLM_HARD_TIMEOUT_S=300`) |
+| Kapağa bakan işler | model başına 90 sn (`COVER_ASK_S=90`), toplam 8 dk (`COVER_CHECK_S=480`): ilk modeller yoğunsa sıradakilere de sorulur |
 | Senaryo yazarı yoğunsa | 5 ve 15 dk beklenir (`WRITER_ROUND_WAITS_S=(300, 900)`), toplam en çok 1 saat (`WRITER_WAIT_TOTAL_S=3600`) |
 | Dışarıdan başlatma (MacroDroid, panel) | Çarşamba ve Pazar dışında video üretmez (`PRODUCTION_WEEKDAYS=(2, 6)`, ertesi sabah `NIGHT_END_HOUR=8`'e kadar pay); bilerek için `takvim_disi` |
 | Hazır senaryo | 5 gün geçerli, sonraki üretim gününe de kalır (`HELD_MAX_AGE_DAYS=5`) |

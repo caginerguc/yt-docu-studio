@@ -180,10 +180,11 @@ def read_cover(img: Image.Image, title: str, wiki_main: str, llm=None) -> OldCov
     small.thumbnail((960, 540))
     small.save(buf, "JPEG", quality=88)
     try:
-        llm = llm or LLM(timeout_s=90)
+        llm = llm or LLM(timeout_s=config.COVER_ASK_S)
         return call_with_deadline(
             lambda: llm.generate_json(read_prompt(title, wiki_main), OldCover, temperature=0.2, validate=validate,
-                                      images=[buf.getvalue()], label="cover-read"), 180, name="cover-read")
+                                      images=[buf.getvalue()], label="cover-read"),
+            config.COVER_CHECK_S, name="cover-read")
     except Exception as e:  # noqa: BLE001
         log.warning("Şu anki kapak okunamadı: %s", " ".join(str(e).split())[:200])
         return None
