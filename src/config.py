@@ -164,6 +164,10 @@ LLM_LITE_INTERVAL_S = float(_env("LLM_LITE_INTERVAL_S", "4.2"))
 LLM_REQUEST_TIMEOUT_S = _env_int("LLM_REQUEST_TIMEOUT_S", 240)
 # Kütüphanenin kendi zaman aşımı işlemezse de Gemini çağrısı bu sürede kesilir (29.11: bir istek 2 sa 20 dk takıldı)
 LLM_HARD_TIMEOUT_S = _env_int("LLM_HARD_TIMEOUT_S", 300)
+# Kapağa bakan işler (aday seçimi, çizimin denetimi, eski kapağın okunması): tek model COVER_ASK_S bekler, toplam süre sıradaki
+# bütün modellere yeter. 31.12.2026'da toplam 180 sn iken ilk iki model takılınca üçüncüye hiç sorulmadı, iki çizim çöpe gitti
+COVER_ASK_S = 90
+COVER_CHECK_S = _env_int("COVER_CHECK_S", 480)
 # Bu kadar süre hiç log yazılmazsa tüm iş parçacıklarının yığını loga basılır (nerede takıldığı görünsün)
 HANG_DUMP_S = _env_int("HANG_DUMP_S", 1200)
 # Senaryo yazarı (anlatı planı + bölümler); ayrıntı src/llm_writer.py. İlk WRITER_MAIN_COUNT model asıl yazarlar:

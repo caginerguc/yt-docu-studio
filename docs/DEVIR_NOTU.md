@@ -1,7 +1,7 @@
 # Devir notu
 
 Yalnızca sohbette kalan bilgiler: çalışma biçimi, onaylar, korunan videolar ve yarım işler. Yeni konuşma buradan devam
-eder. Bitince silinir, açık kalan eklenir. Durum: 30.12.2026.
+eder. Bitince silinir, açık kalan eklenir. Durum: 31.12.2026.
 
 ## Çalışma biçimi
 
@@ -42,8 +42,9 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 
 1. **İki eski kapak, canlı tarzla:** Rubikon `UEX6ecWnXU8`, Bleiazid `J0nXem5FNjs`.
    - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
-   - Sıradaki uygun gün: Perşembe 31.12., 09:00'dan sonra (Pazartesi olmaz: aynı Gemini hakkıyla o gece senaryo yazılır). "Eski kapakları yenile" akışı (`cover_refresh.yml`),
-     `islem=onizleme`, `videolar=` iki video.
+   - 31.12. 11:16: Cloudflare açıktı, 3 görsel çizildi, ama denetleyen modeller yoğundu ve süre bitti (PR 89 bunu düzeltir).
+     Çizilen görseller saklanmaz. Aynı akşam yeniden denenecek; olmazsa sıradaki Perşembe, 09:00'dan sonra. "Eski kapakları yenile"
+     akışı (`cover_refresh.yml`), `islem=onizleme`, `videolar=` iki video.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72), ikincisi 30.12. senaryosunda (Canossa, PR 85). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.

@@ -57,7 +57,6 @@ H_SIZE = (1024, 576)            # yatay kapak (kapakta 1280x720'ye büyütülür
 V_SIZE = (576, 1024)            # dikey Short kapağı (1080x1920'ye büyütülür)
 REF_MAX = 512                   # Workers AI FLUX.2 referans görseli en çok 512x512
 GEN_TIMEOUT_S = 240
-CHECK_DEADLINE_S = 180
 OLD_YEAR = 1900                 # olayın yılı bundan eskiyse kişi yaşamıyor (Vikipedi sorgusu gerekmez)
 DETAIL_MAX = 160
 PLACE_MAX = 300                 # kişinin olaydaki yeri: istemin tamamı run_model'in 2000 karakterine sığsın
@@ -407,11 +406,11 @@ def check(images: list[Image.Image], ref: Image.Image | None, person: str, title
 
     data = ([jpeg(ref)] if ref is not None else []) + [jpeg(i) for i in images]
     try:
-        llm = llm or LLM(timeout_s=90)
+        llm = llm or LLM(timeout_s=config.COVER_ASK_S)
         got = call_with_deadline(
             lambda: llm.generate_json(check_prompt(k, ref is not None, person, title, wanted, orients, device, place),
                                       CoverVerdict, temperature=0.1, validate=validate, images=data, label="ai-cover-check"),
-            CHECK_DEADLINE_S, name="ai-cover-check")
+            config.COVER_CHECK_S, name="ai-cover-check")
         return sorted(got.images, key=lambda v: v.n)
     except Exception as e:  # noqa: BLE001 - denetim yapılamazsa yapay zekâ kapağı kullanılmaz
         log.warning("Yapay zekâ kapağı denetlenemedi (eski kapak kalır): %s", " ".join(str(e).split())[:200])

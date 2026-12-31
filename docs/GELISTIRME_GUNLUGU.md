@@ -253,7 +253,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #85 | 30.12.2026 | 30.12. senaryosu (Canossa) elle düzeltildi. Short en çarpıcı anla açılır, sıradan bir olayla bitmez; kral ve papa sayıları söylendiği gibi yazılır. Ek istek yok. |
 | #86 | 30.12.2026 | Canossa kapağı: ana kişi Kral Heinrich, arkasında karlı kale kapısı. Kapaktaki kişi, senaryoda yazılıysa olayın gerçek yerinde çizilir. Ek istek yok. |
 | #87 | 30.12.2026 | İlk dakika kuralı: yazar talimatı, kod denetimi (tekrar, ön tarih, cevabın ilk parçası), eleştirmen ve onarım. Kurala uymayan 1. bölüm en çok bir kez geri gider (güçlü modelden en çok 1 ek istek). İzlenme grafiği 100 noktalı. |
-| #88 | – | Yüklenen belgeselin ilk iki dakikasının metni konu hafızasında (`opening`). Ek istek yok; metin hazırlanamazsa yükleme sürer. |
+| #88 | 30.12.2026 | Yüklenen belgeselin ilk iki dakikasının metni konu hafızasında (`opening`). Ek istek yok; metin hazırlanamazsa yükleme sürer. |
+| #89 | – | Hata düzeltmesi: kapağı denetleyen ilk iki model yanıt vermeyince sıradakilere de sorulur (toplam süre 180-240 yerine 480 sn). |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 
