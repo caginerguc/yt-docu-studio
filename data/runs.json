@@ -130,5 +130,38 @@
   "topic_id": "",
   "video_id": "",
   "problems": []
+ },
+ {
+  "run": "109",
+  "run_id": "52787500418",
+  "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52787500418",
+  "date": "2026-12-30T18:00+01:00",
+  "outcome": "skipped",
+  "reason": "video zaten yüklendi",
+  "topic_id": "",
+  "video_id": "",
+  "problems": []
+ },
+ {
+  "run": "110",
+  "run_id": "52799313044",
+  "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52799313044",
+  "date": "2026-12-30T18:11+01:00",
+  "outcome": "skipped",
+  "reason": "video zaten yüklendi",
+  "topic_id": "",
+  "video_id": "",
+  "problems": []
+ },
+ {
+  "run": "111",
+  "run_id": "52849371695",
+  "url": "https://github.com/caginerguc/yt-docu-studio/actions/runs/52849371695",
+  "date": "2026-12-30T23:05+01:00",
+  "outcome": "skipped",
+  "reason": "video zaten yüklendi",
+  "topic_id": "",
+  "video_id": "",
+  "problems": []
  }
 ]
