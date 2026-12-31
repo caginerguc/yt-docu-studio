@@ -34,25 +34,25 @@ eder. Bitince silinir, açık kalan eklenir. Durum: 31.12.2026.
 | Paganini belgeseli `6BmgdCDcCOM` | Kapağına dokunma |
 | Iva Toguri belgeseli `PTdRGRxyYyw` | Kapağına dokunma, kanal sahibi kendi seçti (27.12.2026) |
 | Pearl Harbor belgeseli `Cl0zuiE9ALw` | Şu anki kapağı kalsın (kanal sahibi, 27.12.2026) |
+| Rubikon belgeseli `UEX6ecWnXU8` | Yeni kapağı kanal sahibi yükledi (31.12.2026). Yeniden çizme |
 | Gundremmingen belgeseli `sDbIgdeEjpM` ve Short `8tZxNisVswU` | Kapaklarına dokunma, kanal sahibinin kendi kapakları |
 
 Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 
 ## Yarım işler
 
-1. **İki eski kapak, canlı tarzla:** Rubikon `UEX6ecWnXU8`, Bleiazid `J0nXem5FNjs`.
-   - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
-   - 31.12. 13:28 önizlemesi (çalışma kimliği `52964723903`, 30 gün saklanır): Rubikon'un yeni kapağı hazır (bantlı dinleme odası),
-     kanal sahibine gösterildi, yükleme onayı bekleniyor (`islem=yukle`, `onizleme_run=` bu kimlik, `videolar=UEX6ecWnXU8`).
-     Bleiazid'in iki çizimi de "bozuk" diye reddedildi (paslı mühimmat yığını); başka bir sahneyle sıradaki Perşembe, 09:00'dan sonra.
-     PR 89 gerçek modellerle çalıştı: ilk iki model takılınca üçüncüsü yanıt verdi.
+1. **Eski kapaklar, canlı tarzla:**
+   - Rubikon `UEX6ecWnXU8` bitti: yeni kapağı (bantlı dinleme odası) kanal sahibi 31.12. akşamı yükledi. İşe yaradı mı: eski kapakla
+     425 gösterim, %0,71 tıklama (26.12. verisi); Ocak ortasındaki analitikle karşılaştır.
+   - Bleiazid `J0nXem5FNjs`: iki çizim de "bozuk" diye reddedildi (paslı mühimmat yığını). Başka bir sahneyle Perşembe 07.01., 09:00'dan
+     sonra. "Eski kapakları yenile" akışı (`cover_refresh.yml`), `islem=onizleme`, `videolar=J0nXem5FNjs`.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72), ikincisi 30.12. senaryosunda (Canossa, PR 85). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
 3. **27.12. belgeseli (#99)** `PTdRGRxyYyw` yayında, yorumu yazıldı; Short `q7LlZMKm-Ik` (28.12.: bir izleyici
    anlaşılmadığını yazdı, PR 83 bunun için; yanıt metni kanal sahibine verildi). Düzeltilmeyen kusur: 4:40'ta Ruth
    Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
-4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
+4. **Kalan eski kapaklar:** Rubikon beğenildi; Bleiazid'den sonra öbür uzun videolar, korunanlar hariç.
 5. **30.12. belgeseli (#107, Canossa)** `sKrXKByKHfM` yayında (8:54), Short `SVku0XOohnY` 31.12. 10:00. Kanal sahibi "İlgili video"yu
    seçti, yeni müzik arşivinde telif bildirimi yok. Gerçek üretimde görüldü: kale kapılı kişi kapağı (yüzlü yatay çizim bozuk çıktı,
    sırtı dönük olan basıldı), yapay zekâ Short kapağı, kırılmada ve finalde susan müzik, köprü cümlesi, `opening` kaydı. Kusur: aynı el
