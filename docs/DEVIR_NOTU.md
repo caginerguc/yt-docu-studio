@@ -83,6 +83,9 @@ Arşiv ölçümünden çıkanlar (`docs/KURALLAR.md`, bölüm 3). Kanal sahibi i
 - **Hükümdar adları kapakta:** ana kişinin adı "König" ya da "Kaiser" ile başlıyorsa bot adı önce nesne sanıp Vikipedi'ye bakar; madde bir
   listeyse kişi kapaktan düşebilir. Canossa'da ad bu yüzden yalnızca "Heinrich" yazıldı. Kodda düzeltilmedi.
 
+- **Abone:** 29.12.2026'ya kadar 32 videoda 5.089 izlenme, analitikte 0 yeni abone. Kanal logosu (YouTube'un kendi filigranı) sağ alt
+  köşede zaten var, kanal sahibi Studio'dan ekledi (01.01.2027): yeniden önerme. Açıklamada abone satırı yok; önerildi, karar verilmedi.
+
 ## Oturum için teknik notlar
 
 - **İzlenme grafiğini metinle karşılaştırma:** grafik `data/analytics.json` (`retention.curve`), ilk iki dakikanın metni
