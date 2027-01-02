@@ -1,7 +1,7 @@
 # Devir notu
 
 Yalnızca sohbette kalan bilgiler: çalışma biçimi, onaylar, korunan videolar ve yarım işler. Yeni konuşma buradan devam
-eder. Bitince silinir, açık kalan eklenir. Durum: 31.12.2026.
+eder. Bitince silinir, açık kalan eklenir. Durum: 02.01.2027.
 
 ## Çalışma biçimi
 
@@ -34,35 +34,39 @@ eder. Bitince silinir, açık kalan eklenir. Durum: 31.12.2026.
 | Paganini belgeseli `6BmgdCDcCOM` | Kapağına dokunma |
 | Iva Toguri belgeseli `PTdRGRxyYyw` | Kapağına dokunma, kanal sahibi kendi seçti (27.12.2026) |
 | Pearl Harbor belgeseli `Cl0zuiE9ALw` | Şu anki kapağı kalsın (kanal sahibi, 27.12.2026) |
+| Rubikon belgeseli `UEX6ecWnXU8` | Yeni kapağı kanal sahibi yükledi (31.12.2026). Yeniden çizme |
 | Gundremmingen belgeseli `sDbIgdeEjpM` ve Short `8tZxNisVswU` | Kapaklarına dokunma, kanal sahibinin kendi kapakları |
 
 Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 
 ## Yarım işler
 
-1. **İki eski kapak, canlı tarzla:** Rubikon `UEX6ecWnXU8`, Bleiazid `J0nXem5FNjs`.
-   - 25.12. sabahı iki deneme de kapak üretemedi: Cloudflare hakkı henüz açılmamıştı. Akşamki deneme durduruldu.
-   - 31.12. 11:16: Cloudflare açıktı, 3 görsel çizildi, ama denetleyen modeller yoğundu ve süre bitti (PR 89 bunu düzeltir).
-     Çizilen görseller saklanmaz. Aynı akşam yeniden denenecek; olmazsa sıradaki Perşembe, 09:00'dan sonra. "Eski kapakları yenile"
-     akışı (`cover_refresh.yml`), `islem=onizleme`, `videolar=` iki video.
+1. **Eski kapaklar, canlı tarzla:**
+   - Rubikon `UEX6ecWnXU8` bitti: yeni kapağı (bantlı dinleme odası) kanal sahibi 31.12. akşamı yükledi. İşe yaradı mı: eski kapakla
+     425 gösterim, %0,71 tıklama (26.12. verisi); Ocak ortasındaki analitikle karşılaştır.
+   - Bleiazid `J0nXem5FNjs`: iki çizim de "bozuk" diye reddedildi (paslı mühimmat yığını). Başka bir sahneyle Perşembe 07.01., 09:00'dan
+     sonra. "Eski kapakları yenile" akışı (`cover_refresh.yml`), `islem=onizleme`, `videolar=J0nXem5FNjs`.
    - Sonucu önce kanal sahibine göster. Yükleme yalnızca açık onayla.
 2. **Claude'un editörlüğü:** kanal sahibi Claude aboneliğini üretime katmayı düşünüyor. İlk deneme 27.12. senaryosunda
    yapıldı (PR 71, 72), ikincisi 30.12. senaryosunda (Canossa, PR 85). Otomatik hale getirilip getirilmeyeceğine video çıktıktan sonra kanal sahibi karar verir.
 3. **27.12. belgeseli (#99)** `PTdRGRxyYyw` yayında, yorumu yazıldı; Short `q7LlZMKm-Ik` (28.12.: bir izleyici
    anlaşılmadığını yazdı, PR 83 bunun için; yanıt metni kanal sahibine verildi). Düzeltilmeyen kusur: 4:40'ta Ruth
    Hayakawa anlatılırken Iva Toguri'nin fotoğrafı (bot fotoğraftaki kişinin kim olduğunu cümleyle karşılaştırmıyor).
-4. **Kalan eski kapaklar:** ilk ikisi beğenilirse öbür uzun videolar, korunanlar hariç.
+4. **Kalan eski kapaklar:** Rubikon beğenildi; Bleiazid'den sonra öbür uzun videolar, korunanlar hariç.
 5. **30.12. belgeseli (#107, Canossa)** `sKrXKByKHfM` yayında (8:54), Short `SVku0XOohnY` 31.12. 10:00. Kanal sahibi "İlgili video"yu
    seçti, yeni müzik arşivinde telif bildirimi yok. Gerçek üretimde görüldü: kale kapılı kişi kapağı (yüzlü yatay çizim bozuk çıktı,
    sırtı dönük olan basıldı), yapay zekâ Short kapağı, kırılmada ve finalde susan müzik, köprü cümlesi, `opening` kaydı. Kusur: aynı el
    yazması resmi 7 kesitte (dosyası ya da kırpması farklı olunca tekrar sayılmıyor); gerçek arşiv payı %24.
-6. **Gerçek üretimde henüz görülmeyenler:** PR 87 (Cumartesi 02.01. senaryosu: günlükte "İlk dakika:" satırı ve ilk bölümün metni; olayın
-   içinde mi, cevabın ilk parçası var mı; 1. dakikada kalan izleyici %36'yı aşıyor mu); PR 85 (Short en çarpıcı anla açılıyor, son cümle
-   gerçek bir kapı mı: aynı günlükte "Short hikâyesi" ve "Short metni:"); PR 83 ve 84 (Canossa Short'unun ortalama izlenmesi Tokyo
-   Rose'daki %51'i, belgesele geçiş 12 Short'ta 8 tıklamayı aşıyor mu); PR 82 ("Aforizma:" satırı: ağır konuda karar doğru mu, cümle güçlü
-   mü); kanal sahibinin kulağıyla: sessizlikler ve köprü cümlesi doğal mı, bitiş ekranı öğeleri çerçevelere oturuyor mu; PR 77
-   (görevle anılan kişiler, Short'un yanıtlanan sorusu); Cloudflare doluyken bekleme.
-7. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
+6. **Gerçek üretimde henüz görülmeyenler:** PR 90 (Salı 05.01. senaryosu: günlükte "Başlık denetimi:" satırı, doğru başlığı boşuna geri
+   gönderiyor mu); PR 87 (1. dakikada kalan izleyici %36'yı aşıyor mu); PR 85 (Short'un son cümlesi merak bırakıyor mu); PR 89
+   (Pazar 03.01. kapağı); PR 83 ve 84 (Canossa Short'unun ortalama izlenmesi Tokyo Rose'daki %51'i, belgesele geçiş 12 Short'ta 8 tıklamayı
+   aşıyor mu); PR 82 ("Aforizma:" satırı: ağır konuda karar doğru mu, cümle güçlü mü); kanal sahibinin kulağıyla: sessizlikler ve köprü
+   cümlesi doğal mı, bitiş ekranı öğeleri çerçevelere oturuyor mu; PR 77 (görevle anılan kişiler, Short'un yanıtlanan sorusu);
+   Cloudflare doluyken bekleme.
+7. **03.01. belgeseli (Schattendorf):** senaryo #112 yazdı (puan 6), PR 90'da elle düzeltildi. Kaynakta karşılığı olmayan iki bilgi
+   çıkarıldı (Burgenland anlaşması için "1926"; TV belgeselinin ne yaptığı). Video çıkınca bakılacak: kapakta yanan adliye ve "EINE
+   STIMME FEHLTE", başlıkta kişi adı yok, finalde aforizma yok.
+8. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
    düzeni ve alan adları `docs/PANEL.md`'de. 26.12. 09:51'deki #96'yı panelde yanlış bağlanan bir akış başlatmıştı; panel
    oturumu aynı gün düzelttiğini bildirdi (sahte yanıtlarla 16 test). Üretimi MacroDroid başlatır. #99'da
    `run_id`, `outcome`, `publish_at` ve `cloudflare-flux` kayıtlara doğru yazıldı; panel oturumuna yanıt verildi.
@@ -81,6 +85,10 @@ Arşiv ölçümünden çıkanlar (`docs/KURALLAR.md`, bölüm 3). Kanal sahibi i
 
 - **Hükümdar adları kapakta:** ana kişinin adı "König" ya da "Kaiser" ile başlıyorsa bot adı önce nesne sanıp Vikipedi'ye bakar; madde bir
   listeyse kişi kapaktan düşebilir. Canossa'da ad bu yüzden yalnızca "Heinrich" yazıldı. Kodda düzeltilmedi.
+
+- **Abone:** 29.12.2026'ya kadar 32 videoda 5.089 izlenme, analitikte 0 yeni abone. Kanal logosu (YouTube'un kendi filigranı) sağ alt
+  köşede zaten var, kanal sahibi Studio'dan ekledi (01.01.2027): yeniden önerme. Açıklamaya abone satırı da istenmedi
+  ("gerek yok şimdi", 02.01.2027).
 
 ## Oturum için teknik notlar
 

@@ -282,6 +282,17 @@ class ShortStoryOut(BaseModel):
     cover_place_en: str = ""
 
 
+class PackagingProblem(BaseModel):
+    field: Literal["title", "thumbnail_text", "description_intro"]
+    problem: str
+
+
+class PackagingTruth(BaseModel):
+    """Başlık, kapak yazısı ve açıklama girişi anlatıma uyuyor mu (ikinci model)."""
+    title_claim: str             # yalnızca başlığı okuyan birinin inandığı şey: kim, kime, ne yaptı
+    problems: list[PackagingProblem]
+
+
 class ShortProblem(BaseModel):
     line: str
     problem: str
@@ -2844,10 +2855,10 @@ SCRIPT:
 
     # -- 6. SEO --------------------------------------------------------------- #
     def build_seo(self, acts: list[PlanAct], d: Dossier, arc: ArcPlan, variant: str, central: str = "") -> SeoOut:
-        asked_object = asked_title = asked_place = False
+        asked_object = asked_title = asked_place = asked_words = False
 
         def validate(o: SeoOut) -> None:
-            nonlocal asked_object, asked_title, asked_place
+            nonlocal asked_object, asked_title, asked_place, asked_words
             errs = []
             if not asked_object and not object_named(o.thumbnail_object, narration):
                 asked_object = True                     # bir kez sorulur: kapak nesnesi paketi durdurmaz
@@ -2872,7 +2883,8 @@ SCRIPT:
                 errs.append("chapter_titles needs exactly 5 entries")
             if len(o.tags) < 8:
                 errs.append("at least 8 tags")
-            if not 1 <= len(o.thumbnail_text.split()) <= 3 or len(o.thumbnail_text) > 20:
+            if not asked_words and (not 1 <= len(o.thumbnail_text.split()) <= 3 or len(o.thumbnail_text) > 20):
+                asked_words = True                      # bir kez sorulur: uzun yazıyı _sanitize_seo kısaltır
                 errs.append("thumbnail_text: 1-3 words, max 20 characters")
             hit = next((b for b in config.TOPIC_BLOCKLIST if b in f"{o.title} {o.thumbnail_text}".lower()), None)
             if hit:
@@ -2898,6 +2910,7 @@ SCRIPT:
                 errs.append(f"number(s) {', '.join(invented)} in title/thumbnail_text/thumbnail_tag do not occur in "
                             "the narration: packaging may only use years and figures the video actually states")
             if errs:
+                log.info("Geri gönderilen başlık: '%s' | kapak yazısı: '%s'", o.title, o.thumbnail_text)
                 raise ValueError("; ".join(errs))
 
         narration = " ".join(s.text for a in acts for s in a.sentences)
@@ -2988,17 +3001,79 @@ TASK
   figures, no emoji, no link, no 'abonnieren'.
 EVERGREEN: the video must still make sense in ten years. Title, description and tags must NOT refer to current
 events, today's news, AI hype or the trend that inspired the topic; package the timeless story itself."""
-        # Önce kurallarla iste; olmazsa serbest iste ve kodda düzelt.
-        try:
-            o = self.judge.generate_json(prompt, SeoOut, system=self.system, temperature=0.7,
-                                         validate=validate, label="seo")
-        except LLMError as e:
-            log.warning("SEO kurallara uygun üretilemedi, düzeltmeli üretim: %s", e)
-            o = self.judge.generate_json(prompt, SeoOut, system=self.system, temperature=0.7,
-                                         validate=None, label="seo-free")
-        o = self._sanitize_seo(o, acts, arc, self.lang.code)
+
+        def write(note: str = "") -> SeoOut:
+            # Önce kurallarla iste; olmazsa serbest iste ve kodda düzelt.
+            try:
+                o = self.judge.generate_json(prompt + note, SeoOut, system=self.system, temperature=0.7,
+                                             validate=validate, label="seo")
+            except LLMError as e:
+                log.warning("SEO kurallara uygun üretilemedi, düzeltmeli üretim: %s", e)
+                o = self.judge.generate_json(prompt + note, SeoOut, system=self.system, temperature=0.7,
+                                             validate=None, label="seo-free")
+            return self._sanitize_seo(o, acts, arc, self.lang.code)
+
+        o = self._true_packaging(write, narration, arc.working_title, first)
         label = stilbuch.title_label(o.title)
         log.info("Başlık: '%s'%s", o.title, f" (konu etiketi kaldı: {label})" if label else "")
+        return o
+
+    def _packaging_wrong(self, o: SeoOut, narration: str) -> dict[str, str]:
+        """İkinci model (başlığı yazan sona alınır): başlık, kapak yazısı ve açıklama girişi anlatımın söylediğinden başka
+        bir şey mi söylüyor (alan -> sorun)? Bakılamazsa boş: paket durmaz."""
+        wrote = getattr(self.judge, "last_model", "")
+        try:
+            r = self.judge.generate_json(f"""Check the packaging of a documentary against its narration. The packaging was written by someone
+else and may accuse the wrong person, so be strict about WHO did WHAT.
+
+title: {o.title}
+thumbnail_text: {o.thumbnail_text}
+description_intro: {o.description_intro}
+
+NARRATION:
+{narration[:16000]}
+
+title_claim, written first: what a stranger believes after reading only the title, as one plain statement: who did what to whom,
+when and why. A question claims what it takes for granted: 'Why X burned down the court' claims that X burned it down.
+problems: one entry for every field that says or takes for granted something the narration does not say or that contradicts it: an act put
+down to the wrong person or group (the acquitted man set the fire, when protesters did), a wrong cause, order, place, date,
+number or outcome, a motive the film does not give. problem = what the field claims and what the narration really says.
+Shortened or sharpened wording is fine as long as it is true. So is a fragment or an open question on the thumbnail, and a
+figure of speech nobody takes literally ('an acquittal set the city on fire'). Empty list if everything is true.""",
+                                         PackagingTruth, system=self.system, temperature=0.0, label="packaging-truth",
+                                         avoid=[wrote] if wrote else [])
+        except LLMError as e:
+            log.warning("Başlığın doğruluğu denetlenemedi: %s", " ".join(str(e).split())[:160])
+            return {}
+        found = {x.field: " ".join(x.problem.split()) for x in (r.problems if r else []) if x.problem.strip()}
+        log.info("Başlık denetimi: %s", "; ".join(f"{k}: {v}" for k, v in found.items()) or "anlatıma uyuyor")
+        return found
+
+    def _true_packaging(self, write: Callable[..., SeoOut], narration: str, working_title: str, first: PlanAct | None) -> SeoOut:
+        """Paket anlatıma uymuyorsa bir kez yeniden yazılır; ikincisi de uymuyorsa yanlış alanın yerine güvenli metin
+        geçer, üretim durmaz. 02.01.2027: güçlü modellerin başlıkları biçim kurallarına takılınca yedek model beraat eden sanık
+        için 'Warum Josef Tscharmann … die Wiener Justiz anzündete' yazdı; binayı protestocular yakmıştı."""
+        o = write()
+        wrong = self._packaging_wrong(o, narration)
+        if not wrong:
+            return o
+        texts = {k: getattr(o, k) for k in wrong}
+        try:
+            o = write("\n\nYOUR LAST PACKAGE WAS UNTRUE. Write the whole package again and do not repeat these claims:\n"
+                      + "\n".join(f"- {k} '{texts[k]}': {why}" for k, why in wrong.items()))
+            wrong = self._packaging_wrong(o, narration)
+        except LLMError as e:
+            log.warning("Başlık yeniden yazılamadı: %s", " ".join(str(e).split())[:160])
+        if "title" in wrong:
+            bare = working_title.removeprefix(stilbuch.title_label(working_title)).lstrip(" :")
+            bare = " ".join((bare if len(bare) >= 20 else working_title).split())[:95]
+            o.title = bare[:1].upper() + bare[1:]
+            log.warning("Başlık yine anlatıma uymuyor, çalışma başlığı kullanılıyor: '%s'", o.title)
+        if "thumbnail_text" in wrong:
+            o.thumbnail_text = "WAS GESCHAH?" if self.lang.code == "de" else "WHAT HAPPENED?"
+        if "description_intro" in wrong:
+            told = [s.text for s in (first.sentences if first else []) if s.evidence == "belegt"][:3]
+            o.description_intro = " ".join(told) or o.title
         return o
 
     @staticmethod

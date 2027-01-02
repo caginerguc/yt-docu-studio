@@ -10,12 +10,12 @@
   "topic_id": "schattendorf-urteil-1927",
   "language": "de",
   "collection_id": "intrigen_und_zusammenbrueche",
-  "working_title": "Das Schattendorf-Urteil: Warum ein Freispruch den Wiener Justizpalast entzündete",
+  "working_title": "Warum ein Freispruch 1927 den Wiener Justizpalast in Brand setzte",
   "structure_variant": "rueckwaerts",
   "trend_link": "30.01.1927",
   "target_words": 1240,
-  "word_count": 1028,
-  "est_minutes": 8.3,
+  "word_count": 1033,
+  "est_minutes": 8.4,
   "sources": [
    {
     "id": "S1",
@@ -130,12 +130,62 @@
      {
       "id": "A1-03",
       "act_id": 1,
-      "text": "Am 14. Juli 1927 spricht das Schattendorf-Urteil alle Angeklagten unter Anerkennung von Notwehr frei.",
+      "text": "Im Jänner 1927 sterben im österreichischen Grenzort Schattendorf zwei Menschen durch Schüsse.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F4"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old village street",
+        "archive_query_en": "Schattendorf village view 1920s",
+        "archive_query_local": "Ortsansicht Schattendorf 1920er",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-04",
+      "act_id": 1,
+      "text": "Einer von ihnen ist ein Junge, sechs Jahre alt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F4"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "winter village street fog",
+        "archive_query_en": "Schattendorf memorial 1927 victims",
+        "archive_query_local": "Schattendorf Gedenkstein Opfer 1927",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-05",
+      "act_id": 1,
+      "text": "Am 14. Juli spricht das Schattendorf-Urteil die drei Schützen frei: Es sei Notwehr gewesen.",
       "evidence": "belegt",
       "fact_ids": [
        "F12"
       ],
-      "pause_before": "long",
+      "pause_before": "short",
       "shots": [
        {
         "source": "archive_photo",
@@ -153,9 +203,9 @@
       "aphorism": false
      },
      {
-      "id": "A1-04",
+      "id": "A1-06",
       "act_id": 1,
-      "text": "Die Todesschützen werden in diesem Urteil als ehrenwerte Männer bezeichnet.",
+      "text": "Die Täter werden dabei als „ehrenwerte Männer“ dargestellt.",
       "evidence": "belegt",
       "fact_ids": [
        "F12"
@@ -164,12 +214,12 @@
       "shots": [
        {
         "source": "stock_video",
-        "stock_query_en": "gavel resting on wooden judge desk",
+        "stock_query_en": "empty judge bench dark courtroom",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
         "ai_prompt_en": "",
-        "camera": "zoom_out",
+        "camera": "zoom_in",
         "transition": "cut"
        }
       ],
@@ -178,9 +228,9 @@
       "aphorism": false
      },
      {
-      "id": "A1-05",
+      "id": "A1-07",
       "act_id": 1,
-      "text": "Nach dem Freispruch erscheint ein Leitartikel von Friedrich Austerlitz in der Arbeiter-Zeitung.",
+      "text": "Ein Leitartikel der Arbeiter-Zeitung facht die Empörung an und treibt Menschen auf die Straße.",
       "evidence": "belegt",
       "fact_ids": [
        "F13"
@@ -196,22 +246,7 @@
         "ai_prompt_en": "",
         "camera": "pan_left_to_right",
         "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A1-06",
-      "act_id": 1,
-      "text": "Der Beitrag facht die öffentliche Empörung über das Urteil an und treibt Menschen zu Demonstrationen auf die Straße.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F13"
-      ],
-      "pause_before": "none",
-      "shots": [
+       },
        {
         "source": "archive_photo",
         "stock_query_en": "crowd gathering outside historic building street",
@@ -221,16 +256,6 @@
         "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "cut"
-       },
-       {
-        "source": "stock_video",
-        "stock_query_en": "shadowy crowd marching along cobblestone street night",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
        }
       ],
       "graphic": null,
@@ -238,9 +263,9 @@
       "aphorism": false
      },
      {
-      "id": "A1-07",
+      "id": "A1-08",
       "act_id": 1,
-      "text": "Am Mittag des nächsten Tages dringen Protestierende durch Fenster des Justizpalasts ein und verwüsten Akten.",
+      "text": "Am Mittag des 15. Juli dringen sie durch Fenster in den Justizpalast ein und verwüsten Akten.",
       "evidence": "belegt",
       "fact_ids": [
        "F18"
@@ -254,7 +279,7 @@
         "archive_query_local": "Justizpalast Wien Zerstörung Akten 1927",
         "archive_subject": "Wiener Justizpalastbrand",
         "ai_prompt_en": "",
-        "camera": "zoom_in",
+        "camera": "pan_left_to_right",
         "transition": "cut"
        }
       ],
@@ -263,7 +288,7 @@
       "aphorism": false
      },
      {
-      "id": "A1-08",
+      "id": "A1-09",
       "act_id": 1,
       "text": "Um 12:28 Uhr erhält die Wiener Berufsfeuerwehr Am Hof den ersten Notruf.",
       "evidence": "belegt",
@@ -279,7 +304,7 @@
         "archive_query_local": "Feuerwache Am Hof Wien 1920er",
         "archive_subject": "Wiener Justizpalastbrand",
         "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
+        "camera": "zoom_out",
         "transition": "cut"
        }
       ],
@@ -288,9 +313,9 @@
       "aphorism": false
      },
      {
-      "id": "A1-09",
+      "id": "A1-10",
       "act_id": 1,
-      "text": "Demonstranten sabotieren die eintreffenden Löschzüge gezielt, indem sie Schläuche durchschneiden und benachbarte Hydranten entleeren.",
+      "text": "Als die Löschzüge eintreffen, durchschneiden Demonstranten die Schläuche und entleeren Hydranten.",
       "evidence": "belegt",
       "fact_ids": [
        "F20"
@@ -313,7 +338,7 @@
       "aphorism": false
      },
      {
-      "id": "A1-10",
+      "id": "A1-11",
       "act_id": 1,
       "text": "Wie eskalierte die Wut über das Urteil binnen weniger Stunden zu einem offenen Straßenkampf in Wien?",
       "evidence": "spekulativ",
@@ -345,7 +370,7 @@
      {
       "id": "A2-00",
       "act_id": 2,
-      "text": "Am Abend des 14. Juli 1927 kursiert in Wien die Nachricht vom vollumfänglichen Freispruch der Frontkämpfer.",
+      "text": "Am Abend des 14. Juli 1927 verbreitet sich in Wien die Nachricht: Die drei Frontkämpfer sind frei.",
       "evidence": "belegt",
       "fact_ids": [
        "F14"
@@ -370,7 +395,57 @@
      {
       "id": "A2-01",
       "act_id": 2,
-      "text": "Am 15. Juli 1927 schalten die Wiener Städtischen Elektrizitätswerke die Straßenbahn stromlos.",
+      "text": "Die Frontkämpfervereinigung ist ein Wehrverband der politischen Rechten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F33"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old political document",
+        "archive_query_en": "Frontkaempfervereinigung Deutsch-Oesterreichs insignia",
+        "archive_query_local": "Abzeichen der Frontkämpfervereinigung Deutsch-Österreichs",
+        "archive_subject": "Frontkämpfervereinigung Deutsch-Österreichs",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-02",
+      "act_id": 2,
+      "text": "Am nächsten Tag warnt die Arbeiter-Zeitung, aus einer solchen Aussaat von Unrecht könne nur schweres Unheil entstehen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F34"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old newspaper headline",
+        "archive_query_en": "Arbeiter-Zeitung July 1927",
+        "archive_query_local": "Arbeiter-Zeitung Juli 1927",
+        "archive_subject": "Arbeiter-Zeitung",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-03",
+      "act_id": 2,
+      "text": "An diesem 15. Juli schalten die Städtischen Elektrizitätswerke der Straßenbahn den Strom ab.",
       "evidence": "belegt",
       "fact_ids": [
        "F15"
@@ -393,9 +468,9 @@
       "aphorism": false
      },
      {
-      "id": "A2-02",
+      "id": "A2-04",
       "act_id": 2,
-      "text": "Damit wollen die Werke einen allgemeinen Proteststreik einleiten.",
+      "text": "Sie wollen damit einen Proteststreik auslösen.",
       "evidence": "belegt",
       "fact_ids": [
        "F15"
@@ -418,7 +493,7 @@
       "aphorism": false
      },
      {
-      "id": "A2-03",
+      "id": "A2-05",
       "act_id": 2,
       "text": "Aufgebrachte Demonstranten attackieren im Verlauf der Proteste ein Polizeiwachzimmer.",
       "evidence": "belegt",
@@ -443,7 +518,7 @@
       "aphorism": false
      },
      {
-      "id": "A2-04",
+      "id": "A2-06",
       "act_id": 2,
       "text": "Zudem stürmen sie die Redaktionsräume konservativer Zeitungen wie der Reichspost.",
       "evidence": "belegt",
@@ -468,7 +543,185 @@
       "aphorism": false
      },
      {
-      "id": "A2-05",
+      "id": "A2-07",
+      "act_id": 2,
+      "text": "Vor dem Parlament fliegen Steine, berittene Polizei drängt die Menge in den Park gegenüber dem Justizpalast.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F45"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vienna parliament columns",
+        "archive_query_en": "Vienna parliament July 1927 crowd",
+        "archive_query_local": "Parlament Wien Ringstraße 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-08",
+      "act_id": 2,
+      "text": "Der Platz vor dessen Haupteingang liegt frei.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F45"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "grand palace entrance steps",
+        "archive_query_en": "Palace of Justice Vienna Schmerlingplatz",
+        "archive_query_local": "Justizpalast Wien Schmerlingplatz",
+        "archive_subject": "Wiener Justizpalast",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-09",
+      "act_id": 2,
+      "text": "Im Justizpalast fürchten Wachbeamte um ihr Leben.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19",
+       "F35"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "grand palace corridor darkness",
+        "archive_query_en": "Palace of Justice Vienna 1927 interior entrance",
+        "archive_query_local": "Wiener Justizpalast 1927 Innenraum",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-10",
+      "act_id": 2,
+      "text": "Ein früherer General, Theodor Körner, bringt sie in Sicherheit.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19",
+       "F35"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "grand marble staircase hall",
+        "archive_query_en": "Palace of Justice Vienna interior staircase",
+        "archive_query_local": "Justizpalast Wien Treppenhaus Halle",
+        "archive_subject": "Wiener Justizpalast",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-11",
+      "act_id": 2,
+      "text": "Er lässt sie als Verletzte auf Bahren hinaustragen oder in Windjacken des sozialdemokratischen Schutzbundes flüchten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19",
+       "F35"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "stretcher shadows dimly lit hall",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-12",
+      "act_id": 2,
+      "text": "Derselbe Mann wird später österreichischer Bundespräsident.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F35"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vienna hofburg palace facade",
+        "archive_query_en": "Hofburg Vienna Leopoldine Wing",
+        "archive_query_local": "Hofburg Wien Leopoldinischer Trakt",
+        "archive_subject": "Hofburg",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-13",
+      "act_id": 2,
+      "text": "Auch eine Ansprache Körners kann die Menge nicht beruhigen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F35"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "shadowy crowd marching along cobblestone street night",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-14",
       "act_id": 2,
       "text": "Polizeipräsident Johann Schober fordert den Einsatz des Bundesheeres gegen die Revolte.",
       "evidence": "belegt",
@@ -493,7 +746,7 @@
       "aphorism": false
      },
      {
-      "id": "A2-06",
+      "id": "A2-15",
       "act_id": 2,
       "text": "Die Genehmigung für diesen Einsatz verlangt er beim Wiener Bürgermeister jedoch vergeblich.",
       "evidence": "belegt",
@@ -518,9 +771,9 @@
       "aphorism": false
      },
      {
-      "id": "A2-07",
+      "id": "A2-16",
       "act_id": 2,
-      "text": "Trotz dieser Verweigerung rüstet Schober die Polizei eigenmächtig mit Gewehren aus Beständen des Bundesheeres aus.",
+      "text": "Daraufhin rüstet Schober die Polizei mit Gewehren aus Beständen des Bundesheeres aus.",
       "evidence": "belegt",
       "fact_ids": [
        "F22"
@@ -543,12 +796,37 @@
       "aphorism": false
      },
      {
-      "id": "A2-08",
+      "id": "A2-17",
       "act_id": 2,
-      "text": "Die Wiener Polizei gibt daraufhin Schüsse in die Menge ab.",
+      "text": "Er kündigt an, den Platz mit Waffengewalt räumen zu lassen, falls die Feuerwehr weiter behindert wird.",
       "evidence": "belegt",
       "fact_ids": [
-       "F23"
+       "F46"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage fire engine",
+        "archive_query_en": "Vienna fire brigade 1920s",
+        "archive_query_local": "Wiener Feuerwehr Löschzug 1920er",
+        "archive_subject": "Berufsfeuerwehr Wien",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-18",
+      "act_id": 2,
+      "text": "Die ersten Schüsse gehen in die Luft, die nächsten in die Menge.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F36"
       ],
       "pause_before": "none",
       "shots": [
@@ -559,7 +837,7 @@
         "archive_query_local": "",
         "archive_subject": "",
         "ai_prompt_en": "Cinematic dark wide shot from behind vintage 1920s Austrian police officers firing rifles into a thick smoky Vienna square at night, heavy atmosphere, silhouettes, low light dramatic historical re-enactment mood",
-        "camera": "zoom_in",
+        "camera": "pan_left_to_right",
         "transition": "cut"
        }
       ],
@@ -568,9 +846,9 @@
       "aphorism": false
      },
      {
-      "id": "A2-09",
+      "id": "A2-19",
       "act_id": 2,
-      "text": "Laut offiziellen Polizeiangaben starben dabei 84 Demonstranten und 5 Beamte.",
+      "text": "Nach Polizeiangaben sterben an diesem Tag 84 Demonstranten und 5 Beamte.",
       "evidence": "belegt",
       "fact_ids": [
        "F23"
@@ -590,7 +868,7 @@
       ],
       "graphic": {
        "kind": "number",
-       "title": "Opfer der Polizeischüsse",
+       "title": "Die Toten des 15. Juli",
        "items": [
         {
          "key": "84",
@@ -612,34 +890,9 @@
       "aphorism": false
      },
      {
-      "id": "A2-10",
+      "id": "A2-20",
       "act_id": 2,
-      "text": "Nach diesen Polizeiangaben erlitten bei den Ausschreitungen zudem 120 Polizisten schwere und 480 leichte Verletzungen.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F31"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "vintage hospital hallway dark",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A2-11",
-      "act_id": 2,
-      "text": "Auf Seiten der Zivilisten wurden insgesamt 548 Verletzte gezählt.",
+      "text": "Hunderte werden verletzt, allein auf Seiten der Zivilisten sind es 548.",
       "evidence": "belegt",
       "fact_ids": [
        "F31"
@@ -662,57 +915,7 @@
       "aphorism": false
      },
      {
-      "id": "A2-12",
-      "act_id": 2,
-      "text": "Inmitten dieser Gewalt schleust ein Helfer bedrohte Wachbeamte aus dem Justizpalast.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F19"
-      ],
-      "pause_before": "short",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "grand palace corridor darkness",
-        "archive_query_en": "Palace of Justice Vienna 1927 interior entrance",
-        "archive_query_local": "Wiener Justizpalast 1927 Innenraum",
-        "archive_subject": "Wiener Justizpalastbrand",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A2-13",
-      "act_id": 2,
-      "text": "Er tarnt sie mit Schutzbundkleidung oder lässt sie auf Tragbahren abtransportieren.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F19"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "stretcher shadows dimly lit hall",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A2-14",
+      "id": "A2-21",
       "act_id": 2,
       "text": "Gegen 18 Uhr brennen Schätzungen zufolge 5.000 bis 10.000 Quadratmeter Geschoßfläche im Justizpalast.",
       "evidence": "belegt",
@@ -728,7 +931,7 @@
         "archive_query_local": "Wiener Justizpalastbrand 15 Juli 1927",
         "archive_subject": "Wiener Justizpalastbrand",
         "ai_prompt_en": "",
-        "camera": "zoom_in",
+        "camera": "pan_left_to_right",
         "transition": "cut"
        }
       ],
@@ -737,7 +940,7 @@
       "aphorism": false
      },
      {
-      "id": "A2-15",
+      "id": "A2-22",
       "act_id": 2,
       "text": "Zur gleichen Zeit beginnen Außenteile des Gebäudes abzustürzen.",
       "evidence": "belegt",
@@ -762,7 +965,7 @@
       "aphorism": false
      },
      {
-      "id": "A2-16",
+      "id": "A2-23",
       "act_id": 2,
       "text": "Sein größtes Ausmaß erreicht das Feuer gegen 21 Uhr in 2 Obergeschoßen und den Dächern des Mitteltraktes.",
       "evidence": "belegt",
@@ -797,7 +1000,7 @@
       "aphorism": false
      },
      {
-      "id": "A2-17",
+      "id": "A2-24",
       "act_id": 2,
       "text": "Erst am 16. Juli gegen 2 Uhr morgens kann der Brand schließlich unter Kontrolle gebracht werden.",
       "evidence": "belegt",
@@ -822,9 +1025,9 @@
       "aphorism": false
      },
      {
-      "id": "A2-18",
+      "id": "A2-25",
       "act_id": 2,
-      "text": "Doch warum erging dieser Freispruch überhaupt, war die Geschworenenbank politisch gegen die Arbeiterschaft besetzt?",
+      "text": "Doch warum erging dieser Freispruch: War die Geschworenenbank gegen die Arbeiterschaft besetzt?",
       "evidence": "spekulativ",
       "fact_ids": [],
       "pause_before": "long",
@@ -849,26 +1052,26 @@
    {
     "act_id": 3,
     "name": "Der Bruch",
-    "chapter_title": "Die Zusammensetzung der Bank",
+    "chapter_title": "Die Geschworenen",
     "sentences": [
      {
       "id": "A3-00",
       "act_id": 3,
-      "text": "Über die Zusammensetzung dieser Liste entschied eine Bezirkskommission.",
+      "text": "Der Verdacht hatte eine Vorgeschichte.",
       "evidence": "belegt",
       "fact_ids": [
-       "F27"
+       "F44"
       ],
       "pause_before": "none",
       "shots": [
        {
-        "source": "archive_photo",
-        "stock_query_en": "vintage legal document desk",
-        "archive_query_en": "Austrian legal document 1920s",
-        "archive_query_local": "Österreichisches Gesetzblatt 1920",
-        "archive_subject": "Schattendorfer Urteil",
+        "source": "stock_video",
+        "stock_query_en": "old newspapers stack close up",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
         "ai_prompt_en": "",
-        "camera": "zoom_out",
+        "camera": "pan_left_to_right",
         "transition": "crossfade"
        }
       ],
@@ -879,32 +1082,32 @@
      {
       "id": "A3-01",
       "act_id": 3,
-      "text": "Die rechtliche Grundlage dafür schuf eine Gesetzesänderung in den Jahren 1919 und 1920.",
+      "text": "Nach Überfällen auf Arbeiter waren Täter in den 1920er Jahren vielfach freigesprochen oder mild bestraft worden.",
       "evidence": "belegt",
       "fact_ids": [
-       "F27"
+       "F44"
       ],
       "pause_before": "none",
       "shots": [
        {
-        "source": "stock_video",
-        "stock_query_en": "old law books library shelf",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
+        "source": "archive_photo",
+        "stock_query_en": "workers silhouettes factory gate",
+        "archive_query_en": "Austrian workers demonstration 1920s",
+        "archive_query_local": "Arbeiter Österreich 1920er Demonstration",
+        "archive_subject": "Republikanischer Schutzbund",
         "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
+        "camera": "zoom_in",
         "transition": "cut"
        }
       ],
       "graphic": null,
-      "year": "1927",
+      "year": "",
       "aphorism": false
      },
      {
       "id": "A3-02",
       "act_id": 3,
-      "text": "Bei diesem Verfahren konnte von einer politischen Färbung keine Rede sein.",
+      "text": "Doch bei dieser Geschworenenliste konnte von einer politischen Färbung keine Rede sein.",
       "evidence": "belegt",
       "fact_ids": [
        "F27"
@@ -929,21 +1132,21 @@
      {
       "id": "A3-03",
       "act_id": 3,
-      "text": "Am 5. Juli 1927 tritt diese Geschworenenbank im Schattendorfer Strafprozess zusammen.",
+      "text": "Entschieden hatte über sie eine Bezirkskommission.",
       "evidence": "belegt",
       "fact_ids": [
-       "F10"
+       "F27"
       ],
-      "pause_before": "short",
+      "pause_before": "none",
       "shots": [
        {
-        "source": "archive_photo",
-        "stock_query_en": "historic court building facade",
-        "archive_query_en": "Landesgericht fuer Strafsachen Wien 1927",
-        "archive_query_local": "Landesgericht für Strafsachen Wien 1927",
-        "archive_subject": "Schattendorfer Urteil",
+        "source": "stock_video",
+        "stock_query_en": "old typewriter official documents desk",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
         "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
+        "camera": "zoom_in",
         "transition": "cut"
        }
       ],
@@ -954,7 +1157,33 @@
      {
       "id": "A3-04",
       "act_id": 3,
-      "text": "Die insgesamt 12 Mitglieder der Bank spiegeln unterschiedliche gesellschaftliche Schichten wider.",
+      "text": "Am 5. Juli 1927 beginnt im Wiener Straflandesgericht der Prozess.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10",
+       "F24"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "courthouse facade grey stone",
+        "archive_query_en": "Vienna Regional Court for Criminal Matters building",
+        "archive_query_local": "Landesgericht für Strafsachen Wien",
+        "archive_subject": "Landesgericht für Strafsachen Wien",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-05",
+      "act_id": 3,
+      "text": "Auf der Geschworenenbank sitzen zwölf Menschen, darunter drei Beamte, zwei Landwirte und eine Hausfrau.",
       "evidence": "belegt",
       "fact_ids": [
        "F10"
@@ -970,6 +1199,16 @@
         "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "cut"
+       },
+       {
+        "source": "ai_image",
+        "stock_query_en": "vintage wooden desk shadow",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "A dark moody historical scene of an empty juror wooden bench with a single vintage 1920s woman hat resting on the desk, dramatic side lighting, shadows",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
        }
       ],
       "graphic": null,
@@ -977,9 +1216,9 @@
       "aphorism": false
      },
      {
-      "id": "A3-05",
+      "id": "A3-06",
       "act_id": 3,
-      "text": "Die größte einzelne Gruppe auf der Geschworenenbank bilden 4 Arbeiter.",
+      "text": "Die größte Gruppe sind ausgerechnet Arbeiter: vier von zwölf.",
       "evidence": "belegt",
       "fact_ids": [
        "F10"
@@ -993,31 +1232,6 @@
         "archive_query_local": "Arbeiter Österreich 1920er",
         "archive_subject": "Schattendorf",
         "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A3-06",
-      "act_id": 3,
-      "text": "Neben diesen 4 Arbeitern sitzen 3 Beamte, 2 Landwirte sowie 2 Gewerbetreibende in dem Gremium.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F10"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "old ledgers administrative office desk",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
         "camera": "zoom_out",
         "transition": "cut"
        }
@@ -1029,44 +1243,19 @@
      {
       "id": "A3-07",
       "act_id": 3,
-      "text": "Den letzten der 12 Plätze auf dieser Bank nimmt eine Hausfrau ein.",
+      "text": "Angeklagt sind Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter.",
       "evidence": "belegt",
       "fact_ids": [
-       "F10"
+       "F7"
       ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "ai_image",
-        "stock_query_en": "vintage wooden desk shadow",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "A dark moody historical scene of an empty juror wooden bench with a single vintage 1920s woman hat resting on the desk, dramatic side lighting, shadows",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A3-08",
-      "act_id": 3,
-      "text": "In diesem Strafprozess entscheidet das Gremium über mögliche hohe Kerkerstrafen für die Angeklagten.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F26"
-      ],
-      "pause_before": "none",
+      "pause_before": "short",
       "shots": [
        {
         "source": "archive_photo",
-        "stock_query_en": "prison cell iron door lock",
-        "archive_query_en": "Gravelot jail key or prison cell 1920s Austria",
-        "archive_query_local": "Strafanstalt Österreich 1920er",
-        "archive_subject": "Schattendorfer Urteil",
+        "stock_query_en": "vintage paramilitary badge paper",
+        "archive_query_en": "Frontkaempfervereinigung Deutsch-Oesterreichs emblem document",
+        "archive_query_local": "Frontkämpfervereinigung Deutsch-Österreichs",
+        "archive_subject": "Frontkämpfervereinigung Deutsch-Österreichs",
         "ai_prompt_en": "",
         "camera": "pan_right_to_left",
         "transition": "cut"
@@ -1077,9 +1266,9 @@
       "aphorism": false
      },
      {
-      "id": "A3-09",
+      "id": "A3-08",
       "act_id": 3,
-      "text": "Bei nachgewiesener Mordabsicht drohen den angeklagten Schützen 10 bis 20 Jahre Kerker oder lebenslange Haft.",
+      "text": "Bei Mordabsicht drohen ihnen 10 bis 20 Jahre Kerker oder lebenslange Haft.",
       "evidence": "belegt",
       "fact_ids": [
        "F26"
@@ -1102,9 +1291,9 @@
       "aphorism": false
      },
      {
-      "id": "A3-10",
+      "id": "A3-09",
       "act_id": 3,
-      "text": "Bei absichtlicher schwerer Körperverletzung liegt die angedrohte Strafe hingegen bei 5 Jahren Kerker.",
+      "text": "Selbst für absichtliche schwere Verletzungen wären es noch 5 Jahre.",
       "evidence": "belegt",
       "fact_ids": [
        "F26"
@@ -1112,13 +1301,13 @@
       "pause_before": "none",
       "shots": [
        {
-        "source": "stock_video",
-        "stock_query_en": "old law book page close up",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
+        "source": "archive_photo",
+        "stock_query_en": "prison cell iron door lock",
+        "archive_query_en": "Gravelot jail key or prison cell 1920s Austria",
+        "archive_query_local": "Strafanstalt Österreich 1920er",
+        "archive_subject": "Schattendorfer Urteil",
         "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
+        "camera": "pan_right_to_left",
         "transition": "cut"
        }
       ],
@@ -1127,13 +1316,12 @@
       "aphorism": false
      },
      {
-      "id": "A3-11",
+      "id": "A3-10",
       "act_id": 3,
-      "text": "Während die Geschworenenliste ohne politische Färbung entstand, verteidigt der nationalsozialistische Rechtsanwalt Walter Riehl die Schützen.",
+      "text": "Verteidigt werden sie von Walter Riehl, einem nationalsozialistischen Rechtsanwalt.",
       "evidence": "belegt",
       "fact_ids": [
-       "F6",
-       "F27"
+       "F6"
       ],
       "pause_before": "long",
       "shots": [
@@ -1153,60 +1341,9 @@
       "aphorism": false
      },
      {
-      "id": "A3-12",
+      "id": "A3-11",
       "act_id": 3,
-      "text": "Riehl vertritt in diesem Verfahren die angeklagten Frontkämpfer Josef Tscharmann und Hieronymus Tscharmann.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F6",
-       "F7"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "vintage paramilitary badge paper",
-        "archive_query_en": "Frontkaempfervereinigung Deutsch-Oesterreichs emblem document",
-        "archive_query_local": "Frontkämpfervereinigung Deutsch-Österreichs",
-        "archive_subject": "Frontkämpfervereinigung Deutsch-Österreichs",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A3-13",
-      "act_id": 3,
-      "text": "Als dritter angeklagter Frontkämpfer sitzt neben ihnen Johann Pinter auf der Anklagebank.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F7"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "empty courtroom dock dark wood",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A3-14",
-      "act_id": 3,
-      "text": "Während der gesamten Verhandlung berufen sich alle 3 Männer konsequent auf Notwehr.",
+      "text": "Vor Gericht bleiben alle drei bei einer Erklärung: Notwehr.",
       "evidence": "belegt",
       "fact_ids": [
        "F7"
@@ -1220,6 +1357,31 @@
         "archive_query_local": "Prozessprotokoll Schattendorf 1927",
         "archive_subject": "Schattendorfer Urteil",
         "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-12",
+      "act_id": 3,
+      "text": "Die Aussagen der Zeugen stimmen damit nur zum Teil überein.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F37"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "empty witness stand courtroom wood",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "cut"
        }
@@ -1229,19 +1391,18 @@
       "aphorism": false
      },
      {
-      "id": "A3-15",
+      "id": "A3-13",
       "act_id": 3,
-      "text": "Am Ende des Prozesses stimmen die 12 Geschworenen über die Schuldfrage ab.",
+      "text": "Der Staatsanwalt plädiert auf schuldig.",
       "evidence": "belegt",
       "fact_ids": [
-       "F10",
-       "F11"
+       "F37"
       ],
-      "pause_before": "long",
+      "pause_before": "none",
       "shots": [
        {
         "source": "stock_video",
-        "stock_query_en": "wooden ballot box shadows dark room",
+        "stock_query_en": "old legal file pages turning",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
@@ -1255,14 +1416,39 @@
       "aphorism": false
      },
      {
-      "id": "A3-16",
+      "id": "A3-14",
       "act_id": 3,
-      "text": "Entgegen dem Eindruck eines klaren Freispruchs votiert tatsächlich die Mehrheit für eine Verurteilung.",
+      "text": "Dann stimmen die Geschworenen ab.",
       "evidence": "belegt",
       "fact_ids": [
        "F11"
       ],
-      "pause_before": "long",
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "wooden ballot box shadows dark room",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-15",
+      "act_id": 3,
+      "text": "Das Ergebnis passt nicht zu einem Freispruch.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F11"
+      ],
+      "pause_before": "none",
       "shots": [
        {
         "source": "archive_photo",
@@ -1280,14 +1466,14 @@
       "aphorism": false
      },
      {
-      "id": "A3-17",
+      "id": "A3-16",
       "act_id": 3,
-      "text": "Das genaue Ergebnis lautet 7 zu 5 Stimmen für schuldig.",
+      "text": "Sieben halten die Angeklagten für schuldig, fünf nicht.",
       "evidence": "belegt",
       "fact_ids": [
        "F11"
       ],
-      "pause_before": "none",
+      "pause_before": "short",
       "shots": [
        {
         "source": "stock_video",
@@ -1305,9 +1491,9 @@
       "aphorism": false
      },
      {
-      "id": "A3-18",
+      "id": "A3-17",
       "act_id": 3,
-      "text": "Für einen gültigen Schuldspruch verlangte das Gesetz jedoch zwingend eine Zweidrittelmehrheit.",
+      "text": "Doch für einen Schuldspruch verlangt das Gesetz eine Zweidrittelmehrheit.",
       "evidence": "belegt",
       "fact_ids": [
        "F11"
@@ -1330,14 +1516,14 @@
       "aphorism": false
      },
      {
-      "id": "A3-19",
+      "id": "A3-18",
       "act_id": 3,
-      "text": "Mit 7 Stimmen wird diese gesetzliche Hürde um ein einziges Votum verfehlt, sodass der Freispruch folgt.",
+      "text": "Acht Stimmen wären nötig gewesen, eine einzige fehlte.",
       "evidence": "belegt",
       "fact_ids": [
        "F11"
       ],
-      "pause_before": "none",
+      "pause_before": "short",
       "shots": [
        {
         "source": "stock_video",
@@ -1347,6 +1533,32 @@
         "archive_subject": "",
         "ai_prompt_en": "",
         "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-19",
+      "act_id": 3,
+      "text": "So kommen die drei Schützen frei, obwohl die meisten Geschworenen sie für schuldig hielten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F11",
+       "F12"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "empty courtroom dock dark wood",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
         "transition": "cut"
        }
       ],
@@ -1411,7 +1623,7 @@
      {
       "id": "A4-00",
       "act_id": 4,
-      "text": "Man hatte sich im Jahr 1926 darauf verständigt, weder Schutzbund noch Heimwehr im Burgenland zuzulassen.",
+      "text": "Im Burgenland sollte es eigentlich weder Schutzbund noch Heimwehr geben, darüber war man sich einig.",
       "evidence": "belegt",
       "fact_ids": [
        "F25"
@@ -1461,12 +1673,135 @@
      {
       "id": "A4-02",
       "act_id": 4,
-      "text": "Im Jänner 1927 führten in Schattendorf dennoch 2 getrennte politische Versammlungen zu tödlichen Schüssen.",
+      "text": "Doch die Frontkämpfer formieren sich dort, und auch die Sozialdemokraten stellen einen örtlichen Schutzbund auf.",
       "evidence": "belegt",
       "fact_ids": [
-       "F1",
-       "F3",
-       "F4"
+       "F38"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "marching group silhouette",
+        "archive_query_en": "Republikanischer Schutzbund members",
+        "archive_query_local": "Mitglieder des Republikanischen Schutzbundes",
+        "archive_subject": "Republikanischer Schutzbund",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1926",
+      "aphorism": false
+     },
+     {
+      "id": "A4-03",
+      "act_id": 4,
+      "text": "Schon 1926 kommt es bei Versammlungen und Aufmärschen immer wieder zu Raufereien.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F38"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "crowd silhouettes smoke street night",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1926",
+      "aphorism": false
+     },
+     {
+      "id": "A4-04",
+      "act_id": 4,
+      "text": "Schattendorf, 30. Jänner 1927: Der burgenländische Grenzort ist zu dieser Zeit überwiegend sozialdemokratisch geprägt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "winter village night snow",
+        "archive_query_en": "Schattendorf Burgenland village",
+        "archive_query_local": "Ortsansicht Schattendorf",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-05",
+      "act_id": 4,
+      "text": "Mitglieder der Frontkämpfervereinigung halten an diesem Tag eine Versammlung im Gasthof Tscharmann ab.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old tavern exterior",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-06",
+      "act_id": 4,
+      "text": "Der Schutzbund trifft sich am selben Tag im Gasthof Moser.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old tavern interior lamp",
+        "archive_query_en": "Republikanischer Schutzbund march 1920s",
+        "archive_query_local": "Republikanischer Schutzbund Aufmarsch",
+        "archive_subject": "Republikanischer Schutzbund",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-07",
+      "act_id": 4,
+      "text": "Zwischen den beiden Gasthöfen liegen 500 Meter.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F39"
       ],
       "pause_before": "none",
       "shots": [
@@ -1486,87 +1821,13 @@
       "aphorism": false
      },
      {
-      "id": "A4-03",
+      "id": "A4-08",
       "act_id": 4,
-      "text": "Schattendorf, 30. Jänner 1927: Der burgenländische Grenzort ist zu dieser Zeit überwiegend sozialdemokratisch geprägt.",
+      "text": "Am Bahnhof treffen weitere Frontkämpfer aus den Nachbargemeinden ein.",
       "evidence": "belegt",
       "fact_ids": [
-       "F1"
-      ],
-      "pause_before": "short",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "old village street",
-        "archive_query_en": "Schattendorf village view 1920s",
-        "archive_query_local": "Ortsansicht Schattendorf 1920er",
-        "archive_subject": "Schattendorf",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A4-04",
-      "act_id": 4,
-      "text": "Mitglieder der Frontkämpfervereinigung halten an diesem Tag eine Versammlung im Gasthof Tscharmann ab.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F1"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "old tavern exterior",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A4-05",
-      "act_id": 4,
-      "text": "Daraufhin organisiert der Republikanische Schutzbund als Antwort seine eigene Gegenversammlung im Gasthof Moser.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F1"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "marching group silhouette",
-        "archive_query_en": "Republikanischer Schutzbund members",
-        "archive_query_local": "Mitglieder des Republikanischen Schutzbundes",
-        "archive_subject": "Republikanischer Schutzbund",
-        "ai_prompt_en": "",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A4-06",
-      "act_id": 4,
-      "text": "Am Bahnhof von Schattendorf treffen an diesem Tag weitere Unterstützungskräfte für die Frontkämpfer ein.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F2"
+       "F2",
+       "F39"
       ],
       "pause_before": "none",
       "shots": [
@@ -1586,9 +1847,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-07",
+      "id": "A4-09",
       "act_id": 4,
-      "text": "Mitglieder des Schutzbundes vertreiben diese eintreffende Verstärkung jedoch direkt vom Bahnhof des Grenzortes.",
+      "text": "Die Schutzbündler vertreiben diese Verstärkung.",
       "evidence": "belegt",
       "fact_ids": [
        "F2"
@@ -1611,9 +1872,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-08",
+      "id": "A4-10",
       "act_id": 4,
-      "text": "Anschließend ziehen die Schutzbündler zum Gasthof Tscharmann und dringen unter Schmährufen in das Haus ihrer Gegner ein.",
+      "text": "Anschließend ziehen sie zum Gasthof Tscharmann und dringen unter Schmährufen in das Haus ihrer Gegner ein.",
       "evidence": "belegt",
       "fact_ids": [
        "F1",
@@ -1630,16 +1891,6 @@
         "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "cut"
-       },
-       {
-        "source": "archive_photo",
-        "stock_query_en": "old political document",
-        "archive_query_en": "Frontkaempfervereinigung Deutsch-Oesterreichs insignia",
-        "archive_query_local": "Abzeichen der Frontkämpfervereinigung Deutsch-Österreichs",
-        "archive_subject": "Frontkämpfervereinigung Deutsch-Österreichs",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
        }
       ],
       "graphic": null,
@@ -1647,7 +1898,7 @@
       "aphorism": false
      },
      {
-      "id": "A4-09",
+      "id": "A4-11",
       "act_id": 4,
       "text": "Die tödlichen Schüsse fallen nicht beim Eindringen, sondern erst, als der Schutzbund bereits vorbeigezogen ist.",
       "evidence": "belegt",
@@ -1673,9 +1924,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-10",
+      "id": "A4-12",
       "act_id": 4,
-      "text": "Die 3 Frontkämpfer Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter schießen aus einem vergitterten Schlafzimmerfenster.",
+      "text": "Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter schießen aus einem vergitterten Schlafzimmerfenster.",
       "evidence": "belegt",
       "fact_ids": [
        "F3"
@@ -1698,36 +1949,13 @@
       "aphorism": false
      },
      {
-      "id": "A4-11",
+      "id": "A4-13",
       "act_id": 4,
-      "text": "Sie feuern dabei auf die Straße, ohne selbst dort zu stehen.",
+      "text": "Vor Gericht werden sie das Notwehr nennen.",
       "evidence": "belegt",
       "fact_ids": [
-       "F3"
+       "F7"
       ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "stock_video",
-        "stock_query_en": "dark street lamp",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
-        "ai_prompt_en": "",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A4-12",
-      "act_id": 4,
-      "text": "Für die später beanspruchte Notwehr bietet diese Schussposition eine bemerkenswerte Ausgangslage.",
-      "evidence": "ueberleitung",
-      "fact_ids": [],
       "pause_before": "none",
       "shots": [
        {
@@ -1742,13 +1970,13 @@
        }
       ],
       "graphic": null,
-      "year": "",
+      "year": "1927",
       "aphorism": false
      },
      {
-      "id": "A4-13",
+      "id": "A4-14",
       "act_id": 4,
-      "text": "Die abgegebenen Schüsse aus diesem vergitterten Fenster treffen insgesamt 7 Menschen.",
+      "text": "Die Schüsse aus diesem Fenster treffen sieben Menschen.",
       "evidence": "belegt",
       "fact_ids": [
        "F3",
@@ -1772,9 +2000,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-14",
+      "id": "A4-15",
       "act_id": 4,
-      "text": "Sie töten 2 Menschen, darunter den Invaliden Matthias Csmarits, und verletzen 5 weitere Personen.",
+      "text": "Der Kriegsinvalide Matthias Csmarits stirbt, fünf weitere Menschen werden verletzt.",
       "evidence": "belegt",
       "fact_ids": [
        "F4"
@@ -1797,9 +2025,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-15",
+      "id": "A4-16",
       "act_id": 4,
-      "text": "Das zweite Todesopfer ist ein Kind, der 6 Jahre alte Josef Grössing.",
+      "text": "Der sechsjährige Junge, der an diesem Tag stirbt, heißt Josef Grössing.",
       "evidence": "belegt",
       "fact_ids": [
        "F4"
@@ -1822,12 +2050,13 @@
       "aphorism": false
      },
      {
-      "id": "A4-16",
+      "id": "A4-17",
       "act_id": 4,
-      "text": "Am 2. Februar 1927 fand schließlich das Begräbnis der beiden Schattendorfer Opfer statt.",
+      "text": "Am 2. Februar 1927 begleitet ein kilometerlanger Trauerzug die beiden Toten.",
       "evidence": "belegt",
       "fact_ids": [
-       "F5"
+       "F5",
+       "F40"
       ],
       "pause_before": "long",
       "shots": [
@@ -1847,9 +2076,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-17",
+      "id": "A4-18",
       "act_id": 4,
-      "text": "An diesem Begräbnistag legten Arbeiter in ganz Österreich die Arbeit nieder.",
+      "text": "An diesem Tag legen Arbeiter in ganz Österreich für 15 Minuten die Arbeit nieder.",
       "evidence": "belegt",
       "fact_ids": [
        "F5"
@@ -1872,34 +2101,9 @@
       "aphorism": false
      },
      {
-      "id": "A4-18",
-      "act_id": 4,
-      "text": "In allen Landesteilen dauerte diese Arbeitsniederlegung 15 Minuten lang.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F5"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "old newspaper headline",
-        "archive_query_en": "Arbeiter-Zeitung February 1927 strike",
-        "archive_query_local": "Arbeiter-Zeitung Februar 1927 Streik",
-        "archive_subject": "Schattendorfer Urteil",
-        "ai_prompt_en": "",
-        "camera": "pan_left_to_right",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
       "id": "A4-19",
       "act_id": 4,
-      "text": "Welche entscheidenden Fragen zu den Schüssen von Schattendorf blieben im Gerichtssaal und in den Akten ungeklärt?",
+      "text": "Welche Fragen zu den Schüssen von Schattendorf blieben selbst im Gerichtssaal offen?",
       "evidence": "spekulativ",
       "fact_ids": [],
       "pause_before": "short",
@@ -1929,7 +2133,7 @@
      {
       "id": "A5-00",
       "act_id": 5,
-      "text": "Erstens blieb im Gerichtsprozess offen, ob Angehörige des Republikanischen Schutzbundes ebenfalls geschossen haben.",
+      "text": "Im Prozess blieb offen, ob auch Schutzbündler mit kleinkalibrigen Revolvern geschossen hatten.",
       "evidence": "spekulativ",
       "fact_ids": [
        "F8"
@@ -1954,12 +2158,12 @@
      {
       "id": "A5-01",
       "act_id": 5,
-      "text": "Dabei sollen Schutzbündler möglicherweise ihrerseits Schüsse aus kleinkalibrigen Revolvern abgegeben haben.",
+      "text": "Ebenso offen blieb, welcher der drei Angeklagten die tödlichen Schüsse abgefeuert hatte.",
       "evidence": "spekulativ",
       "fact_ids": [
-       "F8"
+       "F9"
       ],
-      "pause_before": "none",
+      "pause_before": "short",
       "shots": [
        {
         "source": "stock_video",
@@ -1979,37 +2183,12 @@
      {
       "id": "A5-02",
       "act_id": 5,
-      "text": "Zweitens soll das Gericht nicht festgestellt haben, welche Schusswaffe der 3 Angeklagten die tödlichen Treffer verursachte.",
-      "evidence": "spekulativ",
-      "fact_ids": [
-       "F9"
-      ],
-      "pause_before": "short",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "old courtroom interior",
-        "archive_query_en": "Josef Tscharmann portrait",
-        "archive_query_local": "Josef Tscharmann Porträt",
-        "archive_subject": "Josef Tscharmann",
-        "ai_prompt_en": "",
-        "camera": "zoom_out",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
-      "id": "A5-03",
-      "act_id": 5,
-      "text": "Die Tatwaffe von Schattendorf selbst war jedoch ein aus einer österreichischen Infanteriewaffe umgearbeitetes Jagdgewehr.",
+      "text": "Die Tatwaffe gibt es noch: ein Jagdgewehr, umgebaut aus einer österreichischen Infanteriewaffe.",
       "evidence": "belegt",
       "fact_ids": [
        "F32"
       ],
-      "pause_before": "none",
+      "pause_before": "short",
       "shots": [
        {
         "source": "ai_image",
@@ -2027,10 +2206,60 @@
       "aphorism": false
      },
      {
+      "id": "A5-03",
+      "act_id": 5,
+      "text": "Sie ist im Heeresgeschichtlichen Museum in Wien ausgestellt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F41"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "museum hall display cases",
+        "archive_query_en": "Museum of Military History Vienna",
+        "archive_query_local": "Heeresgeschichtliches Museum Wien",
+        "archive_subject": "Heeresgeschichtliches Museum",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     },
+     {
       "id": "A5-04",
       "act_id": 5,
-      "text": "Eine Fernsehdokumentation von 2017 behauptet, der Freispruch habe auf komplexen Widersprüchen im Prozessakt basiert.",
-      "evidence": "behauptet",
+      "text": "Dort liegen auch angesengte Akten aus dem Justizpalast.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F41"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "burnt paper edges old documents",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     },
+     {
+      "id": "A5-05",
+      "act_id": 5,
+      "text": "2017 stellt eine Fernsehdokumentation Teile des Prozesses am Originalschauplatz nach.",
+      "evidence": "belegt",
       "fact_ids": [
        "F24"
       ],
@@ -2038,7 +2267,7 @@
       "shots": [
        {
         "source": "stock_video",
-        "stock_query_en": "old legal documents dust",
+        "stock_query_en": "empty courtroom benches light",
         "archive_query_en": "",
         "archive_query_local": "",
         "archive_subject": "",
@@ -2049,17 +2278,17 @@
       ],
       "graphic": {
        "kind": "dossier",
-       "title": "Befund der Prozessakten",
+       "title": "Der Prozess, nachgestellt",
        "items": [
         {
          "key": "F24",
-         "text": "Laut Fernsehdokumentation von 2017 basierte der Freispruch auf komplexen Widersprüchen im 1.025-seitigen Prozessakt und widerspricht einem simplen Schwarz-Weiß-Bild eines reinen Justizversagens."
+         "text": "Eine Fernsehdokumentation stellte 2017 Teile des Prozesses am Originalschauplatz im Wiener Straflandesgericht nach, gestützt auf den 1.025-seitigen Prozessakt."
         }
        ],
        "fact_ids": [
         "F24"
        ],
-       "status": "behauptet",
+       "status": "belegt",
        "source": "Wikipedia – Schattendorfer Urteil",
        "index": 3,
        "span": 1,
@@ -2071,10 +2300,10 @@
       "aphorism": false
      },
      {
-      "id": "A5-05",
+      "id": "A5-06",
       "act_id": 5,
-      "text": "Laut dieser Dokumentation umfasste dieser Akt zum Schattendorfer Verfahren insgesamt 1.025 Seiten.",
-      "evidence": "behauptet",
+      "text": "Grundlage ist der historische Prozessakt mit 1.025 Seiten.",
+      "evidence": "belegt",
       "fact_ids": [
        "F24"
       ],
@@ -2096,10 +2325,10 @@
       "aphorism": false
      },
      {
-      "id": "A5-06",
+      "id": "A5-07",
       "act_id": 5,
-      "text": "Nach dieser Darstellung widerspricht das Urteil dem simplen Schwarz-Weiß-Bild eines reinen Justizversagens.",
-      "evidence": "behauptet",
+      "text": "Die Sendung will zeigen, wie es zu diesem Freispruch kam.",
+      "evidence": "belegt",
       "fact_ids": [
        "F24"
       ],
@@ -2121,44 +2350,21 @@
       "aphorism": false
      },
      {
-      "id": "A5-07",
+      "id": "A5-08",
       "act_id": 5,
-      "text": "Zwischen dem Freispruch und den Bränden in Wien lag nur ein Tag.",
-      "evidence": "ueberleitung",
-      "fact_ids": [],
+      "text": "Unter den Augenzeugen des Brandes war der junge Elias Canetti, der später den Literaturnobelpreis erhielt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F42"
+      ],
       "pause_before": "long",
       "shots": [
        {
         "source": "archive_photo",
-        "stock_query_en": "old newspaper headline",
-        "archive_query_en": "Arbeiter-Zeitung July 1927",
-        "archive_query_local": "Arbeiter-Zeitung Juli 1927",
-        "archive_subject": "Arbeiter-Zeitung",
-        "ai_prompt_en": "",
-        "camera": "pan_right_to_left",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "",
-      "aphorism": false
-     },
-     {
-      "id": "A5-08",
-      "act_id": 5,
-      "text": "Demonstranten stilisierten den Wiener Justizpalast an jenem 15. Juli zum zentralen Angriffsziel.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F17"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "grand neoclassical building facade",
-        "archive_query_en": "Wiener Justizpalast 1927 crowd",
-        "archive_query_local": "Wiener Justizpalast 1927 Menge",
-        "archive_subject": "Wiener Justizpalast",
+        "stock_query_en": "old book writer desk lamp",
+        "archive_query_en": "Elias Canetti portrait",
+        "archive_query_local": "Elias Canetti Porträt",
+        "archive_subject": "Elias Canetti",
         "ai_prompt_en": "",
         "camera": "zoom_in",
         "transition": "cut"
@@ -2171,19 +2377,70 @@
      {
       "id": "A5-09",
       "act_id": 5,
-      "text": "Das Gebäude selbst beherbergte zu jener Zeit überwiegend Zivilgerichte.",
+      "text": "Das Feuer wird zum Auslöser seiner jahrzehntelangen Studie über „Masse und Macht“.",
       "evidence": "belegt",
       "fact_ids": [
-       "F17"
+       "F42"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "crowd silhouettes from above",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     },
+     {
+      "id": "A5-10",
+      "act_id": 5,
+      "text": "Seit 2007 erinnert im Justizpalast eine Tafel an die Toten und an den Bürgerkrieg, der 1934 folgte.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F47"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "stone memorial plaque wall",
+        "archive_query_en": "Palace of Justice Vienna memorial plaque",
+        "archive_query_local": "Gedenktafel Justizpalast Wien 15. Juli 1927",
+        "archive_subject": "Wiener Justizpalast",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2007",
+      "aphorism": false
+     },
+     {
+      "id": "A5-11",
+      "act_id": 5,
+      "text": "Der Menge galt der Justizpalast als Symbol einer parteiischen Justiz.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F17",
+       "F43"
       ],
       "pause_before": "long",
       "shots": [
        {
-        "source": "stock_video",
-        "stock_query_en": "empty marble hallway columns",
-        "archive_query_en": "",
-        "archive_query_local": "",
-        "archive_subject": "",
+        "source": "archive_photo",
+        "stock_query_en": "grand neoclassical building facade",
+        "archive_query_en": "Wiener Justizpalast 1927 crowd",
+        "archive_query_local": "Wiener Justizpalast 1927 Menge",
+        "archive_subject": "Wiener Justizpalast",
         "ai_prompt_en": "",
         "camera": "pan_left_to_right",
         "transition": "cut"
@@ -2194,27 +2451,80 @@
       "aphorism": false
      },
      {
-      "id": "A5-10",
+      "id": "A5-12",
       "act_id": 5,
-      "text": "Das Feuer traf vor allem Gerichte, die mit dem Prozess nichts verband.",
-      "evidence": "ueberleitung",
-      "fact_ids": [],
-      "pause_before": "long",
+      "text": "Verhandelt wurden dort aber vor allem Zivilsachen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F17"
+      ],
+      "pause_before": "none",
       "shots": [
        {
-        "source": "archive_photo",
-        "stock_query_en": "building fire smoke distance",
-        "archive_query_en": "Wiener Justizpalastbrand 1927",
-        "archive_query_local": "Wiener Justizpalastbrand 1927",
-        "archive_subject": "Wiener Justizpalastbrand",
+        "source": "stock_video",
+        "stock_query_en": "empty marble hallway columns",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
         "ai_prompt_en": "",
         "camera": "zoom_out",
         "transition": "cut"
        }
       ],
       "graphic": null,
-      "year": "",
-      "aphorism": true
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-13",
+      "act_id": 5,
+      "text": "Der Prozess um Schattendorf hatte in einem anderen Gebäude stattgefunden.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F24"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "courthouse facade grey stone",
+        "archive_query_en": "Vienna Regional Court for Criminal Matters building",
+        "archive_query_local": "Landesgericht für Strafsachen Wien",
+        "archive_subject": "Landesgericht für Strafsachen Wien",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-14",
+      "act_id": 5,
+      "text": "Auf zwei Tote in Schattendorf folgten in Wien laut Polizei 89.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F4",
+       "F23"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "cemetery stone monument autumn",
+        "archive_query_en": "Vienna Central Cemetery memorial victims July 1927",
+        "archive_query_local": "Zentralfriedhof Wien Grabdenkmal Opfer 15. Juli 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
      }
     ]
    }
@@ -2310,7 +2620,7 @@
    },
    {
     "id": "F12",
-    "claim": "Am 14. Juli 1927 erging der richterliche Freispruch aller Angeklagten unter Anerkennung von Notwehr, wobei die Todesschützen als ehrenwerte Männer bezeichnet wurden.",
+    "claim": "Am 14. Juli 1927 wurden alle Angeklagten freigesprochen; das Tötungsdelikt wurde als Notwehr dargestellt und die Täter als „ehrenwerte Männer“.",
     "status": "belegt",
     "year": "1927",
     "source_id": "S1",
@@ -2390,7 +2700,7 @@
    },
    {
     "id": "F22",
-    "claim": "Nach der Verweigerung eines Heereseinsatzes rüstete Schober die Exekutive eigenmächtig mit Gewehren aus den Beständen des Bundesheeres aus.",
+    "claim": "Nach der Verweigerung eines Heereseinsatzes rüstete Schober die Polizei mit Gewehren aus Heeresbeständen aus.",
     "status": "belegt",
     "year": "1927",
     "source_id": "S3",
@@ -2406,17 +2716,17 @@
    },
    {
     "id": "F24",
-    "claim": "Laut Fernsehdokumentation von 2017 basierte der Freispruch auf komplexen Widersprüchen im 1.025-seitigen Prozessakt und widerspricht einem simplen Schwarz-Weiß-Bild eines reinen Justizversagens.",
-    "status": "behauptet",
+    "claim": "Eine Fernsehdokumentation stellte 2017 Teile des Prozesses am Originalschauplatz im Wiener Straflandesgericht nach, gestützt auf den 1.025-seitigen Prozessakt.",
+    "status": "belegt",
     "year": "2017",
     "source_id": "S1",
     "quote": ""
    },
    {
     "id": "F25",
-    "claim": "Um dem ungarischen Horthy-Regime keinen Vorwand zur Rückgewinnung des Burgenlandes zu geben, hatte man sich zuvor darauf verständigt, weder den Schutzbund noch die Heimwehr im Burgenland zuzulassen.",
+    "claim": "Um dem ungarischen Horthy-Regime keinen Vorwand zur Rückgewinnung des Burgenlandes zu geben, war man sich einig, weder den Schutzbund noch die Heimwehr im Burgenland zuzulassen.",
     "status": "belegt",
-    "year": "1926",
+    "year": "",
     "source_id": "S1",
     "quote": ""
    },
@@ -2475,16 +2785,135 @@
     "year": "1927",
     "source_id": "S3",
     "quote": ""
+   },
+   {
+    "id": "F33",
+    "claim": "Die Frontkämpfervereinigung Deutsch-Österreichs war ein Wehrverband der politischen Rechten.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S4",
+    "quote": ""
+   },
+   {
+    "id": "F34",
+    "claim": "Im Leitartikel der Arbeiter-Zeitung zum Freispruch warnte Friedrich Austerlitz, aus einer Aussaat von Unrecht könne nur schweres Unheil entstehen.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F35",
+    "claim": "Der frühere General und spätere Bundespräsident Theodor Körner brachte die um ihr Leben fürchtenden Wachbeamten in Sicherheit, als Verletzte getarnt auf Bahren oder in Windjacken von Schutzbündlern. Eine Ansprache Körners an die Menge scheiterte.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F36",
+    "claim": "Die ersten Schüsse der Polizei fielen in die Luft, die folgenden in die Menge.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F37",
+    "claim": "Die Zeugenaussagen stimmten nur teilweise mit den Aussagen der Angeklagten überein; der Staatsanwalt plädierte auf schuldig.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F38",
+    "claim": "Im Burgenland formierten sich die Frontkämpfer, worauf die Sozialdemokraten eine lokale Schutzbundorganisation aufstellten; schon 1926 kam es immer wieder zu Raufereien bei Versammlungen und Aufmärschen.",
+    "status": "belegt",
+    "year": "1926",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F39",
+    "claim": "Die Gasthäuser Moser und Tscharmann lagen 500 Meter auseinander; die Frontkämpfer holten sich Unterstützung aus den Nachbargemeinden.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F40",
+    "claim": "Die Beerdigung der beiden Toten in Klingenbach und Schattendorf wurde von einem kilometerlangen Trauerzug begleitet.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F41",
+    "claim": "Im Heeresgeschichtlichen Museum in Wien sind die Tatwaffe von Schattendorf und angesengte Aktenstücke aus dem Justizpalast ausgestellt.",
+    "status": "belegt",
+    "year": "",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F42",
+    "claim": "Elias Canetti, der spätere Literaturnobelpreisträger, war als junger Mann Augenzeuge des Brandes; das Ereignis wurde zum Auslöser seiner jahrzehntelangen Studie über Masse und Macht.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F44",
+    "claim": "Im Österreich der 1920er Jahre wurden Täter nach Anschlägen auf Anhänger der Arbeiterschaft trotz Zeugen und Beweisen vielfach freigesprochen oder zu milden Strafen verurteilt.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F45",
+    "claim": "Als die Menge die Sicherheitskräfte vor dem Parlament mit Steinen angriff, drängte berittene Polizei sie in die Parkanlage gegenüber dem Justizpalast; der Platz vor dessen Haupteingang lag frei.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F46",
+    "claim": "Schober kündigte an, den Platz mit Waffengewalt räumen zu lassen, falls die Feuerwehr weiter behindert werde.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F47",
+    "claim": "Am 11. Juli 2007 wurde im Justizpalast eine Gedenktafel enthüllt; ihr Text nennt 89 Tote und den Bürgerkrieg des Jahres 1934.",
+    "status": "belegt",
+    "year": "2007",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F43",
+    "claim": "Den Demonstranten galt der Justizpalast als Symbol der als parteiisch empfundenen Justiz.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
    }
   ],
   "seo": {
-   "title": "Warum Josef Tscharmann nach dem Freispruch die Wiener Justiz anzündete",
-   "description_intro": "Am 15. Juli 1927 brannte der Wiener Justizpalast, nachdem ein umstrittenes Urteil die Öffentlichkeit empört hatte. Josef Tscharmann und seine Mitangeklagten wurden wegen Notwehr freigesprochen, weil die erforderliche Mehrheit für eine Verurteilung knapp verfehlt wurde. Ein Blick in die Akten zeigt, wie aus einem Freispruch eine nationale Katastrophe wurde.",
+   "title": "Warum setzte ein Freispruch 1927 den Wiener Justizpalast in Brand?",
+   "description_intro": "Am 15. Juli 1927 brennt in Wien der Justizpalast. Am Tag zuvor sind drei Männer freigesprochen worden, deren Schüsse in Schattendorf einen Kriegsinvaliden und einen sechsjährigen Jungen getroffen hatten. Der Film folgt dem Urteil zurück bis zur Abstimmung der Geschworenen.",
    "tags": [
     "Schattendorf",
     "Justizpalastbrand",
     "Wien 1927",
-    "Josef Tscharmann",
     "Geschworenenurteil",
     "Erste Republik",
     "Republikanischer Schutzbund",
@@ -2492,36 +2921,37 @@
     "Gerichtsverfahren",
     "Historische Dokumente",
     "Österreichische Geschichte",
-    "Schattendorf-Urteil"
+    "Schattendorf-Urteil",
+    "Justizpalast Wien"
    ],
    "hashtags": [
     "#Geschichte",
     "#Wien",
     "#Justiz"
    ],
-   "thumbnail_text": "7 ZU 5",
+   "thumbnail_text": "EINE STIMME FEHLTE",
    "thumbnail_tag": "AKTE 1927",
-   "thumbnail_prompt_en": "A wide exterior shot of the historic courthouse building in Vienna in 1927 under a dark, heavy dusk sky, with low warm light hitting the weathered stone facade and tall arched windows. The right side shows the grand architectural details in sharp focus while the left side fades into deep shadow. Realistic historic documentary style with natural textures and no text.",
+   "thumbnail_prompt_en": "The Palace of Justice in Vienna, a monumental neo-Renaissance stone building, burning on a July evening in 1927: bright orange flames burst from the upper windows and the roof, lighting the pale facade and the thick smoke. The whole building stands large and brightly lit in the right half of the frame; the left half shows only calm dark blue evening sky and smoke. Realistic period photograph with vivid natural colour, no people, no text.",
    "thumbnail_device": "",
    "thumbnail_place_en": "",
    "music_mood": "tension",
-   "shorts_hook": "Ein einziges Votum verhinderte die Verurteilung – und setzte Wien in Brand.",
-   "discussion_question": "War das knappe Ergebnis von 7 zu 5 Stimmen auf der Geschworenenbank ein reines Formproblem des Gesetzes oder ein Beleg für ungelöste Widersprüche im Akt?"
+   "shorts_hook": "Ein Freispruch, und am nächsten Tag brennt der Justizpalast.",
+   "discussion_question": "Was wiegt in dieser Akte schwerer: dass der Todesschütze nie bestimmt wurde oder dass offen blieb, ob auch die andere Seite schoss?"
   },
   "short": {
    "sentence_ids": [
     "A1-00",
     "A2-00",
-    "A4-03",
-    "A4-10",
-    "A4-14",
-    "A3-14",
-    "A3-05",
-    "A3-08"
+    "A4-12",
+    "A4-11",
+    "A4-16",
+    "A3-11",
+    "A3-06",
+    "A3-14"
    ],
    "lines": [
     {
-     "text": "Am 15. Juli 1927 legen Protestierende im Wiener Justizpalast Brände.",
+     "text": "Am 15. Juli 1927 brennt in Wien der Justizpalast.",
      "evidence": "belegt",
      "fact_ids": [
       "F18"
@@ -2529,7 +2959,7 @@
      "picture": "A1-00"
     },
     {
-     "text": "Auslöser ist ein Freispruch vom Vortag. Er nennt die Schützen ehrenwerte Männer.",
+     "text": "Der Auslöser ist ein Freispruch vom Vortag.",
      "evidence": "belegt",
      "fact_ids": [
       "F12",
@@ -2538,57 +2968,53 @@
      "picture": "A2-00"
     },
     {
-     "text": "Im Jänner schießen Josef Tscharmann und zwei Männer im Grenzort Schattendorf.",
+     "text": "Im Jänner schießen drei Männer im österreichischen Grenzort Schattendorf aus einem Schlafzimmerfenster.",
      "evidence": "belegt",
      "fact_ids": [
-      "F1",
       "F3"
      ],
-     "picture": "A4-03"
+     "picture": "A4-12"
     },
     {
-     "text": "Sie feuern aus einem vergitterten Schlafzimmerfenster. Die Gegner sind bereits vorbei.",
+     "text": "Ihre politischen Gegner sind da schon vorbeigezogen.",
      "evidence": "belegt",
      "fact_ids": [
-      "F1",
-      "F2",
       "F3"
      ],
-     "picture": "A4-10"
+     "picture": "A4-11"
     },
     {
-     "text": "Ein Invalide und ein sechsjähriger Junge sterben.",
+     "text": "Ein Kriegsinvalide und ein sechsjähriger Junge sterben.",
      "evidence": "belegt",
      "fact_ids": [
       "F4"
      ],
-     "picture": "A4-14"
+     "picture": "A4-16"
     },
     {
-     "text": "Vor Gericht berufen sie sich auf Notwehr.",
+     "text": "Vor Gericht nennen die Schützen das Notwehr.",
      "evidence": "belegt",
      "fact_ids": [
       "F7"
      ],
+     "picture": "A3-11"
+    },
+    {
+     "text": "Zwölf Geschworene entscheiden. Die größte Gruppe sind Arbeiter.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F10"
+     ],
+     "picture": "A3-06"
+    },
+    {
+     "text": "Trotzdem kommen alle drei frei. Der Grund liegt in der Abstimmung.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F12",
+      "F11"
+     ],
      "picture": "A3-14"
-    },
-    {
-     "text": "Die Geschworenenliste hat keine politische Färbung. Vier von zwölf sind Arbeiter.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F10",
-      "F27"
-     ],
-     "picture": "A3-05"
-    },
-    {
-     "text": "Trotzdem folgt der Freispruch. Der Grund liegt in der Abstimmung.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F11",
-      "F12"
-     ],
-     "picture": "A3-08"
     }
    ],
    "hook_text": "Was löste den Brand im Justizpalast aus?",
@@ -2666,15 +3092,15 @@
   "case_place": "Wiener Justizpalast",
   "case_year": "1927",
   "case_no": 0,
-  "central_figure": "Josef Tscharmann",
+  "central_figure": "Wiener Justizpalast",
   "twist_fact": "F11",
   "turn_facts": {
    "2": "F22",
    "3": "F6",
    "4": "F3"
   },
-  "finale_fact": "F17",
-  "aphorism_fits": true
+  "finale_fact": "F23",
+  "aphorism_fits": false
  },
  "dossier": {
   "candidate": {
@@ -2853,7 +3279,7 @@
    },
    {
     "id": "F12",
-    "claim": "Am 14. Juli 1927 erging der richterliche Freispruch aller Angeklagten unter Anerkennung von Notwehr, wobei die Todesschützen als ehrenwerte Männer bezeichnet wurden.",
+    "claim": "Am 14. Juli 1927 wurden alle Angeklagten freigesprochen; das Tötungsdelikt wurde als Notwehr dargestellt und die Täter als „ehrenwerte Männer“.",
     "source_id": "S1",
     "evidence_quote": "Somit verkündete der Richter am 14. Juli 1927 den Freispruch der Angeklagten. Das Tötungsdelikt wurde als Notwehr dargestellt und die Täter als „ehrenwerte Männer“.",
     "status": "belegt",
@@ -2943,7 +3369,7 @@
    },
    {
     "id": "F22",
-    "claim": "Nach der Verweigerung eines Heereseinsatzes rüstete Schober die Exekutive eigenmächtig mit Gewehren aus den Beständen des Bundesheeres aus.",
+    "claim": "Nach der Verweigerung eines Heereseinsatzes rüstete Schober die Polizei mit Gewehren aus Heeresbeständen aus.",
     "source_id": "S3",
     "evidence_quote": "Daher forderte Schober, angesichts einer rasenden Menge, die das Gerichtsgebäude stürmte und anzündete, Gewehre aus Heeresbeständen an und rüstete die Polizei damit aus.",
     "status": "belegt",
@@ -2961,20 +3387,20 @@
    },
    {
     "id": "F24",
-    "claim": "Laut Fernsehdokumentation von 2017 basierte der Freispruch auf komplexen Widersprüchen im 1.025-seitigen Prozessakt und widerspricht einem simplen Schwarz-Weiß-Bild eines reinen Justizversagens.",
+    "claim": "Eine Fernsehdokumentation stellte 2017 Teile des Prozesses am Originalschauplatz im Wiener Straflandesgericht nach, gestützt auf den 1.025-seitigen Prozessakt.",
     "source_id": "S1",
     "evidence_quote": "Andreas Novak, Redaktionsleiter von „Menschen & Mächte“, schreibt dazu: „Die Dokumentation spürt wenig beachteten Zwischentönen nach. Als Kontrapunkte zum lange tradierten Schwarz-Weiß-Bild über Ursachen und Wirkungen",
-    "status": "behauptet",
+    "status": "belegt",
     "year": "2017",
     "on_topic": true
    },
    {
     "id": "F25",
-    "claim": "Um dem ungarischen Horthy-Regime keinen Vorwand zur Rückgewinnung des Burgenlandes zu geben, hatte man sich zuvor darauf verständigt, weder den Schutzbund noch die Heimwehr im Burgenland zuzulassen.",
+    "claim": "Um dem ungarischen Horthy-Regime keinen Vorwand zur Rückgewinnung des Burgenlandes zu geben, war man sich einig, weder den Schutzbund noch die Heimwehr im Burgenland zuzulassen.",
     "source_id": "S1",
     "evidence_quote": "Man war sich bereits einig, dort weder den Schutzbund noch die Heimwehr zuzulassen, um den Ungarn keine Handhabe einer Rückgewinnung des Burgenlandes zu liefern.",
     "status": "belegt",
-    "year": "1926",
+    "year": "",
     "on_topic": true
    },
    {
@@ -3039,6 +3465,156 @@
     "status": "belegt",
     "year": "1927",
     "on_topic": true
+   },
+   {
+    "id": "F33",
+    "claim": "Die Frontkämpfervereinigung Deutsch-Österreichs war ein Wehrverband der politischen Rechten.",
+    "source_id": "S4",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F34",
+    "claim": "Im Leitartikel der Arbeiter-Zeitung zum Freispruch warnte Friedrich Austerlitz, aus einer Aussaat von Unrecht könne nur schweres Unheil entstehen.",
+    "source_id": "S1",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F35",
+    "claim": "Der frühere General und spätere Bundespräsident Theodor Körner brachte die um ihr Leben fürchtenden Wachbeamten in Sicherheit, als Verletzte getarnt auf Bahren oder in Windjacken von Schutzbündlern. Eine Ansprache Körners an die Menge scheiterte.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F36",
+    "claim": "Die ersten Schüsse der Polizei fielen in die Luft, die folgenden in die Menge.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F37",
+    "claim": "Die Zeugenaussagen stimmten nur teilweise mit den Aussagen der Angeklagten überein; der Staatsanwalt plädierte auf schuldig.",
+    "source_id": "S1",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F38",
+    "claim": "Im Burgenland formierten sich die Frontkämpfer, worauf die Sozialdemokraten eine lokale Schutzbundorganisation aufstellten; schon 1926 kam es immer wieder zu Raufereien bei Versammlungen und Aufmärschen.",
+    "source_id": "S1",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1926",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F39",
+    "claim": "Die Gasthäuser Moser und Tscharmann lagen 500 Meter auseinander; die Frontkämpfer holten sich Unterstützung aus den Nachbargemeinden.",
+    "source_id": "S1",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F40",
+    "claim": "Die Beerdigung der beiden Toten in Klingenbach und Schattendorf wurde von einem kilometerlangen Trauerzug begleitet.",
+    "source_id": "S1",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F41",
+    "claim": "Im Heeresgeschichtlichen Museum in Wien sind die Tatwaffe von Schattendorf und angesengte Aktenstücke aus dem Justizpalast ausgestellt.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F42",
+    "claim": "Elias Canetti, der spätere Literaturnobelpreisträger, war als junger Mann Augenzeuge des Brandes; das Ereignis wurde zum Auslöser seiner jahrzehntelangen Studie über Masse und Macht.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F44",
+    "claim": "Im Österreich der 1920er Jahre wurden Täter nach Anschlägen auf Anhänger der Arbeiterschaft trotz Zeugen und Beweisen vielfach freigesprochen oder zu milden Strafen verurteilt.",
+    "source_id": "S1",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F45",
+    "claim": "Als die Menge die Sicherheitskräfte vor dem Parlament mit Steinen angriff, drängte berittene Polizei sie in die Parkanlage gegenüber dem Justizpalast; der Platz vor dessen Haupteingang lag frei.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F46",
+    "claim": "Schober kündigte an, den Platz mit Waffengewalt räumen zu lassen, falls die Feuerwehr weiter behindert werde.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F47",
+    "claim": "Am 11. Juli 2007 wurde im Justizpalast eine Gedenktafel enthüllt; ihr Text nennt 89 Tote und den Bürgerkrieg des Jahres 1934.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "2007",
+    "on_topic": true,
+    "quote": ""
+   },
+   {
+    "id": "F43",
+    "claim": "Den Demonstranten galt der Justizpalast als Symbol der als parteiisch empfundenen Justiz.",
+    "source_id": "S3",
+    "evidence_quote": "",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true,
+    "quote": ""
    }
   ],
   "key_figures": [
