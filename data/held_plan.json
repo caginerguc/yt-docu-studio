@@ -1,10 +1,3064 @@
 {
- "date": "2026-12-29",
+ "date": "2027-01-02",
  "lang": "de",
- "topic_id": "gang-nach-canossa-schachzug-1077",
+ "topic_id": "schattendorf-urteil-1927",
  "reason": "",
  "repairs": 0,
  "failures": 0,
- "saved_at": "2026-12-29T01:13+01:00",
- "used": true
+ "saved_at": "2027-01-02T01:52+01:00",
+ "plan": {
+  "topic_id": "schattendorf-urteil-1927",
+  "language": "de",
+  "collection_id": "intrigen_und_zusammenbrueche",
+  "working_title": "Das Schattendorf-Urteil: Warum ein Freispruch den Wiener Justizpalast entzündete",
+  "structure_variant": "rueckwaerts",
+  "trend_link": "30.01.1927",
+  "target_words": 1240,
+  "word_count": 1028,
+  "est_minutes": 8.3,
+  "sources": [
+   {
+    "id": "S1",
+    "title": "Schattendorfer Urteil",
+    "url": "https://de.wikipedia.org/wiki/Schattendorfer_Urteil",
+    "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S2",
+    "title": "Schattendorf",
+    "url": "https://de.wikipedia.org/wiki/Schattendorf",
+    "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S3",
+    "title": "Wiener Justizpalastbrand",
+    "url": "https://de.wikipedia.org/wiki/Wiener_Justizpalastbrand",
+    "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S4",
+    "title": "Frontkämpfervereinigung Deutsch-Österreichs",
+    "url": "https://de.wikipedia.org/wiki/Frontk%C3%A4mpfervereinigung_Deutsch-%C3%96sterreichs",
+    "lang": "de",
+    "kind": "wikipedia",
+    "meta": {}
+   }
+  ],
+  "acts": [
+   {
+    "act_id": 1,
+    "name": "Der Haken",
+    "chapter_title": "Das Urteil von 1927",
+    "sentences": [
+     {
+      "id": "A1-00",
+      "act_id": 1,
+      "text": "Am 15. Juli 1927 legen Protestierende an mehreren Stellen Brände im Wiener Justizpalast.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F18"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "burning classic palace smoke exterior",
+        "archive_query_en": "Palace of Justice Vienna fire 1927",
+        "archive_query_local": "Justizpalastbrand Wien 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-01",
+      "act_id": 1,
+      "text": "Warum setzte ein Freispruch vom Vortag dieses Gebäude in Brand?",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "dark courthouse facade exterior night",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     },
+     {
+      "id": "A1-02",
+      "act_id": 1,
+      "text": "Öffnen wir die Akte.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "opening old leather case file document",
+        "archive_query_en": "Austrian court file document 1920s",
+        "archive_query_local": "Gerichtsakte 1927 Schattendorf",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     },
+     {
+      "id": "A1-03",
+      "act_id": 1,
+      "text": "Am 14. Juli 1927 spricht das Schattendorf-Urteil alle Angeklagten unter Anerkennung von Notwehr frei.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F12"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage court room empty bench",
+        "archive_query_en": "Schattendorf trial defendants 1927",
+        "archive_query_local": "Schattendorfer Prozess Angeklagte 1927",
+        "archive_subject": "Frontkämpfervereinigung Deutsch-Österreichs",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-04",
+      "act_id": 1,
+      "text": "Die Todesschützen werden in diesem Urteil als ehrenwerte Männer bezeichnet.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F12"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "gavel resting on wooden judge desk",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-05",
+      "act_id": 1,
+      "text": "Nach dem Freispruch erscheint ein Leitartikel von Friedrich Austerlitz in der Arbeiter-Zeitung.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage newspaper printing headline close up",
+        "archive_query_en": "Arbeiter-Zeitung newspaper front page July 1927",
+        "archive_query_local": "Arbeiter-Zeitung 15. Juli 1927 Friedrich Austerlitz",
+        "archive_subject": "Friedrich Austerlitz",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-06",
+      "act_id": 1,
+      "text": "Der Beitrag facht die öffentliche Empörung über das Urteil an und treibt Menschen zu Demonstrationen auf die Straße.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F13"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "crowd gathering outside historic building street",
+        "archive_query_en": "Vienna 1927 July protest crowd in street",
+        "archive_query_local": "Wien 15. Juli 1927 Demonstration Ringstraße",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       },
+       {
+        "source": "stock_video",
+        "stock_query_en": "shadowy crowd marching along cobblestone street night",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-07",
+      "act_id": 1,
+      "text": "Am Mittag des nächsten Tages dringen Protestierende durch Fenster des Justizpalasts ein und verwüsten Akten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F18"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "scattered papers office floor dark",
+        "archive_query_en": "Palace of Justice Vienna interior destruction 1927",
+        "archive_query_local": "Justizpalast Wien Zerstörung Akten 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-08",
+      "act_id": 1,
+      "text": "Um 12:28 Uhr erhält die Wiener Berufsfeuerwehr Am Hof den ersten Notruf.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F28"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage fire station station building exterior",
+        "archive_query_en": "Vienna fire station Am Hof 1927",
+        "archive_query_local": "Feuerwache Am Hof Wien 1920er",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-09",
+      "act_id": 1,
+      "text": "Demonstranten sabotieren die eintreffenden Löschzüge gezielt, indem sie Schläuche durchschneiden und benachbarte Hydranten entleeren.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F20"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "cut fire hose water spilling night street",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "A silhouette of a protester severing a canvas fire hose with a sharp knife on a wet cobblestone street, heavy smoke and glow of burning building in dark background, low angle dramatic lighting",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-10",
+      "act_id": 1,
+      "text": "Wie eskalierte die Wut über das Urteil binnen weniger Stunden zu einem offenen Straßenkampf in Wien?",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "smoke rising over European city skyline evening",
+        "archive_query_en": "Vienna July 1927 riot smoke street combat",
+        "archive_query_local": "Wien Juli 1927 Straßenschlacht Rauch",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     }
+    ]
+   },
+   {
+    "act_id": 2,
+    "name": "Die bekannte Version",
+    "chapter_title": "Der Brand im Justizpalast",
+    "sentences": [
+     {
+      "id": "A2-00",
+      "act_id": 2,
+      "text": "Am Abend des 14. Juli 1927 kursiert in Wien die Nachricht vom vollumfänglichen Freispruch der Frontkämpfer.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F14"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage vienna street night",
+        "archive_query_en": "Vienna 1927 Schattendorf verdict newspaper report",
+        "archive_query_local": "Schattendorfer Urteil Zeitung 1927",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-01",
+      "act_id": 2,
+      "text": "Am 15. Juli 1927 schalten die Wiener Städtischen Elektrizitätswerke die Straßenbahn stromlos.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F15"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old tram tracks city",
+        "archive_query_en": "Vienna tramway 1927 strike",
+        "archive_query_local": "Wiener Straßenbahn 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-02",
+      "act_id": 2,
+      "text": "Damit wollen die Werke einen allgemeinen Proteststreik einleiten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F15"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage power plant controls",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-03",
+      "act_id": 2,
+      "text": "Aufgebrachte Demonstranten attackieren im Verlauf der Proteste ein Polizeiwachzimmer.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F16"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old city street crowd protest",
+        "archive_query_en": "Vienna July 1927 riots police station",
+        "archive_query_local": "Wiener Justizpalastbrand Demonstration 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-04",
+      "act_id": 2,
+      "text": "Zudem stürmen sie die Redaktionsräume konservativer Zeitungen wie der Reichspost.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F16"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old printing press building",
+        "archive_query_en": "Reichspost building Vienna 1927",
+        "archive_query_local": "Reichspost Zeitungsgebäude Wien",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-05",
+      "act_id": 2,
+      "text": "Polizeipräsident Johann Schober fordert den Einsatz des Bundesheeres gegen die Revolte.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F21"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage office desk telephone dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-06",
+      "act_id": 2,
+      "text": "Die Genehmigung für diesen Einsatz verlangt er beim Wiener Bürgermeister jedoch vergeblich.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F21"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "historical government building interior",
+        "archive_query_en": "Karl Seitz portrait mayor of vienna",
+        "archive_query_local": "Karl Seitz Porträt",
+        "archive_subject": "Karl Seitz",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-07",
+      "act_id": 2,
+      "text": "Trotz dieser Verweigerung rüstet Schober die Polizei eigenmächtig mit Gewehren aus Beständen des Bundesheeres aus.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F22"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage military rifles armory",
+        "archive_query_en": "Johann Schober portrait Vienna police president",
+        "archive_query_local": "Johann Schober Polizeipräsident",
+        "archive_subject": "Johann Schober",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-08",
+      "act_id": 2,
+      "text": "Die Wiener Polizei gibt daraufhin Schüsse in die Menge ab.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F23"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "smoky city night street",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Cinematic dark wide shot from behind vintage 1920s Austrian police officers firing rifles into a thick smoky Vienna square at night, heavy atmosphere, silhouettes, low light dramatic historical re-enactment mood",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-09",
+      "act_id": 2,
+      "text": "Laut offiziellen Polizeiangaben starben dabei 84 Demonstranten und 5 Beamte.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F23"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old official document table",
+        "archive_query_en": "Vienna July 1927 victims report document",
+        "archive_query_local": "Wiener Justizpalastbrand Opferliste 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": {
+       "kind": "number",
+       "title": "Opfer der Polizeischüsse",
+       "items": [
+        {
+         "key": "84",
+         "text": "Demonstranten|getötet laut Polizeiangaben"
+        }
+       ],
+       "fact_ids": [
+        "F23"
+       ],
+       "status": "belegt",
+       "source": "Wikipedia – Wiener Justizpalastbrand",
+       "index": 1,
+       "span": 1,
+       "connect": false,
+       "case_no": 0,
+       "label": ""
+      },
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-10",
+      "act_id": 2,
+      "text": "Nach diesen Polizeiangaben erlitten bei den Ausschreitungen zudem 120 Polizisten schwere und 480 leichte Verletzungen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F31"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage hospital hallway dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-11",
+      "act_id": 2,
+      "text": "Auf Seiten der Zivilisten wurden insgesamt 548 Verletzte gezählt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F31"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old hospital ward historical",
+        "archive_query_en": "Vienna July 1927 wounded civilians hospital",
+        "archive_query_local": "Wiener Justizpalastbrand Verletzte Zivilisten",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-12",
+      "act_id": 2,
+      "text": "Inmitten dieser Gewalt schleust ein Helfer bedrohte Wachbeamte aus dem Justizpalast.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "grand palace corridor darkness",
+        "archive_query_en": "Palace of Justice Vienna 1927 interior entrance",
+        "archive_query_local": "Wiener Justizpalast 1927 Innenraum",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-13",
+      "act_id": 2,
+      "text": "Er tarnt sie mit Schutzbundkleidung oder lässt sie auf Tragbahren abtransportieren.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F19"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "stretcher shadows dimly lit hall",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-14",
+      "act_id": 2,
+      "text": "Gegen 18 Uhr brennen Schätzungen zufolge 5.000 bis 10.000 Quadratmeter Geschoßfläche im Justizpalast.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F29"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "burning classic building night",
+        "archive_query_en": "Palace of Justice Vienna burning July 15 1927",
+        "archive_query_local": "Wiener Justizpalastbrand 15 Juli 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-15",
+      "act_id": 2,
+      "text": "Zur gleichen Zeit beginnen Außenteile des Gebäudes abzustürzen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F29"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "damaged stone facade wall",
+        "archive_query_en": "Palace of Justice Vienna collapsed roof facade 1927",
+        "archive_query_local": "Wiener Justizpalast Fassadenschaden 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-16",
+      "act_id": 2,
+      "text": "Sein größtes Ausmaß erreicht das Feuer gegen 21 Uhr in 2 Obergeschoßen und den Dächern des Mitteltraktes.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F30"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "sparks fire night darkness",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       },
+       {
+        "source": "archive_photo",
+        "stock_query_en": "building fire heavy smoke",
+        "archive_query_en": "Palace of Justice Vienna roof on fire 1927",
+        "archive_query_local": "Wiener Justizpalast Dachbrand 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-17",
+      "act_id": 2,
+      "text": "Erst am 16. Juli gegen 2 Uhr morgens kann der Brand schließlich unter Kontrolle gebracht werden.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F30"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "burnt building ruins morning light",
+        "archive_query_en": "Palace of Justice Vienna burnt ruins July 16 1927",
+        "archive_query_local": "Wiener Justizpalast Brandruine 16 Juli 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A2-18",
+      "act_id": 2,
+      "text": "Doch warum erging dieser Freispruch überhaupt, war die Geschworenenbank politisch gegen die Arbeiterschaft besetzt?",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "empty courtroom benches shadow",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     }
+    ]
+   },
+   {
+    "act_id": 3,
+    "name": "Der Bruch",
+    "chapter_title": "Die Zusammensetzung der Bank",
+    "sentences": [
+     {
+      "id": "A3-00",
+      "act_id": 3,
+      "text": "Über die Zusammensetzung dieser Liste entschied eine Bezirkskommission.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage legal document desk",
+        "archive_query_en": "Austrian legal document 1920s",
+        "archive_query_local": "Österreichisches Gesetzblatt 1920",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-01",
+      "act_id": 3,
+      "text": "Die rechtliche Grundlage dafür schuf eine Gesetzesänderung in den Jahren 1919 und 1920.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old law books library shelf",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-02",
+      "act_id": 3,
+      "text": "Bei diesem Verfahren konnte von einer politischen Färbung keine Rede sein.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F27"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "empty courtroom wooden benches",
+        "archive_query_en": "Austrian courtroom 1920s",
+        "archive_query_local": "Gerichtssaal Österreich 1920er",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-03",
+      "act_id": 3,
+      "text": "Am 5. Juli 1927 tritt diese Geschworenenbank im Schattendorfer Strafprozess zusammen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "historic court building facade",
+        "archive_query_en": "Landesgericht fuer Strafsachen Wien 1927",
+        "archive_query_local": "Landesgericht für Strafsachen Wien 1927",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-04",
+      "act_id": 3,
+      "text": "Die insgesamt 12 Mitglieder der Bank spiegeln unterschiedliche gesellschaftliche Schichten wider.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage wooden chairs empty row",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-05",
+      "act_id": 3,
+      "text": "Die größte einzelne Gruppe auf der Geschworenenbank bilden 4 Arbeiter.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage factory machinery close up",
+        "archive_query_en": "Austrian factory workers 1920s",
+        "archive_query_local": "Arbeiter Österreich 1920er",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-06",
+      "act_id": 3,
+      "text": "Neben diesen 4 Arbeitern sitzen 3 Beamte, 2 Landwirte sowie 2 Gewerbetreibende in dem Gremium.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old ledgers administrative office desk",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-07",
+      "act_id": 3,
+      "text": "Den letzten der 12 Plätze auf dieser Bank nimmt eine Hausfrau ein.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "vintage wooden desk shadow",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "A dark moody historical scene of an empty juror wooden bench with a single vintage 1920s woman hat resting on the desk, dramatic side lighting, shadows",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-08",
+      "act_id": 3,
+      "text": "In diesem Strafprozess entscheidet das Gremium über mögliche hohe Kerkerstrafen für die Angeklagten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F26"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "prison cell iron door lock",
+        "archive_query_en": "Gravelot jail key or prison cell 1920s Austria",
+        "archive_query_local": "Strafanstalt Österreich 1920er",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-09",
+      "act_id": 3,
+      "text": "Bei nachgewiesener Mordabsicht drohen den angeklagten Schützen 10 bis 20 Jahre Kerker oder lebenslange Haft.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F26"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "iron bars prison window shadow",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-10",
+      "act_id": 3,
+      "text": "Bei absichtlicher schwerer Körperverletzung liegt die angedrohte Strafe hingegen bei 5 Jahren Kerker.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F26"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old law book page close up",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-11",
+      "act_id": 3,
+      "text": "Während die Geschworenenliste ohne politische Färbung entstand, verteidigt der nationalsozialistische Rechtsanwalt Walter Riehl die Schützen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F6",
+       "F27"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage spectacles legal document desk",
+        "archive_query_en": "Walter Riehl portrait 1920s",
+        "archive_query_local": "Walter Riehl Porträt",
+        "archive_subject": "Walter Riehl",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-12",
+      "act_id": 3,
+      "text": "Riehl vertritt in diesem Verfahren die angeklagten Frontkämpfer Josef Tscharmann und Hieronymus Tscharmann.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F6",
+       "F7"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage paramilitary badge paper",
+        "archive_query_en": "Frontkaempfervereinigung Deutsch-Oesterreichs emblem document",
+        "archive_query_local": "Frontkämpfervereinigung Deutsch-Österreichs",
+        "archive_subject": "Frontkämpfervereinigung Deutsch-Österreichs",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-13",
+      "act_id": 3,
+      "text": "Als dritter angeklagter Frontkämpfer sitzt neben ihnen Johann Pinter auf der Anklagebank.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F7"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "empty courtroom dock dark wood",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-14",
+      "act_id": 3,
+      "text": "Während der gesamten Verhandlung berufen sich alle 3 Männer konsequent auf Notwehr.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F7"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage typewriter document paper",
+        "archive_query_en": "Court transcript Austria 1927",
+        "archive_query_local": "Prozessprotokoll Schattendorf 1927",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-15",
+      "act_id": 3,
+      "text": "Am Ende des Prozesses stimmen die 12 Geschworenen über die Schuldfrage ab.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F10",
+       "F11"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "wooden ballot box shadows dark room",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-16",
+      "act_id": 3,
+      "text": "Entgegen dem Eindruck eines klaren Freispruchs votiert tatsächlich die Mehrheit für eine Verurteilung.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F11"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage voting papers wooden box",
+        "archive_query_en": "Schattendorfer Prozess Urteil 1927 document",
+        "archive_query_local": "Schattendorfer Urteil Dokument 1927",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-17",
+      "act_id": 3,
+      "text": "Das genaue Ergebnis lautet 7 zu 5 Stimmen für schuldig.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F11"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "ticking antique clock close up",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-18",
+      "act_id": 3,
+      "text": "Für einen gültigen Schuldspruch verlangte das Gesetz jedoch zwingend eine Zweidrittelmehrheit.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F11"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old legal paragraph book entry",
+        "archive_query_en": "Strafprozessordnung Oesterreich 1920er",
+        "archive_query_local": "Strafprozessordnung Österreich",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-19",
+      "act_id": 3,
+      "text": "Mit 7 Stimmen wird diese gesetzliche Hürde um ein einziges Votum verfehlt, sodass der Freispruch folgt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F11"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "justice scale dark silhouette",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": {
+       "kind": "versus",
+       "title": "Votum versus Urteil",
+       "items": [
+        {
+         "key": "Mehrheitsvotum",
+         "text": "Sieben von zwölf Geschworenen stimmten für eine Verurteilung der angeklagten Schützen."
+        },
+        {
+         "key": "Gerichtsentscheidung",
+         "text": "Die verfehlte Zweidrittelmehrheit führte zum vollumfänglichen Freispruch unter Notwehr."
+        }
+       ],
+       "fact_ids": [
+        "F11",
+        "F12"
+       ],
+       "status": "belegt",
+       "source": "Wikipedia – Schattendorfer Urteil",
+       "index": 2,
+       "span": 1,
+       "connect": false,
+       "case_no": 0,
+       "label": ""
+      },
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A3-20",
+      "act_id": 3,
+      "text": "Warum war der burgenländische Grenzort Schattendorf überhaupt ein Pulverfass, und was geschah dort im Jänner 1927?",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "misty village street dusk",
+        "archive_query_en": "Schattendorf Burgenland 1920s historic photo",
+        "archive_query_local": "Schattendorf 1920er",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     }
+    ]
+   },
+   {
+    "act_id": 4,
+    "name": "Das tiefere Geheimnis",
+    "chapter_title": "Die Schüsse in Schattendorf",
+    "sentences": [
+     {
+      "id": "A4-00",
+      "act_id": 4,
+      "text": "Man hatte sich im Jahr 1926 darauf verständigt, weder Schutzbund noch Heimwehr im Burgenland zuzulassen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F25"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old map border",
+        "archive_query_en": "Burgenland map 1926",
+        "archive_query_local": "Landkarte Burgenland 1926",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": null,
+      "year": "1926",
+      "aphorism": false
+     },
+     {
+      "id": "A4-01",
+      "act_id": 4,
+      "text": "Dem ungarischen Horthy-Regime sollte damit kein Vorwand zur Rückgewinnung des Burgenlandes geboten werden.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F25"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "government building night",
+        "archive_query_en": "Miklos Horthy portrait",
+        "archive_query_local": "Miklós Horthy Porträt",
+        "archive_subject": "Miklós Horthy",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1926",
+      "aphorism": false
+     },
+     {
+      "id": "A4-02",
+      "act_id": 4,
+      "text": "Im Jänner 1927 führten in Schattendorf dennoch 2 getrennte politische Versammlungen zu tödlichen Schüssen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1",
+       "F3",
+       "F4"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "winter village night snow",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-03",
+      "act_id": 4,
+      "text": "Schattendorf, 30. Jänner 1927: Der burgenländische Grenzort ist zu dieser Zeit überwiegend sozialdemokratisch geprägt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old village street",
+        "archive_query_en": "Schattendorf village view 1920s",
+        "archive_query_local": "Ortsansicht Schattendorf 1920er",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-04",
+      "act_id": 4,
+      "text": "Mitglieder der Frontkämpfervereinigung halten an diesem Tag eine Versammlung im Gasthof Tscharmann ab.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old tavern exterior",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-05",
+      "act_id": 4,
+      "text": "Daraufhin organisiert der Republikanische Schutzbund als Antwort seine eigene Gegenversammlung im Gasthof Moser.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "marching group silhouette",
+        "archive_query_en": "Republikanischer Schutzbund members",
+        "archive_query_local": "Mitglieder des Republikanischen Schutzbundes",
+        "archive_subject": "Republikanischer Schutzbund",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-06",
+      "act_id": 4,
+      "text": "Am Bahnhof von Schattendorf treffen an diesem Tag weitere Unterstützungskräfte für die Frontkämpfer ein.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F2"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old railway tracks",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-07",
+      "act_id": 4,
+      "text": "Mitglieder des Schutzbundes vertreiben diese eintreffende Verstärkung jedoch direkt vom Bahnhof des Grenzortes.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F2"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "train station platform",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Cinematic wide shot of a 1920s railway platform at dusk, silhouettes of men in long coats and flat caps in a heated confrontation, steam from a locomotive in the background, no faces visible.",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-08",
+      "act_id": 4,
+      "text": "Anschließend ziehen die Schutzbündler zum Gasthof Tscharmann und dringen unter Schmährufen in das Haus ihrer Gegner ein.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F1",
+       "F2"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "marching boots cobblestone",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       },
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old political document",
+        "archive_query_en": "Frontkaempfervereinigung Deutsch-Oesterreichs insignia",
+        "archive_query_local": "Abzeichen der Frontkämpfervereinigung Deutsch-Österreichs",
+        "archive_subject": "Frontkämpfervereinigung Deutsch-Österreichs",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-09",
+      "act_id": 4,
+      "text": "Die tödlichen Schüsse fallen nicht beim Eindringen, sondern erst, als der Schutzbund bereits vorbeigezogen ist.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F2",
+       "F3"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "gunpowder smoke dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-10",
+      "act_id": 4,
+      "text": "Die 3 Frontkämpfer Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter schießen aus einem vergitterten Schlafzimmerfenster.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F3"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "window bars dark",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Close-up of a dark, weathered stone wall with a small barred window, a vintage rifle barrel poking through the iron bars from the shadows inside, dramatic low-key lighting.",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-11",
+      "act_id": 4,
+      "text": "Sie feuern dabei auf die Straße, ohne selbst dort zu stehen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F3"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "dark street lamp",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-12",
+      "act_id": 4,
+      "text": "Für die später beanspruchte Notwehr bietet diese Schussposition eine bemerkenswerte Ausgangslage.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old ledger desk",
+        "archive_query_en": "court record Schattendorf 1927",
+        "archive_query_local": "Gerichtsprotokoll Schattendorf 1927",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     },
+     {
+      "id": "A4-13",
+      "act_id": 4,
+      "text": "Die abgegebenen Schüsse aus diesem vergitterten Fenster treffen insgesamt 7 Menschen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F3",
+       "F4"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "bullet hole wall",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-14",
+      "act_id": 4,
+      "text": "Sie töten 2 Menschen, darunter den Invaliden Matthias Csmarits, und verletzen 5 weitere Personen.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F4"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old newspaper article",
+        "archive_query_en": "Matthias Csmarits newspaper report 1927",
+        "archive_query_local": "Zeitungsbericht Matthias Csmarits 1927",
+        "archive_subject": "Matthias Csmarits",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-15",
+      "act_id": 4,
+      "text": "Das zweite Todesopfer ist ein Kind, der 6 Jahre alte Josef Grössing.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F4"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "vintage child portrait",
+        "archive_query_en": "Josef Groessing portrait",
+        "archive_query_local": "Josef Grössing Porträt",
+        "archive_subject": "Josef Grössing",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-16",
+      "act_id": 4,
+      "text": "Am 2. Februar 1927 fand schließlich das Begräbnis der beiden Schattendorfer Opfer statt.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F5"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "funeral flowers wreath",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-17",
+      "act_id": 4,
+      "text": "An diesem Begräbnistag legten Arbeiter in ganz Österreich die Arbeit nieder.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F5"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "crowd street protest",
+        "archive_query_en": "Vienna general strike 1927 workers",
+        "archive_query_local": "Generalstreik Wien 1927 Arbeiter",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-18",
+      "act_id": 4,
+      "text": "In allen Landesteilen dauerte diese Arbeitsniederlegung 15 Minuten lang.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F5"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old newspaper headline",
+        "archive_query_en": "Arbeiter-Zeitung February 1927 strike",
+        "archive_query_local": "Arbeiter-Zeitung Februar 1927 Streik",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A4-19",
+      "act_id": 4,
+      "text": "Welche entscheidenden Fragen zu den Schüssen von Schattendorf blieben im Gerichtssaal und in den Akten ungeklärt?",
+      "evidence": "spekulativ",
+      "fact_ids": [],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old archive folders",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     }
+    ]
+   },
+   {
+    "act_id": 5,
+    "name": "Das ungelöste Erbe",
+    "chapter_title": "Was wir nicht wissen",
+    "sentences": [
+     {
+      "id": "A5-00",
+      "act_id": 5,
+      "text": "Erstens blieb im Gerichtsprozess offen, ob Angehörige des Republikanischen Schutzbundes ebenfalls geschossen haben.",
+      "evidence": "spekulativ",
+      "fact_ids": [
+       "F8"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "paramilitary uniform detail",
+        "archive_query_en": "Republikanischer Schutzbund 1927",
+        "archive_query_local": "Republikanischer Schutzbund 1927",
+        "archive_subject": "Republikanischer Schutzbund",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "crossfade"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-01",
+      "act_id": 5,
+      "text": "Dabei sollen Schutzbündler möglicherweise ihrerseits Schüsse aus kleinkalibrigen Revolvern abgegeben haben.",
+      "evidence": "spekulativ",
+      "fact_ids": [
+       "F8"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "vintage revolver close up",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-02",
+      "act_id": 5,
+      "text": "Zweitens soll das Gericht nicht festgestellt haben, welche Schusswaffe der 3 Angeklagten die tödlichen Treffer verursachte.",
+      "evidence": "spekulativ",
+      "fact_ids": [
+       "F9"
+      ],
+      "pause_before": "short",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old courtroom interior",
+        "archive_query_en": "Josef Tscharmann portrait",
+        "archive_query_local": "Josef Tscharmann Porträt",
+        "archive_subject": "Josef Tscharmann",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-03",
+      "act_id": 5,
+      "text": "Die Tatwaffe von Schattendorf selbst war jedoch ein aus einer österreichischen Infanteriewaffe umgearbeitetes Jagdgewehr.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F32"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "ai_image",
+        "stock_query_en": "vintage rifle wooden stock",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "Extreme close up of a modified 1920s Austrian infantry rifle turned into a hunting rifle, wooden stock, metallic bolt, dark dramatic lighting",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-04",
+      "act_id": 5,
+      "text": "Eine Fernsehdokumentation von 2017 behauptet, der Freispruch habe auf komplexen Widersprüchen im Prozessakt basiert.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F24"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "old legal documents dust",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": {
+       "kind": "dossier",
+       "title": "Befund der Prozessakten",
+       "items": [
+        {
+         "key": "F24",
+         "text": "Laut Fernsehdokumentation von 2017 basierte der Freispruch auf komplexen Widersprüchen im 1.025-seitigen Prozessakt und widerspricht einem simplen Schwarz-Weiß-Bild eines reinen Justizversagens."
+        }
+       ],
+       "fact_ids": [
+        "F24"
+       ],
+       "status": "behauptet",
+       "source": "Wikipedia – Schattendorfer Urteil",
+       "index": 3,
+       "span": 1,
+       "connect": false,
+       "case_no": 0,
+       "label": ""
+      },
+      "year": "2017",
+      "aphorism": false
+     },
+     {
+      "id": "A5-05",
+      "act_id": 5,
+      "text": "Laut dieser Dokumentation umfasste dieser Akt zum Schattendorfer Verfahren insgesamt 1.025 Seiten.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F24"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "thick stack of papers",
+        "archive_query_en": "Schattendorf Prozessakt document",
+        "archive_query_local": "Schattendorf Prozessakt Dokument",
+        "archive_subject": "Schattendorfer Urteil",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2017",
+      "aphorism": false
+     },
+     {
+      "id": "A5-06",
+      "act_id": 5,
+      "text": "Nach dieser Darstellung widerspricht das Urteil dem simplen Schwarz-Weiß-Bild eines reinen Justizversagens.",
+      "evidence": "behauptet",
+      "fact_ids": [
+       "F24"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "lady justice statue shadow",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "2017",
+      "aphorism": false
+     },
+     {
+      "id": "A5-07",
+      "act_id": 5,
+      "text": "Zwischen dem Freispruch und den Bränden in Wien lag nur ein Tag.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "old newspaper headline",
+        "archive_query_en": "Arbeiter-Zeitung July 1927",
+        "archive_query_local": "Arbeiter-Zeitung Juli 1927",
+        "archive_subject": "Arbeiter-Zeitung",
+        "ai_prompt_en": "",
+        "camera": "pan_right_to_left",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": false
+     },
+     {
+      "id": "A5-08",
+      "act_id": 5,
+      "text": "Demonstranten stilisierten den Wiener Justizpalast an jenem 15. Juli zum zentralen Angriffsziel.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F17"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "grand neoclassical building facade",
+        "archive_query_en": "Wiener Justizpalast 1927 crowd",
+        "archive_query_local": "Wiener Justizpalast 1927 Menge",
+        "archive_subject": "Wiener Justizpalast",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-09",
+      "act_id": 5,
+      "text": "Das Gebäude selbst beherbergte zu jener Zeit überwiegend Zivilgerichte.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F17"
+      ],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "stock_video",
+        "stock_query_en": "empty marble hallway columns",
+        "archive_query_en": "",
+        "archive_query_local": "",
+        "archive_subject": "",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A5-10",
+      "act_id": 5,
+      "text": "Das Feuer traf vor allem Gerichte, die mit dem Prozess nichts verband.",
+      "evidence": "ueberleitung",
+      "fact_ids": [],
+      "pause_before": "long",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "building fire smoke distance",
+        "archive_query_en": "Wiener Justizpalastbrand 1927",
+        "archive_query_local": "Wiener Justizpalastbrand 1927",
+        "archive_subject": "Wiener Justizpalastbrand",
+        "ai_prompt_en": "",
+        "camera": "zoom_out",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "",
+      "aphorism": true
+     }
+    ]
+   }
+  ],
+  "facts": [
+   {
+    "id": "F1",
+    "claim": "Am 30. Jänner 1927 hielten Mitglieder der Frontkämpfervereinigung im überwiegend sozialdemokratischen burgenländischen Grenzort Schattendorf eine Versammlung im Gasthof Tscharmann ab, woraufhin der Republikanische Schutzbund eine Gegenversammlung im Gasthof Moser organisierte.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F2",
+    "claim": "Schutzbündler vertrieben am Bahnhof von Schattendorf eintreffende Unterstützungskräfte der Frontkämpfer und drangen anschließend unter Schmährufen in den Gasthof Tscharmann ein.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F3",
+    "claim": "Die Frontkämpfer Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter feuerten aus einem vergitterten Schlafzimmerfenster auf die Straße, als der Schutzbund bereits vorbeigezogen war.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F4",
+    "claim": "Bei den Schüssen der Frontkämpfer wurden der Invalide Matthias Csmarits und der sechsjährige Josef Grössing getötet sowie fünf weitere Personen verletzt.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F5",
+    "claim": "Am 2. Februar 1927, dem Begräbnistag der beiden Schattendorfer Opfer, legten Arbeiter in ganz Österreich die Arbeit für eine Viertelstunde nieder.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F6",
+    "claim": "Der nationalsozialistische Rechtsanwalt Walter Riehl fungierte im Schattendorfer Strafprozess als Verteidiger der angeklagten Schützen.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F7",
+    "claim": "Die drei angeklagten Frontkämpfer Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter beriefen sich während der gesamten Verhandlung auf Notwehr.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F8",
+    "claim": "Ob Schutzbündler bei der Konfrontation ihrerseits Schüsse aus kleinkalibrigen Revolvern abgaben, blieb im Gerichtsprozess ungeklärt.",
+    "status": "spekulativ",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F9",
+    "claim": "Das Gericht konnte nicht feststellen, welche der Schusswaffen der drei Angeklagten die tödlichen Treffer verursachte.",
+    "status": "spekulativ",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F10",
+    "claim": "Die am 5. Juli 1927 zusammengetretene Geschworenenbank bestand aus vier Arbeitern, drei Beamten, zwei Landwirten, zwei Gewerbetreibenden und einer Hausfrau.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F11",
+    "claim": "Die Geschworenen votierten mit 7 zu 5 Stimmen für eine Verurteilung, wodurch die für einen Schuldspruch zwingend vorgeschriebene Zweidrittelmehrheit um ein einziges Votum verfehlt wurde.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F12",
+    "claim": "Am 14. Juli 1927 erging der richterliche Freispruch aller Angeklagten unter Anerkennung von Notwehr, wobei die Todesschützen als ehrenwerte Männer bezeichnet wurden.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F13",
+    "claim": "Ein Leitartikel von Friedrich Austerlitz in der Arbeiter-Zeitung fachte die öffentliche Empörung über den Schattendorfer Freispruch an und trieb Menschen zu Demonstrationen auf die Straße.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F14",
+    "claim": "Am Abend des 14. Juli 1927 kursierte die Nachricht über den vollumfänglichen Freispruch der Frontkämpfer in Wien.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F15",
+    "claim": "Die Wiener Städtischen Elektrizitätswerke schalteten am 15. Juli 1927 die Straßenbahn stromlos, um einen allgemeinen Proteststreik einzuleiten.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F16",
+    "claim": "Aufgebrachte Demonstranten attackierten ein Polizeiwachzimmer und stürmten die Räumlichkeiten konservativer Blätter wie der Reichspost.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F17",
+    "claim": "Der Wiener Justizpalast wurde zum zentralen Angriffsziel der Demonstranten stilisiert, obschon dort überwiegend Zivilgerichte untergebracht waren.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F18",
+    "claim": "Um die Mittagszeit des 15. Juli 1927 drangen Protestierende durch Fenster in den Justizpalast ein, verwüsteten Akten und legten an mehreren Stellen Brände.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F19",
+    "claim": "Theodor Körner schleuste bedrohte Wachbeamte aus dem Justizpalast, indem er sie mit Schutzbundkleidung tarnte oder auf Tragbahren abtransportieren ließ.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F20",
+    "claim": "Demonstranten sabotierten die Löschzüge der Feuerwehr gezielt durch das Durchschneiden von Schläuchen und Entleeren benachbarter Hydranten.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F21",
+    "claim": "Polizeipräsident Johann Schober verlangte vom Wiener Bürgermeister Karl Seitz vergeblich die Genehmigung zum Einsatz des Bundesheeres gegen die Revolte.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F22",
+    "claim": "Nach der Verweigerung eines Heereseinsatzes rüstete Schober die Exekutive eigenmächtig mit Gewehren aus den Beständen des Bundesheeres aus.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F23",
+    "claim": "Die Schussabgaben der Wiener Polizei in die Menge forderten laut offiziellen Polizeiangaben 84 Demonstranten und fünf Beamte das Leben.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F24",
+    "claim": "Laut Fernsehdokumentation von 2017 basierte der Freispruch auf komplexen Widersprüchen im 1.025-seitigen Prozessakt und widerspricht einem simplen Schwarz-Weiß-Bild eines reinen Justizversagens.",
+    "status": "behauptet",
+    "year": "2017",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F25",
+    "claim": "Um dem ungarischen Horthy-Regime keinen Vorwand zur Rückgewinnung des Burgenlandes zu geben, hatte man sich zuvor darauf verständigt, weder den Schutzbund noch die Heimwehr im Burgenland zuzulassen.",
+    "status": "belegt",
+    "year": "1926",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F26",
+    "claim": "Im Schattendorfer Strafprozess drohten den Angeklagten im Falle des Nachweises einer Mordabsicht 10 bis 20 Jahre Kerker oder lebenslange Haft, bei absichtlicher schwerer Körperverletzung 5 Jahre Kerker.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F27",
+    "claim": "Die Bezirkskommission entschied nach der Gesetzesänderung 1919/1920 über die Geschworenenliste, wobei man von keiner politischen Färbung sprechen konnte.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S1",
+    "quote": ""
+   },
+   {
+    "id": "F28",
+    "claim": "Der erste Notruf ging um 12:28 Uhr bei der Wiener Berufsfeuerwehr Am Hof ein.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F29",
+    "claim": "Gegen 18 Uhr standen Schätzungen zufolge etwa 5.000 bis 10.000 m² Geschoßfläche des Wiener Justizpalastes in Brand, und Außenteile des Gebäudes begannen abzustürzen.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F30",
+    "claim": "Sein größtes Ausmaß erreichte das Feuer im Justizpalast gegen 21 Uhr, als zwei Obergeschoße sowie die Dächer des Mitteltraktes brannten, bevor es gegen 2 Uhr morgens am 16. Juli unter Kontrolle gebracht werden konnte.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F31",
+    "claim": "Bei den Ausschreitungen am 15. Juli 1927 erlitten nach Polizeiangaben 120 Polizisten schwere und 480 leichte Verletzungen, während auf Seiten der Zivilisten 548 Verletzte gezählt wurden.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   },
+   {
+    "id": "F32",
+    "claim": "Die Tatwaffe von Schattendorf war ein aus einer österreichischen Infanteriewaffe umgearbeitetes Jagdgewehr.",
+    "status": "belegt",
+    "year": "1927",
+    "source_id": "S3",
+    "quote": ""
+   }
+  ],
+  "seo": {
+   "title": "Warum Josef Tscharmann nach dem Freispruch die Wiener Justiz anzündete",
+   "description_intro": "Am 15. Juli 1927 brannte der Wiener Justizpalast, nachdem ein umstrittenes Urteil die Öffentlichkeit empört hatte. Josef Tscharmann und seine Mitangeklagten wurden wegen Notwehr freigesprochen, weil die erforderliche Mehrheit für eine Verurteilung knapp verfehlt wurde. Ein Blick in die Akten zeigt, wie aus einem Freispruch eine nationale Katastrophe wurde.",
+   "tags": [
+    "Schattendorf",
+    "Justizpalastbrand",
+    "Wien 1927",
+    "Josef Tscharmann",
+    "Geschworenenurteil",
+    "Erste Republik",
+    "Republikanischer Schutzbund",
+    "Frontkämpfer",
+    "Gerichtsverfahren",
+    "Historische Dokumente",
+    "Österreichische Geschichte",
+    "Schattendorf-Urteil"
+   ],
+   "hashtags": [
+    "#Geschichte",
+    "#Wien",
+    "#Justiz"
+   ],
+   "thumbnail_text": "7 ZU 5",
+   "thumbnail_tag": "AKTE 1927",
+   "thumbnail_prompt_en": "A wide exterior shot of the historic courthouse building in Vienna in 1927 under a dark, heavy dusk sky, with low warm light hitting the weathered stone facade and tall arched windows. The right side shows the grand architectural details in sharp focus while the left side fades into deep shadow. Realistic historic documentary style with natural textures and no text.",
+   "thumbnail_device": "",
+   "thumbnail_place_en": "",
+   "music_mood": "tension",
+   "shorts_hook": "Ein einziges Votum verhinderte die Verurteilung – und setzte Wien in Brand.",
+   "discussion_question": "War das knappe Ergebnis von 7 zu 5 Stimmen auf der Geschworenenbank ein reines Formproblem des Gesetzes oder ein Beleg für ungelöste Widersprüche im Akt?"
+  },
+  "short": {
+   "sentence_ids": [
+    "A1-00",
+    "A2-00",
+    "A4-03",
+    "A4-10",
+    "A4-14",
+    "A3-14",
+    "A3-05",
+    "A3-08"
+   ],
+   "lines": [
+    {
+     "text": "Am 15. Juli 1927 legen Protestierende im Wiener Justizpalast Brände.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F18"
+     ],
+     "picture": "A1-00"
+    },
+    {
+     "text": "Auslöser ist ein Freispruch vom Vortag. Er nennt die Schützen ehrenwerte Männer.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F12",
+      "F13"
+     ],
+     "picture": "A2-00"
+    },
+    {
+     "text": "Im Jänner schießen Josef Tscharmann und zwei Männer im Grenzort Schattendorf.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F1",
+      "F3"
+     ],
+     "picture": "A4-03"
+    },
+    {
+     "text": "Sie feuern aus einem vergitterten Schlafzimmerfenster. Die Gegner sind bereits vorbei.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F1",
+      "F2",
+      "F3"
+     ],
+     "picture": "A4-10"
+    },
+    {
+     "text": "Ein Invalide und ein sechsjähriger Junge sterben.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F4"
+     ],
+     "picture": "A4-14"
+    },
+    {
+     "text": "Vor Gericht berufen sie sich auf Notwehr.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F7"
+     ],
+     "picture": "A3-14"
+    },
+    {
+     "text": "Die Geschworenenliste hat keine politische Färbung. Vier von zwölf sind Arbeiter.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F10",
+      "F27"
+     ],
+     "picture": "A3-05"
+    },
+    {
+     "text": "Trotzdem folgt der Freispruch. Der Grund liegt in der Abstimmung.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F11",
+      "F12"
+     ],
+     "picture": "A3-08"
+    }
+   ],
+   "hook_text": "Was löste den Brand im Justizpalast aus?",
+   "title": "Wiener Justizpalast 1927: Der Freispruch hinter dem Brand",
+   "cover_text": "Freispruch nach Fensterschüssen: Der Justizpalast brennt",
+   "cover_prompt_en": "The grand neo-Renaissance stone facade of the Wiener Justizpalast in Vienna seen from slightly below across the empty cobblestone square at blue dusk in 1927, bright orange flames and glowing embers erupting from the upper arched windows and the roof of the central wing while thick dark smoke billows upward into the deep twilight sky. Warm flickering firelight illuminates the pale limestone columns, rusticated lower walls, and scorched window frames in sharp contrast against the cool indigo evening air, captured on crisp period-authentic large-format film with fine grain and natural dynamic range, no text, no people, no faces.",
+   "cover_device": "",
+   "cover_place_en": ""
+  },
+  "critique": {
+   "hook_score": 8,
+   "pacing_score": 6,
+   "clarity_score": 7,
+   "originality_score": 6,
+   "overall": 6,
+   "ending_score": 8,
+   "acts_to_rewrite": [
+    3,
+    4
+   ],
+   "passing_names": [
+    "Friedrich Austerlitz",
+    "Matthias Csmarits",
+    "Josef Grössing"
+   ],
+   "critic_model": "gemini-3.8-flash",
+   "factcheck": {
+    "flagged": 2,
+    "replaced": 0,
+    "deleted": 2,
+    "repeated": 0,
+    "llm_check": "ok"
+   },
+   "factcheck_final": {
+    "rechecked": 1,
+    "replaced": 1,
+    "reverted": 0,
+    "deleted": 0,
+    "llm_check": "ok"
+   },
+   "repeats_removed": 2,
+   "proofread_fixed": 1,
+   "style_fixed": 1,
+   "style": {
+    "sentences": 81,
+    "long_share": 0.12,
+    "too_long": 0,
+    "avoid_words": 0,
+    "address": 0,
+    "no_marker": 0,
+    "no_facts": 0,
+    "archive_framing": 0
+   },
+   "style_errors": [],
+   "strong_ending": true,
+   "open_claims": 0,
+   "padding": {
+    "1": 0.27,
+    "2": 0.05,
+    "3": 0.05,
+    "4": 0.1,
+    "5": 0.1
+   },
+   "packaging_fixed": 1,
+   "source_mix": {
+    "stock_video": 0.39,
+    "archive_photo": 0.56,
+    "ai_image": 0.05
+   },
+   "graphics": 3,
+   "writer": {
+    "gemini-4-helium": 8
+   }
+  },
+  "case_place": "Wiener Justizpalast",
+  "case_year": "1927",
+  "case_no": 0,
+  "central_figure": "Josef Tscharmann",
+  "twist_fact": "F11",
+  "turn_facts": {
+   "2": "F22",
+   "3": "F6",
+   "4": "F3"
+  },
+  "finale_fact": "F17",
+  "aphorism_fits": true
+ },
+ "dossier": {
+  "candidate": {
+   "topic_id": "schattendorf-urteil-1927",
+   "working_title": "Das Schattendorf-Urteil: Der Tag, an dem das Vertrauen in die Justiz starb",
+   "collection_id": "intrigen_und_zusammenbrueche",
+   "trend_link": "30.01.1927",
+   "evergreen_reason": "Der Vorfall in Schattendorf markiert den dokumentierten Zusammenbruch der Rechtssicherheit in der Ersten Republik Österreichs und bietet eine zeitlose Analyse über die Folgen politisierter Justiz.",
+   "wiki_refs": [
+    {
+     "lang": "de",
+     "title": "Schattendorfer Urteil"
+    },
+    {
+     "lang": "de",
+     "title": "Schattendorf"
+    },
+    {
+     "lang": "de",
+     "title": "Wiener Justizpalastbrand"
+    },
+    {
+     "lang": "de",
+     "title": "Frontkämpfervereinigung Deutsch-Österreich"
+    }
+   ],
+   "search_queries": [
+    "Schattendorf Urteil 1927 Hintergründe",
+    "Wiener Justizpalastbrand Ursachen",
+    "Frontkämpfervereinigung Schattendorf"
+   ],
+   "evidence_risk": "low",
+   "viral_score": 75,
+   "legend": "Das Ereignis wird oft nur als spontaner Aufruhr dargestellt, war aber die Folge eines präzise dokumentierten Justizversagens.",
+   "anniversary": "30.01.1927",
+   "structure": "rueckwaerts",
+   "key_date": "30.01.1927"
+  },
+  "sources": [
+   {
+    "id": "S1",
+    "lang": "de",
+    "title": "Schattendorfer Urteil",
+    "url": "https://de.wikipedia.org/wiki/Schattendorfer_Urteil",
+    "text": "Das Schattendorfer Urteil war 1927 Auslöser der so genannten Julirevolte in Österreich. Es ist nach dem Ort Schattendorf im Burgenland benannt.\nAm 30. Jänner 1927 hatte die Sozialdemokratische Arbeiterpartei Deutschösterreichs in dem kleinen burgenländischen Ort eine Versammlung abgehalten, die von einem Gasthof aus von Mitgliedern der Frontkämpfervereinigung Deutsch-Österreichs („Frontkämpfer“) beschossen wurde, worauf zwei Tote und fünf Verletzte zu beklagen waren. Der österreichische Rechtsanwalt Walter Riehl (u. a. Leiter der nationalsozialistischen Gruppierung Deutschsozialer Verein) verteidigte die Täter im darauf folgenden Schattendorfer Prozess. Die Täter wurden von einem Geschworenengericht freigesprochen, was als Skandal angesehen wurde und in weiterer Folge zu gewalttätigen Ausschreitungen in Wien führte.\n\n\nVorgeschichte\nImmer wieder kam es im Österreich der 1920er zu Anschlägen nationalistischer Gruppen und Verbände („Heimatschutz“). In der aufgeheizten Atmosphäre der Nachkriegszeit fanden diese Anschläge, die meist den linksstehenden Parteien (Sozialdemokraten, Kommunisten) und Interessengruppen bzw. deren Anhängern (der Arbeiterschaft) galten, zum Teil offene Unterstützung im Bürgertum, das in diesen Verbänden eine Stütze von „Recht und Ordnung“ sah. Obwohl es meist Zeugen und Beweise für diese Überfälle gab, wurden die Täter vielfach unter dem Jubel der bürgerlichen Presse freigesprochen oder zu milden Strafen verurteilt.\nDas Burgenland wurde von dem halbfaschistischen Regime des in Ungarn herrschenden Miklós Horthy bedroht. Man war sich bereits einig, dort weder den Schutzbund noch die Heimwehr zuzulassen, um den Ungarn keine Handhabe einer Rückgewinnung des Burgenlandes zu liefern. Doch die Frontkämpfer formierten sich, und so stellten auch die Sozialdemokraten eine lokale Schutzbundorganisation auf. Schon 1926 kam es immer wieder zu Raufereien, Störungen der Versammlungen und Aufmärschen der Frontkämpfer und der Schutzbündler im Burgenland.\n\n\n30. Jänner 1927\n\nAm 30. Jänner 1927 veranstalteten Frontkämpfer eine Versammlung in dem kleinen burgenländischen Grenzort Schattendorf, dessen Bevölkerung zum überwiegenden Teil sozialdemokratisch war. Als die Schutzbündler davon erfuhren, hielten sie ihre Versammlung am selben Tag ab. Das Gasthaus Moser wurde zum Stammquartier des Schutzbundes, das 500 Meter entfernte Gasthaus Tscharmann das der Frontkämpfer. Die lokale Frontkämpfertruppe war im Verhältnis 30:70 klar in der Minderheit und holte sich deshalb Unterstützung aus den Nachbargemeinden. Am Bahnhof von Schattendorf kam es schließlich zum Zusammentreffen der beiden Organisationen. Die Schutzbündler konnten die Frontkämpfer, die zur Unterstützung kommen sollten, vertreiben und siegreich nach Schattendorf einziehen. Es kam zu Tätlichkeiten im Gasthof Tscharmann.\nMit den Worten „Nieder mit den Frontkämpfern, nieder mit den christlichen Hunden, nieder mit den monarchistischen Mordbuben“ drangen die Schutzbündler in das Gasthaus ein. Die Gebrüder Tscharmann und Johann Pinter, drei Frontkämpfer, schossen aus dem vergitterten Schlafzimmerfenster des Hauses auf die Straße, als die Schutzbündler allerdings schon vorbeigezogen waren. Der kroatische Kriegsinvalide Matthias Csmarits (auch: Zmaritsch) und der sechsjährige Josef Grössing (postum Großonkel von Josef Ostermayer) wurden dabei getötet und weitere fünf Menschen verletzt. Am 2. Februar 1927, dem Tag des Begräbnisses der beiden Getöteten, streikten die Arbeiter in ganz Österreich fünfzehn Minuten lang. Die Beerdigung der beiden in ihren Heimatorten Klingenbach und Schattendorf wurde von einem kilometerlangen Trauerzug begleitet. Die eigentliche Grabstätte von Josef Grössing mit seinen Überresten wurde 1968 überasphaltiert, sie liegt heute außerhalb des Friedhofs und abseits des später errichteten Gedenkgrabs hinter den Sanitäranlagen.\n\n\nProzess und Urteil\nDer Verlauf des Prozesses wurde in der Öffentlichkeit gespannt verfolgt, denn schon vorher waren Morde an Arbeitern als Kavaliersdelikte behandelt und die Mörder milde oder gar nicht bestraft worden.\nDie Hauptfragen im Prozess bezogen sich auf die Mordabsicht beziehungsweise auf die Absicht, die Opfer schwer zu verletzen. Das Strafausmaß betrug im Falle der Mordabsicht 10 bis 20 Jahre Kerker oder eine lebenslange Freiheitsstrafe. Für die Tatsache, dass sie die beiden Menschen absichtlich schwer verletzt hatten, drohten ihnen immerhin noch 5 Jahre Kerker. Die drei Angeklagten Josef Tscharmann (1896–1972), Hieronymus Tscharmann (1905–1994) und Johann Pinter (1901–1985) versuchten von Beginn an, die Taten als Notwehr darzustellen. Die Frage, ob von den Schutzbündlern mit kleinkalibrigen Revolvern geschossen wurde, konnte im Prozess nicht abschließend geklärt werden. Da die Zeugenaussagen nur teilweise mit den Aussagen der Angeklagten übereinstimmten, konnten sich die Geschworenen nur sehr schwer eine Meinung bilden. Nicht geklärt werden konnte auch, welcher der Angeklagten die tödlichen Schüsse abgefeuert hatte.\nDie Bezirkskommission hatte nach der Gesetzesänderung 1919/1920 über die Geschworenenliste zu entscheiden. In diesem Fall konnte man allerdings von keiner politischen Färbung reden. Bei dem Prozess, der am 5. Juli 1927 begann, setzte sich die Geschworenenbank folgendermaßen zusammen: vier Arbeiter, drei Beamte, eine Hausfrau, zwei Landwirte und zwei Gewerbetreibende. Der Staatsanwalt plädierte zwar auf schuldig, doch letztlich konnte keine der beiden Hauptfragen mit einer notwendigen Zweidrittelmehrheit bejaht werden (die Geschworenen hatten mit 7:5 für einen Schuldspruch gestimmt, die Zweidrittelmehrheit wurde also um eine Stimme verfehlt). Somit verkündete der Richter am 14. Juli 1927 den Freispruch der Angeklagten. Das Tötungsdelikt wurde als Notwehr dargestellt und die Täter als „ehrenwerte Männer“.\n\n\nAuswirkungen\nZeitungsberichte über dieses Urteil, nicht zuletzt der Leitartikel von Friedrich Austerlitz in der Arbeiter-Zeitung lösten Demonstrationen in der Wiener Innenstadt aus. Unter anderem schrieb Austerlitz:\n\nIm Zuge der Demonstrationen wurde der Justizpalast in Brand gesteckt. Der Waffeneinsatz der Polizei gegen die Demonstranten endete in einem Massaker mit 89 toten Demonstranten, vier toten Sicherheitswachbeamten und einem toten Kriminalbeamten. Nach dem Justizpalastbrand war der Glaube an eine gerechte und unparteiliche Justiz in Österreich erschüttert und es kam zu einer Erstarkung der Heimwehr-Bewegung.\n\n\nLiterarische und filmische Verarbeitung\nDer österreichische Autor Heimito von Doderer (1896–1966) hat in seinem Roman Die Dämonen. Nach der Chronik des Sektionsrates Geyrenhoff (erschienen 1956) die Schattendorfer Morde und die Ereignisse beim Brand des Wiener Justizpalastes zu einem vielfach gespiegelten Motiv seiner verschachtelten Handlungsstränge gemacht.\nIm Rahmen der Dreharbeiten für die Dokumentation „Republik in Flammen – 90 Jahre“ stellte Regisseur Fritz Kalteis 2017 Teile des Schattendorf-Prozesses am Originalschauplatz im großen Schwurgerichtssaal des Wiener Straflandesgerichtes nach. Die Rollen von Richter, Staatsanwalt und Verteidiger übernahmen der Präsident des Landesgerichtes für Strafsachen Wien, Friedrich Forsthuber, Norbert Gerstberger und Andreas Hautz, beide Richter am Landesgericht für Strafsachen Wien, Staatsanwalt Leo Bien, Strafverteidiger Rudolf Mayer und Schussgutachter Ingo Wieser. Der nachgestellte Prozess orientierte sich an dem 1.025-seitigen historischen Prozessakt. Ziel war es, die Beweisführung im Prozess zu zeigen und klarzustellen, wie es zum Freispruch kam. Als roter Faden durch den Beitrag zieht sich die Figur des Literaturnobelpreisträgers Elias Canetti, der als junger Mann Augenzeuge des Justizpalastbrandes war.\nAndreas Novak, Redaktionsleiter von „Menschen & Mächte“, schreibt dazu: „Die Dokumentation spürt wenig beachteten Zwischentönen nach. Als Kontrapunkte zum lange tradierten Schwarz-Weiß-Bild über Ursachen und Wirkungen rund um den Tod von zwei Menschen im burgenländischen Schattendorf Anfang 1927.“\n\n\nLiteratur\nGerhard Botz: Gewalt in der Politik. Attentate, Zusammenstöße, Putschversuche, Unruhen in Österreich 1918 bis 1938. Wilhelm Fink Verlag, München 1983, ISBN 3-7705-1295-2.\nNorbert Leser, Paul Sailer-Wlasits: 1927 – Als die Republik brannte. Von Schattendorf bis Wien. Edition Va Bene, Wien u. a. 2002, ISBN 3-85167-128-7.\n\n\nWeblinks\nDas Schattendorfer Urteil in der österreichischen Presse (Österreichische Nationalbibliothek)\nBF-Archiv: Der Meuchelmord von Schattendorf\n\n\nAnmerkungen",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S2",
+    "lang": "de",
+    "title": "Schattendorf",
+    "url": "https://de.wikipedia.org/wiki/Schattendorf",
+    "text": "Schattendorf (ungarisch Somfalva, kroatisch Šundrof) ist eine Marktgemeinde mit 2334 Einwohnern (Stand 1. Jänner 2026) im Bezirk Mattersburg im Burgenland in Österreich. Das Gemeindegebiet ist Teil des Naturparks Rosalia-Kogelberg.\n\n\nGeografie\n\nDie Gemeinde Schattendorf liegt an der Grenze zu Ungarn westlich der ungarischen Stadt Ödenburg/Sopron. (Ödenburg) Es besteht auch ein Grenzübergang zur ungarischen Gemeinde Agendorf/Ágfalva (Agendorf). Schattendorf ist der einzige Ort in der Gemeinde.\nDer Naturpark Rosalia-Kogelberg ist Teil des Gemeindegebiets.\n\n\nNachbargemeinden\n\n\nGeschichte\n\n\nBis 1921\nVor Christi Geburt war das Gebiet Teil des keltischen Königreiches Noricum und gehörte zur Umgebung der keltischen Höhensiedlung Burg auf dem Schwarzenbacher Burgberg. Später im Römischen Reich war das Gebiet Teil der Provinz Pannonia. Es wurden Reste einer Villa rustica in der Nähe der Bahnstation Baumgarten-Schattendorf gefunden.\nErste urkundliche Erwähnung fand die Gemeinde, damals noch unter dem Namen Suesla in einem Testament eines Gesandten namens Adalbert, in dem er seine Besitztümer seiner Frau, seinem Bruder und dem St. Martins Stift Pannonhalma vermacht. Zwar ist die Urkunde selbst mit keinem Datum versehen, kann jedoch aufgrund seiner Tätigkeit in einer Gesandtschaft zum König Rogers II von Sizilien und weiterer europageschichtlichen Fixpunkten auf das Jahr 1153 datiert werden.\nEine mögliche Erklärung des Ortsnamens geht auf die slawische Wurzel „sus“ für Ziesel zurück. Gemäß dieser Erklärung bedeutet der ursprüngliche Ortsname Ziesel(bach)dorf. Alternative Erklärungsansätze für die Wurzel des heutigen deutschen Ortsnamens beziehen sich auf den mittelhochdeutschen Personennamen Skato - Scatendorf. Jedenfalls findet sich die Verwendung des Namens Suesla in weiteren Urkunden des 12. und 13. Jahrhunderts, ehe sich der Name über Sadundorf bis ins 15. Jahrhundert hinein auf Schadendorf bzw. Schondorf abändert. Letzterer wird auch noch heute im örtlichen Dialekt verwendet.\nIm 13. Jahrhundert wurden die Grafen Simon und Bertrand durch den ungarischen König Bela IV. mit Schattendorf („terram Sadundorf“) belehnt. Dies war der Beginn des Anschlusses an die Grafschaft Forchtenstein. Der 1445 erbenlos verstorbene Wilhelm von Forchtenstein hatte diese dem späteren österreichischen Herzog Albrecht VI. verpfändet. Dies begründete eine nahezu zweihundertjährige Phase der Unterstellung unter österreichische Verwaltung und Steuerhoheit.\n1621 (noch als Teil der Herrschaft Forchtenstein) kam Schattendorf an die Familie Esterhazy. Im 17. Jahrhundert wurde Schadendorf, wie der Ort mittlerweile genannt wurde, durch die Kuruzzeneinfälle schwer getroffen.\nDer Ort gehörte wie das gesamte Burgenland bis 1920/21 staatsrechtlich zu Ungarn (Komitat Ödenburg). Seit 1898 musste aufgrund der Magyarisierungspolitik der Regierung in Budapest der ungarische Ortsname Somfalva Schattendorf verwendet werden. Nach Ende des Ersten Weltkriegs wurde nach zähen Verhandlungen Deutsch-Westungarn in den Verträgen von St. Germain und Trianon 1919 Österreich zugesprochen. Der Ort gehört seit 1921 zum neu gegründeten Bundesland Burgenland (siehe auch Geschichte des Burgenlandes).\n\n\nSchattendorfer Urteil\n\nAm 30. Jänner 1927 schossen in Schattendorf drei Mitglieder der rechtsstehenden Frontkämpfervereinigung Deutsch-Österreichs auf die zahlenmäßig deutlich überlegenen, jedoch unbewaffneten Teilnehmer einer gegen sie gerichteten Demonstration des Republikanischen Schutzbundes und töteten dabei den sechsjährigen Josef Grössing und den Klingenbacher Schutzbündler Matthias Csmarits. Die Täter wurden von einem Geschworenengericht wegen Notwehr freigesprochen.\nAm 15. Juli 1927, einen Tag nach dem Schattendorfer Urteil, versammelten sich aufgebrachte Arbeiter vor dem Justizpalast in Wien, erstürmten diesen und legten anschließend Feuer; die Regierung unter Bundeskanzler Ignaz Seipel ordnete die Niederschlagung der Demonstration an. Die so genannte Julirevolte forderte 89 Tote, auch auf Seiten der Polizei; der abgebrannte Justizpalast und das verschärfte politische Klima waren zusätzliche Schritte in den Bürgerkrieg.\n\n\nWirtschaftskrise 1929\nDie Weltwirtschaftskrise 1929 erreichte das Burgenland sehr stark. Die Arbeitslosenquote war so hoch wie nie zuvor, vor allem weil besonders viele Schattendorfer in der Bauwirtschaft als Maurer oder Hilfsarbeiter beschäftigt waren. Gerade für die ländliche Bevölkerung wurde daher der Besitz von Grund und Boden immer bedeutender. Durch anhaltende Wirtschaftskrise wuchs auch die Mitgliederzahl paramilitärischer Verbände.\n\n\nUngarnaufstand 1956\nNachdem die Erklärung der „immerwährenden Neutralität“ in Österreich funktioniert hatte, wollte auch das Nachbarland Ungarn eine solche Erklärung einführen. Dort scheiterte sie jedoch, was zu einem buchstäblichen Bürgerkrieg und einer enormen Flüchtlingsbewegung führte.\nAm 4. November 1956 begann der Flüchtlingsstrom. In Schattendorf trafen allein an diesem Tag 500 Menschen ein, die Verpflegung und Unterkünfte benötigten. Sie wurden in Gasthäusern und leerstehenden Klassen der Schule einquartiert. Angesichts der großen Zahl von Flüchtlingen waren Hilfsorganisationen überfordert. Zahlreiche Schattendorferinnen kümmerten sich daher um die Flüchtlinge. Bis März 1957 flohen rund 200.000 Menschen ins Burgenland. Viele von ihnen reisten weiter. Jedoch blieben einige nahe dem Grenzgebiet in der Hoffnung auf eine baldige Rückkehr in die Heimat.\nÖsterreich erhielt für seine Hilfsbereitschaft große internationale Anerkennung. Die große Flucht endete schließlich im Dezember 1956. Der im September demontierte „Eiserne Vorhang“ wurde wieder aufgebaut. Doch dieses Ende bedeutete noch lange nicht das Ende der Fluchtbewegung. Besonders in Schattendorf tauchten immer wieder meist junge Ungarn auf, die die Grenze auf spektakuläre Weise übertreten hatten.\n\n\nBevölkerungsentwicklung\n\n\nKultur und Sehenswürdigkeiten\n\nPfarrkirche Schattendorf zum Hl. Erzengel Michael: Um 1703 erbaut, Anbau des Turms 1747.\nNaturpark Rosalia-Kogelberg: 2006 eröffnet, der Naturpark ist ca. 7.000 Hektar groß\nSchuhmühle – Museums-, Kultur- & Kommunikationshaus: Dauerausstellung „Schüsse von Schattendorf“, Geschichte de Mühle\n\n\nWirtschaft und Infrastruktur\n\n\nBildung\n\nBereits 1954 begann man in Schattendorf mit der Investition in das Bildungswesen. Ein Um- und Zubau der Volksschule machte den Anfang. Nur zwei Jahre später, 1956, wurde in einem örtlichen Gasthaus eine Hauswirtschaftsschule für Mädchen ins Leben gerufen. Im September 1957 entschied sich der Gemeinderat für den Bau einer Hauptschule. 1963 begann man zu diesem Zweck mit der Planung und Finanzierung des Projektes. Dieses kam nicht nur der Gemeinde selbst, sondern auch den Nachbargemeinden Loipersbach, Baumgarten und Draßburg zugute. Am 6. November 1966 fand die Eröffnung der Hauptschule statt, die Leitung übernahm bisherige Schulleiter der Volksschule und spätere Präsident des Burgenländischen Landtages Matthias Pinter. Somit war ein weiterer großer Schritt für das Schulwesen getan.\n1957 startete außerdem der Bau des Kindergartens im Pfarrhof Schattendorf. Erst im Jahr 1992 wechselte der Kindergarten seine Trägerschaft. Von nun an stand er im Eigentum der Gemeinde. 1995 traf der Gemeinderat die Entscheidung, einen neuen Kindergarten zu erbauen, welcher 1996 fertiggestellt und eröffnet wurde.\nSeit dem Schuljahr 2009/10 wurde die Hauptschule Schattendorf in eine Neue Mittelschule umgewandelt.\n\n\nVerkehr\nHauptstraße des Ortes ist die Landesstraße L224. Es existiert ein Grenzübergang nach Ágfalva (Agendorf). Der Bahnhof Loipersbach-Schattendorf liegt an der Mattersburger Bahn.\nAm 1. März 2023 wurde mit dem Umbau der Hauptstraße zur Einrichtung einer Fußgängerzone begonnen und dafür der Grenzübergang für Autos gesperrt. Zum Befahren der Fuzo per Kfz – in Schritttempo – war eine Ausnahmebewilligung nötig, die rund 160 € für 2 Jahre kostet und nur an Anrainer, also Bewohner von Schattendorf und Agendorf (Agfalva) vergeben wurde. Dazu wurden ausfahrbare Poller in die Fahrbahn eingelassen, die man mit der kostenpflichtig erworbenen Magnetkarte absenken und drüberfahren konnte. Die Anlage wurde jedoch zwei Mal mutwillig zerstört. Derzeit (Stand 29. August 2026) ist der Grenzübergang auf österreichischer Seite durch einen Zaun versperrt und hat nur einen schmalen Durchlass für Radfahrer und Fußgänger. Die (bereits dritte) Verordnung der Gemeinde Schattendorf vom 24. Juni 2025 über die Einrichtung der Fußgängerzone befindet sich beim Verfassungsgerichtshof in Prüfung auf ihre Gesetzmäßigkeit.\n\n\nPolitik\n\n\nGemeinderat\nDer Gemeinderat hat 23 Mitglieder.\n\nGemeinderatswahlen im Burgenland 1997: SPÖ 15, ÖVP 4, FPÖ 2. (21)\nGemeinderatswahlen im Burgenland 2002: SPÖ 18, ÖVP 4, FPÖ 1. (23)\nGemeinderatswahlen im Burgenland 2007: SPÖ 18, ÖVP 5. (23)\nGemeinderatswahlen im Burgenland 2012: SPÖ 18, ÖVP 4, FPÖ 1. (23)\nGemeinderatswahlen im Burgenland 2017: SPÖ 18, ÖVP 4, FPÖ 1. (23)\nGemeinderatswahlen im Burgenland 2022: SPÖ 19, ÖVP 3, FPÖ 1. (23)\n\n\nBürgermeister\nQuelle: Atlas Burgenland\n\n1923–1931 Johann Grafl (CS)\n1931–1934 Johann Trimmel (Oppositionspartei)\n1934–1938 Johann Bauer (Vaterländische Front)\n1938–1945 Michael Plank (Gemeindeverwalter)\n1945–1952 Michael Pinter (SPÖ)\n1952–1957 Stefan Simon (SPÖ)\n1957–1977 Matthias Pinter (SPÖ)\n1977–1987 Herbert Pinter (SPÖ)\n1987–2012 Alfred Grafl (SPÖ)\n2012–2022 Johann (Hans) Lotter (SPÖ)\nseit 2022 Thomas Hoffmann  (SPÖ)\n\n\nWappen\n\n\nGemeindepartnerschaften\nSeit 21. Juni 2003 besteht mit Rohrdorf (am Inn) in Bayern eine Gemeindepartnerschaft.\n\n\nSöhne und Töchter der Gemeinde\nMichael Pinter (1899–1954), Angestellter und österreichischer Politiker (SPÖ)\nJosef Hans Grafl (1921–2008), österreichischer Widerstandskämpfer gegen den Nationalsozialismus\nMatthias Pinter (1922–1996), Hauptschuldirektor und österreichischer Politiker (SPÖ)\nFritz Ostermayer (* 1956), österreichischer Journalist, Autor, DJ und Musiker\nJosef Ostermayer (* 1961), österreichischer Politiker (SPÖ)\nChris Haring (* 1970), österreichischer Tänzer und Choreograf\n\n\nWeblinks\n\n10612 – Schattendorf. Gemeindedaten der Statistik Austria\nGemeinde Schattendorf\n\n\nEinzelnachweise",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S3",
+    "lang": "de",
+    "title": "Wiener Justizpalastbrand",
+    "url": "https://de.wikipedia.org/wiki/Wiener_Justizpalastbrand",
+    "text": "Der Brand des Wiener Justizpalastes 1927, auch die Julirevolte in Wien genannt, begann am 15. Juli 1927 als Unmutsäußerung gegen ein als skandalös empfundenes Urteil eines Geschworenengerichts und endete mit Polizeischüssen in die demonstrierende und das Justizgebäude angreifende Menge. Es gab 84 Todesopfer unter den Demonstranten und fünf auf Seiten der Polizei; dazu hunderte Verletzte auf beiden Seiten.\n\n\nAblauf\n\nAm Abend des 14. Juli 1927 verbreitete sich die Nachricht vom Schattendorfer Urteil. Ein Geschworenengericht hatte drei Mitglieder der Frontkämpfervereinigung Deutsch-Österreichs freigesprochen, die im burgenländischen Schattendorf bei einem Zusammenstoß mit Sozialdemokraten einen 40-jährigen kroatischen Hilfsarbeiter und ein 6-jähriges Kind erschossen hatten.\nAm Tag darauf wurde der Strom der Wiener Straßenbahn durch die Direktion der Städtischen Elektrizitätswerke abgeschaltet, so dass der öffentliche Verkehr in Wien lahmgelegt war. Dies geschah, um einen Proteststreik auszulösen. Die erste Marschkolonne, die den Ring erreichte, war die der E-Werker, welche vergebens versuchten, das Universitätshauptgebäude zu stürmen. Nach und nach füllte sich der Ring. Demonstranten griffen das Polizeiwachzimmer in der Lichtenfelsgasse nahe dem Rathaus an und verwüsteten die Redaktionen der Reichspost und der Wiener Neuesten Nachrichten welche nicht im Sinne der Demonstranten über das Urteil berichtet hatten.\nAls die Menge den Kordon von Sicherheitskräften vor dem Parlamentsgebäude mit Steinwürfen attackierte, wurde sie von berittener Polizei in die Parkanlage gegenüber dem Justizpalast abgedrängt. Der Platz vor dem Haupteingang des Justizpalasts lag frei. Bald stand er als Symbol der als parteiisch empfundenen Justiz im Zentrum der Aufmerksamkeit der heranrückenden Demonstranten – obwohl im Justizpalast in erster Linie die Zivilgerichtsbarkeit angesiedelt war.\nEinige der Angehörigen des sozialdemokratischen Schutzbunds versuchten als Ordner, mäßigend auf die Menge einzuwirken, während ein anderer Teil derselben Organisation mit der Menge sympathisierte und sich aktiv an den Ausschreitungen beteiligte. Gegen 12 Uhr zerschlugen Protestierende erste Fensterscheiben im Erdgeschoß und stiegen in das Gebäude ein. Dort begannen sie, Mobiliar und Akten zu zerstören. Der frühere General und Sozialdemokrat Theodor Körner, der später Bundespräsident wurde und damals dem Schutzbund nahestand, verlangte von den Wachbeamten des Justizpalastes die Herausgabe ihrer Waffen (meist ungeschliffene Paradesäbel), was von den um ihr Leben fürchtenden Beamten verweigert wurde. Körner brachte die Wachbeamten in Sicherheit, indem er sie als Verletzte getarnt auf Bahren hinaustragen oder sie die Windjacken anwesender Schutzbündler überziehen ließ, damit sie unerkannt flüchten konnten. Ein Versuch Körners, die Menge durch eine Ansprache zu beruhigen, scheiterte. Währenddessen legte ein unerkannt gebliebener Eindringling im Gebäude Feuer.\nUm 12:28 Uhr ging der erste Notruf bei der Wiener Berufsfeuerwehr Am Hof ein. Auch in den oberen Geschoßen bewegten Demonstranten Mobiliar und setzten an zahlreichen Stellen Akten in Brand. Die Feuerwehr wurde von den Demonstranten immer wieder behindert. Bei den vier Oberflurhydranten und den zwölf Wandhydranten wurden immer wieder die Schläuche entfernt oder durchgeschnitten. In einer etwas größeren Entfernung zum Brandobjekt wurden Pumpen und Löschwasserreserven aufgestellt, um bei den ersten Demonstrationslücken sofort mit Löschversuchen beginnen zu können. Dies war aber erst ab etwa 14 Uhr in etwas größerem Ausmaß möglich. Trotzdem wurde die Arbeit auf verschiedenste Weise torpediert. So wurden beispielsweise Hydranten in der Umgebung geöffnet, so dass bei den benötigten Hydranten Wassermangel auftrat.\nDas Feuer breitete sich über alle Stockwerke aus. Die enorme Hitzeentwicklung hielt einerseits Demonstranten von weiteren Aktionen ab, anderseits waren die Brandherde jedoch dermaßen angewachsen, dass sie auch die Feuerwehr nur mehr schwer unter Kontrolle bringen konnte. Um 18 Uhr waren Schätzungen zufolge etwa 5.000 bis 10.000 m² Geschoßfläche in Brand. Um diese Zeit begannen auch Außenteile des Gebäudes abzustürzen und behinderten und gefährdeten gleichfalls die Löschkräfte. Das größte Ausmaß erreichte das Feuer etwa um 21 Uhr. Es brannten um diese Zeit die zwei Obergeschoße sowie die Dächer des Mitteltraktes. Große Gefahr ging von Flugfunken aus, die jedoch nicht zündeten. Gegen 2 Uhr am Morgen des 16. Juli konnte der Brand unter Kontrolle gebracht werden.\n\n\nRolle von Johann Schober\n\nJohann Schober, der ehemalige und spätere Bundeskanzler, war zu dieser Zeit Wiener Polizeipräsident. Er ersuchte den Wiener Bürgermeister Karl Seitz (SDAP), das Bundesheer gegen die Unruhen einzusetzen, da die Polizei für derartige Aufgaben nicht gerüstet sei. Seitz verweigerte den Einsatz, ebenso wie Heeresminister Carl Vaugoin (CS).\nDaher forderte Schober, angesichts einer rasenden Menge, die das Gerichtsgebäude stürmte und anzündete, Gewehre aus Heeresbeständen an und rüstete die Polizei damit aus. Er kündigte an, bei weiterer Behinderung der Feuerwehr, welcher zuvor der Zugang zum Gebäude verwehrt und deren Schläuche durchschnitten worden waren, den Platz mit Waffengewalt räumen zu lassen. Der Wiener Bürgermeister Karl Seitz versuchte ebenso erfolglos wie Körner, die Menge zum Abzug zu bewegen.\n\n\nSchüsse, Opfer und Bewertung\nDann fielen die ersten Schüsse, zunächst in die Luft, sodann in die Menge, welche gegen die Vorstädte zurückzuweichen begann. Der Tag endete nach Polizeiangaben mit 84 toten Demonstranten, vier toten Sicherheitswachbeamten und einem toten Kriminalbeamten. 120 Polizisten erlitten schwere, 480 leichte Verletzungen, während 548 Zivilisten verletzt wurden. Das völlig vergiftete politische Klima war nach allgemeiner Ansicht ein erster Schritt in den Österreichischen Bürgerkrieg Mitte der 1930er Jahre.\n\n\nGedenken\n\nAuf dem Wiener Zentralfriedhof befindet sich eine Gedenkstätte für die Opfer des 15. und 16. Juli 1927.\nHeimito von Doderer verarbeitete die Ereignisse der Julirevolte in seinem Roman Die Dämonen.\nElias Canetti beschrieb das Ereignis in seiner Autobiographie Die Fackel im Ohr und verarbeitete es in seinem Roman Die Blendung. Außerdem wirkte es als Initialzündung für seine jahrzehntelange Studie des Phänomens »Masse und Macht«.\nGalina Djuragin alias Alja Rachmanowa thematisierte das Ereignis in ihrem Dokumentarroman Milchfrau in Ottakring.\nZum 80. Jahrestag der Ereignisse wurde am 11. Juli 2007 in der Halle des Justizpalastes eine Gedenktafel mit einem Text von und durch Bundespräsident Heinz Fischer enthüllt:\n\n„Bei gewaltsamen Auseinandersetzungen zwischen Anhängern des Republikanischen Schutzbundes und der Frontkämpfervereinigung im burgenländischen Ort Schattendorf am 30. Jänner 1927 wurden zwei unschuldige Menschen getötet. Die Täter wurden freigesprochen. Im Zuge einer gewaltsamen Demonstration gegen dieses Urteil wurde der Justizpalast in Brand gesetzt. Die Polizei erhielt Schießbefehl, und 89 Personen kamen ums Leben. Die Ereignisse dieser Zeit, die schließlich im Bürgerkrieg des Jahres 1934 mündeten, sollen für alle Zeiten Mahnung sein.“\n\n\nMuseale Rezeption\nDer Österreichische Bürgerkrieg ist im Wiener Heeresgeschichtlichen Museum im Detail dokumentiert (Saal VII – „Republik und Diktatur“), wobei sich unter den Ausstellungsstücken auch angesengte Aktenstücke aus dem Justizpalast vom 15. Juli 1927 befinden. Ausgestellt sind weiters Uniformen des Republikanischen Schutzbundes, der Heimwehren und der Ostmärkischen Sturmscharen. Als besonderes Stück ist auch die Tatwaffe von Schattendorf, ein aus einer österreichischen Infanteriewaffe umgearbeitetes Jagdgewehr, ausgestellt.\n\n\nSiehe auch\nRingtheaterbrand\n\n\nLiteratur\nNorbert Leser, Paul Sailer-Wlasits: 1927 – Als die Republik brannte. Von Schattendorf bis Wien. Wien / Klosterneuburg 2002, ISBN 3-85167-128-7.\nHeinrich Drimmel: Vom Umsturz zum Bürgerkrieg. Amalthea, Wien 1985, ISBN 3-85002-206-4.\nJosef Hindels: 15. Juli 1927. 1977, OCLC 914676699.\nSigrid Kiyem: Der Wiener Justizpalastbrand am 15. Juli 1927. Darstellung in Quellen und Medien. Diplomarbeit. Pädagogische Akademie des Bundes, Wien 2001, ÖBV AC03291167.\nKarin Masek: Schattendorf und der Justizpalastbrand 1927 im Spiegel der Wiener Tagespresse. Diplomarbeit. Universität Wien, 2004, ÖBV AC04023693.\nGerald Stieg: Frucht des Feuers. Canetti, Doderer, Kraus und der Justizpalastbrand. Falter-Verlag, Wien 1990, ISBN 3-85463-100-6.\nDie Schreckenstage von Wien. Geschichte und Darstellung der Wiener Julirevolte 1927. Wiener Allgemeine Zeitung, Wien 1927, ÖNB AC10299215.\nGerhard Oberkofler: Der 15. Juli 1927 in Tirol. Regionale Bürokratie und Arbeiterbewegung. Europaverlag, Wien 1982, ISBN 978-3-203-50817-7.\nWinfried R. Garscha, Finbarr McLoughlin ('Barry'): Wien 1927 – Menetekel für die Republik. Dietz, Berlin 1987, ISBN 3-320-00937-0.\nThomas Köhler, Christian Mertens (Hrsg.): Justizpalast in Flammen. Ein brennender Dornbusch – Das Werk von Manès Sperber, Heimito von Doderer und Elias Canetti angesichts des 15. Juli 1927. Oldenbourg, München 2006, ISBN 3-486-57937-1.\nBeiträge zur Vorgeschichte und Geschichte der Julirevolte. Hrsg. auf Grund amtlicher Quellen. Selbstverlag des Bundeskommissariates für Heimatdienst, Wien 1934, DNB 572214820.\n\n\nWeblinks\nMultimediales zum Justizpalastbrand – aus der akustischen Chronik der Österreichischen Mediathek.\nEintrag zu Wiener Justizpalastbrand im Austria-Forum (im AEIOU-Österreich-Lexikon)\nDie Julirevolte im Spiegel der österreichischen Presse (Archiv der Österreichischen Nationalbibliothek):\nDie Reichspost vom 18. Juli 1927 (anno.onb.ac.at).\nDie Wiener Zeitung vom 19. Juli 1927 (anno.onb.ac.at).\nDokumente zur Julirevolte aus dem BF-Archiv (allen Ausgaben online 1922–2007):\nDie Burgenländische Freiheit vom 22. Juli 1927 (bf-archiv.at).\nOtto Bauer: Der blutige 15. Juli. Rede als Beilage zur BF vom 26. August 1927 (bf-archiv.at).\nBrand des Justizpalastes. In: dasrotewien.at – Weblexikon der Wiener Sozialdemokratie. SPÖ Wien (Hrsg.)\nNick Brauns: Das Fanal der Republik. Der Justizpalastbrand in Wien.\nBericht über die Gedenkveranstaltung vom 15. Juli 2017: Geschichte: der 15. Juli 1927 auf der Homepage des Oberlandesgerichts Wien\n\n\nEinzelnachweise",
+    "kind": "wikipedia",
+    "meta": {}
+   },
+   {
+    "id": "S4",
+    "lang": "de",
+    "title": "Frontkämpfervereinigung Deutsch-Österreichs",
+    "url": "https://de.wikipedia.org/wiki/Frontk%C3%A4mpfervereinigung_Deutsch-%C3%96sterreichs",
+    "text": "Die Frontkämpfervereinigung Deutsch-Österreichs war ein im April 1920 gegründeter Wehrverband der politischen Rechten in der österreichischen Ersten Republik.\n\n\nEntstehungsgeschichte und Mitgliederrekrutierung\nDie Mitglieder der Frontkämpfervereinigung Deutsch-Österreichs rekrutierten sich vorwiegend aus ehemaligen Soldaten der k.u.k. Armee und somit Teilnehmern des Ersten Weltkriegs. Geführt wurde der Wehrverband zuerst von Hermann Hiltl, danach von Oskar Zeiß und schließlich von Walter Kopschitz.\nDie Uniform bestand aus einer braungelben Windjacke, Reithose, hohen Schuhen und einer mit schwarzem Filz überzogenen Kopfbedeckung aus einem zusammenklappbaren Stahlgestell. Das Abzeichen war eine Hand am Schwertknauf mit Lorbeerzweig und Lorbeerumrandung. Als Organ der Vereinigung diente in den ersten Jahren die Zeitschrift Die neue Front: Deutsch-antisemitische Zeitung, ab 1926 die Zeitschrift Der Frontkämpfer.\nCharakteristisch für diese Organisation war ein hoher Anteil von Offizieren, auch unter den einfachen Dienstgraden. Ihr Ziel lag im „Kampf auf arischer Grundlage gegen volkszerstörende Elemente wie Sozialdemokraten und Kommunisten“, der Pflege der „Frontkameradschaft“ und der „Wehrhaftigkeit“, die „Zurückdrängung des jüdischen Einflusses“ und der „Einigung des gesamten deutschen Volkes.“\nBekanntheit erlangte die Frontkämpfervereinigung vor allem durch die tragischen Vorgänge im burgenländischen Ort Schattendorf am  30. Jänner 1927. Dort erschossen Frontkämpfer bei einem Aufmarsch des Republikanischen Schutzbundes zwei Menschen. Proteste gegen den Freispruch der Todesschützen im sogenannten Schattendorfer Urteil führten im Juli 1927 zu den Ereignissen rund um den Wiener Justizpalastbrand.\nIn einem vertraulichen Bericht des Verteidigungsministeriums zur innenpolitischen Lage vom 12. Dezember 1933, der die in Österreich damals bestehenden Wehrverbände in „regierungstreue“ und „regierungsfeindliche“ schied, heißt es zur Frontkämpfervereinigung:\n\nTatsächlich waren in den Jahren nach 1929/30 nicht wenige Frontkämpfer den Organisationen der aufstrebenden österreichischen Nationalsozialisten beigetreten, und umgekehrt wurde die Vereinigung von Nationalsozialisten unterwandert. Nicht zuletzt auch aus diesen Gründen wurde die Frontkämpfervereinigung schließlich am 21. Juni 1935 behördlich aufgelöst.\n\n\nProminente Mitglieder\nAdolf Eichmann, Cheforganisator der Endlösung während des Zweiten Weltkrieges\nEmil Fey, österreichischer Heimwehrführer und Politiker\n\n\nLiteratur\nGerhard Botz: Gewalt in der Politik. Attentate, Zusammenstöße, Putschversuche, Unruhen in Österreich 1918 bis 1938. 2. Aufl., Wilhelm Fink Verlag, München 1983, ISBN 3-7705-1295-2.\nEarl C. Edmondson: Heimwehren und andere Wehrverbände. In: Herbert Dachs, Ernst Hanisch, Anton Staudinger und Emmerich Tálos (Hrsg.): Handbuch des politischen Systems Österreichs. Erste Republik 1918–1933, Manz Verlag, Wien 1995, ISBN 3-214-05963-7, S. 261–276.\nWalter Wiltschegg: Die Heimwehr. Eine unwiderstehliche Volksbewegung? (= Studien und Quellen zur österreichischen Zeitgeschichte. Bd. 7), Verlag für Geschichte und Politik, Wien 1985, ISBN 3-7028-0221-5.\n\n\nWeblinks\nEintrag zu Frontkämpfervereinigung Deutsch-Österreichs im Austria-Forum (im AEIOU-Österreich-Lexikon)\n\n\nAnmerkungen",
+    "kind": "wikipedia",
+    "meta": {}
+   }
+  ],
+  "facts": [
+   {
+    "id": "F1",
+    "claim": "Am 30. Jänner 1927 hielten Mitglieder der Frontkämpfervereinigung im überwiegend sozialdemokratischen burgenländischen Grenzort Schattendorf eine Versammlung im Gasthof Tscharmann ab, woraufhin der Republikanische Schutzbund eine Gegenversammlung im Gasthof Moser organisierte.",
+    "source_id": "S1",
+    "evidence_quote": "Am 30. Jänner 1927 veranstalteten Frontkämpfer eine Versammlung in dem kleinen burgenländischen Grenzort Schattendorf, dessen Bevölkerung zum überwiegenden Teil sozialdemokratisch war.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F2",
+    "claim": "Schutzbündler vertrieben am Bahnhof von Schattendorf eintreffende Unterstützungskräfte der Frontkämpfer und drangen anschließend unter Schmährufen in den Gasthof Tscharmann ein.",
+    "source_id": "S1",
+    "evidence_quote": "Mit den Worten „Nieder mit den Frontkämpfern, nieder mit den christlichen Hunden, nieder mit den monarchistischen Mordbuben“ drangen die Schutzbündler in das Gasthaus ein.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F3",
+    "claim": "Die Frontkämpfer Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter feuerten aus einem vergitterten Schlafzimmerfenster auf die Straße, als der Schutzbund bereits vorbeigezogen war.",
+    "source_id": "S1",
+    "evidence_quote": "Die Gebrüder Tscharmann und Johann Pinter, drei Frontkämpfer, schossen aus dem vergitterten Schlafzimmerfenster des Hauses auf die Straße, als die Schutzbündler allerdings schon vorbeigezogen waren.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F4",
+    "claim": "Bei den Schüssen der Frontkämpfer wurden der Invalide Matthias Csmarits und der sechsjährige Josef Grössing getötet sowie fünf weitere Personen verletzt.",
+    "source_id": "S1",
+    "evidence_quote": "Der kroatische Kriegsinvalide Matthias Csmarits (auch: Zmaritsch) und der sechsjährige Josef Grössing (postum Großonkel von Josef Ostermayer) wurden dabei getötet und weitere fünf Menschen verletzt.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F5",
+    "claim": "Am 2. Februar 1927, dem Begräbnistag der beiden Schattendorfer Opfer, legten Arbeiter in ganz Österreich die Arbeit für eine Viertelstunde nieder.",
+    "source_id": "S1",
+    "evidence_quote": "Am 2. Februar 1927, dem Tag des Begräbnisses der beiden Getöteten, streikten die Arbeiter in ganz Österreich fünfzehn Minuten lang.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F6",
+    "claim": "Der nationalsozialistische Rechtsanwalt Walter Riehl fungierte im Schattendorfer Strafprozess als Verteidiger der angeklagten Schützen.",
+    "source_id": "S1",
+    "evidence_quote": "Der österreichische Rechtsanwalt Walter Riehl (u. a. Leiter der nationalsozialistischen Gruppierung Deutschsozialer Verein) verteidigte die Täter im darauf folgenden Schattendorfer Prozess.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F7",
+    "claim": "Die drei angeklagten Frontkämpfer Josef Tscharmann, Hieronymus Tscharmann und Johann Pinter beriefen sich während der gesamten Verhandlung auf Notwehr.",
+    "source_id": "S1",
+    "evidence_quote": "Die drei Angeklagten Josef Tscharmann (1896–1972), Hieronymus Tscharmann (1905–1994) und Johann Pinter (1901–1985) versuchten von Beginn an, die Taten als Notwehr darzustellen.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F8",
+    "claim": "Ob Schutzbündler bei der Konfrontation ihrerseits Schüsse aus kleinkalibrigen Revolvern abgaben, blieb im Gerichtsprozess ungeklärt.",
+    "source_id": "S1",
+    "evidence_quote": "Die Frage, ob von den Schutzbündlern mit kleinkalibrigen Revolvern geschossen wurde, konnte im Prozess nicht abschließend geklärt werden.",
+    "status": "spekulativ",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F9",
+    "claim": "Das Gericht konnte nicht feststellen, welche der Schusswaffen der drei Angeklagten die tödlichen Treffer verursachte.",
+    "source_id": "S1",
+    "evidence_quote": "Nicht geklärt werden konnte auch, welcher der Angeklagten die tödlichen Schüsse abgefeuert hatte.",
+    "status": "spekulativ",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F10",
+    "claim": "Die am 5. Juli 1927 zusammengetretene Geschworenenbank bestand aus vier Arbeitern, drei Beamten, zwei Landwirten, zwei Gewerbetreibenden und einer Hausfrau.",
+    "source_id": "S1",
+    "evidence_quote": "Bei dem Prozess, der am 5. Juli 1927 begann, setzte sich die Geschworenenbank folgendermaßen zusammen: vier Arbeiter, drei Beamte, eine Hausfrau, zwei Landwirte und zwei Gewerbetreibende.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F11",
+    "claim": "Die Geschworenen votierten mit 7 zu 5 Stimmen für eine Verurteilung, wodurch die für einen Schuldspruch zwingend vorgeschriebene Zweidrittelmehrheit um ein einziges Votum verfehlt wurde.",
+    "source_id": "S1",
+    "evidence_quote": "die Geschworenen hatten mit 7:5 für einen Schuldspruch gestimmt, die Zweidrittelmehrheit wurde also um eine Stimme verfehlt",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F12",
+    "claim": "Am 14. Juli 1927 erging der richterliche Freispruch aller Angeklagten unter Anerkennung von Notwehr, wobei die Todesschützen als ehrenwerte Männer bezeichnet wurden.",
+    "source_id": "S1",
+    "evidence_quote": "Somit verkündete der Richter am 14. Juli 1927 den Freispruch der Angeklagten. Das Tötungsdelikt wurde als Notwehr dargestellt und die Täter als „ehrenwerte Männer“.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F13",
+    "claim": "Ein Leitartikel von Friedrich Austerlitz in der Arbeiter-Zeitung fachte die öffentliche Empörung über den Schattendorfer Freispruch an und trieb Menschen zu Demonstrationen auf die Straße.",
+    "source_id": "S1",
+    "evidence_quote": "Zeitungsberichte über dieses Urteil, nicht zuletzt der Leitartikel von Friedrich Austerlitz in der Arbeiter-Zeitung lösten Demonstrationen in der Wiener Innenstadt aus.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F14",
+    "claim": "Am Abend des 14. Juli 1927 kursierte die Nachricht über den vollumfänglichen Freispruch der Frontkämpfer in Wien.",
+    "source_id": "S3",
+    "evidence_quote": "Am Abend des 14. Juli 1927 verbreitete sich die Nachricht vom Schattendorfer Urteil.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F15",
+    "claim": "Die Wiener Städtischen Elektrizitätswerke schalteten am 15. Juli 1927 die Straßenbahn stromlos, um einen allgemeinen Proteststreik einzuleiten.",
+    "source_id": "S3",
+    "evidence_quote": "Am Tag darauf wurde der Strom der Wiener Straßenbahn durch die Direktion der Städtischen Elektrizitätswerke abgeschaltet, so dass der öffentliche Verkehr in Wien lahmgelegt war.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F16",
+    "claim": "Aufgebrachte Demonstranten attackierten ein Polizeiwachzimmer und stürmten die Räumlichkeiten konservativer Blätter wie der Reichspost.",
+    "source_id": "S3",
+    "evidence_quote": "Demonstranten griffen das Polizeiwachzimmer in der Lichtenfelsgasse nahe dem Rathaus an und verwüsteten die Redaktionen der Reichspost und der Wiener Neuesten Nachrichten",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F17",
+    "claim": "Der Wiener Justizpalast wurde zum zentralen Angriffsziel der Demonstranten stilisiert, obschon dort überwiegend Zivilgerichte untergebracht waren.",
+    "source_id": "S3",
+    "evidence_quote": "Bald stand er als Symbol der als parteiisch empfundenen Justiz im Zentrum der Aufmerksamkeit der heranrückenden Demonstranten – obwohl im Justizpalast in erster Linie die Zivilgerichtsbarkeit angesiedelt war.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F18",
+    "claim": "Um die Mittagszeit des 15. Juli 1927 drangen Protestierende durch Fenster in den Justizpalast ein, verwüsteten Akten und legten an mehreren Stellen Brände.",
+    "source_id": "S3",
+    "evidence_quote": "Gegen 12 Uhr zerschlugen Protestierende erste Fensterscheiben im Erdgeschoß und stiegen in das Gebäude ein. Dort begannen sie, Mobiliar und Akten zu zerstören.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F19",
+    "claim": "Theodor Körner schleuste bedrohte Wachbeamte aus dem Justizpalast, indem er sie mit Schutzbundkleidung tarnte oder auf Tragbahren abtransportieren ließ.",
+    "source_id": "S3",
+    "evidence_quote": "Körner brachte die Wachbeamten in Sicherheit, indem er sie als Verletzte getarnt auf Bahren hinaustragen oder sie die Windjacken anwesender Schutzbündler überziehen ließ, damit sie unerkannt flüchten konnten.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F20",
+    "claim": "Demonstranten sabotierten die Löschzüge der Feuerwehr gezielt durch das Durchschneiden von Schläuchen und Entleeren benachbarter Hydranten.",
+    "source_id": "S3",
+    "evidence_quote": "Bei den vier Oberflurhydranten und den zwölf Wandhydranten wurden immer wieder die Schläuche entfernt oder durchgeschnitten.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F21",
+    "claim": "Polizeipräsident Johann Schober verlangte vom Wiener Bürgermeister Karl Seitz vergeblich die Genehmigung zum Einsatz des Bundesheeres gegen die Revolte.",
+    "source_id": "S3",
+    "evidence_quote": "Johann Schober, der ehemalige und spätere Bundeskanzler, war zu dieser Zeit Wiener Polizeipräsident. Er ersuchte den Wiener Bürgermeister Karl Seitz (SDAP), das Bundesheer gegen die Unruhen einzusetzen",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F22",
+    "claim": "Nach der Verweigerung eines Heereseinsatzes rüstete Schober die Exekutive eigenmächtig mit Gewehren aus den Beständen des Bundesheeres aus.",
+    "source_id": "S3",
+    "evidence_quote": "Daher forderte Schober, angesichts einer rasenden Menge, die das Gerichtsgebäude stürmte und anzündete, Gewehre aus Heeresbeständen an und rüstete die Polizei damit aus.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F23",
+    "claim": "Die Schussabgaben der Wiener Polizei in die Menge forderten laut offiziellen Polizeiangaben 84 Demonstranten und fünf Beamte das Leben.",
+    "source_id": "S3",
+    "evidence_quote": "Der Tag endete nach Polizeiangaben mit 84 toten Demonstranten, vier toten Sicherheitswachbeamten und einem toten Kriminalbeamten. 120 Polizisten erlitten schwere, 480 leichte Verletzungen, während 548 Zivilisten verletzt wurden.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F24",
+    "claim": "Laut Fernsehdokumentation von 2017 basierte der Freispruch auf komplexen Widersprüchen im 1.025-seitigen Prozessakt und widerspricht einem simplen Schwarz-Weiß-Bild eines reinen Justizversagens.",
+    "source_id": "S1",
+    "evidence_quote": "Andreas Novak, Redaktionsleiter von „Menschen & Mächte“, schreibt dazu: „Die Dokumentation spürt wenig beachteten Zwischentönen nach. Als Kontrapunkte zum lange tradierten Schwarz-Weiß-Bild über Ursachen und Wirkungen",
+    "status": "behauptet",
+    "year": "2017",
+    "on_topic": true
+   },
+   {
+    "id": "F25",
+    "claim": "Um dem ungarischen Horthy-Regime keinen Vorwand zur Rückgewinnung des Burgenlandes zu geben, hatte man sich zuvor darauf verständigt, weder den Schutzbund noch die Heimwehr im Burgenland zuzulassen.",
+    "source_id": "S1",
+    "evidence_quote": "Man war sich bereits einig, dort weder den Schutzbund noch die Heimwehr zuzulassen, um den Ungarn keine Handhabe einer Rückgewinnung des Burgenlandes zu liefern.",
+    "status": "belegt",
+    "year": "1926",
+    "on_topic": true
+   },
+   {
+    "id": "F26",
+    "claim": "Im Schattendorfer Strafprozess drohten den Angeklagten im Falle des Nachweises einer Mordabsicht 10 bis 20 Jahre Kerker oder lebenslange Haft, bei absichtlicher schwerer Körperverletzung 5 Jahre Kerker.",
+    "source_id": "S1",
+    "evidence_quote": "Das Strafausmaß betrug im Falle der Mordabsicht 10 bis 20 Jahre Kerker oder eine lebenslange Freiheitsstrafe. Für die Tatsache, dass sie die beiden Menschen absichtlich schwer verletzt hatten, drohten ihnen immerhin noch 5 Jahre Kerker.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F27",
+    "claim": "Die Bezirkskommission entschied nach der Gesetzesänderung 1919/1920 über die Geschworenenliste, wobei man von keiner politischen Färbung sprechen konnte.",
+    "source_id": "S1",
+    "evidence_quote": "Die Bezirkskommission hatte nach der Gesetzesänderung 1919/1920 über die Geschworenenliste zu entscheiden. In diesem Fall konnte man allerdings von keiner politischen Färbung reden.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F28",
+    "claim": "Der erste Notruf ging um 12:28 Uhr bei der Wiener Berufsfeuerwehr Am Hof ein.",
+    "source_id": "S3",
+    "evidence_quote": "Um 12:28 Uhr ging der erste Notruf bei der Wiener Berufsfeuerwehr Am Hof ein.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F29",
+    "claim": "Gegen 18 Uhr standen Schätzungen zufolge etwa 5.000 bis 10.000 m² Geschoßfläche des Wiener Justizpalastes in Brand, und Außenteile des Gebäudes begannen abzustürzen.",
+    "source_id": "S3",
+    "evidence_quote": "Um 18 Uhr waren Schätzungen zufolge etwa 5.000 bis 10.000 m² Geschoßfläche in Brand. Um diese Zeit begannen auch Außenteile des Gebäudes abzustürzen",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F30",
+    "claim": "Sein größtes Ausmaß erreichte das Feuer im Justizpalast gegen 21 Uhr, als zwei Obergeschoße sowie die Dächer des Mitteltraktes brannten, bevor es gegen 2 Uhr morgens am 16. Juli unter Kontrolle gebracht werden konnte.",
+    "source_id": "S3",
+    "evidence_quote": "Das größte Ausmaß erreichte das Feuer etwa um 21 Uhr. Es brannten um diese Zeit die zwei Obergeschoße sowie die Dächer des Mitteltraktes.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F31",
+    "claim": "Bei den Ausschreitungen am 15. Juli 1927 erlitten nach Polizeiangaben 120 Polizisten schwere und 480 leichte Verletzungen, während auf Seiten der Zivilisten 548 Verletzte gezählt wurden.",
+    "source_id": "S3",
+    "evidence_quote": "120 Polizisten erlitten schwere, 480 leichte Verletzungen, während 548 Zivilisten verletzt wurden.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   },
+   {
+    "id": "F32",
+    "claim": "Die Tatwaffe von Schattendorf war ein aus einer österreichischen Infanteriewaffe umgearbeitetes Jagdgewehr.",
+    "source_id": "S3",
+    "evidence_quote": "Als besonderes Stück ist auch die Tatwaffe von Schattendorf, ein aus einer österreichischen Infanteriewaffe umgearbeitetes Jagdgewehr, ausgestellt.",
+    "status": "belegt",
+    "year": "1927",
+    "on_topic": true
+   }
+  ],
+  "key_figures": [
+   "Josef Tscharmann",
+   "Hieronymus Tscharmann",
+   "Johann Pinter",
+   "Walter Riehl",
+   "Matthias Csmarits",
+   "Josef Grössing",
+   "Friedrich Austerlitz",
+   "Johann Schober",
+   "Karl Seitz",
+   "Theodor Körner"
+  ],
+  "open_questions": [
+   "Ob Angehörige des Republikanischen Schutzbundes bei dem Vorfall in Schattendorf tatsächlich mit kleinkalibrigen Revolvern geschossen haben.",
+   "Welcher der drei angeklagten Frontkämpfer die tödlichen Schüsse auf Josef Grössing und Matthias Csmarits abgegeben hat."
+  ],
+  "hook": "Obwohl sieben von zwölf Geschworenen für eine Verurteilung der Todesschützen von Schattendorf votierten, verfehlte das Urteil die nötige Zweidrittelmehrheit um eine einzige Stimme – und der daraus resultierende Freispruch entzündete tags darauf den Wiener Justizpalast.",
+  "audited": true,
+  "side": []
+ }
 }
