@@ -104,12 +104,47 @@ for outs, last, why in (([draft(better)], "F6", "daha iyi taslak alınır"), ([d
     got = crew._fix_opening("P", E.ActDraft.model_validate(draft(PAGANINI)), 60, "Paganini Geige")
     ok(got.sentences[-1].fact_ids == [last] and len(calls) == 1 and "THE RULES FOR THE FIRST MINUTE" in calls[0], why + ", tek istek")
 
-# --- 5. İzlenme grafiği YouTube'un verdiği her noktayla saklanır
+# --- 5. Olay, çatışma, soru, imza (02.01.2027): Canossa'da kralın tahtını kaybetmek üzere olduğu ilk dakikada söylenmedi, 16. saniyede %43 kaldı
+CANOSSA = sents(
+    ("1077 fleht König Heinrich der Vierte 3 Tage vor Canossa um kirchliche Wiederaufnahme.", "F6"),
+    ("War dieser Auftritt eine spontane Demütigung oder ein vorbereitetes politisches Kalkül?",),
+    (RITUAL,),
+    ("Burg Canossa, Januar 1077.",),
+    ("Canossa ist eine italienische Burg, der Schauplatz dieses Januarereignisses.", "F7"),
+    ("Die Fürsten drohen dem König mit der Absetzung.", "F3"))
+crew = editor(year="1077")
+ok(crew.minute_problems(CANOSSA) == [] and not crew._conflict_late(CANOSSA), "planda çatışma ve ad yoksa eski davranış")
+crew._conflict, crew._name = "F3", ("Canossa", "F7")
+probs = crew.minute_problems(CANOSSA)
+ok(len(probs) == 2 and "only defines 'Canossa'" in probs[0] and "in passing" in probs[0] and "sentence 2 tells it" in probs[1] and "F3" in probs[1], "yayınlanan Canossa girişi: boş tanım ve geç çatışma bulunur")
+issues = crew.minute_issues([PlanAct(act_id=1, name="1", sentences=CANOSSA)])
+ok(issues[0].startswith("A1-04: FIRST MINUTE") and "somebody acts" in issues[0] and "cut it" not in issues[0] and issues[1].startswith("A1-00: FIRST MINUTE") and "insert_after" in issues[1], "onarıma da gider; adı açıklayan cümle silinmez")
+fast = sents(("1077 fleht König Heinrich der Vierte drei Tage vor der Burg Canossa.", "F6"), ("Verliert er hier, nehmen ihm die Fürsten die Krone.", "F3"),
+             ("War alles abgesprochen?",), (RITUAL,), ("Vor Canossa, einer Burg in Italien, liegt Schnee.", "F7"))
+ok(crew.minute_problems(fast) == [] and E.stilbuch.opening_problems(fast) == [], "olay, çatışma, soru, imza: sorun yok")
+ok(crew._conflict_late([fast[0], fast[2], fast[3], fast[1]]), "imzadan sonra gelen çatışma geç sayılır")
+slow = sents(("Wort " * 24 + "Ende.", "F6"), ("Die Fürsten drohen ihm.", "F3"), ("Warum?",), (RITUAL,))
+ok(crew._conflict_late(slow), f"{config.CONFLICT_WITHIN_S}. saniyeden sonra başlayan da")
+ok(not any(E.bare_definition(t, "Tokyo Rose") for t in ("Tokyo Rose war ein Name, den Soldaten erfanden.", "So nannten Soldaten jede Sprecherin.", "Doch eine einzelne Tokyo Rose gibt es nicht."))
+   and E.bare_definition("Die Tokyo Rose war eine Radiostimme.", "Tokyo Rose") and not E.bare_definition("Canossa ist eine Burg.", ""), "yalnızca içinde bir şey olmayan tanım")
+c = arc("F4")
+c.conflict_fact_id = "F3"
+E.place_first_answer(c, {f"F{i}" for i in range(1, 9)}, "conflict_fact_id")
+ok(c.conflict_fact_id == "F3" and "F3" in c.acts[0].fact_ids and "F3" not in c.acts[1].fact_ids and c.first_answer_fact_id == "F4", "çatışma olgusu 1. bölüme geçer")
+for x in ("F5", "F8", "F77"):
+    c.conflict_fact_id = x
+    E.place_first_answer(c, {f"F{i}" for i in range(1, 9)}, "conflict_fact_id")
+    ok(c.conflict_fact_id == "", f"kırılma, final ve geçersiz olgu çatışma olamaz: {x}")
+crew.llm = crew.judge = FakeJudge([draft(CANOSSA)], [])
+got = crew._fix_opening("P", E.ActDraft.model_validate(draft(CANOSSA)), 40, "König Canossa")
+ok(len(got.sentences) == 6, "düzelmezse eldekiyle sürer, üretim durmaz")
+
+# --- 6. İzlenme grafiği YouTube'un verdiği her noktayla saklanır
 curve = [{"elapsedVideoTimeRatio": k / 100, "audienceWatchRatio": 1 - k / 200, "relativeRetentionPerformance": 0.5} for k in range(1, 101)]
 c = AN.Collector.__new__(AN.Collector)
 c._q = lambda **k: curve
 r = c._retention("x", date(2026, 12, 23), date(2026, 12, 26), 600)
 ok(len(r["curve"]) == 100 and r["curve"][:2] == [[0.01, 0.995], [0.02, 0.99]] and r["curve"][-1] == [1.0, 0.5], "100 nokta: 10 dakikalık videoda 6 saniyede bir")
 ok(r["r30"] == 97.5 and r["r60"] == 95.0 and r["r_half"] == 75.0, "30. ve 60. saniye ölçüleri değişmedi")
-ok(config.FIRST_MINUTE_S == 60, "ayar")
+ok(config.FIRST_MINUTE_S == 60 and config.CONFLICT_WITHIN_S == 10, "ayar")
 done()

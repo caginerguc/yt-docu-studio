@@ -305,6 +305,7 @@ APHORISM = _env_bool("APHORISM", True)                   # ağır konularda fina
 APHORISM_MAX_WORDS = 12
 APHORISM_PACE = 3                                        # son bu kadar videoda aforizma varsa yalnızca çok güçlüsü (sınır değil)
 NAME_WITHIN_S = 30                                       # başlıktaki ana adın ne olduğu en geç bu saniyede söylenir
+CONFLICT_WITHIN_S = 10                                   # çatışma (haksızlık, tehlike) en geç bu saniyede başlar, imzadan önce
 FIRST_MINUTE_S = 60                                      # bu süre olayın içinde kalır: tekrar, teknik bilgi ve ön tarih yok
 OPENING_TEXT_S = 120                                     # yüklenen videonun bu kadar saniyesinin metni hafızada saklanır
 SENTENCE_GAP_S = 0.35                                    # cümleler arası sessizlik

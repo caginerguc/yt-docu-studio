@@ -23,11 +23,19 @@ eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini he
 | Sıra | Ne | Örnek |
 |---|---|---|
 | 1 | Başlığın vaat ettiği en çarpıcı belgeli olgu (sahne, atmosfer, geçiş yok) | „Albert Einsteins Maturitätszeugnis zeigt in Algebra und Geometrie die Bestnote.“ |
-| 2 | Filmin asıl sorusu (film bu soruyu cevaplar) | „Warum gilt er trotzdem bis heute als schlechter Schüler?“ |
-| 3 | Kanalın imzası, tek başına bir cümle | „Öffnen wir die Akte.“ |
-| 4 | Yer ve tarihle sahne (tarihî şimdiki zaman) | „Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.“ |
+| 2 | Arkasındaki çatışma: haksızlık, tehlike, kim kime karşı (02.01.2027) | „Am Tag zuvor hat ein Gericht drei Männer freigesprochen, deren Schüsse einen sechsjährigen Jungen töteten.“ (Schattendorf) |
+| 3 | Filmin asıl sorusu (film bu soruyu cevaplar) | „Warum gilt er trotzdem bis heute als schlechter Schüler?“ |
+| 4 | Kanalın imzası, tek başına bir cümle | „Öffnen wir die Akte.“ |
+| 5 | Yer ve tarihle sahne (tarihî şimdiki zaman), biri bir şey yapar | „Aarau, Oktober 1896. Ein Siebzehnjähriger erhält sein Zeugnis.“ |
 
 - „Öffnen wir die Akte.“ hiçbir zaman filmin ilk cümlesi değildir; en geç 5. cümlede gelir.
+- **Çatışma sorudan önce (02.01.2027, `CONFLICT_WITHIN_S`, YouTube'un önerisi):** anlatı planı açılıştaki olayın ardındaki çatışmanın
+  olgusunu seçer (`conflict_fact_id`; kırılma ya da final değil), kod onu 1. bölüme alır ve imzadan önce, ilk 10 saniyede başladığını
+  denetler. Başlıktaki adı yalnızca tanımlayan cümle („Canossa ist eine italienische Burg …“) de bulunur: açıklama, bir şeyin olduğu
+  cümlenin içinde verilir. Öbür ilk dakika kurallarıyla birlikte en çok bir kez geri gider, kalan onarıma yazılır. Sebep: Canossa
+  filminde kralın tahtını kaybetmek üzere olduğu ilk dakikada söylenmemişti; 16. saniyede izleyicinin %43'ü kaldı (önceki 14 filmin
+  ortancası yaklaşık %65, Gundremmingen %84). İmza cümlesi kalır: son üç filmde (Gundremmingen, Tokyo Rose,
+  Canossa) aynı yerde, 11-13. saniyedeydi, izleyici yine çok farklı tutundu.
 - **Başlıktaki ad ilk 30 saniyede açıklanır (27.12.2026, `NAME_WITHIN_S`):** başlıkta izleyicinin bilmediği bir ad varsa kim
   ya da ne olduğu sade bir cümleyle söylenir. Iva Toguri belgeselinde "Tokyo Rose"un ne olduğu ancak 3:08'de söylenmişti.
   Anlatı planı adı ve onu açıklayan olguyu yazar (`title_name`, `title_name_fact_id`), kod olguyu 1. bölüme alır. Eksikse
@@ -43,7 +51,7 @@ eğri düz gidiyordu. Bu yüzden belgeselin açılışı başlığın vaadini he
   çalışma başlığının konusunu taşıyıp taşımadığına bakar. Kurala uymayan 1. perde bir kez geri bildirimle yeniden
   yazdırılır. Hâlâ uymuyorsa ya da sonraki adımlar (olgu denetimi, lektorat) sırayı bozduysa imza cümlesi kodla
   yerine konur (`agents_editorial.repair_opening`). Olgu ve soru cümlelerinin yeri kodla değiştirilmez.
-- **Eleştirmen:** kanca puanı (`hook_score`) yalnızca ilk iki cümleye (~10 sn) göre verilir. İmza, atmosfer ya da
+- **Eleştirmen:** kanca puanı (`hook_score`) yalnızca ilk üç cümleye (~15 sn) göre verilir: olay, çatışma, soru. İmza, atmosfer ya da
   sahneyle başlayan açılış en çok 5 alır.
 - **Başlık uyumu:** SEO başlığı açılışın (ilk iki cümle) konusunu taşımak zorunda. Tıklayan izleyici vaadi ilk
   saniyelerde tanımalı.
@@ -700,8 +708,15 @@ Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 - **Kendi kısa hikâyesi (28.12.2026, `SHORT_STORY=1`):** Short belgeselden kesilmiş cümleler değil, konuyu hiç bilmeyen biri
   için yazılmış ayrı bir metindir. Aynı anlatıcı okur, altında belgeselin görüntüleri döner. Sebep: Tokyo Rose Short'u beş
   kopuk cümleydi; kadının kim olduğu, neyle suçlandığı ve sonu söylenmiyordu, bir izleyici „Niemand blickt durch!“ yazdı.
-  - **Akış:** en çarpıcı an (kim, adı ve ne olduğu, ne oldu, ne zaman); buna nasıl gelindi ya da ne sanılıyordu; ilk sürpriz;
-    açık kapı. Tek kişi ya da tek nesne, ilk cümleden sonra zaman sırasıyla, en çok iki ad.
+  - **Akış:** en çarpıcı an (kim, adı ya da görevi, ne oldu, ne zaman); hemen ardından çatışma; sonra kısa geçmiş; ilk sürpriz;
+    açık kapı. Tek kişi ya da tek nesne, en çok iki ad.
+  - **Hızlı başlangıç (02.01.2027, YouTube'un önerisi):** ilk cümle en çok 10 kelime. Çatışma (kim kime karşı, hangi haksızlık, ne
+    tehlikede) ilk 22 kelimede, yani yaklaşık 10. saniyeye kadar söylenir; yazar bunun olgusunu cümlelerden önce seçer
+    (`conflict_fact`), kod kelimeyi sayar. Yalnızca açıklayan cümle (tanım, üyelik, önceki adım) bütün Short'ta en çok iki. Konuyu bilmeyen
+    okura ilk 22 kelime ayrıca sorulur: çatışma anlaşılıyor mu? Uymazsa bir kez geri gider, Short durmaz; ek istek türü yok.
+    Sebep: Canossa Short'unda kalan izleyici 4-11. saniyede %98'den %37'ye, 20. saniyede %20'ye indi; o sırada yalnızca geçmiş
+    anlatılıyordu (ilk cümle 14 kelime, Papa 32. kelimede). İzleyicinin yarısı zaten kaydırıp geçtiği için düşüşün hepsi metinden
+    değil. YouTube'un öbür önerisi (sondaki „tarihçiler başka yorumluyor“ bilgisini başa almak) alınmadı: sondaki kapıyı kapatır.
   - **Güçlü açılış ve gerçek kapı (29.12.2026):** yazar cümlelerden önce en çarpıcı anın olgusunu ve akılda kalacak soruyu
     seçer. İlk cümle o anı anlatır; son cümle saklanan olguya işaret eder, hikâyenin sıradaki olayı değildir. Uymazsa bir kez
     geri gider. İki sürümden biri seçilirken zayıf son ve ele verilen cevap, küçük takılmalardan ağır sayılır. Sebep: Canossa
