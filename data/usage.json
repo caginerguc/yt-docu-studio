@@ -123,6 +123,31 @@
     "fail": 7,
     "n": 7
    }
+  },
+  "2027-01-01": {
+   "gemini-3-flash-preview": {
+    "fail": 1,
+    "n": 12,
+    "tok": 280349
+   },
+   "gemini-3.5-flash-lite": {
+    "n": 5,
+    "tok": 9908
+   },
+   "gemini-3.6-flash": {
+    "fail": 13,
+    "n": 22,
+    "tok": 70775
+   },
+   "gemini-3.8-flash": {
+    "fail": 11,
+    "n": 18,
+    "tok": 102683
+   },
+   "gemini-4-helium": {
+    "n": 11,
+    "tok": 276587
+   }
   }
  },
  "months": {
@@ -132,7 +157,7 @@
    }
   }
  },
- "updated": "2026-12-31T12:38+00:00",
+ "updated": "2027-01-02T00:52+00:00",
  "utc_days": {
   "2026-12-26": {
    "cloudflare-flux": {

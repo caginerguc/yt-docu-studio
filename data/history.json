@@ -774,5 +774,34 @@
     "short_video_id": "SVku0XOohnY",
     "short_publish_at": "2026-12-31T09:00:00Z",
     "short_thumb": true
+  },
+  {
+    "topic_id": "schattendorf-urteil-1927",
+    "headline": "Das Schattendorf-Urteil: Der Tag, an dem das Vertrauen in die Justiz starb",
+    "wiki_main": "Schattendorfer Urteil",
+    "collection": "intrigen_und_zusammenbrueche",
+    "date": "2027-01-02T00:50:46+01:00",
+    "language": "de",
+    "status": "held",
+    "topic_score": {
+      "interest": 3.38,
+      "persistence": 6.52,
+      "images": 5.0,
+      "gap": 10.0,
+      "anniversary": 10.0,
+      "curiosity": 7.5,
+      "risk": "low",
+      "total": 6.4,
+      "factor": 1.0,
+      "rank": 6.4,
+      "notes": [
+        "de:Schattendorfer Urteil ~22/gün",
+        "yıldönümü 30.01.1927 (100 yıl)",
+        "YouTube: 0 büyük Almanca video"
+      ]
+    },
+    "learning": "waiting",
+    "anniversary": "30.01.1927",
+    "hold_reason": "önceden yazıldı, üretim gününü bekliyor"
   }
 ]
