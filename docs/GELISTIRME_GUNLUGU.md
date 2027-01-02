@@ -144,6 +144,7 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 02.01.2027 | **Başlık, kapak yazısı ve açıklamanın ilk cümleleri anlatıma karşı denetlenir.** Uymuyorsa paket bir kez yeniden yazılır; başlık yine yanlışsa çalışma başlığı kullanılır, üretim durmaz. 02.01. senaryosu (Schattendorf) bir kereye mahsus elle düzeltildi. | Bot „Warum Josef Tscharmann nach dem Freispruch die Wiener Justiz anzündete“ yazmıştı; o kişi beraat eden sanıktı, binayı protestocular yaktı. Güçlü modellerin cevapları biçim kurallarına (kapak yazısının uzunluğu dahil) takılmış, başlığı yedek model yazmıştı; anlatıma uyup uymadığına kimse bakmıyordu. Kanal sahibi, yedi düzeltme ve başlık kontrolü için: "Olur hazırla". |
 | 30.12.2026 | **Her belgeselin ilk iki dakikasının metni saniyeleriyle hafızada saklanır.** | İzlenme grafiği kalıcı, metin değildi: çalışmanın ekleri 7 gün sonra siliniyor, geriye yalnızca YouTube'daki altyazı kalıyor. Kanal sahibi: "Evet, ilk iki dakikanın metnini de pakete ekle". |
 | 30.12.2026 | **İlk dakika olayın içinde kalır:** aynı bilgi iki kez söylenmez, teknik bilgi ve ön tarih 2. bölüme kalır, cevabın ilk parçası 1. dakikadan önce gelir. İzlenme grafiği 20 yerine 100 noktayla saklanır. | İki belgeselin izlenme grafiği metinleriyle karşılaştırıldı (Gundremmingen ~34, Paganini ~47 izleme): 1. dakikada %36 ve %35 kalmıştı, sorunun cevabı 2:41 ve 3:17'de başlıyordu. Neden: ilk bölümün talimatı "ne kadar büyüktü" bilgisini istiyor, denetim ilk 10 saniyede bitiyordu. Öneriye kanal sahibi: "Evet önerilerini yapabilirsin". |
 | 30.12.2026 | **Tek seferlik: Canossa kapağında ana kişi Kral Heinrich,** karlı kale kapısının önünde; başlık, yazı ve metin aynı. Bot, senaryoda yer yazılıysa kişiyi o yerde çizer; yer yalnızca elle yazılır, öbür videolar değişmez. | Durdurulan üretimin kapağında Papa vardı: yalvaran kişi değildi, kale ve kar görünmüyordu. Öneriye kanal sahibi: "Evet, Kral Heinrich'li kapak paketini hazırla". |
@@ -254,7 +255,8 @@ En yeni karar en üstte. Bir karar yalnızca kanal sahibi isterse değişir.
 | #86 | 30.12.2026 | Canossa kapağı: ana kişi Kral Heinrich, arkasında karlı kale kapısı. Kapaktaki kişi, senaryoda yazılıysa olayın gerçek yerinde çizilir. Ek istek yok. |
 | #87 | 30.12.2026 | İlk dakika kuralı: yazar talimatı, kod denetimi (tekrar, ön tarih, cevabın ilk parçası), eleştirmen ve onarım. Kurala uymayan 1. bölüm en çok bir kez geri gider (güçlü modelden en çok 1 ek istek). İzlenme grafiği 100 noktalı. |
 | #88 | 30.12.2026 | Yüklenen belgeselin ilk iki dakikasının metni konu hafızasında (`opening`). Ek istek yok; metin hazırlanamazsa yükleme sürer. |
-| #89 | – | Hata düzeltmesi: kapağı denetleyen ilk iki model yanıt vermeyince sıradakilere de sorulur (toplam süre 180-240 yerine 480 sn). |
+| #89 | 31.12.2026 | Hata düzeltmesi: kapağı denetleyen ilk iki model yanıt vermeyince sıradakilere de sorulur (toplam süre 180-240 yerine 480 sn). |
+| #90 | – | 02.01. senaryosu (Schattendorf) elle düzeltildi. Başlık anlatıma karşı denetlenir; uzun kapak yazısı iyi başlığı düşürmez. Ek istek: senaryo gecesi 1, başlık yanlışsa en az 2 daha. Rubikon kapağı korunanlar listesinde. |
 
 Daha önceki işler için git geçmişine bakılır: outro, arşiv kaynakları, kanıt kartı, Stilbuch, kalite kapısı vb.
 

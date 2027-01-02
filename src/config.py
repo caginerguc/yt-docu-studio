@@ -148,7 +148,8 @@ TASK_MODELS = {
 }
 # Önemli işler: modellerin hepsi yoğunsa (503) beklenip bir tur daha denenir, ancak sonra Flash-Lite'a düşülür
 TASK_ROUNDS = {"critic": 2, "editor": 1, "facts": 2, "default": 1}
-_TASK_LABELS = {"critique": "critic", "style": "editor", "aphorism-pick": "critic", "proofread": "editor", "proofread-packaging": "editor",
+_TASK_LABELS = {"critique": "critic", "style": "editor", "aphorism-pick": "critic", "packaging-truth": "critic",
+                "proofread": "editor", "proofread-packaging": "editor",
                 "shortlist": "facts", "facts": "facts", "facts-more": "facts", "factcheck": "facts", "factcheck-final": "facts",
                 "open-claims": "facts", "short-facts": "facts", "seo": "facts", "seo-free": "facts"}
 LLM_ROUND_WAITS_S = (45, 120)                             # turlar arası bekleme

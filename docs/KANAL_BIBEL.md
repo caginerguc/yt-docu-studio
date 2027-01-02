@@ -308,7 +308,14 @@ izlenmesini sağlar. Kanal analitiğinde (22.11–19.12.2026) gösterim başına
   hâlâ varsa üretim durmaz, log'da „konu etiketi kaldı“ yazar. Neden: 24.12.2026'da analitikteki 16 belgeselin
   16'sı da etiketle başlıyordu („Iran-Contra: Warum …“), YouTube'un 9 örneğinden 1'i. Etiket yasağı 20.12.2026'dan
   beri istemdeydi ama aynı istem „adla başla“ diyordu ve kod bakmıyordu. Short başlıkları değişmedi.
-- **Kapak yazısı:** başlığı tekrar etmez, yıl taşımaz; ER/SIE/IHN kullanabilir („ALLE WARNTEN IHN“).
+- **Başlık doğru mu (02.01.2027).** Başlığı yazandan başka bir model (`_packaging_wrong`, iş adı `packaging-truth`) başlığı, kapak
+  yazısını ve açıklamanın ilk cümlelerini anlatımın tamamıyla karşılaştırır: kim, kime, ne yaptı; neden ve sonuç doğru mu. Sorun
+  varsa paket, bulunan yanlışlar yazılarak **bir kez** yeniden istenir ve yeniden denetlenir. Hâlâ yanlışsa: başlık → etiketi atılmış
+  çalışma başlığı, kapak yazısı → „WAS GESCHAH?“, açıklama → filmin ilk üç belgeli cümlesi. Denetim yapılamazsa paket olduğu gibi
+  kalır. Log: "Başlık denetimi: …". Neden: 02.01.2027'de başlık, beraat eden sanığın adliyeyi yaktığını söylüyordu.
+- **Kapak yazısı:** başlığı tekrar etmez, yıl taşımaz; ER/SIE/IHN kullanabilir („ALLE WARNTEN IHN“). En çok 3 sözcük ve 20 karakter:
+  uzunsa bir kez geri gönderilir, sonra kod kısaltır; iyi bir başlık yalnızca bu yüzden atılmaz. Geri gönderilen her başlık log'a
+  yazılır ("Geri gönderilen başlık: …").
 - **Kapak portresi:** merkezdeki kişinin gerçek arşiv portresi. Görselin başlığı kişiyi adlandırmalı; yalnızca
   aranan sorgu olması yetmez. Kapak denemelerinde (20.12.2026) arşiv araması „Fritz Lang“ için iki giysi („Hemd,
   lang …“, „Lang mouwloos vest“), „Rosa Luxemburg“ için bir gül („Rosa arduennensis“), „Konrad Adenauer“ için bir
