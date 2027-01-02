@@ -56,16 +56,19 @@ Eski kapak yenileme yalnızca **uzun videolar** içindir, Short'lara yapılmaz.
 5. **30.12. belgeseli (#107, Canossa)** `sKrXKByKHfM` yayında (8:54), Short `SVku0XOohnY` 31.12. 10:00. Kanal sahibi "İlgili video"yu
    seçti, yeni müzik arşivinde telif bildirimi yok. Gerçek üretimde görüldü: kale kapılı kişi kapağı (yüzlü yatay çizim bozuk çıktı,
    sırtı dönük olan basıldı), yapay zekâ Short kapağı, kırılmada ve finalde susan müzik, köprü cümlesi, `opening` kaydı. Kusur: aynı el
-   yazması resmi 7 kesitte (dosyası ya da kırpması farklı olunca tekrar sayılmıyor); gerçek arşiv payı %24.
+   yazması resmi 7 kesitte (dosyası ya da kırpması farklı olunca tekrar sayılmıyor); gerçek arşiv payı %24. İlk 72 saat:
+   181 izlenme, 864 gösterim, %1,74 tıklama, ortalama izlenme %21,9. Başlık önerisi kanal sahibine verildi („War die Demütigung des Königs in
+   Canossa abgesprochen?“); değiştirirse kendisi Studio'dan yapar, kapak kalsın.
 6. **Gerçek üretimde henüz görülmeyenler:** PR 90 (Salı 05.01. senaryosu: günlükte "Başlık denetimi:" satırı, doğru başlığı boşuna geri
-   gönderiyor mu); PR 87 (1. dakikada kalan izleyici %36'yı aşıyor mu); PR 91 (Short hızlı başlıyor mu: Schattendorf Short'u 04.01. 10:00, izlenme grafiğinde 4-20. saniye ve
+   gönderiyor mu); PR 87 ve 91 (1. dakikada kalan izleyici %36'yı, 16. saniyede kalan Canossa'daki
+   %43'ü aşıyor mu: ilk deneme 03.01. filmi, girişi elle; botun kendi yazdığı ilk giriş Salı 05.01.); PR 91 (Short hızlı başlıyor mu: Schattendorf Short'u 04.01. 10:00, izlenme grafiğinde 4-20. saniye ve
    ortalama izlenme Canossa'daki %41'i aşıyor mu; aynı düzenle yazılan ilk bot metni Salı 05.01.); PR 89
    (Pazar 03.01. kapağı); PR 83-85 (Canossa Short'u ilk 49 saatte 629 izlenme, %51 kaydırmadan kalan, ortalama izlenme %41:
    Tokyo Rose'daki %51'in altında; belgesele geçiş 12 Short'ta 8 tıklamayı aşıyor mu, henüz bilinmiyor); PR 82 ("Aforizma:" satırı: ağır konuda karar doğru mu, cümle güçlü mü); kanal sahibinin kulağıyla: sessizlikler ve köprü
    cümlesi doğal mı, bitiş ekranı öğeleri çerçevelere oturuyor mu; PR 77 (görevle anılan kişiler, Short'un yanıtlanan sorusu);
    Cloudflare doluyken bekleme.
 7. **03.01. belgeseli (Schattendorf):** senaryo #112 yazdı (puan 6), PR 90'da elle düzeltildi. Kaynakta karşılığı olmayan iki bilgi
-   çıkarıldı (Burgenland anlaşması için "1926"; TV belgeselinin ne yaptığı). Short'un metni PR 91'de yeniden yazıldı. Video çıkınca bakılacak: kapakta yanan adliye ve "EINE
+   çıkarıldı (Burgenland anlaşması için "1926"; TV belgeselinin ne yaptığı). Short'un metni ve filmin girişi PR 91'de yeniden yazıldı. Video çıkınca bakılacak: kapakta yanan adliye ve "EINE
    STIMME FEHLTE", başlıkta kişi adı yok, finalde aforizma yok.
 8. **Panel:** kanal sahibinin özel paneli botu izler ve onayla başlatabilir; kodu bu depoda değil, ayrı oturum yönetir. Veri
    düzeni ve alan adları `docs/PANEL.md`'de. 26.12. 09:51'deki #96'yı panelde yanlış bağlanan bir akış başlatmıştı; panel

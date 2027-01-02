@@ -14,7 +14,7 @@
   "structure_variant": "rueckwaerts",
   "trend_link": "30.01.1927",
   "target_words": 1240,
-  "word_count": 1033,
+  "word_count": 1031,
   "est_minutes": 8.4,
   "sources": [
    {
@@ -59,7 +59,7 @@
      {
       "id": "A1-00",
       "act_id": 1,
-      "text": "Am 15. Juli 1927 legen Protestierende an mehreren Stellen Brände im Wiener Justizpalast.",
+      "text": "Am 15. Juli 1927 zünden Demonstranten den Wiener Justizpalast an.",
       "evidence": "belegt",
       "fact_ids": [
        "F18"
@@ -84,7 +84,43 @@
      {
       "id": "A1-01",
       "act_id": 1,
-      "text": "Warum setzte ein Freispruch vom Vortag dieses Gebäude in Brand?",
+      "text": "Am Tag zuvor hat ein Gericht drei Männer freigesprochen, deren Schüsse einen sechsjährigen Jungen töteten.",
+      "evidence": "belegt",
+      "fact_ids": [
+       "F12",
+       "F4"
+      ],
+      "pause_before": "none",
+      "shots": [
+       {
+        "source": "archive_photo",
+        "stock_query_en": "courthouse facade grey stone",
+        "archive_query_en": "Vienna Regional Court for Criminal Matters building",
+        "archive_query_local": "Landesgericht für Strafsachen Wien",
+        "archive_subject": "Landesgericht für Strafsachen Wien",
+        "ai_prompt_en": "",
+        "camera": "pan_left_to_right",
+        "transition": "cut"
+       },
+       {
+        "source": "archive_photo",
+        "stock_query_en": "winter village street fog",
+        "archive_query_en": "Schattendorf memorial 1927 victims",
+        "archive_query_local": "Schattendorf Gedenkstein Opfer 1927",
+        "archive_subject": "Schattendorf",
+        "ai_prompt_en": "",
+        "camera": "zoom_in",
+        "transition": "cut"
+       }
+      ],
+      "graphic": null,
+      "year": "1927",
+      "aphorism": false
+     },
+     {
+      "id": "A1-02",
+      "act_id": 1,
+      "text": "Warum setzte dieser Freispruch ein ganzes Gebäude in Brand?",
       "evidence": "spekulativ",
       "fact_ids": [],
       "pause_before": "short",
@@ -105,7 +141,7 @@
       "aphorism": false
      },
      {
-      "id": "A1-02",
+      "id": "A1-03",
       "act_id": 1,
       "text": "Öffnen wir die Akte.",
       "evidence": "ueberleitung",
@@ -128,9 +164,9 @@
       "aphorism": false
      },
      {
-      "id": "A1-03",
+      "id": "A1-04",
       "act_id": 1,
-      "text": "Im Jänner 1927 sterben im österreichischen Grenzort Schattendorf zwei Menschen durch Schüsse.",
+      "text": "Grenzort Schattendorf, Jänner 1927: Der Junge und ein Kriegsinvalide sterben durch Schüsse.",
       "evidence": "belegt",
       "fact_ids": [
        "F4"
@@ -153,34 +189,9 @@
       "aphorism": false
      },
      {
-      "id": "A1-04",
-      "act_id": 1,
-      "text": "Einer von ihnen ist ein Junge, sechs Jahre alt.",
-      "evidence": "belegt",
-      "fact_ids": [
-       "F4"
-      ],
-      "pause_before": "none",
-      "shots": [
-       {
-        "source": "archive_photo",
-        "stock_query_en": "winter village street fog",
-        "archive_query_en": "Schattendorf memorial 1927 victims",
-        "archive_query_local": "Schattendorf Gedenkstein Opfer 1927",
-        "archive_subject": "Schattendorf",
-        "ai_prompt_en": "",
-        "camera": "zoom_in",
-        "transition": "cut"
-       }
-      ],
-      "graphic": null,
-      "year": "1927",
-      "aphorism": false
-     },
-     {
       "id": "A1-05",
       "act_id": 1,
-      "text": "Am 14. Juli spricht das Schattendorf-Urteil die drei Schützen frei: Es sei Notwehr gewesen.",
+      "text": "Das Urteil vom 14. Juli wertet die Tat als Notwehr.",
       "evidence": "belegt",
       "fact_ids": [
        "F12"

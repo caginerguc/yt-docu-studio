@@ -60,7 +60,7 @@ class Model:
                          fact_ids=sorted({f for s in a.sentences for f in s.fact_ids}))
                 for i, a in ACTS.items()
             ]
-            return schema(working_title=PLAN.working_title, twist_fact_id=TWIST, finale_fact_id=FINALE, acts=acts, title_name=NAME, title_name_fact_id=FACT, first_answer_fact_id=ANSWER,
+            return schema(working_title=PLAN.working_title, twist_fact_id=TWIST, finale_fact_id=FINALE, acts=acts, title_name=NAME, title_name_fact_id=FACT, first_answer_fact_id=ANSWER, conflict_fact_id=ANSWER,
                           aphorism_fits=self.heavy)
         if schema is E.AphorismIdeas:
             return schema(lines=self.ideas) if self.ideas else None
@@ -120,6 +120,8 @@ ok(all(writer.prompts.get(f"act{i}") for i in range(1, 6)), "her bölüm için i
 first = writer.prompts["act1"][0]
 ok("OPENING ORDER" in first and f"who or what '{NAME}' is" in first and f"(fact {FACT})" in first and "WHEN and WHERE" in first,
    "1. bölümün isteği: açılış sırası, başlıktaki ad, yer ve zaman")
+ok(f"Sentence 2 tells the conflict behind it (fact {ANSWER})" in first and "Sentence 3 asks the film's central question" in first and "Sentence 4 is exactly 'Öffnen" in first,
+   "1. bölümün isteği: olay, çatışma, soru, imza")
 ok("FIRST MINUTE" in first and f"central question (fact {ANSWER})" in first and "how large it was" not in first and f"\n{ANSWER} | " in first.split("ALREADY TOLD")[0],
    "1. bölümün isteği: ilk dakika olayın içinde, cevabın ilk parçası bu bölümün olguları arasında")
 ok("CODE FIRST MINUTE CHECK" in judge.prompts["critique"][0] and "do not lower overall" in judge.prompts["critique"][0], "eleştirmen ilk dakikaya bakar, genel puan etkilenmez")

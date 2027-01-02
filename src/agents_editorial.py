@@ -162,6 +162,7 @@ class ArcPlan(BaseModel):
     aphorism_fits: bool = False   # konu, finalden sonra bir aforizmayı taşıyacak kadar ağır
     title_name_fact_id: str = ""  # ... ve onun kim ya da ne olduğunu söyleyen olgu: ilk NAME_WITHIN_S saniyede anlatılır
     first_answer_fact_id: str = ""  # filmin sorusuna cevabın ilk parçası: ilk FIRST_MINUTE_S saniyede anlatılır
+    conflict_fact_id: str = ""    # açılıştaki olayın ardındaki çatışma (haksızlık, tehlike): 2. cümle, sorudan ve imzadan önce
 
 
 class SentenceOut(BaseModel):
@@ -860,14 +861,15 @@ def place_name_fact(arc: ArcPlan, ids: set[str]) -> None:
             a.fact_ids = [f for f in a.fact_ids if f != fid]
 
 
-def place_first_answer(arc: ArcPlan, ids: set[str]) -> None:
-    """Cevabın ilk parçası olan olgu 1. bölüme girer, öbürlerinin planından çıkar. Büyük kırılma ve final yerinde kalır."""
-    fid = arc.first_answer_fact_id.strip()
+def place_first_answer(arc: ArcPlan, ids: set[str], field: str = "first_answer_fact_id") -> None:
+    """Cevabın ilk parçası (ya da çatışma: conflict_fact_id) olan olgu 1. bölüme girer, öbürlerinin planından çıkar. Büyük
+    kırılma ve final yerinde kalır."""
+    fid = getattr(arc, field).strip()
     first = next((a for a in arc.acts if a.act_id == 1), None)
     if fid not in ids or fid in (arc.twist_fact_id, arc.finale_fact_id) or first is None:
-        arc.first_answer_fact_id = ""
+        setattr(arc, field, "")
         return
-    arc.first_answer_fact_id = fid
+    setattr(arc, field, fid)
     if fid not in first.fact_ids:
         first.fact_ids.append(fid)
     for a in arc.acts:
@@ -877,9 +879,16 @@ def place_first_answer(arc: ArcPlan, ids: set[str]) -> None:
 
 MINUTE_REPEAT = 0.5         # ilk dakikada içerik köklerinin yarısı (en az 3'ü) önceki cümleyle aynıysa tekrar sayılır
 _PREHISTORY = re.compile(r"\bVorgeschichte\b")
+_RELATIVE = re.compile(r", (?:(?:in|mit|von|zu|nach|aus) )?(?:den|dem|denen|dessen|deren|wo)\b")
 
 
-def minute_findings(sents: list, year: str = "", keep: tuple[str, ...] = ()) -> dict[int, str]:
+def bare_definition(text: str, name: str) -> bool:
+    """'Canossa ist eine italienische Burg, …': başlıktaki adı yalnızca tanımlayan kısa cümle; içinde bir şey olmaz."""
+    return bool(name) and len(text.split()) <= 12 and not _RELATIVE.search(text) and bool(
+        re.match(rf"(?:(?:Der|Die|Das) )?{re.escape(name)} (?:ist|war|sind|waren) (?:ein|eine|einer|der|die|das)\b", text, re.I))
+
+
+def minute_findings(sents: list, year: str = "", keep: tuple[str, ...] = (), name: str = "") -> dict[int, str]:
     """İlk dakikada olaydan uzaklaşan cümleler (sıra -> İngilizce sorun): aynı bilginin ikinci kez söylenmesi, açılış
     sahnesinden (year) en az iki yıl eskiye dönüş ve ön tarihin haber verilmesi. İlk cümle, sorular, imza ve keep olgularını
     (başlıktaki ad, cevabın ilk parçası) anlatanlar sayılmaz. 30.12.2026: Gundremmingen'de ilk dakikada izleyicinin %64'ü,
@@ -895,6 +904,8 @@ def minute_findings(sents: list, year: str = "", keep: tuple[str, ...] = ()) -> 
         told = _YEAR_CUE.search(s.text)
         if twin is not None:
             out[j] = f"says again what '{early[twin].text}' has just said"
+        elif bare_definition(s.text, name):
+            out[j] = f"only defines '{name}' while nothing happens"
         elif _PREHISTORY.search(s.text):
             out[j] = "announces the prehistory instead of telling the event"
         elif told and year.isdigit() and not ancient and int(told.group(1)) < int(year) - 1 and not set(keep) & set(s.fact_ids):
@@ -921,7 +932,7 @@ def place_story_facts(arc: ArcPlan, facts: list) -> None:
         for a in arc.acts:
             a.fact_ids = [f for f in a.fact_ids if f != fid]
         last.fact_ids.append(fid)
-    taken = {fid, arc.twist_fact_id, arc.title_name_fact_id, arc.first_answer_fact_id}
+    taken = {fid, arc.twist_fact_id, arc.title_name_fact_id, arc.first_answer_fact_id, arc.conflict_fact_id}
     for a in arc.acts:
         turn = a.turn_fact_id.strip()
         elsewhere = any(turn in x.fact_ids for x in arc.acts if x is not a)
@@ -1053,6 +1064,7 @@ class EditorialCrew:
     _title = ""          # planın çalışma başlığı (produce doldurur; adayınkinden önce gelir)
     _name = ("", "")     # başlıktaki ad ve onu açıklayan olgu (produce doldurur)
     _answer = _year = ""          # cevabın ilk parçası olan olgu; açılış sahnesinin yılı
+    _conflict = ""                # açılıştaki olayın ardındaki çatışmanın olgusu
     _twist = _finale = ""         # büyük kırılmanın ve finalin olgusu
     _turns: dict[int, str] = {}   # bölüm -> ortasındaki dönüm noktasının olgusu
     _aphorism_fits = False        # konu aforizmayı taşır mı (anlatı planının kararı)
@@ -1139,10 +1151,14 @@ opening act tells it within the first {config.NAME_WITHIN_S} seconds, so no othe
 Act 1 lasts about one minute and stays inside the central event: its beats show one concrete scene of it (who does what,
 what goes wrong, what it costs). Technical data, founding dates and prehistory belong into act 2 or later.
 first_answer_fact_id: the FACT that gives the viewer the first piece of the answer to the film's central question, told
-in act 1 so that the viewer sees at once that the film delivers. Not the twist, not the finale. Empty if no FACT fits."""
+in act 1 so that the viewer sees at once that the film delivers. Not the twist, not the finale. Empty if no FACT fits.
+conflict_fact_id: the FACT behind the opening event that makes a stranger care at once: the injustice, the danger, who stands
+against whom (the king begs at the gate: the fact that the princes will take his crown). It is the second sentence of the
+film. Not the twist, not the finale. Empty if no FACT fits."""
         arc = self.llm.generate_json(prompt, ArcPlan, system=self.system, temperature=0.6, validate=None, label="arc")
         place_name_fact(arc, ids)
         place_first_answer(arc, ids)
+        place_first_answer(arc, ids, "conflict_fact_id")
         place_story_facts(arc, d.facts)
         return arc
 
@@ -1214,15 +1230,18 @@ in act 1 so that the viewer sees at once that the film delivers. Not the twist, 
         extra = ""
         if act_cfg["id"] == 1:
             ritual = stilbuch.RITUAL.get(self.lang.code, "")
-            open_line = (f"Sentence 3 is exactly '{ritual}' (the channel's signature, its own sentence), then the "
+            open_line = (f"Sentence 4 is exactly '{ritual}' (the channel's signature, its own sentence), then the "
                          "scene with place and date in the historical present ('Glienicker Brücke, 10. Februar "
-                         "1962.'). ") if ritual else ("Then open the file: the scene with place and date in the "
+                         "1962.') in which somebody acts. ") if ritual else ("Then open the file: the scene with place and date in the "
                                                      "historical present. ")
             extra = ("OPENING ORDER (viewers decide in the first 10 seconds whether they stay, so the title's promise "
                      "comes first): sentence 1 states the single most startling documented fact, the one the film "
                      f"title promises (working title: '{self._title or d.candidate.working_title}'), plainly, with its fact_ids; no "
-                     "scene-setting, no mood, no bridge before it. Sentence 2 asks the film's central question, the "
-                     "one the film answers. " + open_line
+                     "scene-setting, no mood, no bridge before it. Sentence 2 tells the conflict behind it"
+                     + (f" (fact {self._conflict})" if self._conflict else "") + ": the injustice, the danger, who stands against "
+                     "whom, so that a stranger cares before the file is opened. Sentences 1 and 2 are short, together at most 25 "
+                     "words. Sentence 3 asks the film's central question, the one the film answers, in plain words without "
+                     "abstract nouns. " + open_line
                      + self._name_rule() + self._minute_rule())
         if act_cfg["id"] == 5:
             named = "; ".join(d.open_questions) or "none named by the sources"
@@ -1533,7 +1552,8 @@ SCRIPT:
         who = f"'{name}'" if name else "the name in the title"
         return (f"NAME: within the first {config.NAME_WITHIN_S} seconds one plain sentence says who or what {who} is, for a "
                 "listener who has never heard of it" + (f" (fact {fid})" if fid else "") + ", without giving away the "
-                "film's twist. ")
+                "film's twist. Say it in passing, inside a sentence in which something happens ('Vor Canossa, einer Burg in "
+                "Italien, steht der König'), never as a bare definition ('Canossa ist eine italienische Burg'). ")
 
     def _name_line(self, acts: list[PlanAct]) -> str:
         first = next((a for a in acts if a.act_id == 1), None)
@@ -1567,11 +1587,22 @@ SCRIPT:
         """(olaydan uzaklaşan cümleler, cevabın ilk parçası eksik mi)."""
         early = early_sentences(sents, config.FIRST_MINUTE_S)
         missing = bool(self._answer) and not any(self._answer in s.fact_ids for s in early)
-        return minute_findings(sents, self._year, tuple(x for x in (self._name[1], self._answer) if x)), missing
+        return minute_findings(sents, self._year, tuple(x for x in (self._name[1], self._answer, self._conflict) if x), self._name[0]), missing
+
+    def _conflict_late(self, sents: list) -> bool:
+        """Çatışma imzadan önce ve ilk CONFLICT_WITHIN_S saniyede başlamıyor mu? 30.12.2026'nın Canossa filminde kralın tahtını
+        kaybetmek üzere olduğu ilk dakikada hiç söylenmemişti; 16. saniyede izleyicinin %43'ü kalmıştı (Gundremmingen: %84)."""
+        early = early_sentences(sents, config.CONFLICT_WITHIN_S)
+        at = stilbuch.ritual_index([s.text for s in early], self.lang.code)
+        return bool(self._conflict and sents) and not any(self._conflict in s.fact_ids for s in early[:at if at >= 0 else None])
 
     def minute_problems(self, sents: list) -> list[str]:
         found, missing = self._minute_check(sents)
-        out = [f"'{sents[i].text}' {why}: tell another fact of the event instead" for i, why in found.items()]
+        out = [f"'{sents[i].text}' {why}: " + ("say it in passing in a sentence in which something happens" if why.startswith("only defines")
+                                               else "tell another fact of the event instead") for i, why in found.items()]
+        if self._conflict_late(sents):
+            out.append("the conflict behind the opening event is missing before the file is opened: sentence 2 tells it in plain words "
+                       f"(fact_ids {self._conflict}), the central question follows")
         if missing:
             out.append(f"the first {config.FIRST_MINUTE_S} seconds give no piece of the answer to the central question: one plain "
                        f"sentence tells it (fact_ids {self._answer})")
@@ -1581,8 +1612,12 @@ SCRIPT:
         """Onarım isteğine giren sorunlar (1. bölüm bir dakikadan kısaysa 2. bölümün başı da sayılır)."""
         sents = [s for a in acts if a.act_id in (1, 2) for s in a.sentences]
         found, missing = self._minute_check(sents)
-        out = [f"{sents[i].id}: FIRST MINUTE: {why} -> tell an unused fact of the event instead, or cut it"
-               for i, why in found.items()]
+        out = [f"{sents[i].id}: FIRST MINUTE: {why} -> " + (
+            "rewrite it so that somebody acts and the definition comes in passing" if why.startswith("only defines")
+            else "tell an unused fact of the event instead, or cut it") for i, why in found.items()]
+        if self._conflict_late(sents):
+            out.append(f"{sents[0].id}: FIRST MINUTE: the conflict behind this event comes too late -> insert_after: one short, plain "
+                       f"sentence (fact_ids {self._conflict}); if a later sentence tells the same, cut that one")
         if missing and sents:
             early = early_sentences(sents, config.FIRST_MINUTE_S)
             out.append(f"{early[len(early) // 2].id}: FIRST MINUTE: the viewer gets no piece of the answer to the central question -> "
@@ -1620,7 +1655,7 @@ CODE STYLE CHECK against the channel's house style (archivist narrator: calm, pr
 {stilbuch.SENTENCE_TARGET[0]}-{stilbuch.SENTENCE_TARGET[1]} words; certainty language; no 'du'; no invented archive framing): {style.summary()}
 Sentences with findings (report the serious ones as issues):
 {style_lines}
-CODE OPENING CHECK (Act 1 must open with the promised fact, then the central question, then the file is opened):
+CODE OPENING CHECK (Act 1 must open with the promised fact, then the conflict, then the central question, then the file is opened):
 {'; '.join(opening) or 'ok'}
 {self._name_line(acts)}CODE FIRST MINUTE CHECK: {'; '.join(self.minute_issues(acts)) or 'ok'}
 The first {config.FIRST_MINUTE_S} seconds (up to {minute_end}) must stay inside the event. Report as an issue every sentence there that repeats an
@@ -1632,8 +1667,9 @@ Also check: does the first part of every act answer the question the previous ac
 that is never answered is a fake cliffhanger (issue on the closing sentence). Does any act drift away from the
 topic into a side story? Report it.
 
-SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (judge ONLY the first two sentences, about 10
-seconds: do they deliver the most striking documented fact the title promises and pose the central question? A film
+SCORE 1-10 (be strict; 8 means broadcast quality): hook_score (judge ONLY the first three sentences, about 15
+seconds: do they deliver the most striking documented fact the title promises, a conflict that makes a stranger care, and the
+central question? A film
 that opens with a ritual phrase, mood or scene-setting before its promise scores at most 5), pacing_score (rhythm,
 variety, no sag in the middle), clarity_score (easy to follow by ear, no jargon, no clutter), originality_score (fresh angle, no cliché, no generic AI phrasing), ending_score
 (judge ONLY the last three sentences: does the film end on one strong, short, documented fact that sends the viewer back to
@@ -3426,6 +3462,7 @@ corrected_text = the full corrected text); an empty list if all are correct.
         arc_by_id = {a.act_id: a for a in arc.acts}
         case_place, case_year = case_header(arc, d)
         self._answer, self._year = arc.first_answer_fact_id.strip(), case_year
+        self._conflict = arc.conflict_fact_id.strip()
 
         def keep(done: list[PlanAct]) -> None:
             if save is not None:

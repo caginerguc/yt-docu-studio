@@ -30,8 +30,8 @@ LONG_SHARE_MAX = 0.2             # 15 kelimeyi aşan cümle payı en fazla %20
 STYLE_RULES = f"""HOUSE STYLE (Stilbuch) — the narrator speaks like an archivist: calm, precise, slightly dry.
 - Point of view: neutral. Use 'wir' only at the moments the file is opened or a document is examined
   ('Öffnen wir die Akte.', 'Sehen wir uns das Zeugnis genauer an.'). The film never STARTS with 'Öffnen wir die
-  Akte': the first sentence delivers what the title promises (the most striking documented fact), the second poses
-  the central question, then the file is opened ('Öffnen wir die Akte.' + the scene with place and date).
+  Akte': the first sentence delivers what the title promises (the most striking documented fact), the second the
+  conflict behind it, the third poses the central question, then the file is opened ('Öffnen wir die Akte.' + the scene with place and date).
   A document means a document: never announce the next subject with it ('Sehen wir uns als Nächstes die Bauweise an.',
   'Wenden wir uns … zu.', 'Betrachten wir nun …'). Go straight to the fact.
   Never address the viewer with 'du', 'dich', 'dir', 'dein'. Never open with 'Stell dir vor' /
@@ -201,7 +201,8 @@ _SENT_SPLIT = re.compile(r"(?<=[.!?…])(?<!\d\.)(?<![\s(][A-ZÄÖÜ]\.)\s+(?=[A
 # --------------------------------------------------------------------------- #
 # Açılış (08.12.2026, Studio kitle tutma: izleyicinin üçte ikisi ilk 20-40 sn'de çıkıyordu; açılış kalıp cümle ve
 # sahneyle başlıyor, başlığın vaadi ve asıl soru ancak 15-20. saniyede geliyordu). Yeni sıra: 1. cümle vaat (en
-# çarpıcı belgeli olgu), 2. cümle asıl soru, sonra kanalın imzası 'Öffnen wir die Akte.' ve yer/tarih sahnesi.
+# çarpıcı belgeli olgu), 2. cümle çatışma (02.01.2027), 3. cümle asıl soru, sonra kanalın imzası 'Öffnen wir die Akte.'
+# ve yer/tarih sahnesi.
 # --------------------------------------------------------------------------- #
 RITUAL = {"de": "Öffnen wir die Akte."}
 OPENING_RITUAL_MAX = 4           # imza cümlesi en geç bu sıradaki cümlede (0'dan sayılır) gelir
@@ -228,13 +229,13 @@ def opening_problems(sentences: list, lang: str = "de") -> list[str]:
     errs = []
     if is_ritual(first.text, lang):
         errs.append(f"sentence 0 must NOT be '{RITUAL[lang]}': open with the single most striking documented fact "
-                    "that the title promises, then the central question, THEN open the file")
+                    "that the title promises, then the conflict and the central question, THEN open the file")
     elif first.evidence not in ("belegt", "behauptet", "widerlegt") or not first.fact_ids:
         errs.append("sentence 0 must state a documented fact (evidence belegt/behauptet with fact_ids): the most "
                     "striking fact the film delivers, not a bridge, a mood or a question")
     if not any(t.rstrip().endswith("?") for t in texts[:OPENING_QUESTION_BY]):
         errs.append(f"pose the film's central question within the first {OPENING_QUESTION_BY} sentences "
-                    "(ideally sentence 1, right after the opening fact)")
+                    "(ideally sentence 2, right after the opening fact and the conflict)")
     if RITUAL.get(lang):
         k = ritual_index(texts, lang)
         if k < 0 or k > OPENING_RITUAL_MAX:

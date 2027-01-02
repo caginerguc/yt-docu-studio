@@ -21,7 +21,8 @@ Ayrıntı ve gerekçe: `docs/KANAL_BIBEL.md`. Kararlar: `docs/GELISTIRME_GUNLUGU
 | Short en çarpıcı anla açılır; son cümle hikâyenin sıradaki olayı değil, saklanan cevaba işarettir (bir kez geri gider) | – |
 | Short belgeselden 1 gün sonra 10:00'da (Berlin) | `SHORTS_DELAY_DAYS=1`, `PUBLISH_LOCAL_TIME=10:00` |
 | Kapanış animasyonu 20 sn | `OUTRO_LEN_S=20.0` |
-| Başlıktaki ad ilk 30 saniyede açıklanır | `NAME_WITHIN_S=30` |
+| Belgeselin açılışı: olay, çatışma, soru, imza. Çatışma ilk 10 saniyede başlar (bir kez geri gider, üretim durmaz) | `CONFLICT_WITHIN_S=10` |
+| Başlıktaki ad ilk 30 saniyede, bir şeyin olduğu cümlenin içinde açıklanır; boş tanım cümlesi yok | `NAME_WITHIN_S=30` |
 | Başlık, kapak yazısı ve açıklama girişi anlatıma uymalı: bir kez yeniden yazılır, yine yanlışsa çalışma başlığı (üretim durmaz) | – |
 | İlk dakika olayın içinde kalır: tekrar, teknik bilgi ve ön tarih yok, cevabın ilk parçası var (bir kez geri gider, üretim durmaz) | `FIRST_MINUTE_S=60` |
 | Bir daha dönmeyen kişi adıyla değil göreviyle anılır | – |
