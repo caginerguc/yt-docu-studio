@@ -2942,16 +2942,16 @@
    "sentence_ids": [
     "A1-00",
     "A2-00",
-    "A4-12",
-    "A4-11",
     "A4-16",
-    "A3-11",
+    "A4-12",
+    "A4-06",
+    "A3-08",
     "A3-06",
     "A3-14"
    ],
    "lines": [
     {
-     "text": "Am 15. Juli 1927 brennt in Wien der Justizpalast.",
+     "text": "Demonstranten zünden 1927 den Wiener Justizpalast an.",
      "evidence": "belegt",
      "fact_ids": [
       "F18"
@@ -2959,7 +2959,7 @@
      "picture": "A1-00"
     },
     {
-     "text": "Der Auslöser ist ein Freispruch vom Vortag.",
+     "text": "Der Auslöser: Drei Schützen kommen frei.",
      "evidence": "belegt",
      "fact_ids": [
       "F12",
@@ -2968,23 +2968,7 @@
      "picture": "A2-00"
     },
     {
-     "text": "Im Jänner schießen drei Männer im österreichischen Grenzort Schattendorf aus einem Schlafzimmerfenster.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F3"
-     ],
-     "picture": "A4-12"
-    },
-    {
-     "text": "Ihre politischen Gegner sind da schon vorbeigezogen.",
-     "evidence": "belegt",
-     "fact_ids": [
-      "F3"
-     ],
-     "picture": "A4-11"
-    },
-    {
-     "text": "Ein Kriegsinvalide und ein sechsjähriger Junge sterben.",
+     "text": "Ihre Schüsse töteten zwei Menschen, darunter einen sechsjährigen Jungen.",
      "evidence": "belegt",
      "fact_ids": [
       "F4"
@@ -2992,15 +2976,33 @@
      "picture": "A4-16"
     },
     {
-     "text": "Vor Gericht nennen die Schützen das Notwehr.",
+     "text": "Die Männer feuerten aus einem Schlafzimmerfenster.",
      "evidence": "belegt",
      "fact_ids": [
-      "F7"
+      "F3"
      ],
-     "picture": "A3-11"
+     "picture": "A4-12"
     },
     {
-     "text": "Zwölf Geschworene entscheiden. Die größte Gruppe sind Arbeiter.",
+     "text": "Ihre politischen Gegner, Sozialdemokraten, waren da schon vorbeigezogen.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F3",
+      "F38"
+     ],
+     "picture": "A4-06"
+    },
+    {
+     "text": "Im schlimmsten Fall droht den Schützen lebenslange Haft. Sie sagen: Es war Notwehr.",
+     "evidence": "belegt",
+     "fact_ids": [
+      "F26",
+      "F7"
+     ],
+     "picture": "A3-08"
+    },
+    {
+     "text": "Die größte Gruppe der Geschworenen sind Arbeiter.",
      "evidence": "belegt",
      "fact_ids": [
       "F10"

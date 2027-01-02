@@ -271,6 +271,7 @@ class ShortLineOut(BaseModel):
 class ShortStoryOut(BaseModel):
     main_point: str              # Short'un tek ana noktası; cümlelerden önce yazılır, buna hizmet etmeyen olgu girmez
     opening_fact: str             # en çarpıcı anın olgusu: ilk cümle bunu anlatır
+    conflict_fact: str           # çatışmanın olgusu (kim kime karşı, ne haksızlık, ne tehlikede): ilk 10 saniyede söylenir
     door: str                    # son cümleden sonra akılda kalan, yalnızca belgeselin yanıtladığı soru
     lines: list[ShortLineOut]
     hook_text: str
@@ -307,6 +308,8 @@ class ShortReader(BaseModel):
     """Konuyu bilmeyen izleyici: Short'u bir kez duyunca ne anladı, neyi merak ediyor."""
     who: str
     what_happened: str
+    conflict: str                # ilk 10 saniyeden sonra bilinen çatışma; yalnızca yer ve konu biliniyorsa boş
+    background: list[str]        # yalnızca açıklayan cümleler: tanım, üyelik, önceki adım
     still_open: str
     just_stops: bool             # son cümle merak bırakmıyor, yalnızca bir sonraki olayı söylüyor
     unclear: list[str]
@@ -431,11 +434,13 @@ MAX_EXTEND_ACTS = 3
 COVER_LINE_MAX = 62       # Short kapağındaki cümle (karakter)
 SHORT_LINES = (5, 9)      # Short'un kendi hikâyesi: cümle sayısı
 SHORT_SENTENCE = (5, 11, 14)      # Short'ta konuşulan bir cümle: hedef aralık ve bir kez geri gönderilen sınır (kelime)
+SHORT_OPENING = (10, 22)  # ilk cümle en çok bu kadar kelime; çatışma en geç bu kelimeye kadar (yaklaşık 10. saniye)
+SHORT_BACKGROUND = 2      # yalnızca geçmişi ya da bağlamı açıklayan cümle: en çok
 _ROYAL = re.compile(r"\b(?=[IVX]+\.)X{0,2}(?:IX|IV|V?I{0,3})\.")      # "Heinrich IV.": ses bunu harf harf okuyabilir
 SHORT_REWRITES = 1        # olgu hatası ya da anlaşılmayan yer varsa yeniden yazım
-SHORT_EXAMPLE = """1949 wird die Amerikanerin Iva Toguri als Landesverräterin verurteilt. Zehn Jahre Haft.
-Sie soll „Tokyo Rose“ sein, die Radiostimme der japanischen Kriegspropaganda.
-Doch diese eine Frau gab es nie.
+SHORT_EXAMPLE = """1949 wird die Amerikanerin Iva Toguri als Landesverräterin verurteilt.
+Sie soll „Tokyo Rose“ sein, Japans Propagandastimme.
+Doch „Tokyo Rose“ gab es nie.
 So nannten amerikanische Soldaten alle englischsprachigen Sprecherinnen von Radio Tokyo.
 Iva Toguri ist nur eine von ihnen.
 Trotzdem belasten zwei Hauptzeugen sie vor Gericht. Warum, kommt erst 27 Jahre später heraus."""
@@ -2312,7 +2317,8 @@ SENTENCES TO FIX:
         yazılır. Olgu hatası kalırsa None; anlaşılmayan yer kalırsa daha az sorunlu olan sürüm kullanılır. Belgeselin kırılması,
         finali ve başlığındaki sorunun cevabı söylenmez, son cümle bir kapıyı açık bırakır (kanal sahibi: "asıl videoda
         anlatacağın herşeyi anlattın"). En çarpıcı an ilk cümlededir: 29.12.2026'nın Canossa Short'unda kralın üç gün yalvarması
-        sona kalmış, metin sıradan bir olayla bitmişti."""
+        sona kalmış, metin sıradan bir olayla bitmişti. Çatışma ilk 10 saniyede gelir, geçmiş en çok iki kısa cümledir: o
+        Short'ta 4-20. saniyeler geçmişi anlatıyordu, izleyicinin çoğu orada gitti (02.01.2027)."""
         lang = self.lang.code
         lo, hi = config.SHORTS_TARGET_S[0], config.SHORTS_TARGET_S[1] - 4      # yıllar okununca uzar, sınır aşılmasın
         told = {f for a in acts for s in a.sentences for f in s.fact_ids} - set(d.side)
@@ -2341,6 +2347,15 @@ SENTENCES TO FIX:
                 for i, x in enumerate(o.lines, 1) if lang == "de" and _ROYAL.search(x.text)]
             if not asked and o.lines and o.opening_fact in facts.keys() - held - set(o.lines[0].fact_ids):
                 errs.append(f"line 1 must open with your opening_fact {o.opening_fact}; now that moment comes later or never")
+            if not asked and o.lines:
+                first = stilbuch.split_sentences(o.lines[0].text)[:1]
+                if first and len(first[0].split()) > SHORT_OPENING[0]:
+                    errs.append(f"line 1: '{first[0]}' is too slow, say the event in at most {SHORT_OPENING[0]} words")
+                at = next((i for i, x in enumerate(o.lines, 1) if o.conflict_fact in x.fact_ids), 0)
+                by = sum(len(x.text.split()) for x in o.lines[:at])
+                if o.conflict_fact in facts.keys() - held and not 0 < by <= SHORT_OPENING[1]:
+                    errs.append(f"the conflict (conflict_fact {o.conflict_fact}) must be told within the first {SHORT_OPENING[1]} words, "
+                                f"now it {f'ends at word {by}' if at else 'never comes'}: put it right after line 1, explain the past later")
             if not asked and o.lines and held and not held & set(o.lines[-1].fact_ids):
                 errs.append("the last line is only the next event of the story; point at a HELD BACK fact without telling it: say "
                             "that there is an answer, not what it is")
@@ -2381,16 +2396,21 @@ Every line serves this point. Leave out every fact, figure, name and side story 
 that also mentions the cost of the trial, the reward and the number of suspects loses its viewers halfway.
 opening_fact, chosen second: the id of the FACT with the most striking moment of the story, the one a stranger sees before their
 eyes (a king begs outside a castle for 3 days), but never a HELD BACK one. Line 1 tells it, even if other things happened earlier. Never keep it for the end.
-door, written third: the one question that stays in the viewer's head after the last line and that only the documentary answers.
+conflict_fact, chosen third: the id of the FACT with the clash or the wrong that makes a stranger angry or curious: who stands against
+whom, what injustice was done, what is at stake. Not a HELD BACK one. It is told within the first {SHORT_OPENING[1]} words (10 seconds).
+door, written fourth: the one question that stays in the viewer's head after the last line and that only the documentary answers.
 
 THE STORY (lines), in {self.lang.name}
 - {SHORT_LINES[0]}-{SHORT_LINES[1]} lines, together {words[0]}-{words[1]} words; stop as soon as the point is told. Each line is one or two spoken
   sentences, at most {stilbuch.SENTENCE_MAX} words, historical present.
 - Short, simple sentences: {SHORT_SENTENCE[0]}-{SHORT_SENTENCE[1]} words, one statement each, never more than {SHORT_SENTENCE[2]}. A subclause becomes its own sentence.
-- Line 1 is the striking documented event itself: who (the name AND what this person or thing is: 'die Amerikanerin Iva
-  Toguri'), what happens, when. Viewers swipe away within 2-3 seconds: no setup, no bare figure, no riddle, no mood.
-- Then what a stranger needs to follow: what people believed, or why it came to this. Then the first surprise, told completely:
-  the Short keeps its own promise.
+- Line 1 is the striking documented event itself, one sentence of at most {SHORT_OPENING[0]} words: who (the name AND what this person or thing
+  is: 'die Amerikanerin Iva Toguri', or the role alone if that is shorter), what happens, when. Viewers swipe away within 2-3
+  seconds: no setup, no bare figure, no riddle, no mood.
+- Lines 2-3 are the conflict, never the background: 'Der deutsche König fleht drei Tage vor einer Burg. Drinnen sitzt sein Gegner: der
+  Papst.' Most viewers leave between second 4 and 20, exactly where a Short starts to explain.
+- Only then the background, as little as a stranger needs: at most {SHORT_BACKGROUND} short sentences in the whole Short that merely
+  explain (a definition, a membership, an earlier step). Then on to the first surprise, told completely: the Short keeps its own promise.
 - HELD BACK for the documentary: the answer to the question in its title, its great turn and its ending (what became of the person
   or the matter). Never say or hint what they are, not on screen either.
 - The last line leaves exactly one door open (door): a true, concrete statement that shows there is an answer without giving it
@@ -2398,8 +2418,8 @@ THE STORY (lines), in {self.lang.name}
   anderes.'). The next event of the story is no door: after 'Dann vermittelt eine Verwandte.' the Short simply stops. Its
   fact_ids name the HELD BACK fact behind the door. No question, no moral, no exaggeration, no empty mystery, and never a word
   about the film, the video or the channel.
-- ONE thread: one person or thing, told as cause and consequence. After line 1 say how it came to this, in the order of time. Every line follows from
-  the one before it.
+- ONE thread: one person or thing, told as cause and consequence. Every line follows from the one before it; 'er' and 'sie' always
+  mean the person named last.
 - Every name, nickname, office and foreign term is explained in plain words the moment it is first heard. At most two
   people by name; everybody else by role. Nothing may point at something the Short has not told ('der Vertrag', 'das Phantom').
 - Each line says only what its fact_ids say. A 'behauptet' fact is told as a claim ('Laut …', 'soll …'). Numbers and dates
@@ -2439,9 +2459,9 @@ DOCUMENTARY (id [what its pictures show]: text):
                     raise
                 log.warning("Short'un ikinci sürümü alınamadı, ilki kullanılıyor: %s", " ".join(str(e).split())[:200])
                 break
-            weak_end, foggy = self._short_unclear(o.lines)
-            unclear = told_all + weak_end + foggy
-            rank = (len(told_all) + len(weak_end), len(foggy))       # sonu ele vermek ve zayıf son, küçük takılmadan ağırdır
+            weak_arc, foggy = self._short_unclear(o.lines)
+            unclear = told_all + weak_arc + foggy
+            rank = (len(told_all) + len(weak_arc), len(foggy))       # sonu ele vermek, yavaş başlangıç ve zayıf son ağırdır
             if not wrong and (best is None or rank < best[0]):
                 best = (rank, o)
             log.info("Short hikâyesi %d: %d cümle, ~%.0f sn | ana nokta: %s | olgu hatası: %s | konuyu bilmeyen okur: %s",
@@ -2487,8 +2507,9 @@ it came out, gives nothing away. Empty list if nothing is given away.""", ShortF
                 [f"gives away what only the documentary should tell: {' '.join(x.split())}" for x in r.gives_away if x.strip()])
 
     def _short_unclear(self, lines: list[ShortLineOut]) -> tuple[list[str], list[str]]:
-        """Konuyu hiç bilmeyen izleyici gözüyle: (merak bırakmayan son, bir kez duyunca anlaşılmayan yerler). Bakılamazsa boş
-        (Short durmaz)."""
+        """Konuyu hiç bilmeyen izleyici gözüyle: (çatışmasız başlangıç, uzun geçmiş ya da merak bırakmayan son; bir kez duyunca
+        anlaşılmayan yerler). Bakılamazsa boş (Short durmaz)."""
+        opening = " ".join(" ".join(x.text for x in lines).split()[:SHORT_OPENING[1]])
         prompt = f"""You are scrolling on your phone and hear this Short ONCE. You have never heard of the topic. Use only what the text says and
 nothing you may know about it.
 
@@ -2497,6 +2518,10 @@ nothing you may know about it.
 Answer in English, one short sentence each, only from the text:
 who: who or what is it about, and what is this person or thing?
 what_happened: what happened, and why?
+conflict: the first ten seconds are only these words: "{opening}" After them alone, who stands against whom, what wrong was done or what is
+at stake? Empty if they only give a place, a topic or an explanation.
+background: quote every sentence that merely explains (a definition, a membership, an earlier step you need in order to follow)
+while nothing striking is told. A shot, a death, a threat, a verdict or a surprise is never background. Empty list if none.
 still_open: the one concrete thing you now want to know, because the last line says there is an answer (empty if the story feels
 finished). This one is left open on purpose: do not list it under unclear.
 just_stops: true if the last line is merely one more event and the text breaks off there ('Then a relative steps in.'); false if
@@ -2519,6 +2544,11 @@ understood: true only if you could tell a friend who it is about and what happen
         elif r.just_stops:
             end = [f"the last line '{lines[-1].text}' is only one more event, the Short breaks off there: end with a true statement "
                    "that shows there is an answer"]
+        if not r.conflict.strip():
+            end.append(f"after the first ten seconds ('{opening}') a stranger knows no conflict, only the setting: tell right after line 1 "
+                       "who stands against whom or what wrong was done")
+        if len(back := [x for x in r.background if x.strip()]) > SHORT_BACKGROUND:
+            end.append(f"{len(back)} sentences merely explain ({' / '.join(back)}): keep at most {SHORT_BACKGROUND} short ones, after the conflict")
         return end, out
 
     def _short_cover_errors(self, o: ShortOut | ShortStoryOut, told: str) -> list[str]:

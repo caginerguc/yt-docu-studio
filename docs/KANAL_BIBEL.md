@@ -700,8 +700,15 @@ Elle: `run_bot.yml` → `senaryo` kutusu yalnızca senaryo yazar.
 - **Kendi kısa hikâyesi (28.12.2026, `SHORT_STORY=1`):** Short belgeselden kesilmiş cümleler değil, konuyu hiç bilmeyen biri
   için yazılmış ayrı bir metindir. Aynı anlatıcı okur, altında belgeselin görüntüleri döner. Sebep: Tokyo Rose Short'u beş
   kopuk cümleydi; kadının kim olduğu, neyle suçlandığı ve sonu söylenmiyordu, bir izleyici „Niemand blickt durch!“ yazdı.
-  - **Akış:** en çarpıcı an (kim, adı ve ne olduğu, ne oldu, ne zaman); buna nasıl gelindi ya da ne sanılıyordu; ilk sürpriz;
-    açık kapı. Tek kişi ya da tek nesne, ilk cümleden sonra zaman sırasıyla, en çok iki ad.
+  - **Akış:** en çarpıcı an (kim, adı ya da görevi, ne oldu, ne zaman); hemen ardından çatışma; sonra kısa geçmiş; ilk sürpriz;
+    açık kapı. Tek kişi ya da tek nesne, en çok iki ad.
+  - **Hızlı başlangıç (02.01.2027, YouTube'un önerisi):** ilk cümle en çok 10 kelime. Çatışma (kim kime karşı, hangi haksızlık, ne
+    tehlikede) ilk 22 kelimede, yani yaklaşık 10. saniyeye kadar söylenir; yazar bunun olgusunu cümlelerden önce seçer
+    (`conflict_fact`), kod kelimeyi sayar. Yalnızca açıklayan cümle (tanım, üyelik, önceki adım) bütün Short'ta en çok iki. Konuyu bilmeyen
+    okura ilk 22 kelime ayrıca sorulur: çatışma anlaşılıyor mu? Uymazsa bir kez geri gider, Short durmaz; ek istek türü yok.
+    Sebep: Canossa Short'unda kalan izleyici 4-11. saniyede %98'den %37'ye, 20. saniyede %20'ye indi; o sırada yalnızca geçmiş
+    anlatılıyordu (ilk cümle 14 kelime, Papa 32. kelimede). İzleyicinin yarısı zaten kaydırıp geçtiği için düşüşün hepsi metinden
+    değil. YouTube'un öbür önerisi (sondaki „tarihçiler başka yorumluyor“ bilgisini başa almak) alınmadı: sondaki kapıyı kapatır.
   - **Güçlü açılış ve gerçek kapı (29.12.2026):** yazar cümlelerden önce en çarpıcı anın olgusunu ve akılda kalacak soruyu
     seçer. İlk cümle o anı anlatır; son cümle saklanan olguya işaret eder, hikâyenin sıradaki olayı değildir. Uymazsa bir kez
     geri gider. İki sürümden biri seçilirken zayıf son ve ele verilen cevap, küçük takılmalardan ağır sayılır. Sebep: Canossa

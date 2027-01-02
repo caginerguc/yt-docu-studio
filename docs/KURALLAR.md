@@ -17,6 +17,7 @@ Ayrıntı ve gerekçe: `docs/KANAL_BIBEL.md`. Kararlar: `docs/GELISTIRME_GUNLUGU
 | Short kendi kısa hikâyesini anlatır: 5-9 cümle, aynı anlatıcı, belgeselin görüntüleri; konuyu bilmeyen biri anlamalı | `SHORT_STORY=True` |
 | Short'un tek ana noktası olur, cümleleri kısadır: hedef 5-11 kelime, 14'ü aşan bir kez bölünmek üzere geri gider | `agents_editorial.SHORT_SENTENCE=(5, 11, 14)` |
 | Short belgeselin kırılmasını, finalini ve başlıktaki sorunun cevabını söylemez; son cümle bir kapıyı açık bırakır | – |
+| Short hızlı başlar: ilk cümle en çok 10 kelime, çatışma ilk 22 kelimede (yaklaşık 10 sn); yalnızca açıklayan cümle en çok 2 (bir kez geri gider, Short durmaz) | `agents_editorial.SHORT_OPENING=(10, 22)`, `agents_editorial.SHORT_BACKGROUND=2` |
 | Short en çarpıcı anla açılır; son cümle hikâyenin sıradaki olayı değil, saklanan cevaba işarettir (bir kez geri gider) | – |
 | Short belgeselden 1 gün sonra 10:00'da (Berlin) | `SHORTS_DELAY_DAYS=1`, `PUBLISH_LOCAL_TIME=10:00` |
 | Kapanış animasyonu 20 sn | `OUTRO_LEN_S=20.0` |

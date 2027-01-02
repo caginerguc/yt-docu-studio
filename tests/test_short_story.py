@@ -43,6 +43,7 @@ def story(lines=None, **kw):
     return {
         "main_point": "Ein Ventil galt als drucklos und stand unter Druck.",
         "opening_fact": G,
+        "conflict_fact": G,
         "door": "Wer hat das Ventil freigegeben?",
         "lines": lines or [line(i) for i in range(len(TEXT))],
         "hook_text": "Was stand noch hinter dem Ventildeckel?",
@@ -56,11 +57,11 @@ def story(lines=None, **kw):
 
 GOOD, BAD = {"problems": [], "gives_away": []}, {"problems": [{"line": "2", "problem": "The fact names another place."}], "gives_away": []}
 LEAK = {"problems": [], "gives_away": [TEXT[5]]}
-CLEAR = {"who": "w", "what_happened": "h", "still_open": "o", "just_stops": False, "unclear": [], "understood": True}
+CLEAR = {"who": "w", "what_happened": "h", "conflict": "c", "background": [], "still_open": "o", "just_stops": False, "unclear": [], "understood": True}
 FOGGY = {**CLEAR, "unclear": ["'Schichtleitung' is never explained"], "understood": False}
 LOST = {**CLEAR, "understood": False}
 PICK = {
-    **{k: v for k, v in story().items() if k not in ("lines", "main_point", "opening_fact", "door")},
+    **{k: v for k, v in story().items() if k not in ("lines", "main_point", "opening_fact", "conflict_fact", "door")},
     "sentence_ids": plan.short.sentence_ids,
     "answer_id": plan.short.sentence_ids[0],
     "cover_object": plan.sentences()[0].text.split()[-1],
@@ -200,7 +201,33 @@ ok("Leitung der Schicht" in s.lines[4].text, "zayıf son, birkaç küçük takı
 s, _ = make(short_story=[story(), second], short_facts=[LEAK, GOOD], short_reader=[CLEAR, {**FOGGY, "unclear": ["a", "b", "c"]}])
 ok("Leitung der Schicht" in s.lines[4].text, "cevabı ele vermek de")
 fields = list(E.ShortStoryOut.model_fields)
-ok(fields[:4] == ["main_point", "opening_fact", "door", "lines"], "açılış ve kapı cümlelerden önce seçilir")
+ok(fields[:5] == ["main_point", "opening_fact", "conflict_fact", "door", "lines"], "açılış, çatışma ve kapı cümlelerden önce seçilir")
+# Hızlı başlangıç (02.01.2027, YouTube'un Canossa Short'u için analizi: 4-11. saniyede %98'den %37'ye düşüş)
+slow = story([line(0, "Im Kernkraftwerk Gundremmingen sterben an einem Tag im November 2 Arbeiter bei einer Reparatur."), *[line(i) for i in range(1, 6)]])
+s, j = make(short_story=[slow, story()], short_facts=[GOOD], short_reader=[CLEAR])
+ok(len(j.asks) == 1 and "is too slow" in j.asks[0] and "at most 10 words" in j.asks[0] and s.lines[0].text == TEXT[0], "uzun ilk cümle bir kez geri gider")
+s, j = make(short_story=[slow, slow], short_facts=[GOOD], short_reader=[CLEAR])
+ok(s.lines and len(j.asks) == 1, "yine uzunsa Short durmaz")
+Q = facts[4].id
+late = [line(i, fact_ids=[Q if i == 3 else G]) for i in range(6)]
+s, j = make(short_story=[story(late, conflict_fact=Q), story()], short_facts=[GOOD], short_reader=[CLEAR])
+at = sum(len(t.split()) for t in TEXT[:4])
+ok(len(j.asks) == 1 and f"(conflict_fact {Q}) must be told within the first 22 words, now it ends at word {at}" in j.asks[0], "geç gelen çatışma bir kez geri gider")
+s, j = make(short_story=[story(conflict_fact=Q), story(conflict_fact=Q)], short_facts=[GOOD], short_reader=[CLEAR])
+ok(s.lines and len(j.asks) == 1 and "never comes" in j.asks[0], "hiç gelmeyen de; yine gelmezse Short durmaz")
+s, j = make(T, Z, short_story=[story(door, conflict_fact=T)], short_facts=[GOOD], short_reader=[CLEAR])
+ok(s.lines and not j.asks, "belgesele saklanan olgu çatışma diye zorlanmaz")
+ok(f'only these words: "{" ".join(" ".join(TEXT).split()[:22])}"' in j.prompts["short-reader"][0], "okura ilk 10 saniyenin sözleri ayrıca sorulur")
+s, j = make(short_story=[story(), second], short_facts=[GOOD, GOOD], short_reader=[{**CLEAR, "conflict": " "}, CLEAR])
+ok("Leitung der Schicht" in s.lines[4].text and "knows no conflict, only the setting" in j.prompts["short-story"][1], "ilk 10 saniyede çatışma yoksa bir kez düzelttirilir")
+s, j = make(short_story=[story(), second], short_facts=[GOOD, GOOD], short_reader=[{**CLEAR, "background": TEXT[1:4]}, CLEAR])
+ok("Leitung der Schicht" in s.lines[4].text and "3 sentences merely explain" in j.prompts["short-story"][1], "ikiden çok açıklayan cümle bir kez düzelttirilir")
+s, j = make(short_story=[story()], short_facts=[GOOD], short_reader=[{**CLEAR, "background": TEXT[1:3]}])
+ok(len(j.prompts["short-story"]) == 1, "iki açıklayan cümle serbest")
+ask = j.prompts["short-story"][0]
+ok("never the background" in ask and "say how it came to this" not in ask and "between second 4 and 20" in ask, "istek: önce çatışma, sonra geçmiş")
+example = E.SHORT_EXAMPLE.split("\n")
+ok(len(example[0].split()) <= E.SHORT_OPENING[0] and len(" ".join(example[:3]).split()) <= E.SHORT_OPENING[1], "örnek metin hızlı başlar")
 s, j = make(T, Z, short_story=[told_twist, told_twist], short_facts=[GOOD], short_reader=[CLEAR])
 ok(s.lines and len(j.asks) == 1, "bir kez sorulur; içeriği söylemiyorsa Short durmaz")
 ask = j.prompts["short-story"][0]
